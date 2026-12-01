@@ -10,19 +10,23 @@ import androidx.annotation.Nullable;
 
 import com.example.androidmessageapp.data.entities.ConversationEntity;
 import com.example.androidmessageapp.data.entities.ConversationMemberEntity;
+import com.example.androidmessageapp.data.entities.FriendEntity;
 import com.example.androidmessageapp.data.enums.ConversationType;
 import com.example.androidmessageapp.data.repository.ConversationRepository;
+import com.example.androidmessageapp.data.repository.FriendRepository;
 import com.example.androidmessageapp.data.repository.UserRepository;
 import com.example.androidmessageapp.databinding.AddfriendAcitivityBinding;
-import com.example.androidmessageapp.models.ConversationModel;
+import com.example.androidmessageapp.models.FriendModel;
 import com.example.androidmessageapp.models.UserModel;
 import com.example.androidmessageapp.view.activities.BaseActivity;
 
+import java.util.List;
 import java.util.Objects;
 
 public class AddFriendActivity extends BaseActivity {
     UserRepository userRepository;
     ConversationRepository conversationRepository;
+    FriendRepository friendRepository;
 
     AddfriendAcitivityBinding binding;
     String senderId;
@@ -38,8 +42,9 @@ public class AddFriendActivity extends BaseActivity {
         {
             senderId = bundle.getString("userId");
         }
-        userRepository = new UserRepository(this);
-        conversationRepository = new ConversationRepository(this);
+        userRepository          = new UserRepository(this);
+        conversationRepository  = new ConversationRepository(this);
+        friendRepository        = new FriendRepository(this);
 
         binding.btnAddFriend.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -61,10 +66,31 @@ public class AddFriendActivity extends BaseActivity {
                     Toast.makeText(AddFriendActivity.this, "Cannot add yourself", Toast.LENGTH_SHORT).show();
                     return;
                 }
+                // CHECKING: already been friend
+                List<UserModel> friendList = friendRepository.getFriendListOf(senderId);
+                if (friendList != null){
+                    for (UserModel usrModel : friendList){
+                        if (Objects.equals(usrModel.getId(), usr.getId())){
+                            Toast.makeText(AddFriendActivity.this,
+                                    "You are already being friend",
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                    }
+                }
+                // add friend to db
+                FriendEntity friendEntity = new FriendEntity(
+                        senderId,
+                        usr.getId()
+                );
+                friendRepository.insertFriend(friendEntity);
+                friendRepository.insertFriend(friendEntity.getReverse());
 
-                //
+                // add conversations to db
                 ConversationEntity newConversation = new ConversationEntity();
                 newConversation.setType(ConversationType.DIRECT.getValue());
+
+                // add members to conversation in db
                 conversationRepository.insertConversation(newConversation);
                 ConversationMemberEntity senderMember = new ConversationMemberEntity(
                         newConversation.getId(),

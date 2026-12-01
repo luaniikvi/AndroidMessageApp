@@ -7,10 +7,14 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
 import com.example.androidmessageapp.data.dao.ConversationDao;
+import com.example.androidmessageapp.data.dao.FriendDao;
+import com.example.androidmessageapp.data.dao.FriendRequestDao;
 import com.example.androidmessageapp.data.dao.MessageDao;
 import com.example.androidmessageapp.data.dao.UserDao;
 import com.example.androidmessageapp.data.entities.ConversationEntity;
 import com.example.androidmessageapp.data.entities.ConversationMemberEntity;
+import com.example.androidmessageapp.data.entities.FriendEntity;
+import com.example.androidmessageapp.data.entities.FriendRequestEntity;
 import com.example.androidmessageapp.data.entities.MessageEntity;
 import com.example.androidmessageapp.data.entities.UserEntity;
 
@@ -19,7 +23,9 @@ import com.example.androidmessageapp.data.entities.UserEntity;
                 MessageEntity.class,
                 UserEntity.class,
                 ConversationEntity.class,
-                ConversationMemberEntity.class
+                ConversationMemberEntity.class,
+                FriendEntity.class,
+                FriendRequestEntity.class
         },
         version = 1
 )
@@ -41,4 +47,6 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract MessageDao messageDao();
     public abstract UserDao userDao();
     public abstract ConversationDao conversationDao();
+    public abstract FriendDao friendDao();
+    public abstract FriendRequestDao friendRequestDao();
 }
