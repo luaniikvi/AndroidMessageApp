@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { PoolClient } from 'pg';
+import { runTransaction } from '../../src/foundation/db.js';
+import { loadConfig } from '../../src/foundation/config.js';
+import { hashPassword, verifyPassword, hashToken, newOpaqueToken } from '../../src/foundation/security.js';
+import { Authenticator } from '../../src/foundation/auth.js';
+import { orderMigrations, type Migration } from '../../src/foundation/migrations.js';
+import { assertOwnership } from '../../../scripts/db/ownership.js';
+import { ids } from '../../../scripts/db/demo.js';
+import { testConfig } from './test-host.js';
+
+test('config rejects missing secrets and invalid ports', () => {
+  assert.throws(() => loadConfig({}), /DATABASE_URL/);
+  assert.throws(() => loadConfig({ DATABASE_URL: 'postgres://localhost/db', ACCESS_TOKEN_SECRET: 'short' }), /32 bytes/);
+  assert.throws(() => loadConfig({ DATABASE_URL: 'postgres://localhost/db', ACCESS_TOKEN_SECRET: testConfig.accessSecret, PORT: '65536' }), /PORT/);
+});
+test('scrypt preserves whitespace and opaque token hashes hide originals', async () => {
+  const hash = await hashPassword(' password with space ');
+  assert.equal(await verifyPassword(' password with space ', hash), true);
+  assert.equal(await verifyPassword('password with space', hash), false);
+  assert.equal(await verifyPassword('x', 'broken'), false);
+  const token = newOpaqueToken();
+  assert.equal(hashToken(token).length, 64);
+  assert.notEqual(hashToken(token), token);
+  assert.notEqual(newOpaqueToken(), token);
+});
+test('JWT auth checks signature, expiry and live DB session state', async () => {
+  let active = true;
+  const auth = new Authenticator(testConfig.accessSecret, { async isActive() { return active; } });
+  const actor = { userId: ids.alice, sessionId: ids.bob };
+  const token = await auth.issue(actor, 60);
+  assert.deepEqual(await auth.authenticate(`Bearer ${token}`), actor);
+  active = false;
+  await assert.rejects(auth.authenticate(`Bearer ${token}`), { code: 'SESSION_REVOKED' });
+  await assert.rejects(auth.authenticate(undefined), { code: 'AUTH_REQUIRED' });
+  await assert.rejects(auth.authenticate('Bearer forged'), { code: 'AUTH_REQUIRED' });
+  await assert.rejects(auth.authenticate(`Bearer ${await auth.issue(actor, -1)}`), { code: 'TOKEN_EXPIRED' });
+});
+test('Tx commit flushes callbacks after release; rollback discards; callback failure does not undo commit', async () => {
+  const trace: string[] = [];
+  const client = { async query(sql: string) { trace.push(sql); return { rows: [] }; }, release() { trace.push('release'); } } as unknown as Pick<PoolClient, 'query' | 'release'>;
+  const result = await runTransaction(client, async tx => {
+    await tx.query('INSERT');
+    tx.afterCommit(() => { trace.push('event'); throw new Error('delivery failed'); });
+    tx.afterCommit(() => { trace.push('second event'); });
+    return 42;
+  }, () => trace.push('event error'));
+  assert.equal(result, 42);
+  assert.deepEqual(trace, ['BEGIN', 'INSERT', 'COMMIT', 'release', 'event', 'event error', 'second event']);
+  trace.length = 0;
+  await assert.rejects(runTransaction(client, async tx => {
+    tx.afterCommit(() => { trace.push('forbidden'); }); throw new Error('rollback');
+  }, () => {}));
+  assert.deepEqual(trace, ['BEGIN', 'ROLLBACK', 'release']);
+});
+const migration = (id: string, dependsOn: string[] = []): Migration => ({ id, dependsOn, checksum: id, sql: '' });
+test('migration graph detects duplicate/missing/cyclic dependencies and sorts deterministically', () => {
+  assert.deepEqual(orderMigrations([migration('B', ['A']), migration('A')]).map(item => item.id), ['A', 'B']);
+  assert.throws(() => orderMigrations([migration('A'), migration('A')]), /Duplicate/);
+  assert.throws(() => orderMigrations([migration('A', ['B'])]), /Missing/);
+  assert.throws(() => orderMigrations([migration('A', ['B']), migration('B', ['A'])]), /Cyclic/);
+});
+test('ownership rejects edits outside owner and unknown branch (including rename source)', () => {
+  const rules = { version: 1, rules: [{ branches: ['akhoa'], paths: ['server/src/domain/**'] }] };
+  assertOwnership(rules, 'akhoa', ['server/src/domain/identity/index.ts']);
+  assert.throws(() => assertOwnership(rules, 'akhoa', ['app/src/Main.java']), /denied/);
+  assert.throws(() => assertOwnership(rules, 'unknown', ['server/src/domain/test.ts']), /denied/);
+});
