@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string
+        name="n4_demo_hub">Dữ liệu tiếng Việt được lưu trong bộ nhớ của Demo. Gọi thoại/video ở đây chỉ mô phỏng trạng thái, không truyền media thật.</string>
+    <string
+        name="n4_demo_open_poll">Bình chọn đang mở</string>
+    <string
+        name="n4_demo_closed_poll">Bình chọn đã đóng</string>
+</resources>

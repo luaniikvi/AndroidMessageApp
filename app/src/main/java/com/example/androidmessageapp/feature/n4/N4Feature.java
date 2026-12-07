@@ -1,0 +1,42 @@
+package com.example.androidmessageapp.feature.n4;
+
+import android.content.Context;
+import android.content.Intent;
+import com.example.androidmessageapp.foundation.contracts.*;
+import com.example.androidmessageapp.feature.n4.ui.N4Activity;
+import java.util.EnumSet;
+
+public final class N4Feature implements CallEntry, IncomingCallHandler {
+    private static N4Graph graph;
+    private static final java.util.Set<RouteRegistry> registered = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private static final java.util.Map<String, Navigator.PickResult> pickers = new java.util.HashMap<>();
+    private N4Feature() { }
+    public static synchronized N4Feature install(Context context, N4Graph value, RouteRegistry registry) {
+        if (graph != null && !graph.isClosed()) throw new IllegalStateException("N4 is already installed for this session");
+        graph = value;
+        Context app = context.getApplicationContext();
+        if (registered.add(registry)) for (Route.Name name : EnumSet.of(Route.Name.Conversations, Route.Name.GroupDetails,
+                Route.Name.CreatePoll, Route.Name.PollDetails, Route.Name.PickConversation,
+                Route.Name.StartCall, Route.Name.Call, Route.Name.CallHistory)) {
+            registry.register(name, route -> app.startActivity(N4Activity.intent(app, route).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+        }
+        return new N4Feature();
+    }
+    public static synchronized N4Graph current() { return graph; }
+    public static synchronized void uninstall() { if (graph != null) graph.close(); graph = null; for (Navigator.PickResult cb : new java.util.ArrayList<>(pickers.values())) cb.complete(null); pickers.clear(); }
+    public void pickConversation(String requestId, Navigator.PickResult callback) {
+        com.example.androidmessageapp.feature.n4.core.InputRules.id(requestId);
+        synchronized (N4Feature.class) { if (pickers.containsKey(requestId)) return; pickers.put(requestId, callback); }
+        require().navigator.open(Route.of(Route.Name.PickConversation, requestId));
+    }
+    public static synchronized void deliverPicker(String requestId, String id) { Navigator.PickResult cb = pickers.remove(requestId); if (cb != null) cb.complete(id); }
+    static synchronized void graphClosed(N4Graph value) {
+        if (graph != value) return;
+        java.util.List<Navigator.PickResult> callbacks = new java.util.ArrayList<>(pickers.values()); pickers.clear();
+        for (Navigator.PickResult callback : callbacks) callback.complete(null);
+    }
+    @Override public void start(String conversationId, String mode) { require().navigator.open(new Route(Route.Name.StartCall, conversationId, mode)); }
+    @Override public void open(String callId) { require().navigator.open(Route.of(Route.Name.Call, callId)); }
+    @Override public void handle(java.util.Map<String, String> pushPayload) { N4Graph value = current(); if (value != null && !value.isClosed()) value.incoming.handle(pushPayload); }
+    private N4Graph require() { N4Graph value = current(); if (value == null || value.isClosed()) throw new IllegalStateException("N4 not installed"); return value; }
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:minHeight="80dp"
+  android:paddingHorizontal="@dimen/n4_space_16"
+  android:paddingVertical="@dimen/n4_space_8"
+  android:orientation="vertical"
+  android:foreground="?attr/selectableItemBackground">
+  <com.google.android.material.radiobutton.MaterialRadioButton
+    android:id="@+id/choice"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/n4_space_48"
+    android:clickable="false"
+    android:focusable="false"
+    android:importantForAccessibility="no"
+    android:textAppearance="?attr/textAppearanceBodyLarge" />
+  <com.google.android.material.progressindicator.LinearProgressIndicator
+    android:id="@+id/progress"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:max="100" />
+  <TextView
+    android:id="@+id/result"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="@dimen/n4_space_8"
+    android:textAppearance="?attr/textAppearanceBodyMedium"
+    android:textColor="?attr/colorOnSurfaceVariant" />
+</LinearLayout>

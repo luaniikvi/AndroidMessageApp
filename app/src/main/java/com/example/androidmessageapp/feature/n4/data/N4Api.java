@@ -1,0 +1,145 @@
+package com.example.androidmessageapp.feature.n4.data;
+
+import com.example.androidmessageapp.foundation.contracts.*;
+import org.json.JSONObject;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** Async envelope decoder; GET single-flight only. Never retries writes or refreshes tokens. */
+public final class N4Api implements AutoCloseable {
+    private final HttpTransport transport;
+    private final Executor worker, delivery;
+    private final Map<String, Flight> reads = new HashMap<>();
+    private final List<Flight> active = new ArrayList<>();
+    private boolean closed;
+    private long rateLimitedAt, rateLimitMillis;
+    public N4Api(HttpTransport transport, Executor worker, Executor delivery) {
+        this.transport = transport; this.worker = worker; this.delivery = delivery;
+    }
+    public static String query(String value) {
+        try { return URLEncoder.encode(value, "UTF-8"); } catch (java.io.UnsupportedEncodingException impossible) { throw new AssertionError(impossible); }
+    }
+    public <T> Subscription request(String method, String path, JSONObject body, Json.Parser<T> parser, Callback<T> callback) {
+        Pending<T> pending = new Pending<>(parser, callback);
+        final String serializedBody = body == null ? null : body.toString();
+        String key = method.equals("GET") ? path : null;
+        Flight flight;
+        synchronized (this) {
+            if (closed) { pending.cancelled.set(true); return Subscription.NONE; }
+            long elapsed = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - rateLimitedAt);
+            if (rateLimitMillis > 0 && elapsed < rateLimitMillis) {
+                long remaining = rateLimitMillis - elapsed;
+                delivery.execute(() -> { synchronized (N4Api.this) { if (closed || pending.cancelled.get()) return; } callback.onError(new ApiError("RATE_LIMITED", 429, null, remaining)); });
+                return () -> pending.cancelled.set(true);
+            }
+            flight = key == null ? null : reads.get(key);
+            if (flight != null) { flight.pending.add(pending); return () -> cancel(pending); }
+            flight = new Flight(key); flight.pending.add(pending); active.add(flight);
+            if (key != null) reads.put(key, flight);
+        }
+        Flight target = flight;
+        executeWorker(() -> {
+            synchronized (N4Api.this) { if (closed || target.done) return; }
+            Subscription request;
+            try {
+                request = transport.execute(new HttpTransport.Request(method, "/api/v1" + path, serializedBody),
+                        HttpTransport.SessionPolicy.AUTHENTICATED, new Callback<HttpTransport.Response>() {
+                    @Override public void onSuccess(HttpTransport.Response response) { finish(target, response, null); }
+                    @Override public void onError(ApiError error) { finish(target, null, error); }
+                });
+            } catch (RuntimeException e) { finish(target, null, new ApiError("TRANSPORT_ERROR", 0, null)); return; }
+            synchronized (N4Api.this) {
+                if (target.done || closed) request.close(); else target.transport = request;
+            }
+        });
+        return () -> cancel(pending);
+    }
+    private synchronized void cancel(Pending<?> pending) {
+        pending.cancelled.set(true);
+        for (Flight flight : new ArrayList<>(active)) {
+            if (!flight.pending.contains(pending)) continue;
+            boolean any = false;
+            for (Pending<?> item : flight.pending) if (!item.cancelled.get()) any = true;
+            if (!any) { flight.done = true; active.remove(flight); if (flight.key != null) reads.remove(flight.key); flight.transport.close(); }
+        }
+    }
+    private void finish(Flight flight, HttpTransport.Response response, ApiError failure) {
+        List<Pending<?>> listeners;
+        synchronized (this) {
+            if (flight.done || closed) return;
+            flight.done = true; active.remove(flight); if (flight.key != null) reads.remove(flight.key);
+            listeners = new ArrayList<>(flight.pending);
+        }
+        executeWorker(() -> {
+            JSONObject envelope = null;
+            ApiError error = failure;
+            if (error == null) {
+                try {
+                    envelope = new JSONObject(response.body);
+                    Json.text(envelope, "requestId");
+                    if (response.statusCode < 200 || response.statusCode >= 300) {
+                        JSONObject e = envelope.getJSONObject("error");
+                        Json.text(e, "message"); Object fields = e.get("fields");
+                        long retryAfter = response.statusCode == 429 ? retryAfter(response.headers) : 0;
+                        error = new ApiError(Json.text(e, "code"), response.statusCode, fields == JSONObject.NULL ? null : (JSONObject) fields, retryAfter);
+                        if (retryAfter > 0) synchronized (N4Api.this) { rateLimitedAt = System.nanoTime(); rateLimitMillis = retryAfter; }
+                    } else envelope.get("data");
+                } catch (Exception e) { error = new ApiError("INVALID_RESPONSE", response == null ? 0 : response.statusCode, null); }
+            }
+            for (Pending<?> pending : listeners) decode(pending, envelope, error);
+        });
+    }
+    private <T> void decode(Pending<T> pending, JSONObject envelope, ApiError error) {
+        if (pending.cancelled.get()) return;
+        T result = null;
+        if (error == null) {
+            try {
+                if (pending.parser == null) {
+                    if (envelope.get("data") != JSONObject.NULL) throw new org.json.JSONException("Expected null data");
+                } else result = pending.parser.parse(envelope.getJSONObject("data"));
+            }
+            catch (Exception e) { error = new ApiError("INVALID_RESPONSE", 0, null); }
+        }
+        T value = result; ApiError failure = error;
+        delivery.execute(() -> {
+            synchronized (N4Api.this) { if (closed || pending.cancelled.get()) return; }
+            if (failure == null) pending.callback.onSuccess(value); else pending.callback.onError(failure);
+        });
+    }
+    private static long retryAfter(Map<String, String> headers) {
+        for (Map.Entry<String, String> header : headers.entrySet()) if (header.getKey().equalsIgnoreCase("Retry-After")) {
+            try { return Math.max(0, Math.multiplyExact(Long.parseLong(header.getValue().trim()), 1000)); }
+            catch (RuntimeException e) {
+                try { return Math.max(0, java.time.Duration.between(java.time.Instant.now(), java.time.ZonedDateTime.parse(header.getValue(), java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()).toMillis()); } catch (RuntimeException ignored) { return 0; }
+            }
+        }
+        return 0;
+    }
+    private void executeWorker(Runnable task) {
+        try { worker.execute(task); }
+        catch (java.util.concurrent.RejectedExecutionException failure) {
+            // Session cleanup can race a late response before decoding is queued.
+            synchronized (this) { if (!closed) throw failure; }
+        }
+    }
+    @Override public synchronized void close() {
+        closed = true;
+        for (Flight flight : new ArrayList<>(active)) { flight.done = true; flight.transport.close(); for (Pending<?> p : flight.pending) p.cancelled.set(true); }
+        active.clear(); reads.clear();
+    }
+    private static final class Pending<T> {
+        final Json.Parser<T> parser; final Callback<T> callback; final AtomicBoolean cancelled = new AtomicBoolean();
+        Pending(Json.Parser<T> parser, Callback<T> callback) { this.parser = parser; this.callback = callback; }
+    }
+    private static final class Flight {
+        final String key; final List<Pending<?>> pending = new ArrayList<>();
+        Subscription transport = Subscription.NONE; boolean done;
+        Flight(String key) { this.key = key; }
+    }
+}
