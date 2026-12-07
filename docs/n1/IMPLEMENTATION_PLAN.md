@@ -20,7 +20,7 @@ Root đã xác nhận là `C:/Users/SUGARLAP/Desktop/chatApp`, branch `akhoa`, o
 | [~] | `.github/workflows/server.yml`, `.ownership.yml`, `.github/CODEOWNERS` | Nhóm review ownership | rules từ base; thiếu rules bootstrap báo cần review, không tự approve |
 | [x] | `server/Dockerfile`, `infra/` | Docker daemon | Compose DB riêng, TURN cấu hình mẫu; không secret thật |
 | [x] | `docs/n1/*.md` | Kết quả thực tế | Đường dẫn thật; API chưa bật được ghi rõ; kết quả PASS/BLOCKED/NOT RUN |
-| [ ] | Commit từng phần, push `akhoa` | SSH origin | Diff ownership/secret, remote SHA trùng local; input không stage |
+| [x] | Commit từng phần, push `akhoa` | SSH origin | Diff ownership/secret, remote SHA trùng local; input không stage |
 
 ## Các mốc sau baseline chung (chưa thực hiện)
 
@@ -31,7 +31,7 @@ Root đã xác nhận là `C:/Users/SUGARLAP/Desktop/chatApp`, branch `akhoa`, o
 
 ## Quyết định và điểm cần review
 
-Chọn Fastify + TypeScript strict + node-postgres: routing/JSON Schema có sẵn, repository SQL dễ đọc, Tx tường minh. DomainPort chưa có chữ ký trong tài liệu: đề xuất facade read-only qua AccessPort, ghi trong INTEGRATION_REQUESTS trước khi nhóm chốt. Không thay contract HTTP. DTO Message thuộc N2, schema domain dùng external ref và sample test riêng, không tạo implementation messaging.
+Chọn Fastify + TypeScript strict + node-postgres: routing/JSON Schema có sẵn, repository SQL dễ đọc, Tx tường minh. DomainPort chưa có chữ ký trong tài liệu: đề xuất facade read-only qua AccessPort, ghi trong INTEGRATION_REQUESTS trước khi nhóm chốt. Không thay contract HTTP. DTO Message thuộc N2; domain có bản chiếu wire shape MessageProjection để schema poll độc lập, cần N2 review/chuyển ref sang schema chuẩn tương thích khi có. Không tạo implementation messaging.
 
 Ownership chưa tồn tại trên main: bản đề xuất dùng đúng tên nhánh N1 thực tế `akhoa` theo ủy quyền người dùng; các nhánh còn lại giữ tên trong phân công. CI ownership không tự lấy rules PR làm rules tin cậy khi base chưa có cấu hình; nhóm phải review bootstrap. CODEOWNERS chưa có username N2–N5, ghi yêu cầu nhóm cung cấp thay vì đoán người.
 

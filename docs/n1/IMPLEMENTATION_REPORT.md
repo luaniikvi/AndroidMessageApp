@@ -61,86 +61,88 @@ Theo TEST_GUIDE để chạy DB/migrate/test/server; theo API_GUIDE xem response
 
 Đã chia commit: `2b75cb8` foundation/stubs, `ec59c58` contract/schema/fixture, `95723e1` migration/runner/seed, `b42d65a` tests/CI/infrastructure. Tài liệu bàn giao được commit riêng sau đó. Đã kiểm tra staged diff/check, đường dẫn ownership theo phạm vi người dùng và secret local; không có file input/env/node_modules/dist/Android trong index. Kiểm tra ownership chính thức bằng rules base vẫn BLOCKED như trên; kiểm tra phạm vi local không thay thế quy trình review này.
 
-Trạng thái trước commit docs: đã fetch/merge origin/main (Already up to date), chưa có baseline-v1, đang chuẩn bị `git push -u origin akhoa`. Không push main/force/reset/rebase; kết quả push và remote SHA bổ sung sau khi thực hiện.
+Đã fetch/merge origin/main trước push (Already up to date), chưa có baseline-v1. `git push -u origin akhoa` thành công: remote từ 6e34d01 lên `3f9ca10379da8a89672c76bf5bdc510dc4f24083` (commit docs thứ năm). `git ls-remote --heads origin akhoa` khớp tuyệt đối `git rev-parse HEAD` tại thời điểm kiểm tra; tracking origin/akhoa đã thiết lập. Không push main/force/reset/rebase. Commit cập nhật xác nhận bàn giao này được push tiếp trên cùng akhoa; SHA hiện tại xem `git log -1`/`git ls-remote`.
 
-## File inventory
+Working tree sau đợt push đầu chỉ còn `docs/n1/input/` untracked (ba file đã đọc), không có thay đổi tracked chưa commit. Server Docker N1 đã chạy ở 127.0.0.1:3101; DB riêng 54311 còn giữ dữ liệu demo. Không có baseline chung/PR merge/tag tự tạo. Nhiệm vụ tiếp theo của nhóm: review IR-01…IR-12 và baseline PR, cung cấp N2/Android, rồi xác nhận baseline-v1 để N1 tiếp tục Mốc 1.
 
-75 new files; no pre-existing tracked source files modified. Input documents and local secrets/artifacts excluded.
+## Danh mục file tạo mới
 
-| File | Purpose |
+75 file tạo mới; không sửa source đã được theo dõi trước đó. Loại trừ tài liệu đầu vào, secret và build output cục bộ.
+
+| File | Mục đích |
 |---|---|
-| `.github/CODEOWNERS` | CI/ownership review configuration |
-| `.github/workflows/server.yml` | CI/ownership review configuration |
-| `.ownership.yml` | CI/ownership review configuration |
-| `contracts/common/schema.json` | Machine-readable v1 schema/OpenAPI/fixture or reproducible generator |
-| `contracts/domain/generate.mjs` | Machine-readable v1 schema/OpenAPI/fixture or reproducible generator |
-| `contracts/domain/openapi.json` | Machine-readable v1 schema/OpenAPI/fixture or reproducible generator |
-| `contracts/domain/routes.json` | Machine-readable v1 schema/OpenAPI/fixture or reproducible generator |
-| `contracts/domain/schema.json` | Machine-readable v1 schema/OpenAPI/fixture or reproducible generator |
-| `contracts/fixtures/domain/errors.json` | Machine-readable v1 schema/OpenAPI/fixture or reproducible generator |
-| `contracts/fixtures/domain/http.json` | Machine-readable v1 schema/OpenAPI/fixture or reproducible generator |
-| `contracts/fixtures/domain/scenarios.json` | Machine-readable v1 schema/OpenAPI/fixture or reproducible generator |
-| `docs/n1/API_GUIDE.md` | Vietnamese handoff guide/report |
-| `docs/n1/ARCHITECTURE.md` | Vietnamese handoff guide/report |
-| `docs/n1/DATABASE.md` | Vietnamese handoff guide/report |
-| `docs/n1/IMPLEMENTATION_PLAN.md` | Vietnamese handoff guide/report |
-| `docs/n1/IMPLEMENTATION_REPORT.md` | Vietnamese handoff guide/report |
-| `docs/n1/INTEGRATION_GUIDE.md` | Vietnamese handoff guide/report |
-| `docs/n1/INTEGRATION_REQUESTS.md` | Vietnamese handoff guide/report |
-| `docs/n1/README.md` | Vietnamese handoff guide/report |
-| `docs/n1/TEST_GUIDE.md` | Vietnamese handoff guide/report |
-| `infra/compose.yml` | Isolated local PostgreSQL/server or TURN template |
-| `infra/n1.env.example` | Isolated local PostgreSQL/server or TURN template |
-| `infra/postgres/init.sql` | Isolated local PostgreSQL/server or TURN template |
-| `infra/turn/README.md` | Isolated local PostgreSQL/server or TURN template |
-| `infra/turn/compose.yml` | Isolated local PostgreSQL/server or TURN template |
-| `infra/turn/turnserver.conf.example` | Isolated local PostgreSQL/server or TURN template |
-| `scripts/db/demo.ts` | Migration, seed or base ownership tooling |
-| `scripts/db/migrate.ts` | Migration, seed or base ownership tooling |
-| `scripts/db/ownership.ts` | Migration, seed or base ownership tooling |
-| `scripts/db/package.json` | Migration, seed or base ownership tooling |
-| `scripts/db/seed.ts` | Migration, seed or base ownership tooling |
-| `server/Dockerfile` | Pinned server build/dependencies/container |
-| `server/migrations/domain/D_0001_identity/migration.json` | Domain baseline SQL/dependency metadata |
-| `server/migrations/domain/D_0001_identity/up.sql` | Domain baseline SQL/dependency metadata |
-| `server/migrations/domain/D_0002_conversations/migration.json` | Domain baseline SQL/dependency metadata |
-| `server/migrations/domain/D_0002_conversations/up.sql` | Domain baseline SQL/dependency metadata |
-| `server/migrations/domain/D_0003_social_polls/migration.json` | Domain baseline SQL/dependency metadata |
-| `server/migrations/domain/D_0003_social_polls/up.sql` | Domain baseline SQL/dependency metadata |
-| `server/migrations/domain/D_0004_calls/migration.json` | Domain baseline SQL/dependency metadata |
-| `server/migrations/domain/D_0004_calls/up.sql` | Domain baseline SQL/dependency metadata |
-| `server/package-lock.json` | Pinned server build/dependencies/container |
-| `server/package.json` | Pinned server build/dependencies/container |
-| `server/src/bootstrap/app.ts` | Server composition/startup and N2 factory seam |
-| `server/src/bootstrap/factories.ts` | Server composition/startup and N2 factory seam |
-| `server/src/bootstrap/main.ts` | Server composition/startup and N2 factory seam |
-| `server/src/domain/access/repository.ts` | Actual domain access policy and parameterized SQL |
-| `server/src/domain/access/service.ts` | Actual domain access policy and parameterized SQL |
-| `server/src/domain/calls/index.ts` | Disabled module factory, route manifest loader and explicit baseline stub |
-| `server/src/domain/conversations/index.ts` | Disabled module factory, route manifest loader and explicit baseline stub |
-| `server/src/domain/groups/index.ts` | Disabled module factory, route manifest loader and explicit baseline stub |
-| `server/src/domain/identity/index.ts` | Disabled module factory, route manifest loader and explicit baseline stub |
-| `server/src/domain/polls/index.ts` | Disabled module factory, route manifest loader and explicit baseline stub |
-| `server/src/domain/social/index.ts` | Disabled module factory, route manifest loader and explicit baseline stub |
-| `server/src/domain/specification.ts` | Disabled module factory, route manifest loader and explicit baseline stub |
-| `server/src/domain/stub.ts` | Disabled module factory, route manifest loader and explicit baseline stub |
-| `server/src/foundation/auth.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/config.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/db.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/dto.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/errors.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/eslint.config.mjs` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/http.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/migrations.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/ports.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/run-tests.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/src/foundation/security.ts` | Shared server foundation, security, transaction, DTO or port |
-| `server/tests/domain/contracts.unit.test.ts` | Independent provider/unit/PostgreSQL tests and test adapters |
-| `server/tests/domain/database-host.ts` | Independent provider/unit/PostgreSQL tests and test adapters |
-| `server/tests/domain/fake-ports.ts` | Independent provider/unit/PostgreSQL tests and test adapters |
-| `server/tests/domain/foundation.unit.test.ts` | Independent provider/unit/PostgreSQL tests and test adapters |
-| `server/tests/domain/migrations.database.test.ts` | Independent provider/unit/PostgreSQL tests and test adapters |
-| `server/tests/domain/ports.unit.test.ts` | Independent provider/unit/PostgreSQL tests and test adapters |
-| `server/tests/domain/postgres.integration.test.ts` | Independent provider/unit/PostgreSQL tests and test adapters |
-| `server/tests/domain/test-host.ts` | Independent provider/unit/PostgreSQL tests and test adapters |
-| `server/tsconfig.json` | Pinned server build/dependencies/container |
+| `.github/CODEOWNERS` | Cấu hình CI/ownership cần review |
+| `.github/workflows/server.yml` | Cấu hình CI/ownership cần review |
+| `.ownership.yml` | Cấu hình CI/ownership cần review |
+| `contracts/common/schema.json` | Schema/OpenAPI/fixture v1 hoặc nguồn sinh artifacts |
+| `contracts/domain/generate.mjs` | Schema/OpenAPI/fixture v1 hoặc nguồn sinh artifacts |
+| `contracts/domain/openapi.json` | Schema/OpenAPI/fixture v1 hoặc nguồn sinh artifacts |
+| `contracts/domain/routes.json` | Schema/OpenAPI/fixture v1 hoặc nguồn sinh artifacts |
+| `contracts/domain/schema.json` | Schema/OpenAPI/fixture v1 hoặc nguồn sinh artifacts |
+| `contracts/fixtures/domain/errors.json` | Schema/OpenAPI/fixture v1 hoặc nguồn sinh artifacts |
+| `contracts/fixtures/domain/http.json` | Schema/OpenAPI/fixture v1 hoặc nguồn sinh artifacts |
+| `contracts/fixtures/domain/scenarios.json` | Schema/OpenAPI/fixture v1 hoặc nguồn sinh artifacts |
+| `docs/n1/API_GUIDE.md` | Tài liệu hướng dẫn và báo cáo bàn giao tiếng Việt |
+| `docs/n1/ARCHITECTURE.md` | Tài liệu hướng dẫn và báo cáo bàn giao tiếng Việt |
+| `docs/n1/DATABASE.md` | Tài liệu hướng dẫn và báo cáo bàn giao tiếng Việt |
+| `docs/n1/IMPLEMENTATION_PLAN.md` | Tài liệu hướng dẫn và báo cáo bàn giao tiếng Việt |
+| `docs/n1/IMPLEMENTATION_REPORT.md` | Tài liệu hướng dẫn và báo cáo bàn giao tiếng Việt |
+| `docs/n1/INTEGRATION_GUIDE.md` | Tài liệu hướng dẫn và báo cáo bàn giao tiếng Việt |
+| `docs/n1/INTEGRATION_REQUESTS.md` | Tài liệu hướng dẫn và báo cáo bàn giao tiếng Việt |
+| `docs/n1/README.md` | Tài liệu hướng dẫn và báo cáo bàn giao tiếng Việt |
+| `docs/n1/TEST_GUIDE.md` | Tài liệu hướng dẫn và báo cáo bàn giao tiếng Việt |
+| `infra/compose.yml` | PostgreSQL/server local riêng hoặc cấu hình mẫu TURN |
+| `infra/n1.env.example` | PostgreSQL/server local riêng hoặc cấu hình mẫu TURN |
+| `infra/postgres/init.sql` | PostgreSQL/server local riêng hoặc cấu hình mẫu TURN |
+| `infra/turn/README.md` | PostgreSQL/server local riêng hoặc cấu hình mẫu TURN |
+| `infra/turn/compose.yml` | PostgreSQL/server local riêng hoặc cấu hình mẫu TURN |
+| `infra/turn/turnserver.conf.example` | PostgreSQL/server local riêng hoặc cấu hình mẫu TURN |
+| `scripts/db/demo.ts` | Công cụ migration, seed hoặc ownership theo base |
+| `scripts/db/migrate.ts` | Công cụ migration, seed hoặc ownership theo base |
+| `scripts/db/ownership.ts` | Công cụ migration, seed hoặc ownership theo base |
+| `scripts/db/package.json` | Công cụ migration, seed hoặc ownership theo base |
+| `scripts/db/seed.ts` | Công cụ migration, seed hoặc ownership theo base |
+| `server/Dockerfile` | Build/dependency/container server có phiên bản cố định |
+| `server/migrations/domain/D_0001_identity/migration.json` | SQL nền domain và metadata dependency |
+| `server/migrations/domain/D_0001_identity/up.sql` | SQL nền domain và metadata dependency |
+| `server/migrations/domain/D_0002_conversations/migration.json` | SQL nền domain và metadata dependency |
+| `server/migrations/domain/D_0002_conversations/up.sql` | SQL nền domain và metadata dependency |
+| `server/migrations/domain/D_0003_social_polls/migration.json` | SQL nền domain và metadata dependency |
+| `server/migrations/domain/D_0003_social_polls/up.sql` | SQL nền domain và metadata dependency |
+| `server/migrations/domain/D_0004_calls/migration.json` | SQL nền domain và metadata dependency |
+| `server/migrations/domain/D_0004_calls/up.sql` | SQL nền domain và metadata dependency |
+| `server/package-lock.json` | Build/dependency/container server có phiên bản cố định |
+| `server/package.json` | Build/dependency/container server có phiên bản cố định |
+| `server/src/bootstrap/app.ts` | Ghép và khởi động server, điểm ghép factory N2 |
+| `server/src/bootstrap/factories.ts` | Ghép và khởi động server, điểm ghép factory N2 |
+| `server/src/bootstrap/main.ts` | Ghép và khởi động server, điểm ghép factory N2 |
+| `server/src/domain/access/repository.ts` | Policy truy cập domain thật và SQL có tham số |
+| `server/src/domain/access/service.ts` | Policy truy cập domain thật và SQL có tham số |
+| `server/src/domain/calls/index.ts` | Factory module chưa bật, đọc manifest route hoặc stub rõ ràng |
+| `server/src/domain/conversations/index.ts` | Factory module chưa bật, đọc manifest route hoặc stub rõ ràng |
+| `server/src/domain/groups/index.ts` | Factory module chưa bật, đọc manifest route hoặc stub rõ ràng |
+| `server/src/domain/identity/index.ts` | Factory module chưa bật, đọc manifest route hoặc stub rõ ràng |
+| `server/src/domain/polls/index.ts` | Factory module chưa bật, đọc manifest route hoặc stub rõ ràng |
+| `server/src/domain/social/index.ts` | Factory module chưa bật, đọc manifest route hoặc stub rõ ràng |
+| `server/src/domain/specification.ts` | Factory module chưa bật, đọc manifest route hoặc stub rõ ràng |
+| `server/src/domain/stub.ts` | Factory module chưa bật, đọc manifest route hoặc stub rõ ràng |
+| `server/src/foundation/auth.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/config.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/db.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/dto.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/errors.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/eslint.config.mjs` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/http.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/migrations.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/ports.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/run-tests.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/src/foundation/security.ts` | Foundation chung: bảo mật, transaction, DTO hoặc port |
+| `server/tests/domain/contracts.unit.test.ts` | Kiểm thử provider/unit/PostgreSQL độc lập và adapter test |
+| `server/tests/domain/database-host.ts` | Kiểm thử provider/unit/PostgreSQL độc lập và adapter test |
+| `server/tests/domain/fake-ports.ts` | Kiểm thử provider/unit/PostgreSQL độc lập và adapter test |
+| `server/tests/domain/foundation.unit.test.ts` | Kiểm thử provider/unit/PostgreSQL độc lập và adapter test |
+| `server/tests/domain/migrations.database.test.ts` | Kiểm thử provider/unit/PostgreSQL độc lập và adapter test |
+| `server/tests/domain/ports.unit.test.ts` | Kiểm thử provider/unit/PostgreSQL độc lập và adapter test |
+| `server/tests/domain/postgres.integration.test.ts` | Kiểm thử provider/unit/PostgreSQL độc lập và adapter test |
+| `server/tests/domain/test-host.ts` | Kiểm thử provider/unit/PostgreSQL độc lập và adapter test |
+| `server/tsconfig.json` | Build/dependency/container server có phiên bản cố định |
