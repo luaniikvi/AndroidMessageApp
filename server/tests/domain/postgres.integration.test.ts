@@ -29,6 +29,8 @@ test('real PostgreSQL: auth revocation, access/block/privacy, membership removal
       await assert.rejects(access.authorize(ids.alice, ids.direct, 'PIN'), { code: 'USER_BLOCKED' });
       assert.equal((await access.getUserPublic(ids.alice, ids.bob)).bio, null);
       assert.equal((await access.getActivityPolicy(ids.alice, ids.bob)).allowed, false);
+      await db.query('UPDATE domain.user_privacy SET activity_visible=false WHERE user_id=$1', [ids.alice]);
+      assert.equal((await access.getActivityPolicy(ids.alice, ids.alice)).allowed, false);
       await db.transaction(async tx => {
         await tx.query('SELECT id FROM domain.conversations WHERE id=$1 FOR UPDATE', [ids.group]);
         await tx.query('UPDATE domain.memberships SET left_at=now() WHERE conversation_id=$1 AND user_id=$2', [ids.group, ids.charlie]);

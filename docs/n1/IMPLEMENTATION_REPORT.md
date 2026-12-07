@@ -65,6 +65,8 @@ Theo TEST_GUIDE để chạy DB/migrate/test/server; theo API_GUIDE xem response
 
 Working tree sau đợt push đầu chỉ còn `docs/n1/input/` untracked (ba file đã đọc), không có thay đổi tracked chưa commit. Server Docker N1 đã chạy ở 127.0.0.1:3101; DB riêng 54311 còn giữ dữ liệu demo. Không có baseline chung/PR merge/tag tự tạo. Nhiệm vụ tiếp theo của nhóm: review IR-01…IR-12 và baseline PR, cung cấp N2/Android, rồi xác nhận baseline-v1 để N1 tiếp tục Mốc 1.
 
+Đợt cập nhật báo cáo `361f94a` đã push thành công. Rà soát cuối bổ sung policy: activityVisible=false luôn trả policy không cho xem, kể cả actor tự gọi profile của mình, đúng quy tắc UNKNOWN v1. Đã thêm assertion PostgreSQL và chạy lại lint/typecheck/integration PASS; sửa cùng test/báo cáo được commit riêng trên akhoa.
+
 ## Danh mục file tạo mới
 
 75 file tạo mới; không sửa source đã được theo dõi trước đó. Loại trừ tài liệu đầu vào, secret và build output cục bộ.
