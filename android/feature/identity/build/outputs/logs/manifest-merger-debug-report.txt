@@ -1,0 +1,14 @@
+-- Merging decision tree log ---
+manifest
+ADDED from C:\LTMobile\AndroidMessageApp\android\feature\identity\src\main\AndroidManifest.xml:1:1-13
+INJECTED from C:\LTMobile\AndroidMessageApp\android\feature\identity\src\main\AndroidManifest.xml:1:1-13
+	package
+		INJECTED from C:\LTMobile\AndroidMessageApp\android\feature\identity\src\main\AndroidManifest.xml
+uses-sdk
+INJECTED from C:\LTMobile\AndroidMessageApp\android\feature\identity\src\main\AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from C:\LTMobile\AndroidMessageApp\android\feature\identity\src\main\AndroidManifest.xml
+INJECTED from C:\LTMobile\AndroidMessageApp\android\feature\identity\src\main\AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from C:\LTMobile\AndroidMessageApp\android\feature\identity\src\main\AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from C:\LTMobile\AndroidMessageApp\android\feature\identity\src\main\AndroidManifest.xml

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 9.5.2" type="partial_results">
+    <map id="UnusedResources">
+        <location id="R.string.id_chat"
+            file="${:feature:identity*debug*MAIN*sourceProvider*0*resDir*0}/values/strings.xml"
+            line="43"
+            column="9"
+            startOffset="2143"
+            endLine="43"
+            endColumn="23"
+            endOffset="2157"/>
+        <location id="R.string.id_loading"
+            file="${:feature:identity*debug*MAIN*sourceProvider*0*resDir*0}/values/strings.xml"
+            line="35"
+            column="9"
+            startOffset="1776"
+            endLine="35"
+            endColumn="26"
+            endOffset="1793"/>
+        <location id="R.string.id_unblock"
+            file="${:feature:identity*debug*MAIN*sourceProvider*0*resDir*0}/values/strings.xml"
+            line="42"
+            column="9"
+            startOffset="2099"
+            endLine="42"
+            endColumn="26"
+            endOffset="2116"/>
+        <entry
+            name="model"
+            string="attr[colorControlNormal(R),selectableItemBackground(R),textAppearanceTitleMedium(R),textAppearanceBodyMedium(R),actionBarSize(R),textAppearanceHeadlineMedium(R),textAppearanceBodyLarge(R)],drawable[id_back(U)],id[name(U),bio(U),toolbar(U),formScroll(U),form(D),avatar(U),intro(U),detail(U),field0(U),input0(U),field1(U),input1(U),field2(U),input2(U),field3(U),input3(U),privacy(U),activity(U),primary(U),actions(U),progress(U),status(U),retry(U),list(U),more(U)],layout[id_action(U),id_person(U),id_screen(U)],string[id_profile(U),id_intro(U),id_auth_hint(U),id_friends_only(U),id_activity(U),id_login(U),id_retry(U),id_more(U),id_register(U),id_reset(U),id_confirm_reset(U),id_email(U),id_password(U),id_new_password(U),id_current_password(U),id_name(U),id_bio(U),id_reset_token(U),id_save(U),id_search(U),id_query(U),id_people(U),id_friends(U),id_incoming(U),id_outgoing(U),id_blocks(U),id_self(U),id_settings(U),id_privacy(U),id_password_change(U),id_logout(U),id_back(U),id_empty(U),id_error(U),id_invalid(U),id_success(U),id_reset_success(U),id_loading(D),id_add(U),id_accept(U),id_reject(U),id_cancel(U),id_remove(U),id_block(U),id_unblock(D),id_chat(D),id_confirm(U),id_close(U),id_unauthorized(U),id_denied(U),id_conflict(U),id_rate(U),id_offline(U),id_avatar(U),id_no_profile(U),id_people_hint(U)],style[Widget_Material3_Button_TextButton(R),IdAvatarShape(U),Widget_Material3_TextInputLayout_OutlinedBox(R)];7^0,21^5c,22^1^2^3,23^4^24^5d^25^5^26^6^5e^27^28^29^2a^5c^2b;;;"/>
+    </map>
+
+</incidents>

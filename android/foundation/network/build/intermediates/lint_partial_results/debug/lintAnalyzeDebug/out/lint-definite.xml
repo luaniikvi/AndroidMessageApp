@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 9.5.2" type="incidents">
+
+    <incident
+        id="ApplySharedPref"
+        severity="warning"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background">
+        <fix-replace
+            description="Replace commit() with apply()"
+            oldPattern="(commit)\s*\("
+            replacement="apply"
+            priority="0"/>
+        <location
+            file="${:foundation:network*debug*MAIN*sourceProvider*0*javaDir*0}/com/example/member3/network/SessionStore.java"
+            line="126"
+            column="26"
+            startOffset="4330"
+            endLine="126"
+            endColumn="34"
+            endOffset="4338"/>
+    </incident>
+
+    <incident
+        id="AndroidGradlePluginVersion"
+        severity="warning"
+        message="A newer version of com.android.library than 9.5.2 is available: 9.5.3">
+        <fix-replace
+            description="Replace with 9.5.3"
+            family="Update versions"
+            robot="true"
+            independent="true"
+            oldString="9.5.2"
+            replacement="9.5.3"
+            priority="0"/>
+        <location
+            file="${:foundation:network*projectDir}/build.gradle.kts"
+            line="1"
+            column="45"
+            startOffset="44"
+            endLine="1"
+            endColumn="52"
+            endOffset="51"/>
+        <map>
+            <entry
+                name="coordinate"
+                string="com.android.application"/>
+            <entry
+                name="revision"
+                string="9.5.3"/>
+        </map>
+    </incident>
+
+    <incident
+        id="UseTomlInstead"
+        severity="warning"
+        message="Use the existing version catalog reference (`libs.appcompat`) instead">
+        <fix-replace
+            description="Replace with existing version catalog reference `appcompat`"
+            robot="true"
+            independent="true"
+            replacement="libs.appcompat"
+            priority="0">
+            <range
+                file="${:foundation:network*projectDir}/build.gradle.kts"
+                startOffset="412"
+                endOffset="448"/>
+        </fix-replace>
+        <location
+            file="${:foundation:network*projectDir}/build.gradle.kts"
+            line="13"
+            column="31"
+            startOffset="412"
+            endLine="13"
+            endColumn="67"
+            endOffset="448"/>
+    </incident>
+
+    <incident
+        id="UseTomlInstead"
+        severity="warning"
+        message="Use the existing version catalog reference (`libs.material`) instead">
+        <fix-replace
+            description="Replace with existing version catalog reference `material`"
+            robot="true"
+            independent="true"
+            replacement="libs.material"
+            priority="0">
+            <range
+                file="${:foundation:network*projectDir}/build.gradle.kts"
+                startOffset="466"
+                endOffset="511"/>
+        </fix-replace>
+        <location
+            file="${:foundation:network*projectDir}/build.gradle.kts"
+            line="14"
+            column="17"
+            startOffset="466"
+            endLine="14"
+            endColumn="62"
+            endOffset="511"/>
+    </incident>
+
+    <incident
+        id="UseTomlInstead"
+        severity="warning"
+        message="Use the existing version catalog reference (`libs.recyclerview`) instead">
+        <fix-replace
+            description="Replace with existing version catalog reference `recyclerview`"
+            robot="true"
+            independent="true"
+            replacement="libs.recyclerview"
+            priority="0">
+            <range
+                file="${:foundation:network*projectDir}/build.gradle.kts"
+                startOffset="529"
+                endOffset="571"/>
+        </fix-replace>
+        <location
+            file="${:foundation:network*projectDir}/build.gradle.kts"
+            line="15"
+            column="17"
+            startOffset="529"
+            endLine="15"
+            endColumn="59"
+            endOffset="571"/>
+    </incident>
+
+    <incident
+        id="UseTomlInstead"
+        severity="warning"
+        message="Use the existing version catalog reference (`libs.junit`) instead">
+        <fix-replace
+            description="Replace with existing version catalog reference `junit`"
+            robot="true"
+            independent="true"
+            replacement="libs.junit"
+            priority="0">
+            <range
+                file="${:foundation:network*projectDir}/build.gradle.kts"
+                startOffset="593"
+                endOffset="613"/>
+        </fix-replace>
+        <location
+            file="${:foundation:network*projectDir}/build.gradle.kts"
+            line="16"
+            column="21"
+            startOffset="593"
+            endLine="16"
+            endColumn="41"
+            endOffset="613"/>
+    </incident>
+
+    <incident
+        id="UseTomlInstead"
+        severity="warning"
+        message="Use the existing version catalog reference (`libs.ext.junit`) instead">
+        <fix-replace
+            description="Replace with existing version catalog reference `ext-junit`"
+            robot="true"
+            independent="true"
+            replacement="libs.ext.junit"
+            priority="0">
+            <range
+                file="${:foundation:network*projectDir}/build.gradle.kts"
+                startOffset="642"
+                endOffset="673"/>
+        </fix-replace>
+        <location
+            file="${:foundation:network*projectDir}/build.gradle.kts"
+            line="17"
+            column="28"
+            startOffset="642"
+            endLine="17"
+            endColumn="59"
+            endOffset="673"/>
+    </incident>
+
+    <incident
+        id="UseTomlInstead"
+        severity="warning"
+        message="Use the existing version catalog reference (`libs.espresso.core`) instead">
+        <fix-replace
+            description="Replace with existing version catalog reference `espresso-core`"
+            robot="true"
+            independent="true"
+            replacement="libs.espresso.core"
+            priority="0">
+            <range
+                file="${:foundation:network*projectDir}/build.gradle.kts"
+                startOffset="702"
+                endOffset="746"/>
+        </fix-replace>
+        <location
+            file="${:foundation:network*projectDir}/build.gradle.kts"
+            line="18"
+            column="28"
+            startOffset="702"
+            endLine="18"
+            endColumn="72"
+            endOffset="746"/>
+    </incident>
+
+</incidents>

@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "C:\\Users\\Huu Chi\\.gradle\\daemon\\9.6.0\\com.example.member3.demo.identity-debug-3:\\layout_demo_activity.xml.flat",
+        "source": "C:\\Users\\Huu Chi\\.gradle\\daemon\\9.6.0\\com.example.member3.demo.identity-main-5:\\layout\\demo_activity.xml"
+    },
+    {
+        "merged": "com.example.member3.demo.identity-debug-3:/layout_demo_activity.xml.flat",
+        "source": "com.example.member3.demo.identity-main-5:/layout/demo_activity.xml"
+    }
+]

@@ -1,0 +1,32 @@
+12-07 13:24:30.036  7149  7167 I TestRunner: started: sessionCipherSurvivesRestartAndRejectsStaleWrite(com.example.member3.demo.identity.IdentitySmokeTest)
+12-07 13:24:30.050   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.051   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.051   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.051   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.051   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.051   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.053  1381  2066 I PersonalLanguageModelUpdater: PersonalLanguageModelUpdater$UpdateOperation.performInternal():165 run() : Added 0 words and 0 shortcuts
+12-07 13:24:30.053  1381  2066 I DynamicLanguageModelOperation: DynamicLanguageModelOperation.perform():43 perform() : 4 : jmq : Completed
+12-07 13:24:30.055  1381  1381 I AbstractContentDataManager: AbstractContentDataManager$ImportContentTask.onPostExecute():268 onPostExecute() : Result = [2,0]
+12-07 13:24:30.056  1381  1381 I ShortcutsDataManager: ShortcutsDataManager.onImportFinished():85 onImportFinished() : Result = 2 : Count = 0
+12-07 13:24:30.067   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.068   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.068   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.068   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.068   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.069   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.079   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.079   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.083   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.100   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.100   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.100   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.100   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.100   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.100   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.103  7149  7167 I TestRunner: finished: sessionCipherSurvivesRestartAndRejectsStaleWrite(com.example.member3.demo.identity.IdentitySmokeTest)

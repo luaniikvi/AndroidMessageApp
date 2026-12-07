@@ -1,0 +1,127 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.example.androidmessageapp.demo.identity" >
+4
+5    <uses-sdk
+5-->INJECTED
+6        android:minSdkVersion="30"
+6-->INJECTED
+7        android:targetSdkVersion="37" />
+7-->INJECTED
+8
+9    <permission
+9-->[androidx.core:core:1.16.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\637a59ac0fc85777f68b6528985c3cf2\transformed\core-1.16.0\AndroidManifest.xml:22:5-24:47
+10        android:name="com.example.androidmessageapp.demo.identity.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+10-->[androidx.core:core:1.16.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\637a59ac0fc85777f68b6528985c3cf2\transformed\core-1.16.0\AndroidManifest.xml:23:9-81
+11        android:protectionLevel="signature" />
+11-->[androidx.core:core:1.16.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\637a59ac0fc85777f68b6528985c3cf2\transformed\core-1.16.0\AndroidManifest.xml:24:9-44
+12
+13    <uses-permission android:name="com.example.androidmessageapp.demo.identity.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+13-->[androidx.core:core:1.16.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\637a59ac0fc85777f68b6528985c3cf2\transformed\core-1.16.0\AndroidManifest.xml:26:5-97
+13-->[androidx.core:core:1.16.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\637a59ac0fc85777f68b6528985c3cf2\transformed\core-1.16.0\AndroidManifest.xml:26:22-94
+14
+15    <application
+15-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:70-521
+16        android:name="com.example.member3.demo.identity.DemoApplication"
+16-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:83-114
+17        android:allowBackup="false"
+17-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:182-209
+18        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+18-->[androidx.core:core:1.16.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\637a59ac0fc85777f68b6528985c3cf2\transformed\core-1.16.0\AndroidManifest.xml:28:18-86
+19        android:debuggable="true"
+20        android:extractNativeLibs="false"
+20-->INJECTED
+21        android:label="@string/demo_name"
+21-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:148-181
+22        android:theme="@style/DemoTheme"
+22-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:115-147
+23        android:usesCleartextTraffic="false" >
+23-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:210-246
+24        <activity
+24-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:247-507
+25            android:name="com.example.member3.demo.identity.DemoActivity"
+25-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:257-285
+26            android:exported="true"
+26-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:286-309
+27            android:windowSoftInputMode="adjustResize" >
+27-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:310-352
+28            <intent-filter>
+28-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:353-496
+29                <action android:name="android.intent.action.MAIN" />
+29-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:368-420
+29-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:376-417
+30
+31                <category android:name="android.intent.category.LAUNCHER" />
+31-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:420-480
+31-->C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\AndroidManifest.xml:1:430-477
+32            </intent-filter>
+33        </activity>
+34
+35        <provider
+35-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\f36452d8d84b7084fd69f7d4a973dabe\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+36            android:name="androidx.startup.InitializationProvider"
+36-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\f36452d8d84b7084fd69f7d4a973dabe\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+37            android:authorities="com.example.androidmessageapp.demo.identity.androidx-startup"
+37-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\f36452d8d84b7084fd69f7d4a973dabe\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+38            android:exported="false" >
+38-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\f36452d8d84b7084fd69f7d4a973dabe\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+39            <meta-data
+39-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\f36452d8d84b7084fd69f7d4a973dabe\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+40                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+40-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\f36452d8d84b7084fd69f7d4a973dabe\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+41                android:value="androidx.startup" />
+41-->[androidx.emoji2:emoji2:1.3.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\f36452d8d84b7084fd69f7d4a973dabe\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+42            <meta-data
+42-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\a3ba4d231acb5bd8cde5a26ff605211e\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:29:13-31:52
+43                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+43-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\a3ba4d231acb5bd8cde5a26ff605211e\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:30:17-78
+44                android:value="androidx.startup" />
+44-->[androidx.lifecycle:lifecycle-process:2.6.2] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\a3ba4d231acb5bd8cde5a26ff605211e\transformed\lifecycle-process-2.6.2\AndroidManifest.xml:31:17-49
+45            <meta-data
+45-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:29:13-31:52
+46                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+46-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:30:17-85
+47                android:value="androidx.startup" />
+47-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:31:17-49
+48        </provider>
+49
+50        <receiver
+50-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:34:9-52:20
+51            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+51-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:35:13-76
+52            android:directBootAware="false"
+52-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:36:13-44
+53            android:enabled="true"
+53-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:37:13-35
+54            android:exported="true"
+54-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:38:13-36
+55            android:permission="android.permission.DUMP" >
+55-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:39:13-57
+56            <intent-filter>
+56-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:40:13-42:29
+57                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+57-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:41:17-91
+57-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:41:25-88
+58            </intent-filter>
+59            <intent-filter>
+59-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:43:13-45:29
+60                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+60-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:44:17-85
+60-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:44:25-82
+61            </intent-filter>
+62            <intent-filter>
+62-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:46:13-48:29
+63                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+63-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:47:17-88
+63-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:47:25-85
+64            </intent-filter>
+65            <intent-filter>
+65-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:49:13-51:29
+66                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+66-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:50:17-95
+66-->[androidx.profileinstaller:profileinstaller:1.4.0] C:\Users\Huu Chi\.gradle\caches\9.6.0\transforms\98ee0b1c8e04e555225b73f6b7491e15\transformed\profileinstaller-1.4.0\AndroidManifest.xml:50:25-92
+67            </intent-filter>
+68        </receiver>
+69    </application>
+70
+71</manifest>

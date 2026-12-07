@@ -1,0 +1,752 @@
+12-07 13:24:24.654  7149  7167 I TestRunner: started: loginProfilePeopleSettingsAndRotation(com.example.member3.demo.identity.IdentitySmokeTest)
+12-07 13:24:24.673  7149  7167 W Settings: Setting always_finish_activities has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-07 13:24:24.693   673  1195 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@69ad5e68 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-07 13:24:24.699  1069  1069 D RecentsView: onTaskDisplayChanged: 524, new displayId = 0
+12-07 13:24:24.705   530   559 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x73e695824930) with descriptor: '(not cached)'
+12-07 13:24:24.709  1069  1069 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] -[]
+12-07 13:24:24.712  1069  1069 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
+12-07 13:24:24.714  1069  1069 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
+12-07 13:24:24.714  1069  1069 W SplitSelectStateCtor: Missing session instanceIds
+12-07 13:24:24.714  1069  1069 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-07 13:24:24.717   942   997 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-07 13:24:24.718   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.718   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.718   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.718   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.718   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.718   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.738  1069  1069 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-07 13:24:24.740   579  2803 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:24.740   579  2803 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:24.743   673  1195 W InputChannel-JNI: Channel already disposed.
+12-07 13:24:24.759  1069  1069 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
+12-07 13:24:24.767   942  1129 I Surface : Creating surface for consumer unnamed-942-25 with slotExpansion=1 for 64 slots
+12-07 13:24:24.770   942  1129 I Surface : Creating surface for consumer VRI[identity]#23(BLAST Consumer)23 with slotExpansion=1 for 64 slots
+12-07 13:24:24.808  7149  7149 D DesktopExperienceFlags: Toggle override initialized to: false
+12-07 13:24:24.849  7149  7149 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-07 13:24:24.851   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.851   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.851   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.851   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.851   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.851   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.860  1069  1141 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=512 windowingMode=1 user=0 lastActiveTime=607974] null, [id=514 windowingMode=1 user=0 lastActiveTime=670004] null, [id=524 windowingMode=1 user=0 lastActiveTime=1158115] null]
+12-07 13:24:24.868   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.869   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.869   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.869   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.869   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.869   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.881  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@38cccc4 in: PRE_ON_CREATE
+12-07 13:24:24.881  7149  7149 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+12-07 13:24:24.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.897  1069  1069 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-07 13:24:24.902   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.903   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.903   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.903   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.903   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.903   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.923  1069  1069 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-07 13:24:24.934   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.934   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.934   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.934   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.935   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.935   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.940   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.941   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.950   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.951   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.951   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.951   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.951   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.952   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.968   492   610 I RanchuHwc: logCompositionFallbackIfChanged: layer 95 CompositionType fallback from 2 to 1
+12-07 13:24:24.968   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.968   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.968   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.968   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.969   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.969   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.969   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.972  7149  7171 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-07 13:24:24.982  7149  7171 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-07 13:24:24.983   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.984   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.984   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.984   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.984   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.984   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.984   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:24.994  7149  7171 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-07 13:24:25.001   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.002   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.002   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.002   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.002   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.002   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.002   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.017   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.018   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.018   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.018   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.018   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.018   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.018   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.029  7149  7171 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-07 13:24:25.029  7149  7171 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-07 13:24:25.033   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.034   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.034   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.035   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.035   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.035   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.035   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.040  7149  7149 I HWUI    : Using FreeType backend (prop=Auto)
+12-07 13:24:25.069   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.069   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.069   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.069   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.069   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.069   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.069   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.083   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.084   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.096   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.096   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.101   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.101   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.101   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.102   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.102   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.102   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.102   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.117   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.117   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.117   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.117   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.117   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.117   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.117   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.134   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.135   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.135   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.135   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.135   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.135   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.135   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.148  7149  7149 I p.demo.identity: hiddenapi: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/appcompat/widget/ViewUtils; (domain=app, TargetSdkVersion=37) using reflection: allowed
+12-07 13:24:25.152   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.152   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.152   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.152   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.152   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.152   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.152   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.164  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@38cccc4 in: CREATED
+12-07 13:24:25.164  7149  7149 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=com.example.member3.demo.identity.DemoActivity@38cccc4
+12-07 13:24:25.168   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.168   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.168   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.168   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.168   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.168   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.168   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.177  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@38cccc4 in: STARTED
+12-07 13:24:25.177  7149  7149 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=com.example.member3.demo.identity.DemoActivity@38cccc4
+12-07 13:24:25.185   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.186   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.186   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.186   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.186   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.186   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.186   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.205  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@38cccc4 in: RESUMED
+12-07 13:24:25.205  7149  7149 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=com.example.member3.demo.identity.DemoActivity@38cccc4
+12-07 13:24:25.209   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.209   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.210   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.234  7149  7149 W HWUI    : Unknown dataspace 0
+12-07 13:24:25.260  1069  1069 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-07 13:24:25.262   942  1238 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@f670d1
+12-07 13:24:25.268  1069  1069 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-07 13:24:25.272   673   996 W InputChannel-JNI: Channel already disposed.
+12-07 13:24:25.309  7149  7179 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-07 13:24:25.314   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.345  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@f1a2d7f
+12-07 13:24:25.346  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): androidx.activity.OnBackPressedDispatcher$Api34Impl$createOnBackAnimationCallback$1@d552595
+12-07 13:24:25.349  7149  7149 D VRI[DemoActivity]: WindowInsets changed: 432x960 statusBars:[0,52,0,0] navigationBars:[0,0,0,24] mandatorySystemGestures:[0,63,0,32] 
+12-07 13:24:25.380   530   560 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10249 pid=7149
+12-07 13:24:25.380   530   560 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10249 => denied (3272 us)
+12-07 13:24:25.381   530   560 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10249 pid=7149
+12-07 13:24:25.381   530   560 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10249 => denied (1025 us)
+12-07 13:24:25.386   530   560 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10249 pid=7149
+12-07 13:24:25.386   530   560 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10249 => denied (4610 us)
+12-07 13:24:25.387   530   560 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10249 pid=7149
+12-07 13:24:25.387   530   560 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10249 => denied (1370 us)
+12-07 13:24:25.423  7149  7149 I Surface : Creating surface for consumer unnamed-7149-0 with slotExpansion=1 for 64 slots
+12-07 13:24:25.424   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.427  7149  7149 I Surface : Creating surface for consumer VRI[DemoActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-07 13:24:25.526   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.615   673   762 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10249 pid=0
+12-07 13:24:25.616   673   762 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10249 => denied (1096 us)
+12-07 13:24:25.618   673   762 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10249 pid=0
+12-07 13:24:25.618   673   762 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10249 => denied (151 us)
+12-07 13:24:25.618   673   762 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10249 pid=0
+12-07 13:24:25.618   673   762 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10249 => denied (45 us)
+12-07 13:24:25.618   673   762 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10249 pid=0
+12-07 13:24:25.618   673   762 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10249 => denied (32 us)
+12-07 13:24:25.625   673   692 I ActivityTaskManager: Displayed com.example.androidmessageapp.demo.identity/com.example.member3.demo.identity.DemoActivity for user 0: +932ms
+12-07 13:24:25.643   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.744   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.744   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.844   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.844   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.921   579  2803 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:25.922   579  2803 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:25.960  1069  1069 D BaseActivity: Launcher flags updated: [] -[state_started]
+12-07 13:24:25.960  1069  1069 D BaseDepthController: setSurface:
+12-07 13:24:25.960  1069  1069 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-07 13:24:25.960  1069  1069 D BaseDepthController: 	mBaseSurface: null
+12-07 13:24:25.960  1069  1069 D BaseDepthController: mSurface is null and mCurrentBlur is: 30
+12-07 13:24:25.960  1069  1069 D KeyboardStateManager: hideKeyboard
+12-07 13:24:25.960  1069  1069 D KeyboardStateManager: isImeShown: false
+12-07 13:24:25.960  1069  1069 D StatsLog: LAUNCHER_ONSTOP
+12-07 13:24:25.962  1069  1069 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-07 13:24:25.964  1069  1789 D GmsPlayProvider: Initiating graceful shutdown of binder channel.
+12-07 13:24:25.964  1069  1789 D GmsPlayProvider: Binder channel was terminated gracefully.
+12-07 13:24:25.970   673   833 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-07 13:24:25.973   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.974   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:25.988   673   843 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:25.988   673   843 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:25.988   673   843 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:25.993  1308  1545 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-07 13:24:25.995  1308  1545 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-07 13:24:26.005   673   843 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:26.025   673   843 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:26.026   673   843 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:26.040   673   843 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:26.040   673   843 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:26.045   673   843 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:26.064   673   843 D ConnectivityService: NetReassign [no changes] [c 1] [a 5] [i 3]
+12-07 13:24:26.066  1308  4306 I NearbyMediums: Wifi changed new SSID: "AndroidWifi"
+12-07 13:24:26.066  1308  4306 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-07 13:24:26.076   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:26.077   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:26.132  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@f1a2d7f
+12-07 13:24:26.137  7149  7149 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-07 13:24:26.178   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:26.275  1308  1325 I FontLog : (REDACTED) Received query %s, URI %s
+12-07 13:24:26.275  1308  1325 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-07 13:24:26.282  1308  1325 I FontLog : (REDACTED) Fetch %s end status %s
+12-07 13:24:26.287  1308  1545 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-07 13:24:26.299  1308  1545 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-07 13:24:26.320  1381  1381 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64 
+12-07 13:24:26.325  1381  1381 I SubtypeOperator: SubtypeOperator$1.onBindInput():53 
+12-07 13:24:26.326   673  1791 W InputChannel-JNI: Channel already disposed.
+12-07 13:24:26.335  1381  1381 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2477 
+12-07 13:24:26.338  1381  1381 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.example.androidmessageapp.demo.identity, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=0}}, false)
+12-07 13:24:26.339  1381  1381 W LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():369 Null input view, cannot update padding!
+12-07 13:24:26.343  1381  6823 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 0, locked = false
+12-07 13:24:26.374   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:26.385  1381  6823 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-07 13:24:26.393  7149  7159 I HWUI    : Davey! duration=901ms; Flags=0, FrameTimelineVsyncId=128027, IntendedVsync=1158866705966, Vsync=1159516705940, InputEventId=0, HandleInputStart=1159524408944, AnimationStart=1159524411210, PerformTraversalsStart=1159526945247, DrawStart=1159612346364, FrameDeadline=1159033372626, FrameStartTime=1159523461363, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=1159516705940, SyncQueued=1159623492352, SyncStart=1159623788416, IssueDrawCommandsStart=1159624685087, SwapBuffers=1159754562023, FrameCompleted=1159768284581, DequeueBufferDuration=5593, QueueBufferDuration=400922, GpuCompleted=1159768284581, SwapBuffersCompleted=1159756135410, DisplayPresentTime=0, CommandSubmissionCompleted=1159754562023, 
+12-07 13:24:26.472  7149  7167 I Tracing : Tracer added: class androidx.test.platform.tracing.AndroidXTracer
+12-07 13:24:26.477   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:26.520  7149  7149 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=(view has effective visibility <VISIBLE> and view.getGlobalVisibleRect() to return non-empty rectangle)}' assertion on view view.getId() is <2131230974/com.example.androidmessageapp.demo.identity:id/input0>
+12-07 13:24:26.543  7149  7149 I ViewInteraction: Performing 'replace text(student@example.invalid)' action on view view.getId() is <2131230974/com.example.androidmessageapp.demo.identity:id/input0>
+12-07 13:24:26.552  1308  4306 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-07 13:24:26.580   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:26.633  7149  7149 I AssistStructure: Flattened final assist data: 7316 bytes, containing 1 windows, 40 views
+12-07 13:24:26.644  7149  7149 I ViewInteraction: Performing 'replace text(password123)' action on view view.getId() is <2131230975/com.example.androidmessageapp.demo.identity:id/input1>
+12-07 13:24:26.662  7149  7167 I p.demo.identity: hiddenapi: Accessing hidden method Landroid/view/ViewConfiguration;->getDoubleTapMinTime()I (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/test/espresso/action/Tap; (domain=app, TargetSdkVersion=37) using reflection: allowed
+12-07 13:24:26.690   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:26.694  7149  7149 I ViewInteraction: Performing 'scroll to' action on view view.getId() is <2131231128/com.example.androidmessageapp.demo.identity:id/primary>
+12-07 13:24:26.706  7149  7149 I ScrollToAction: View is already displayed. Returning.
+12-07 13:24:26.722  7149  7149 I ViewInteraction: Performing 'single click' action on view view.getId() is <2131231128/com.example.androidmessageapp.demo.identity:id/primary>
+12-07 13:24:26.734  7149  7188 I p.demo.identity: hiddenapi: Accessing hidden method Landroid/hardware/input/InputManager;->injectInputEvent(Landroid/view/InputEvent;I)Z (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/test/internal/platform/reflect/ReflectiveMethod; (domain=app, TargetSdkVersion=37) using reflection: allowed
+12-07 13:24:26.792   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:26.814   673  1807 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-07 13:24:26.815   673   687 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-07 13:24:26.894   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:26.981   523   582 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-07 13:24:27.003   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.102   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.204   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.213  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): androidx.activity.OnBackPressedDispatcher$Api34Impl$createOnBackAnimationCallback$1@d552595
+12-07 13:24:27.280  7149  7153 I p.demo.identity: Compiler allocated 5239KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-07 13:24:27.307   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.368  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@f1a2d7f
+12-07 13:24:27.408   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.413  7149  7149 I ActivityThread: Schedule relaunch activity: com.example.member3.demo.identity.DemoActivity
+12-07 13:24:27.418  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@38cccc4 in: PAUSED
+12-07 13:24:27.418  7149  7149 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=com.example.member3.demo.identity.DemoActivity@38cccc4
+12-07 13:24:27.419  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@38cccc4 in: STOPPED
+12-07 13:24:27.419  7149  7149 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=com.example.member3.demo.identity.DemoActivity@38cccc4
+12-07 13:24:27.421  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-07 13:24:27.428  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@38cccc4 in: DESTROYED
+12-07 13:24:27.428  7149  7149 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+12-07 13:24:27.435  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@515fee6 in: PRE_ON_CREATE
+12-07 13:24:27.436  7149  7149 V ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was DESTROYED
+12-07 13:24:27.443  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@3b32372
+12-07 13:24:27.456  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@515fee6 in: CREATED
+12-07 13:24:27.456  7149  7149 V ActivityScenario: Update currentActivityStage to CREATED, currentActivity=com.example.member3.demo.identity.DemoActivity@515fee6
+12-07 13:24:27.511   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.581  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@515fee6 in: STARTED
+12-07 13:24:27.581  7149  7149 V ActivityScenario: Update currentActivityStage to STARTED, currentActivity=com.example.member3.demo.identity.DemoActivity@515fee6
+12-07 13:24:27.583  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@515fee6 in: RESUMED
+12-07 13:24:27.583  7149  7149 V ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=com.example.member3.demo.identity.DemoActivity@515fee6
+12-07 13:24:27.622   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.642  7149  7149 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: is "Nguyễn Minh Anh"}' assertion on view view.getId() is <2131230974/com.example.androidmessageapp.demo.identity:id/input0>
+12-07 13:24:27.655  7149  7167 I UiAutomation: Initialized for user 0 on display 0
+12-07 13:24:27.662  1453  1484 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-07 13:24:27.664  1453  1844 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-07 13:24:27.665  1453  1844 I AiAiEcho: EchoTargets: 
+12-07 13:24:27.665  1453  1844 I AiAiEcho: Filtered by AiAi flag check: 
+12-07 13:24:27.665  1453  1844 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-07 13:24:27.666  1453  1844 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-07 13:24:27.667  1453  1844 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-07 13:24:27.667  1453  1844 I AiAiEcho: EchoTargets: 
+12-07 13:24:27.667  1453  1844 I AiAiEcho: Filtered by AiAi flag check: 
+12-07 13:24:27.667  1453  1844 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-07 13:24:27.667  1453  1844 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-07 13:24:27.667  1453  1844 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-07 13:24:27.667  1453  1844 I AiAiEcho: EchoTargets: 
+12-07 13:24:27.667  1453  1844 I AiAiEcho: Filtered by AiAi flag check: 
+12-07 13:24:27.667  1453  1844 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-07 13:24:27.667  1453  1844 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-07 13:24:27.668  1453  1844 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface ambientcue with targets# 0 (types=[])
+12-07 13:24:27.668  1453  1844 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-07 13:24:27.670  1453  1844 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-07 13:24:27.671   942  1166 I AmbientCueRepository: Receiving SmartSpace targets # 0
+12-07 13:24:27.674   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.674   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.674   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.674   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.674   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.676   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.676   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.676   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.678   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.679   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.688   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.690   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.692   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.692   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.695   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.695   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.695   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.696   673   673 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:27.721   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.732  1381  1381 W AndroidSpellCheckerService: AndroidSpellCheckerService.initialize():72 initialize...
+12-07 13:24:27.733  1381  1381 I ShortcutsDataManager: ShortcutsDataManager.onContentChanged():75 onContentChanged()
+12-07 13:24:27.733  1381  1381 I ContactsDataManager: ContactsDataManager.onContentChanged():153 onContentChanged()
+12-07 13:24:27.733  1381  1381 W AndroidSpellCheckerService: AndroidSpellCheckerService.initialize():82 initialize...done
+12-07 13:24:27.737  1381  1404 I Delight5: JniUtil.loadLibrary():32 loadLibrary(): nativeLibraryLoaded=true
+12-07 13:24:27.737  1381  1404 I AndroidSpellCheckerService: AndroidSpellCheckerService.createSession():139 com.google.android.keyboard.client.delight5.LanguageIdentifier@90d8fd6 is created
+12-07 13:24:27.744  1381  1404 I Delight5: JniUtil.loadLibrary():32 loadLibrary(): nativeLibraryLoaded=true
+12-07 13:24:27.745  1381  1404 I AndroidSpellCheckerService: AndroidSpellCheckerService.createSession():139 com.google.android.keyboard.client.delight5.LanguageIdentifier@45ed144 is created
+12-07 13:24:27.769  7149  7149 D DeviceCapture: Found 1 global views to redraw
+12-07 13:24:27.789  7149  7149 I forceRedraw: FrameCommitCallback complete
+12-07 13:24:27.811   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.811   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.811   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.821   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.843  7149  7149 I DeviceCapture: got bitmap, returning
+12-07 13:24:27.844  7149  7167 D FileTestStorage: openOutputFile from /sdcard/Android/media/com.example.androidmessageapp.demo.identity/additional_test_output/view-op-error-1.png
+12-07 13:24:27.861  1430  4651 V MediaProvider: calling app has PERMISSION_READ_IMAGES? false
+12-07 13:24:27.866  1430  4651 W MediaProvider: Forgot to handle a top level directory in getContentUriForFile?
+12-07 13:24:27.875  1430  4651 W MediaProvider: isAppCloneUserPair for user 0: false
+12-07 13:24:27.879  1430  1560 V DatabaseBackupAndRecovery: Created relation b/w 155 and com.example.androidmessageapp.demo.identity::0
+12-07 13:24:27.924   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:27.926  1308  6994 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-07 13:24:27.937  1308  7075 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-07 13:24:28.012  7149  7149 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=an instance of android.widget.TextView and view.getText() with or without transformation to match: is "Nguyễn Minh Anh"}' assertion on view view.getId() is <2131230974/com.example.androidmessageapp.demo.identity:id/input0>
+12-07 13:24:28.023  7149  7149 I ViewInteraction: Performing 'scroll to' action on view an instance of android.widget.TextView and view.getText() equals string from resource id: <2131624051> [id_people] value: Mọi người
+12-07 13:24:28.025  7149  7149 I ScrollToAction: View is already displayed. Returning.
+12-07 13:24:28.026   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.029  7149  7149 I ViewInteraction: Performing 'single click' action on view an instance of android.widget.TextView and view.getText() equals string from resource id: <2131624051> [id_people] value: Mọi người
+12-07 13:24:28.089  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): androidx.activity.OnBackPressedDispatcher$Api34Impl$createOnBackAnimationCallback$1@d802114
+12-07 13:24:28.093   673  1791 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-07 13:24:28.094   673  1807 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-07 13:24:28.112   523   611 D AudioFlinger: mixer(0x78a1c9a3e790) throttle end: throttle time(33)
+12-07 13:24:28.127   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.228   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.320   523   582 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-07 13:24:28.335   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.436   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.538   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.604  1381  1404 I SpellCheckerSession: SpellCheckerSession.onClose():439 com.google.android.keyboard.client.delight5.LanguageIdentifier@90d8fd6 is closed
+12-07 13:24:28.604  1381  2756 I SpellCheckerSession: SpellCheckerSession.onClose():439 com.google.android.keyboard.client.delight5.LanguageIdentifier@45ed144 is closed
+12-07 13:24:28.620  7149  7149 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=(view has effective visibility <VISIBLE> and view.getGlobalVisibleRect() to return non-empty rectangle)}' assertion on view an instance of android.widget.TextView and view.getText() with or without transformation to match: is "Nguyễn Thị Phương Thảo"
+12-07 13:24:28.636  7149  7149 I ViewInteraction: Performing 'send keyCode: 4, metaState: 0 key event' action on view view.getRootView() to equal view
+12-07 13:24:28.638   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.726  1381  1381 W AndroidSpellCheckerService: AndroidSpellCheckerService.initialize():72 initialize...
+12-07 13:24:28.726  1381  1381 I ShortcutsDataManager: ShortcutsDataManager.onContentChanged():75 onContentChanged()
+12-07 13:24:28.726  1381  1381 I ContactsDataManager: ContactsDataManager.onContentChanged():153 onContentChanged()
+12-07 13:24:28.726  1381  1381 W AndroidSpellCheckerService: AndroidSpellCheckerService.initialize():82 initialize...done
+12-07 13:24:28.728  1381  2756 I Delight5: JniUtil.loadLibrary():32 loadLibrary(): nativeLibraryLoaded=true
+12-07 13:24:28.728  1381  2756 I AndroidSpellCheckerService: AndroidSpellCheckerService.createSession():139 com.google.android.keyboard.client.delight5.LanguageIdentifier@79b92c8 is created
+12-07 13:24:28.729  1381  2756 I Delight5: JniUtil.loadLibrary():32 loadLibrary(): nativeLibraryLoaded=true
+12-07 13:24:28.729  1381  2756 I AndroidSpellCheckerService: AndroidSpellCheckerService.createSession():139 com.google.android.keyboard.client.delight5.LanguageIdentifier@b879a86 is created
+12-07 13:24:28.733  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@3b32372
+12-07 13:24:28.739   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.844   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.917  7149  7149 I KeyEventActionBase: Back was pressed but there was no Activity stage transition in 150ms. Pressing back may trigger an activity stage transition if the activity is finished as a result. However, the activity may handle the back behavior in any number of other ways internally as well, such as popping the fragment back stack, dismissing a dialog, otherwise manually transacting fragments, etc.
+12-07 13:24:28.934  7149  7149 I ViewInteraction: Performing 'scroll to' action on view an instance of android.widget.TextView and view.getText() equals string from resource id: <2131624067> [id_settings] value: Cài đặt
+12-07 13:24:28.937  7149  7149 I ScrollToAction: View is already displayed. Returning.
+12-07 13:24:28.944   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:28.953  7149  7149 I ViewInteraction: Performing 'single click' action on view an instance of android.widget.TextView and view.getText() equals string from resource id: <2131624067> [id_settings] value: Cài đặt
+12-07 13:24:28.976   673   833 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-07 13:24:28.980  1010  1163 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 16 up
+12-07 13:24:28.990  1010  1163 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 16 up
+12-07 13:24:29.023   673  1807 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-07 13:24:29.023   673   687 W AS.PlaybackActivityMon: No piid assigned for invalid/internal port id 16
+12-07 13:24:29.024  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): androidx.activity.OnBackPressedDispatcher$Api34Impl$createOnBackAnimationCallback$1@d802114
+12-07 13:24:29.051   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.153   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.233  1381  2756 I SpellCheckerSession: SpellCheckerSession.onClose():439 com.google.android.keyboard.client.delight5.LanguageIdentifier@79b92c8 is closed
+12-07 13:24:29.237  1381  1404 I SpellCheckerSession: SpellCheckerSession.onClose():439 com.google.android.keyboard.client.delight5.LanguageIdentifier@b879a86 is closed
+12-07 13:24:29.247   523   582 I APM_AudioPolicyManager: getNewOutputDevices io 13 recent device override {AUDIO_DEVICE_OUT_SPEAKER, @:}
+12-07 13:24:29.254   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.268  7149  7149 I ViewInteraction: Checking 'MatchesViewAssertion{viewMatcher=(view has effective visibility <VISIBLE> and view.getGlobalVisibleRect() to return non-empty rectangle)}' assertion on view view.getId() is <2131231085/com.example.androidmessageapp.demo.identity:id/notifications>
+12-07 13:24:29.275   673  1791 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@6b623707 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-07 13:24:29.277  1069  1069 D RecentsView: onTaskDisplayChanged: 525, new displayId = 0
+12-07 13:24:29.280   530   785 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x73e69582b680) with descriptor: '(not cached)'
+12-07 13:24:29.286   942   997 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-07 13:24:29.288  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@515fee6 in: PAUSED
+12-07 13:24:29.288  7149  7149 V ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=com.example.member3.demo.identity.DemoActivity@515fee6
+12-07 13:24:29.290   673   695 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@6b623707 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-07 13:24:29.293   579  2803 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:29.293   579  2803 W libbinder.IPCThreadState: Sending oneway calls to frozen process.
+12-07 13:24:29.294  1069  1069 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-07 13:24:29.301   673   762 W InputChannel-JNI: Channel already disposed.
+12-07 13:24:29.303   465   465 D Zygote  : Forked child process 7196
+12-07 13:24:29.308  7196  7196 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10250
+12-07 13:24:29.309  7196  7196 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10250/pid_7196
+12-07 13:24:29.312  7196  7196 I Zygote  : Process 7196 created for com.example.androidmessageapp.demo.identity.test
+12-07 13:24:29.314  7196  7196 I o.identity.test: Late-enabling -Xcheck:jni
+12-07 13:24:29.316   942  1129 I Surface : Creating surface for consumer unnamed-942-26 with slotExpansion=1 for 64 slots
+12-07 13:24:29.319   942  1129 I Surface : Creating surface for consumer VRI[test]#24(BLAST Consumer)24 with slotExpansion=1 for 64 slots
+12-07 13:24:29.324  7149  7197 D ProfileInstaller: Installing profile for com.example.androidmessageapp.demo.identity
+12-07 13:24:29.336  7196  7196 I o.identity.test: Using generational CollectorTypeCMC GC.
+12-07 13:24:29.338  7196  7196 W o.identity.test: Unexpected CPU variant for x86: x86_64.
+12-07 13:24:29.338  7196  7196 W o.identity.test: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-07 13:24:29.343   539   556 I adbd    : jdwp connection from 7196
+12-07 13:24:29.353   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.357   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.373  7196  7196 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-07 13:24:29.377  1069  1069 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-07 13:24:29.397  1069  1069 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-07 13:24:29.399   492   610 I RanchuHwc: logCompositionFallbackIfChanged: layer 97 CompositionType fallback from 3 to 1
+12-07 13:24:29.399   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.399   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.399   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.399   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.399   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.401  1069  1141 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=514 windowingMode=1 user=0 lastActiveTime=670004] null, [id=524 windowingMode=1 user=0 lastActiveTime=1162668] null, [id=525 windowingMode=1 user=0 lastActiveTime=1162670] null]
+12-07 13:24:29.416  7196  7196 D CompatChangeReporter: Compat change id reported: 333566037; UID 10250; state: ENABLED
+12-07 13:24:29.418   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.418   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.418   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.418   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.418   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.430  7196  7196 D nativeloader: Configuring clns-9 for other apk /data/app/~~pr6IdcKOcsOqv57dsyqCWw==/com.example.androidmessageapp.demo.identity.test-BD7peAmd4Xs8xgLjR6h9bQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~pr6IdcKOcsOqv57dsyqCWw==/com.example.androidmessageapp.demo.identity.test-BD7peAmd4Xs8xgLjR6h9bQ==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.example.androidmessageapp.demo.identity.test
+12-07 13:24:29.433   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.433   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.433   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.433   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.433   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.446  7196  7196 V GraphicsEnvironment: Currently set values for:
+12-07 13:24:29.446  7196  7196 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-07 13:24:29.446  7196  7196 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-07 13:24:29.446  7196  7196 V GraphicsEnvironment: com.example.androidmessageapp.demo.identity.test is not listed in per-application setting
+12-07 13:24:29.446  7196  7196 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-07 13:24:29.448  7196  7196 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-07 13:24:29.449   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.449   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.449   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.449   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.449   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.449   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.458   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.458  7196  7196 D CompatChangeReporter: Compat change id reported: 407952621; UID 10250; state: ENABLED
+12-07 13:24:29.458  7196  7196 D CompatChangeReporter: Compat change id reported: 419020719; UID 10250; state: ENABLED
+12-07 13:24:29.467   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.467  7196  7196 D CompatChangeReporter: Compat change id reported: 458413887; UID 10250; state: ENABLED
+12-07 13:24:29.467   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.467   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.467   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.467   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.467   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.482   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.483   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.483   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.483   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.483   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.483   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.499   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.499   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.499   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.499   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.499   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.499   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.515   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.516   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.516   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.516   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.516   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.516   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.532   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.532   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.532   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.532   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.532   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.532   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.550   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.550   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.550   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.550   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.550   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.550   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.560   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.566   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.566   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.566   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.566   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.566   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.566   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.581   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.582   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.582   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.582   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.582   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.582   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.588  7196  7196 D CompatChangeReporter: Compat change id reported: 418924588; UID 10250; state: ENABLED
+12-07 13:24:29.596  7196  7196 W HWUI    : Unknown dataspace 0
+12-07 13:24:29.598   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.599   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.599   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.599   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.599   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.599   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.613  7196  7212 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-07 13:24:29.615   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.616   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.616   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.616   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.616   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.616   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.616  7196  7217 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-07 13:24:29.617  7196  7212 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-07 13:24:29.618  7196  7212 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-07 13:24:29.626  7196  7212 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-07 13:24:29.627  7196  7212 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-07 13:24:29.633   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.633   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.633   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.633   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.633   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.633   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.648   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.648   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.648   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.648   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.648   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.648   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.660   673   687 W InputChannel-JNI: Channel already disposed.
+12-07 13:24:29.660   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.666   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.666   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.666   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.666   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.666   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.674   942   997 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-07 13:24:29.677   530   559 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x73e69582b890) with descriptor: '(not cached)'
+12-07 13:24:29.681  7196  7196 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@e31c3fc
+12-07 13:24:29.683  7196  7196 D VRI[InstrumentationActivityInvoker$EmptyActivity]: WindowInsets changed: 432x960 statusBars:[0,52,0,0] navigationBars:[0,0,0,24] mandatorySystemGestures:[0,63,0,32] 
+12-07 13:24:29.683   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.683   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.683   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.683   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.683   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.688   530  1174 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10250 pid=7196
+12-07 13:24:29.688   530  1174 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10250 => denied (751 us)
+12-07 13:24:29.689   530  1174 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10250 pid=7196
+12-07 13:24:29.689   530  1174 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10250 => denied (998 us)
+12-07 13:24:29.691   530  1174 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10250 pid=7196
+12-07 13:24:29.691   530  1174 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10250 => denied (1646 us)
+12-07 13:24:29.691   530  1174 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10250 pid=7196
+12-07 13:24:29.691   530  1174 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10250 => denied (616 us)
+12-07 13:24:29.698  7196  7196 I Surface : Creating surface for consumer unnamed-7196-0 with slotExpansion=1 for 64 slots
+12-07 13:24:29.699   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.699   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.699   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.699   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.699   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.700  7196  7196 I Surface : Creating surface for consumer VRI[InstrumentationActivityInvoker$EmptyActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-07 13:24:29.715   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.716   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.716   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.716   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.716   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.732   673   687 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10250 pid=0
+12-07 13:24:29.733   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.733   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.733   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.733   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.733   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.735   673   687 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10250 => denied (3124 us)
+12-07 13:24:29.735   673   687 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10250 pid=0
+12-07 13:24:29.735   673   687 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10250 => denied (93 us)
+12-07 13:24:29.735   673   687 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10250 pid=0
+12-07 13:24:29.735   673   687 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10250 => denied (89 us)
+12-07 13:24:29.736   673   687 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10250 pid=0
+12-07 13:24:29.736   673   687 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10250 => denied (599 us)
+12-07 13:24:29.742  1069  1069 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-07 13:24:29.745  1069  1069 D ViewRootImpl: Skipping stats log for color mode
+12-07 13:24:29.745  1069  1069 D BaseActivity: Launcher flags updated: [state_started] +[state_started]
+12-07 13:24:29.745  1069  1069 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[state_resumed|state_user_active]
+12-07 13:24:29.747  1069  1069 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_user_active] +[]
+12-07 13:24:29.747  1069  1069 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_user_active] +[state_deferred_resumed]
+12-07 13:24:29.747  1069  1069 D StatsLog: LAUNCHER_ONRESUME
+12-07 13:24:29.748   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.748   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.748   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.748   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.749   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.749  1069  1069 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=6}
+12-07 13:24:29.750  1069  1069 I Surface : Creating surface for consumer unnamed-1069-23 with slotExpansion=1 for 64 slots
+12-07 13:24:29.752  1069  1069 I Surface : Creating surface for consumer VRI[NexusLauncherActivity]#13(BLAST Consumer)13 with slotExpansion=1 for 64 slots
+12-07 13:24:29.761  1069  1143 D QuickstepModelDelegate: notifyAppTargetEvent action=1 launchLocation=
+12-07 13:24:29.765   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.765  1069  1069 D SsBaseTemplateCard: Passed-in item info is null
+12-07 13:24:29.765  1069  1069 D SsBaseTemplateCard: Passed-in item info is null
+12-07 13:24:29.765   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.765  1069  1069 D SsBaseTemplateCard: Passed-in item info is null
+12-07 13:24:29.765   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.765  1069  1069 D SsBaseTemplateCard: Passed-in item info is null
+12-07 13:24:29.765  1069  1069 I SsBaseTemplateCard: Secondary card pane is null
+12-07 13:24:29.765   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.765  1453  1844 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-07 13:24:29.766  1453  1844 I AiAiEcho: EchoTargets: 
+12-07 13:24:29.766  1453  1844 I AiAiEcho: Filtered by AiAi flag check: 
+12-07 13:24:29.766  1453  1844 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-07 13:24:29.766   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.766  1453  1844 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-07 13:24:29.767  1069  1069 D BaseDepthController: setSurface:
+12-07 13:24:29.767  1069  1069 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-07 13:24:29.767  1069  1069 D BaseDepthController: 	mBaseSurface: Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#487)/@0x236b378
+12-07 13:24:29.767  1069  1069 V BaseDepthController: Applying blur: 30 to Surface(name=VRI-com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity#487)/@0x236b378 applyImmediately: false
+12-07 13:24:29.767  1453  1844 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-07 13:24:29.767  1069  1069 D BaseDepthController: shouldBlurWorkspace: true targetState: AllApps currentStableState: AllApps mCurrentBlur: 30 mLauncher.getDepthBlurTargets(): [com.android.launcher3.Workspace{462b807 V.ED..... ......ID 0,0-432,960 #7f0a0486 app:id/workspace}, com.android.launcher3.Hotseat{e84ad34 V.ED..... .......D 0,771-432,960 #7f0a01f6 app:id/hotseat}]
+12-07 13:24:29.775   942  1238 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@f670d1
+12-07 13:24:29.784   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.784   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.784   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.785   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.785   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.801   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.801   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.801   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.801   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.801   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.801   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.817  1069  1069 D SsBaseTemplateCard: Passed-in item info is null
+12-07 13:24:29.817  1069  1069 D SsBaseTemplateCard: Passed-in item info is null
+12-07 13:24:29.817  1069  1069 D SsBaseTemplateCard: Passed-in item info is null
+12-07 13:24:29.817  1069  1069 D SsBaseTemplateCard: Passed-in item info is null
+12-07 13:24:29.817  1069  1069 I SsBaseTemplateCard: Secondary card pane is null
+12-07 13:24:29.818   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.818   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.818   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.818   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.818   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.818   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.823   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.823   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.838  7149  7149 D VRI[DemoActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-07 13:24:29.847  1069  1069 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-07 13:24:29.853  1069  1141 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=514 windowingMode=1 user=0 lastActiveTime=670004] null, [id=524 windowingMode=1 user=0 lastActiveTime=1162668] null, [id=525 windowingMode=1 user=0 lastActiveTime=1163060] null]
+12-07 13:24:29.857  1069  1069 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] +[state_window_focused]
+12-07 13:24:29.861  1381  1381 I SubtypeOperator: SubtypeOperator$1.onUnbindInput():64 
+12-07 13:24:29.862  1381  1381 I SubtypeOperator: SubtypeOperator$1.onBindInput():53 
+12-07 13:24:29.866   492   610 I RanchuHwc: logCompositionFallbackIfChanged: layer 98 CompositionType fallback from 2 to 1
+12-07 13:24:29.866   492   610 I RanchuHwc: logCompositionFallbackIfChanged: layer 99 CompositionType fallback from 2 to 1
+12-07 13:24:29.866  1069  1069 D LauncherStateManager: StateManager.cancelAnimation: animation ongoing: false, partial trace:
+12-07 13:24:29.866  1069  1069 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.setCurrentAnimation(go/retraceme 9bf9d747b28c192bd799fb0161a08498ac2b938f666e7966c0095b4da2c9b843:59)
+12-07 13:24:29.866  1069  1069 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager.createWallpaperOpenAnimations(go/retraceme 9bf9d747b28c192bd799fb0161a08498ac2b938f666e7966c0095b4da2c9b843:712)
+12-07 13:24:29.866  1069  1069 D LauncherStateManager: 	at com.android.launcher3.QuickstepTransitionManager$WallpaperOpenLauncherAnimationRunner.onAnimationStart(go/retraceme 9bf9d747b28c192bd799fb0161a08498ac2b938f666e7966c0095b4da2c9b843:135)
+12-07 13:24:29.867  1069  1069 D b/311077782: LauncherAnimationRunner.setAnimation
+12-07 13:24:29.867   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.867   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.867   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.867   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.867   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.867   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.867   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.867   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.869   673   797 W InputChannel-JNI: Channel already disposed.
+12-07 13:24:29.876   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.876   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.877  1381  1381 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2477 
+12-07 13:24:29.883   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.883  1381  1381 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.google.android.apps.nexuslauncher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}}, false)
+12-07 13:24:29.883  1381  1381 W LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():369 Null input view, cannot update padding!
+12-07 13:24:29.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.884   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.884  1381  1381 I AbstractContentDataManager: AbstractContentDataManager.startImportContentTask():241 startImportContentTask()
+12-07 13:24:29.885  1381  6826 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 0, locked = false
+12-07 13:24:29.885  1381  2066 I AbstractContentDataManager: AbstractContentDataManager$ImportContentTask.doInBackground():257 doInBackground()
+12-07 13:24:29.885  1381  2066 I PersonalDictionaryDataHandler: PersonalDictionaryDataHandler.beginProcess():114 LanguageTags = [en-US, vi]
+12-07 13:24:29.885  7149  7149 I AutofillManager: onInvisibleForAutofill(): expiringResponse
+12-07 13:24:29.891  1381  6826 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-07 13:24:29.892  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@3b32372
+12-07 13:24:29.892  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@515fee6 in: STOPPED
+12-07 13:24:29.892  7149  7149 V ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=com.example.member3.demo.identity.DemoActivity@515fee6
+12-07 13:24:29.901   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.902   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.902   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.902   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.902   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.902   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.902   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.902   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.914  7149  7149 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-07 13:24:29.916   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.916   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.916   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.916   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.916   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.916   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.916   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.916   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.917  1089  1089 V InlineSuggestionRenderService: handleDestroySuggestionViews called for 0:1887183605
+12-07 13:24:29.932   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.932   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.932   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.932   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.932   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.932   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.932   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.932   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.945  7149  7149 D LifecycleMonitor: Lifecycle status change: com.example.member3.demo.identity.DemoActivity@515fee6 in: DESTROYED
+12-07 13:24:29.945  7149  7149 V ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+12-07 13:24:29.946  7149  7167 I TestRunner: finished: loginProfilePeopleSettingsAndRotation(com.example.member3.demo.identity.IdentitySmokeTest)
