@@ -43,6 +43,6 @@ Hai bài test dùng repository Android thật để gửi/nhận socket và retr
 
 Màn hình nằm trong source set debug, dùng Java/XML/MVVM và Repository HTTP/Socket.IO. Tác vụ HTTP chạy ngoài main thread. Socket tách theo tài khoản, gỡ listener khi màn hình dừng và đăng ký lại room khi reconnect. Client theo [hướng dẫn auth của Socket.IO Java](https://socketio.github.io/socket.io-client-java/initialization.html).
 
-Tài khoản Alice/Bob và hội thoại mẫu thuộc demo N2. Đăng nhập email, danh sách hội thoại và repository Room hiện có vẫn cần ghép API domain N1. Màn hình này hiện có tin văn bản, lịch sử, thu hồi, typing và receipt. Giao diện gửi file, reaction và gọi thoại sẽ được tích hợp ở bước tiếp theo. Dữ liệu demo mất khi server dừng.
+Tài khoản Alice/Bob và hội thoại mẫu thuộc demo N2. Đăng nhập email, danh sách hội thoại và repository Room hiện có vẫn cần ghép API domain N1. Màn hình này có tin văn bản, lịch sử, trả lời, thu hồi, biểu cảm, ghim, tìm kiếm, chuyển tiếp trong cùng hội thoại và gửi/lưu file. Xem [hướng dẫn tương tác và tệp](CHAT_ACTIONS.md). Giao diện cuộc gọi cần ghép phần calls của N4. Dữ liệu demo mất khi server dừng.
 
 APK ở `app/build/outputs/apk/debug/app-debug.apk`.

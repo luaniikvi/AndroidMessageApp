@@ -47,6 +47,7 @@ public final class ServerChatActivity extends BaseActivity {
     private int anchor;
     private int anchorTop;
     private String draftAccount;
+    private String lastViewLabel;
     private SharedPreferences prefs;
     private ServerMessage.Attachment downloadFile;
     private final ActivityResultLauncher<String[]> pickFile = registerForActivityResult(
@@ -72,6 +73,7 @@ public final class ServerChatActivity extends BaseActivity {
             downloadFile = new ServerMessage.Attachment(new org.json.JSONObject(saved.getString("downloadFile")));
         } catch (org.json.JSONException ignored) { }
         prefs = getSharedPreferences("server-chat-demo", MODE_PRIVATE);
+        model.storage(prefs);
         if (saved == null) {
             binding.serverAddress.setText(prefs.getString("address", "http://127.0.0.1:3102"));
             binding.account.setSelection(prefs.getInt("account", 0));
@@ -142,6 +144,8 @@ public final class ServerChatActivity extends BaseActivity {
             @Override public void afterTextChanged(Editable s) {}
         });
         model.state().observe(this, state -> {
+            boolean changingMode = !java.util.Objects.equals(lastViewLabel, state.viewLabel);
+            lastViewLabel = state.viewLabel;
             int oldCount = adapter.getItemCount();
             boolean atEnd = oldCount == 0 || layout.findLastVisibleItemPosition() >= oldCount - 2;
             binding.connection.setText(state.connection);
@@ -170,10 +174,14 @@ public final class ServerChatActivity extends BaseActivity {
             binding.connect.setEnabled(!state.sending && state.pending == null && !model.busyFile());
             binding.composer.setEnabled(model.connectedOnce() && state.pending == null);
             adapter.update(state.items);
-            if (requestedOlder && state.items.size() > oldCount) {
-                layout.scrollToPositionWithOffset(Math.max(0, anchor) + state.items.size() - oldCount, anchorTop);
+            if (changingMode && !state.items.isEmpty()) {
+                binding.messages.scrollToPosition(state.viewLabel == null ? state.items.size() - 1 : 0);
                 requestedOlder = false;
-            } else if (atEnd && state.items.size() > oldCount && !state.items.isEmpty()) {
+            } else if (requestedOlder && state.items.size() > oldCount) {
+                layout.scrollToPositionWithOffset(Math.max(0, anchor)
+                        + (state.viewLabel == null ? state.items.size() - oldCount : 0), anchorTop);
+                requestedOlder = false;
+            } else if (state.viewLabel == null && atEnd && state.items.size() > oldCount && !state.items.isEmpty()) {
                 binding.messages.scrollToPosition(state.items.size() - 1);
             }
             if (state.error != null) requestedOlder = false;
@@ -202,8 +210,13 @@ public final class ServerChatActivity extends BaseActivity {
     }
     private final class Messages extends RecyclerView.Adapter<Row> {
         private final List<ServerMessage> values = new ArrayList<>();
+        private String signature = "";
         void update(List<ServerMessage> updated) {
-            if (same(updated)) return;
+            StringBuilder current = new StringBuilder(model.userId());
+            for (ServerMessage message : updated) current.append(message.id).append(message.revision)
+                    .append(message.read).append(':').append(message.delivered).append(model.renderedText(message));
+            if (signature.equals(current.toString())) return;
+            signature = current.toString();
             values.clear(); values.addAll(updated); notifyDataSetChanged();
         }
         boolean same(List<ServerMessage> updated) {

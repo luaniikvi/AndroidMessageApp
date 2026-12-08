@@ -30,6 +30,34 @@ public final class ServerChatViewModel extends ViewModel {
     private boolean visible, sending, loading, dirty, typing;
     private long readThrough;
     private int generation;
+    private android.content.SharedPreferences storage;
+    public void storage(android.content.SharedPreferences value) { storage = value; }
+    private String pendingKey() { return "pending-" + address + "-" + account + "-" + ServerChatRepository.CONVERSATION; }
+    private void savePending() {
+        if (storage == null || address == null) return;
+        if (pendingId == null) { storage.edit().remove(pendingKey()).commit(); return; }
+        try {
+            org.json.JSONObject value = new org.json.JSONObject().put("id", pendingId).put("text", pendingText)
+                    .put("forward", pendingForward).put("file", pendingFile == null ? null : pendingFile.toString())
+                    .put("attachment", attachmentId).put("body", pendingBody);
+            storage.edit().putString(pendingKey(), value.toString()).commit();
+        } catch (org.json.JSONException e) { throw new IllegalStateException(e); }
+    }
+    private void restorePending() {
+        if (storage == null) return;
+        String saved = storage.getString(pendingKey(), null);
+        if (saved == null) return;
+        try {
+            org.json.JSONObject value = new org.json.JSONObject(saved);
+            pendingId = value.getString("id"); pendingText = value.getString("text");
+            pendingForward = value.optString("forward", null); attachmentId = value.optString("attachment", null);
+            pendingBody = value.optJSONObject("body");
+            String uri = value.optString("file", null); pendingFile = uri == null ? null : android.net.Uri.parse(uri);
+        } catch (org.json.JSONException e) {
+            pendingId = null; pendingText = null; pendingBody = null; pendingForward = null; pendingFile = null;
+            attachmentId = null; storage.edit().remove(pendingKey()).commit();
+        }
+    }
     private boolean historyInitialized;
     private ServerMessage reply;
     private org.json.JSONObject pendingBody;
@@ -51,7 +79,8 @@ public final class ServerChatViewModel extends ViewModel {
             if (parent.id.equals(message.replyId)) { quote = parent.recalled ? "Tin nhắn đã thu hồi" : parent.text; break; }
         return (message.pinned ? "📌 " : "") + (message.forwarded ? "Đã chuyển tiếp\n" : "")
                 + (quote == null ? "" : "↪ " + quote + "\n") + message.text
-                + (message.reactions.isEmpty() ? "" : "\n" + message.reactions);
+                + (message.reactions.isEmpty() ? "" : "\n" + message.reactions.replace("like ", "👍 ").replace("heart ", "❤️ ")
+                        .replace("laugh ", "😂 ").replace("surprise ", "😮 ").replace("sad ", "😢 ").replace("angry ", "😠 "));
     }
     public void browser(String query, boolean pins) {
         if (repository == null) return;
@@ -140,6 +169,7 @@ public final class ServerChatViewModel extends ViewModel {
         messages.clear(); pendingId = null; pendingText = null; next = null;
         historyInitialized = false;
         sending = false; loading = false; dirty = false; readThrough = 0; typing = false; error = null;
+        restorePending();
         resume();
     }
     public void resume() {
@@ -222,11 +252,11 @@ public final class ServerChatViewModel extends ViewModel {
     public void dropPending() {
         if (sending) return;
         pendingText = null; pendingId = null; pendingBody = null; pendingFile = null;
-        pendingForward = null; attachmentId = null; error = null; publish(); refresh();
+        pendingForward = null; attachmentId = null; error = null; savePending(); publish(); refresh();
     }
     public void retry() {
         if (repository == null || pendingId == null || sending) return;
-        sending = true; error = null; publish();
+        savePending(); sending = true; error = null; publish();
         final int epoch = generation;
         ServerChatRepository.Result<ServerMessage> complete = (value, problem) -> {
             if (epoch != generation) return;
@@ -235,7 +265,7 @@ public final class ServerChatViewModel extends ViewModel {
                 merge(value); pendingText = null; pendingId = null; pendingFile = null;
                 pendingForward = null; pendingBody = null; attachmentId = null;
             } else error = problem;
-            publish(); if (browseQuery != null) loadBrowse(false);
+            savePending(); publish(); if (browseQuery != null) loadBrowse(false);
         };
         if (pendingForward != null) repository.forward(pendingForward, pendingId, complete);
         else if (pendingFile != null && attachmentId == null) {
@@ -251,7 +281,7 @@ public final class ServerChatViewModel extends ViewModel {
                     pendingBody = new org.json.JSONObject().put("type", "FILE").put("clientMessageId", pendingId)
                             .put("attachmentIds", new org.json.JSONArray().put(id));
                 } catch (org.json.JSONException e) { complete.accept(null, e.getMessage()); return; }
-                repository.sendBody(pendingBody, complete);
+                savePending(); repository.sendBody(pendingBody, complete);
             });
         } else repository.sendBody(pendingBody, complete);
     }

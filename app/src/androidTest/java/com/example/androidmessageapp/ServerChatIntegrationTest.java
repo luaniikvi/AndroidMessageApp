@@ -21,6 +21,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.*;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.action.ViewActions.*;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.allOf;
 
 @RunWith(AndroidJUnit4.class)
 public class ServerChatIntegrationTest {
@@ -103,11 +104,11 @@ public class ServerChatIntegrationTest {
             onView(withId(R.id.composer)).perform(replaceText(text), closeSoftKeyboard());
             onView(withId(R.id.send)).perform(click());
             waitMessage(text);
-            onView(withText(containsString(text))).perform(longClick());
+            onView(allOf(withId(R.id.content), withText(containsString(text)))).perform(longClick());
             onView(withText("Biểu cảm")).perform(click());
             onView(withText("❤️ Yêu thích")).perform(click());
-            waitMessage(text + "\nheart 1");
-            onView(withText(containsString(text))).perform(longClick());
+            waitMessage(text + "\n❤️ 1");
+            onView(allOf(withId(R.id.content), withText(containsString(text)))).perform(longClick());
             onView(withText("Ghim")).perform(click());
             waitMessage("📌 " + text);
             onView(withId(R.id.pins)).perform(click()); waitText(R.id.viewLabel, "Tin đã ghim");
@@ -130,7 +131,7 @@ public class ServerChatIntegrationTest {
     private void waitMessage(String text) throws Exception {
         long until = System.currentTimeMillis() + 15000;
         while (true) {
-            try { onView(withText(containsString(text))).check(matches(isDisplayed())); return; }
+            try { onView(allOf(withId(R.id.content), withText(containsString(text)))).check(matches(isDisplayed())); return; }
             catch (AssertionError | androidx.test.espresso.NoMatchingViewException e) {
                 if (System.currentTimeMillis() > until) throw e;
                 Thread.sleep(200);
