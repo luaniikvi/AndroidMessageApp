@@ -8,6 +8,12 @@ M1: identity đã có 10 handler thật (register/login/refresh/logout/reset req
 
 Kiểm thử PostgreSQL provider M1 PASS: đăng ký/login, trùng email, password không trim, refresh đồng thời chỉ một thành công, profile/privacy/attachment deny, DIRECT đồng thời 201+200 cùng ID, preferences/hidden/open lại, password revoke phiên khác, reset qua fake delivery không trả token HTTP, one-use và logout. PostgreSQL foundation test vẫn PASS. Đây là FAKE PORT TEST PASS với PostgreSQL thật, chưa phải tích hợp N2/email thật. Chưa bật calls, module khác tiếp tục ở M2/M4. Script kiểm tra scope/secret cục bộ không thay CI ownership từ base.
 
+## Phương án B — checkpoint Mốc 2
+
+M1 `7ba6ba5` đã push origin/akhoa. Thêm social repository/service/handlers: user search/public/activity, friend request send/list/action, friends/delete, blocks/list/put/delete. Thêm groups repository/service/handlers: idempotent create, metadata/avatar port, members/add/remove/role/owner/leave. Thêm polls repository/service/handlers: create/GET/vote/change/close, MessageCommands chung Tx, rollback nếu adapter lỗi. Không sửa D_0001–4 hoặc bảng messaging. Block giữ friendship/pending và nhóm theo contract, chặn tương tác riêng qua policy.
+
+PostgreSQL provider M2 PASS 26 successful operations; kiểm tra schema response thật, role outsider/self-escalation, owner transfer, membership revoke, idempotency conflict, vote/đổi/đóng, fake message failure rollback poll/events, cursor sai actor/query. Tổng integration 3 scenario PASS; lint/typecheck PASS. N2 thật vẫn BLOCKED; group/poll events chỉ xác minh fake delivery sau commit. Calls xử lý block/session termination sẽ nối ở M4, chưa tuyên bố pass phần đó.
+
 Ngày 07/12/2026. Đây là bàn giao foundation/contract/stub N1; chưa kết thúc baseline chung của nhóm và chưa triển khai Mốc 1–4. Không tuyên bố hoàn thành app nhắn tin hoặc gọi Internet.
 
 ## Tài liệu và kiểm tra ban đầu
