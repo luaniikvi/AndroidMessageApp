@@ -54,7 +54,9 @@ export async function runTransaction<T>(
   }
   // Commit đã bền vững: lỗi vận chuyển event không được biến thành lỗi rollback/retry thao tác ghi.
   for (const callback of callbacks) {
-    try { await callback(); } catch (error) { onAfterCommitError(error); }
+    try { await callback(); } catch (error) {
+      try { onAfterCommitError(error); } catch { /* Reporter lỗi cũng không thể đảo ngược COMMIT đã thành công. */ }
+    }
   }
   return result;
 }

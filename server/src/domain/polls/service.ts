@@ -11,6 +11,10 @@ export class PollService {
   readonly repository = new PollRepository();
   constructor(private readonly d: DomainDependencies) {}
   async project(actorId: string, id: string, sql: Sql = this.d.db, tx?: Tx): Promise<Poll> {
+    if(!tx)return this.d.db.transaction(async readTx=>{
+      await readTx.query('SELECT pg_advisory_xact_lock_shared(713101,2)');
+      return this.project(actorId,id,readTx,readTx);
+    });
     const row = await this.repository.row(sql, id);
     if (!row) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy bình chọn');
     await this.d.access.authorize(actorId, row.conversation_id, 'READ', tx);

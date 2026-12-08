@@ -53,6 +53,7 @@ test('Tx commit flushes callbacks after release; rollback discards; callback fai
     tx.afterCommit(() => { trace.push('forbidden'); }); throw new Error('rollback');
   }, () => {}));
   assert.deepEqual(trace, ['BEGIN', 'ROLLBACK', 'release']);
+  assert.equal(await runTransaction(client,async tx=>{tx.afterCommit(()=>{throw new Error('transport failed');});return 'committed';},()=>{throw new Error('reporter failed');}),'committed');
 });
 const migration = (id: string, dependsOn: string[] = []): Migration => ({ id, dependsOn, checksum: id, sql: '' });
 test('migration graph detects duplicate/missing/cyclic dependencies and sorts deterministically', () => {

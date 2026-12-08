@@ -1,0 +1,20 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { iceConfiguration } from '../../src/domain/calls/ice.js';
+import { participant,selected,control } from '../../src/domain/calls/policy.js';
+import type { CallRow } from '../../src/domain/calls/repository.js';
+import { testConfig } from './test-host.js';
+test('call session projection and TURN credential expiry use configured clock, no media payload',()=>{
+  const row={caller_id:'a',callee_id:'b',caller_session_id:'a1',callee_session_id:null,state:'RINGING'} as CallRow;
+  assert.equal(selected(row,{userId:'b',sessionId:'b1'},true),true);
+  assert.throws(()=>participant(row,{userId:'c',sessionId:'c1'}),{code:'NOT_FOUND'});
+  assert.throws(()=>control(row,{userId:'a',sessionId:'a2'}),{code:'CALL_NOT_PARTICIPANT'});
+  row.state='CONNECTING';row.callee_session_id='b2';
+  assert.equal(selected(row,{userId:'b',sessionId:'b1'},true),false);
+  assert.throws(()=>iceConfiguration(testConfig,'a','a1',0),{code:'SERVICE_UNAVAILABLE'});
+  const result=iceConfiguration({...testConfig,turnUrls:['turn:example.invalid'],turnSecret:'unit-secret',turnTtlSeconds:300},'a','a1',0);
+  assert.equal(result.expiresAt,'1970-01-01T00:05:00.000Z');
+  assert.equal(result.iceServers[0]!.username,'300:a:a1');
+  assert.equal(result.iceServers[0]!.credential,createHmac('sha1','unit-secret').update('300:a:a1').digest('base64'));
+});

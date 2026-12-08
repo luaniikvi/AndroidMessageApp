@@ -2,9 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import type { Authenticator } from '../foundation/auth.js';
 import type { Database } from '../foundation/db.js';
 import type { AccessPort, CallSignalingPort, DomainPort, MessagingPorts } from '../foundation/ports.js';
+import type { SignalingActivity } from '../domain/calls/signaling.js';
 
 export interface MessagingFactoryDependencies {
   db: Database; auth: Authenticator; access: AccessPort; domain: DomainPort; callSignaling: CallSignalingPort;
+  signalingActivity?: SignalingActivity;
 }
 export interface MessagingModule {
   ports: MessagingPorts;

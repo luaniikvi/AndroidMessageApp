@@ -8,6 +8,9 @@ export interface Config {
   resetLifetimeSeconds: number;
   messagingFactoryModule?: string;
   resetDeliveryModule?: string;
+  turnUrls?: string[];
+  turnSecret?: string;
+  turnTtlSeconds?: number;
 }
 
 function seconds(value: string | undefined, fallback: number): number {
@@ -33,5 +36,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     resetLifetimeSeconds: seconds(env.RESET_LIFETIME_SECONDS, 900),
     messagingFactoryModule: env.MESSAGING_FACTORY_MODULE,
     resetDeliveryModule: env.RESET_DELIVERY_MODULE,
+    turnUrls: env.TURN_URLS?.split(',').map(value=>value.trim()).filter(Boolean),
+    turnSecret: env.TURN_SECRET,
+    turnTtlSeconds: Math.min(seconds(env.TURN_TTL_SECONDS,300),600),
   };
 }

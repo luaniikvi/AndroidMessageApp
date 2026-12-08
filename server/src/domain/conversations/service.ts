@@ -13,6 +13,10 @@ export class ConversationService {
   readonly repository = new ConversationRepository();
   constructor(private readonly d: DomainDependencies) {}
   async project(actorId: string, id: string, sql: Sql = this.d.db, tx?: Tx): Promise<Conversation> {
+    if(!tx)return this.d.db.transaction(async readTx=>{
+      await readTx.query('SELECT pg_advisory_xact_lock_shared(713101,2)');
+      return this.project(actorId,id,readTx,readTx);
+    });
     const grant = await this.d.access.authorize(actorId, id, 'READ', tx);
     const row = await this.repository.row(sql, actorId, id);
     if (!row) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy hội thoại');
@@ -57,7 +61,7 @@ export class ConversationService {
       }, async id => {
         // Snapshot giữ thứ tự, luôn đọc lại membership/privacy để không lộ dữ liệu sau revoke.
         const row = await this.repository.row(tx, actor.userId, id);
-        return row ? this.project(actor.userId, id, tx, tx) : null;
+        return row && (includeHidden || !row.hidden) ? this.project(actor.userId, id, tx, tx) : null;
       });
     });
   }

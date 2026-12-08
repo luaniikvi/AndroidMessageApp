@@ -18,6 +18,12 @@ PostgreSQL provider M2 PASS 26 successful operations; kiểm tra schema response
 
 Thêm security.integration.test.ts: request friendship/accept đồng thời, group/poll retry đồng thời, vote một người/close race, owner transfer race vẫn một OWNER, cursor expiry/actor/query, SQL injection string không thành SQL, privacy FRIENDS, reset expired, avatar ownership, missing summary rollback DIRECT, block giữ READ/từ chối SEND, solo leave archive, integrated host thiếu N2 trả503. Các kiểm tra chạy PostgreSQL thật và fake ports, không đọc/ghi messaging. Thêm upgrade từ D_0001–4 đã push: seed user/membership thật, nâng D_0005, bảo toàn password hash/member. Không sửa migration cũ. N1 global advisory write gate giữ consistency; N2 phải gọi AccessPort(tx) lấy shared gate, cần review thông lượng/thứ tự lock trước tích hợp thật.
 
+## Phương án B — checkpoint Mốc 4
+
+M2 a933530 và M3 48fbb80 đã push akhoa. Calls đã thay đủ9 handler bằng repository/service/policy/signaling/ICE thật; create busy lock2user cùng Tx, retry trước busy, accept session đầu thắng, connected hai bên, terminal end/version, timeout45s/30s và signaling>30s, startup worker sweep. Block và identity revoke/reset/password/logout gọi finish trong cùng Tx. Call history chỉ hai participant, canControl theo session. D_0006_call_signaling lưu negotiation IDs/hash dedup/rate metadata tạm, xóa khi end, không payload SDP/ICE/media. IR-09 thêm signalingActivity.heartbeat nội bộ optional trong factory, giữ nguyên CallSignalingPort; N2 chưa review/tích hợp heartbeat thật.
+
+Test calls.unit và calls.integration/call-races.integration PASS: cả9 provider API validate response thật, fake clock timeout, reverse-create/accept/end races, worker revoke tồn đọng, signal peer/session/role/schema/UTF8 size/idempotency/stale/rate, credential HMAC/expiry, block/logout kết thúc và gỡ locks. Tổng6 PostgreSQL integration scenarios và3 migration scenarios PASS. ICE issuance kiểm tra lại trong Tx để tránh block/end giữa hai lần đọc. Conversation/poll GET cũng giữ shared gate khi projection để revoke không xen giữa. Stub chung và unavailable stub helper bị loại bỏ; không còn handler nghiệp vụ503 cố định.503 còn cho dependency thật chưa cấu hình. Chưa kiểm thử relay/FCM/email/WebRTC/TURN Internet hoặc Android.
+
 Ngày 07/12/2026. Đây là bàn giao foundation/contract/stub N1; chưa kết thúc baseline chung của nhóm và chưa triển khai Mốc 1–4. Không tuyên bố hoàn thành app nhắn tin hoặc gọi Internet.
 
 ## Tài liệu và kiểm tra ban đầu
