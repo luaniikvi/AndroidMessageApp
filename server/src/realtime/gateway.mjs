@@ -1,0 +1,204 @@
+import { validSignal } from "../messaging/signal.ts";
+import { randomUUID } from "node:crypto";
+export function gateway(
+  io,
+  { authenticate, access, callPolicy, sessionLive, conversationUsers },
+) {
+  const ns = io.of("/v1"),
+    seen = new Map(),
+    until = new Map();
+  const room = (c) => "chat:" + c;
+  ns.use(async (s, next) => {
+    try {
+      const a = await authenticate(s.handshake.auth.accessToken);
+      if (!a || !(await sessionLive(a))) throw { code: "AUTH_REQUIRED" };
+      s.data.actor = a;
+      next();
+    } catch (e) {
+      next(
+        Object.assign(new Error("Unauthorized"), {
+          data: { code: e?.code ?? "AUTH_REQUIRED" },
+        }),
+      );
+    }
+  });
+  const pack = (type, conversationId, data) => ({
+    eventId: randomUUID(),
+    version: 1,
+    type,
+    occurredAt: new Date().toISOString(),
+    conversationId,
+    data,
+  });
+  async function allowed(fn) {
+    try {
+      return await fn();
+    } catch {
+      return false;
+    }
+  }
+  async function presence(u) {
+    return {
+      userId: u,
+      state: [...ns.sockets.values()].some((s) => s.data.actor.userId === u)
+        ? "ONLINE"
+        : "OFFLINE",
+      lastSeenAt: seen.get(u) ?? null,
+    };
+  }
+  async function visible(a, u) {
+    return (await access.getActivityPolicy(a, u)).allowed
+      ? presence(u)
+      : { userId: u, state: "UNKNOWN", lastSeenAt: null };
+  }
+  async function sendPresence(u) {
+    for (const s of ns.sockets.values()) {
+      const a = s.data.actor;
+      if (
+        (await sessionLive(a)) &&
+        (await visible(a.userId, u)).state !== "UNKNOWN"
+      )
+        s.emit(
+          "presence.changed",
+          pack("presence.changed", null, { activity: await presence(u) }),
+        );
+    }
+  }
+  async function publish(e, targets) {
+    const c = e.conversationId;
+    if (e.type === "session.revoked") {
+      ns.in("session:" + e.data.sessionId).emit(e.type, e);
+      return;
+    }
+    if (e.type.startsWith("call.") && !targets?.length)
+      throw new TypeError("Call lifecycle events require recipient user IDs");
+    for (const s of ns.sockets.values()) {
+      const a = s.data.actor;
+      if (!(await sessionLive(a))) {
+        s.disconnect(true);
+        continue;
+      }
+      if (targets && !targets.includes(a.userId)) continue;
+      if (c) {
+        const removed =
+          e.type === "membership.changed" &&
+          e.data.action === "REMOVED" &&
+          e.data.userId === a.userId;
+        if (
+          !removed &&
+          !(await allowed(() => access.authorize(a.userId, c, "READ")))
+        )
+          continue;
+        if (
+          ![
+            "conversation.updated",
+            "poll.updated",
+            "membership.changed",
+            "call.invited",
+            "call.updated",
+          ].includes(e.type) &&
+          !s.rooms.has(room(c))
+        )
+          continue;
+      }
+      s.emit(e.type, e);
+    }
+  }
+  ns.on("connection", (s) => {
+    const a = s.data.actor;
+    s.join("user:" + a.userId);
+    s.join("session:" + a.sessionId);
+    void sendPresence(a.userId).catch(console.error);
+    const handlers = {
+      "conversation.subscribe": async (b) => {
+        await access.authorize(a.userId, b.conversationId, "READ");
+        await s.join(room(b.conversationId));
+        return { conversationId: b.conversationId };
+      },
+      "conversation.unsubscribe": async (b) => {
+        await s.leave(room(b.conversationId));
+        return { conversationId: b.conversationId };
+      },
+      "typing.set": async (b) => {
+        if (
+          typeof b.isTyping !== "boolean" ||
+          !s.rooms.has(room(b.conversationId))
+        )
+          throw { code: "ACCESS_DENIED" };
+        await access.authorize(a.userId, b.conversationId, "SEND");
+        await publish(
+          pack("typing.changed", b.conversationId, {
+            conversationId: b.conversationId,
+            userId: a.userId,
+            isTyping: b.isTyping,
+            expiresAt: new Date(Date.now() + 5000).toISOString(),
+          }),
+        );
+        return { conversationId: b.conversationId };
+      },
+      "call.signal": async (b) => {
+        if (!validSignal(b)) throw { code: "INVALID_REQUEST" };
+        const now = Date.now();
+        s.data.rate = (s.data.rate ?? []).filter((v) => v > now - 1000);
+        if (s.data.rate.length >= 60) throw { code: "RATE_LIMITED" };
+        s.data.rate.push(now);
+        const { peerSessionId, normalizedSignal } =
+          await callPolicy.authorizeAndRoute(a, b);
+        const key = a.sessionId + ":" + b.signalId;
+        for (const [k, ts] of until) if (ts < now) until.delete(k);
+        if (!until.has(key)) {
+          until.set(key, now + 60000);
+          const e = pack("call.signal", null, {
+            ...normalizedSignal,
+            fromUserId: a.userId,
+          });
+          for (const peer of ns.sockets.values())
+            if (
+              peer.data.actor.sessionId === peerSessionId &&
+              (await sessionLive(peer.data.actor))
+            )
+              peer.emit(e.type, e);
+        }
+        return { signalId: b.signalId };
+      },
+    };
+    for (const [name, fn] of Object.entries(handlers))
+      s.on(name, async (b, ack) => {
+        if (typeof ack !== "function") return;
+        try {
+          if (typeof b?.requestId !== "string")
+            throw { code: "INVALID_REQUEST" };
+          if (!(await sessionLive(a))) throw { code: "SESSION_REVOKED" };
+          ack({ requestId: b.requestId, ok: true, data: await fn(b) });
+        } catch (e) {
+          ack({
+            requestId: b?.requestId,
+            ok: false,
+            error: {
+              code: e.code ?? "ACCESS_DENIED",
+              message: "Command rejected",
+            },
+          });
+        }
+      });
+    const timer = a.expiresAt
+      ? setTimeout(
+          () => s.disconnect(true),
+          Math.min(2147483647, Math.max(0, new Date(a.expiresAt) - Date.now())),
+        )
+      : null;
+    s.on("disconnect", () => {
+      clearTimeout(timer);
+      seen.set(a.userId, new Date().toISOString());
+      void sendPresence(a.userId).catch(console.error);
+    });
+  });
+  return {
+    publish,
+    emit: (type, c, data) => publish(pack(type, c, data)),
+    getVisibleActivity: visible,
+    revokeConversationAccess: (c, u) =>
+      ns.in("user:" + u).socketsLeave(room(c)),
+    revokeSession: (id) => ns.in("session:" + id).disconnectSockets(true),
+  };
+}

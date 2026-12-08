@@ -1,0 +1,476 @@
+[
+  {
+    "route": "/conversations/{id}/messages",
+    "method": "post",
+    "status": 201,
+    "request": {
+      "type": "TEXT",
+      "text": "Xin chào",
+      "clientMessageId": "00000000-0000-4000-8000-000000000021"
+    },
+    "body": {
+      "data": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "clientMessageId": "00000000-0000-4000-8000-000000000021",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "senderId": "00000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "type": "TEXT",
+        "text": "Xin chào",
+        "attachments": [],
+        "pollId": null,
+        "replyTo": null,
+        "forwarded": false,
+        "recalled": false,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 1,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-08T08:00:00Z",
+        "revision": 1
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/conversations/{id}/messages",
+    "method": "post",
+    "status": 200,
+    "request": {
+      "type": "TEXT",
+      "text": "Xin chào",
+      "clientMessageId": "00000000-0000-4000-8000-000000000021"
+    },
+    "body": {
+      "data": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "clientMessageId": "00000000-0000-4000-8000-000000000021",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "senderId": "00000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "type": "TEXT",
+        "text": "Xin chào",
+        "attachments": [],
+        "pollId": null,
+        "replyTo": null,
+        "forwarded": false,
+        "recalled": false,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 1,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-08T08:00:00Z",
+        "revision": 1
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/conversations/{id}/messages",
+    "method": "get",
+    "status": 200,
+    "body": {
+      "data": {
+        "items": [
+          {
+            "id": "00000000-0000-4000-8000-000000000020",
+            "clientMessageId": "00000000-0000-4000-8000-000000000021",
+            "conversationId": "00000000-0000-4000-8000-000000000010",
+            "senderId": "00000000-0000-4000-8000-000000000001",
+            "seq": 1,
+            "type": "TEXT",
+            "text": "Xin chào",
+            "attachments": [],
+            "pollId": null,
+            "replyTo": null,
+            "forwarded": false,
+            "recalled": false,
+            "reactions": [],
+            "pinned": false,
+            "receiptCounts": {
+              "recipientCount": 1,
+              "deliveredCount": 0,
+              "readCount": 0
+            },
+            "createdAt": "2026-12-08T08:00:00Z",
+            "revision": 1
+          }
+        ],
+        "nextCursor": "opaque"
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/conversations/{id}/messages",
+    "method": "get",
+    "status": 200,
+    "body": {
+      "data": {
+        "items": [],
+        "nextCursor": null
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/conversations/{id}/messages/search",
+    "method": "get",
+    "status": 200,
+    "body": {
+      "data": {
+        "items": [],
+        "nextCursor": null
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/messages/{messageId}",
+    "method": "get",
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "clientMessageId": "00000000-0000-4000-8000-000000000021",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "senderId": "00000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "type": "POLL",
+        "text": null,
+        "attachments": [],
+        "pollId": "00000000-0000-4000-8000-000000000099",
+        "replyTo": null,
+        "forwarded": false,
+        "recalled": false,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 1,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-08T08:00:00Z",
+        "revision": 1
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/messages/{messageId}",
+    "method": "get",
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "clientMessageId": "00000000-0000-4000-8000-000000000021",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "senderId": "00000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "type": "FILE",
+        "text": null,
+        "attachments": [
+          {
+            "id": "00000000-0000-4000-8000-000000000022",
+            "purpose": "CHAT",
+            "fileName": "hello.txt",
+            "mimeType": "text/plain",
+            "sizeBytes": 5,
+            "createdAt": "2026-12-08T08:00:00Z"
+          }
+        ],
+        "pollId": null,
+        "replyTo": null,
+        "forwarded": false,
+        "recalled": false,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 1,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-08T08:00:00Z",
+        "revision": 1
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/messages/{messageId}",
+    "method": "get",
+    "status": 200,
+    "body": {
+      "data": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "clientMessageId": "00000000-0000-4000-8000-000000000021",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "senderId": "00000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "type": "TEXT",
+        "text": "Xin chào",
+        "attachments": [],
+        "pollId": null,
+        "replyTo": {
+          "messageId": "00000000-0000-4000-8000-000000000015",
+          "senderId": "00000000-0000-4000-8000-000000000002",
+          "textPreview": "Chào",
+          "type": "TEXT",
+          "recalled": false
+        },
+        "forwarded": false,
+        "recalled": false,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 1,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-08T08:00:00Z",
+        "revision": 1
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/messages/{messageId}/recall",
+    "method": "post",
+    "status": 200,
+    "request": {},
+    "body": {
+      "data": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "clientMessageId": "00000000-0000-4000-8000-000000000021",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "senderId": "00000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "type": "TEXT",
+        "text": null,
+        "attachments": [],
+        "pollId": null,
+        "replyTo": null,
+        "forwarded": false,
+        "recalled": true,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 1,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-08T08:00:00Z",
+        "revision": 2
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/messages/{messageId}/forward",
+    "method": "post",
+    "status": 201,
+    "request": {
+      "clientMessageId": "00000000-0000-4000-8000-000000000042",
+      "targetConversationId": "00000000-0000-4000-8000-000000000010"
+    },
+    "body": {
+      "data": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "clientMessageId": "00000000-0000-4000-8000-000000000021",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "senderId": "00000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "type": "TEXT",
+        "text": "Xin chào",
+        "attachments": [],
+        "pollId": null,
+        "replyTo": null,
+        "forwarded": true,
+        "recalled": false,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 1,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-08T08:00:00Z",
+        "revision": 1
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/messages/{messageId}/reactions/{emojiKey}",
+    "method": "put",
+    "status": 200,
+    "request": {},
+    "body": {
+      "data": {
+        "messageId": "00000000-0000-4000-8000-000000000020",
+        "reactions": [
+          {
+            "emoji": "like",
+            "count": 1,
+            "mine": true
+          }
+        ]
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/conversations/{id}/pins/{messageId}",
+    "method": "put",
+    "status": 200,
+    "request": {},
+    "body": {
+      "data": {
+        "messageId": "00000000-0000-4000-8000-000000000020",
+        "pinned": true
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/messages/{messageId}/reactions/{emojiKey}",
+    "method": "delete",
+    "status": 200,
+    "body": {
+      "data": {
+        "messageId": "00000000-0000-4000-8000-000000000020",
+        "reactions": []
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/conversations/{id}/pins/{messageId}",
+    "method": "delete",
+    "status": 200,
+    "body": {
+      "data": {
+        "messageId": "00000000-0000-4000-8000-000000000020",
+        "pinned": false
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/conversations/{id}/pins",
+    "method": "get",
+    "status": 200,
+    "body": {
+      "data": {
+        "items": [],
+        "nextCursor": null
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/conversations/{id}/receipts",
+    "method": "put",
+    "status": 200,
+    "request": {
+      "readUpToSeq": 1
+    },
+    "body": {
+      "data": {
+        "userId": "00000000-0000-4000-8000-000000000002",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "deliveredUpToSeq": 1,
+        "readUpToSeq": 1,
+        "updatedAt": "2026-12-08T08:00:00Z"
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/attachments",
+    "method": "post",
+    "status": 201,
+    "body": {
+      "data": {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "purpose": "CHAT",
+        "fileName": "hello.txt",
+        "mimeType": "text/plain",
+        "sizeBytes": 5,
+        "createdAt": "2026-12-08T08:00:00Z"
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/devices/{installationId}",
+    "method": "put",
+    "status": 200,
+    "request": {
+      "platform": "ANDROID",
+      "pushToken": "demo",
+      "notificationsEnabled": true
+    },
+    "body": {
+      "data": {
+        "installationId": "00000000-0000-4000-8000-000000000044",
+        "registered": true
+      },
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/devices/{installationId}",
+    "method": "delete",
+    "status": 200,
+    "body": {
+      "data": null,
+      "requestId": "req-demo"
+    }
+  },
+  {
+    "route": "/conversations/{id}/messages",
+    "method": "post",
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "IDEMPOTENCY_CONFLICT",
+        "fields": null
+      },
+      "requestId": "req-error"
+    }
+  },
+  {
+    "route": "/attachments/{id}/content",
+    "method": "get",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ACCESS_DENIED",
+        "message": "ACCESS_DENIED",
+        "fields": null
+      },
+      "requestId": "req-error"
+    }
+  },
+  {
+    "route": "/conversations/{id}/messages",
+    "method": "get",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "INVALID_CURSOR",
+        "message": "INVALID_CURSOR",
+        "fields": null
+      },
+      "requestId": "req-error"
+    }
+  }
+]

@@ -1,0 +1,13 @@
+<resources>
+    <string name="chat_demo_title">Chat với server</string>
+    <string name="chat_demo_description">Chọn Alice trên máy này và Bob trên máy thứ hai. Giữ server demo đang chạy.</string>
+    <string name="chat_demo_address">Địa chỉ server</string>
+    <string name="chat_demo_account">Tài khoản thử nghiệm</string>
+    <string name="chat_demo_connect">Kết nối</string>
+    <string name="chat_demo_older">Tin cũ hơn</string>
+    <string name="chat_demo_typing">Người bên kia đang nhập…</string>
+    <string name="chat_demo_retry">Gửi lại</string>
+    <string name="chat_demo_message">Nhập tin nhắn</string>
+    <string name="chat_demo_send">Gửi</string>
+    <string-array name="chat_demo_accounts"><item>Alice</item><item>Bob</item></string-array>
+</resources>

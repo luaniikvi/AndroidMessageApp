@@ -1,0 +1,30 @@
+name: contracts
+on: [push, pull_request]
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix server/src/messaging
+      - run: npm --prefix server/src/messaging run typecheck
+      - run: npm --prefix server/src/messaging run contracts:check
+      - run: npm --prefix server/src/messaging test
+      - run: npm --prefix server/src/messaging test
+        env:
+          N2_TEST_POSTGRES: '1'
+      - name: Compare OpenAPI with pull request base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          for spec in $(find contracts -name openapi.json); do
+            if git cat-file -e "$BASE_SHA:$spec"; then
+              git show "$BASE_SHA:$spec" > base-openapi.json
+              docker run --rm -v "$PWD:/specs:ro" tufin/oasdiff:1.11.7 breaking "/specs/base-openapi.json" "/specs/$spec" --fail-on ERR
+            fi
+          done

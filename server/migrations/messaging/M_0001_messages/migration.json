@@ -1,0 +1,7 @@
+{
+  "id": "M_0001_messages",
+  "dependsOn": [
+    "D_0002_conversations",
+    "D_0003_social_polls"
+  ]
+}
