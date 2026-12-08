@@ -1,5 +1,13 @@
 # Báo cáo triển khai thực tế — N1 Mốc 0
 
+## Phương án B — checkpoint Mốc 1, 08/12/2026
+
+Người dùng đã cho phép phát triển Mốc 1–4 độc lập, thay điều kiện dừng chờ baseline trong lịch sử Mốc 0 bên dưới. Đã đọc lại đầy đủ ba input, chín tài liệu N1, source/schema/generator/fixture/migration/test/CI; kiểm chứng Mốc 0 bằng npm ci/lint/typecheck/build/56 test và PostgreSQL integration/migrations PASS. Git branch akhoa, chỉ input untracked, origin/main merge Already up to date.
+
+M1: identity đã có 10 handler thật (register/login/refresh/logout/reset request/confirm/me/profile/password/privacy), SQL/session hash/scrypt/JWT, refresh rotate Tx, revoke DB và event sau commit, delivery DI. Conversations có 4 handler thật, unique DIRECT, hidden/preferences, ChatSummaryPort và snapshot danh sách mã hóa actor/query/TTL. Profile/search/activity sẽ nối trong module social ở commit kế tiếp. D_0005_pagination bổ sung domain.list_snapshots; D_0001–4 giữ nguyên.
+
+Kiểm thử PostgreSQL provider M1 PASS: đăng ký/login, trùng email, password không trim, refresh đồng thời chỉ một thành công, profile/privacy/attachment deny, DIRECT đồng thời 201+200 cùng ID, preferences/hidden/open lại, password revoke phiên khác, reset qua fake delivery không trả token HTTP, one-use và logout. PostgreSQL foundation test vẫn PASS. Đây là FAKE PORT TEST PASS với PostgreSQL thật, chưa phải tích hợp N2/email thật. Chưa bật calls, module khác tiếp tục ở M2/M4. Script kiểm tra scope/secret cục bộ không thay CI ownership từ base.
+
 Ngày 07/12/2026. Đây là bàn giao foundation/contract/stub N1; chưa kết thúc baseline chung của nhóm và chưa triển khai Mốc 1–4. Không tuyên bố hoàn thành app nhắn tin hoặc gọi Internet.
 
 ## Tài liệu và kiểm tra ban đầu

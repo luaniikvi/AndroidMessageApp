@@ -1,5 +1,17 @@
 # Kế hoạch triển khai N1
 
+## Phương án B — 08/12/2026
+
+Yêu cầu mới của người dùng thay ranh giới chờ baseline trong phần lịch sử bên dưới. Tiếp tục Mốc 1–4 độc lập trên akhoa, không thay wire contract/ownership, không coi fake N2 là tích hợp thật.
+
+- [ ] M1: thay identity/social profile/conversation handlers; repository SQL, reset delivery DI; snapshot cursor DB D_0005; auth/session/refresh/reset/privacy/provider tests; commit/push.
+- [ ] M2: friends/block/group/owner/poll + MessageCommands chung Tx; fake lỗi/rollback/event tests; commit/push.
+- [ ] M3: kiểm thử quyền/concurrency/cursor/idempotency, migration upgrade baseline đã push, guard missing ports production; commit/push.
+- [ ] M4: calls lifecycle/repository/signaling policy/worker/ICE TURN; fake clock+heartbeat; D_0006 nếu cần, lifecycle/provider tests; commit/push.
+- [ ] Tổng rà soát 46 API, báo cáo matrix, Postman/demo có auth, hướng dẫn source tiếng Việt; remote SHA.
+
+Thiết kế nội bộ tách biệt: cursor snapshot lưu ordered ID trong domain, mã hóa gắn actor/query/TTL; N1 write transaction dùng advisory gate chung, thêm row lock user theo ID cho call và conversation cho group. AccessPort(tx) dùng shared gate để N2 không ghi với membership cũ. Đây là đề xuất phối hợp nội bộ chưa được nhóm phê duyệt. ResetDeliveryPort được inject/configure, không đưa reset token vào HTTP response/log.
+
 ## Căn cứ và ranh giới
 
 Đã đọc đầy đủ ba file trong `docs/n1/input/` ngày 07/12/2026, bao gồm mục 9 contract và mục 11 phân công về calls. Không chỉnh sửa/stage các file đầu vào. Repo ban đầu chỉ có Android Java/XML, Gradle Kotlin DSL ở root; không di chuyển hoặc sửa Android.

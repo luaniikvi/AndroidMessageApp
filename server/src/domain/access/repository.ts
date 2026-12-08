@@ -3,6 +3,7 @@ import type { Sql, Tx } from '../../foundation/db.js';
 export class AccessRepository {
   constructor(private readonly sql: Sql) {}
   async conversation(actorId: string, id: string, tx?: Tx) {
+    if (tx) await tx.query('SELECT pg_advisory_xact_lock_shared(713101,2)');
     // Khóa conversation + membership khi có Tx: các mutation membership phải khóa cùng conversation trước.
     const result = await (tx ?? this.sql).query<{
       id: string; type: 'DIRECT' | 'GROUP'; role: 'OWNER' | 'ADMIN' | 'MEMBER' | null;

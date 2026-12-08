@@ -16,8 +16,11 @@ import { createPollsModule } from '../domain/polls/index.js';
 import { createCallsModule, createCallSignalingStub } from '../domain/calls/index.js';
 import { loadSpecification } from '../domain/specification.js';
 import { loadMessagingFactory, type MessagingFactory } from './factories.js';
+import { Pagination } from '../foundation/pagination.js';
+import { unavailablePorts } from '../foundation/events.js';
+import { loadResetDelivery, type ResetDelivery } from '../domain/identity/delivery.js';
 
-export interface AppOptions { config: Config; database?: Database; sessionLookup?: SessionLookup; messagingFactory?: MessagingFactory; logger?: boolean }
+export interface AppOptions { config: Config; database?: Database; sessionLookup?: SessionLookup; messagingFactory?: MessagingFactory; delivery?: ResetDelivery; logger?: boolean }
 export async function createApp(options: AppOptions) {
   const app = Fastify({
     logger: options.logger === false ? false : { redact: ['req.headers.authorization', 'req.body', 'res.headers["set-cookie"]'] },
@@ -51,7 +54,9 @@ export async function createApp(options: AppOptions) {
   });
   // Query đến dưới dạng chuỗi HTTP; JSON body phải giữ nguyên type, không tự biến number thành password/string.
   app.setValidatorCompiler(({ schema, httpPart }) => validators[httpPart === 'querystring' ? 1 : 0]!.compile(schema));
-  const dependencies = { db, auth, access, messaging: messaging?.ports };
+  const dependencies = { db, auth, access, config: options.config, pagination: new Pagination(options.config.accessSecret),
+    messaging: messaging?.ports ?? unavailablePorts(), delivery: options.delivery ?? await loadResetDelivery(options.config.resetDeliveryModule),
+    revokeCalls: async (_tx: import('../foundation/db.js').Tx, _ids: string[]) => {} };
   const modules = [createIdentityModule(dependencies), createSocialModule(dependencies), createConversationsModule(dependencies), createGroupsModule(dependencies), createPollsModule(dependencies), createCallsModule(dependencies)];
   for (const module of modules) await module.register(app, specification.operations);
   if (messaging) await messaging.register(app);

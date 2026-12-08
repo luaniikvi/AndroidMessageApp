@@ -11,7 +11,7 @@
     "lint": "cd .. && eslint --config server/src/foundation/eslint.config.mjs server/src server/tests scripts/db",
     "typecheck": "tsc --noEmit",
     "test:domain": "tsx src/foundation/run-tests.ts tests/domain/*.unit.test.ts",
-    "test:integration": "tsx src/foundation/run-tests.ts tests/domain/postgres.integration.test.ts",
+    "test:integration": "tsx src/foundation/run-tests.ts tests/domain/*.integration.test.ts",
     "test:migrations": "tsx src/foundation/run-tests.ts tests/domain/migrations.database.test.ts",
     "test:messaging": "tsx src/foundation/run-tests.ts tests/messaging/*.test.ts",
     "test:smoke": "tsx src/foundation/run-tests.ts tests/messaging/smoke.test.ts",

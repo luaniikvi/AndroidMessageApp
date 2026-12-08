@@ -7,6 +7,7 @@ export interface Config {
   refreshLifetimeSeconds: number;
   resetLifetimeSeconds: number;
   messagingFactoryModule?: string;
+  resetDeliveryModule?: string;
 }
 
 function seconds(value: string | undefined, fallback: number): number {
@@ -31,5 +32,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     refreshLifetimeSeconds: seconds(env.REFRESH_LIFETIME_SECONDS, 2592000),
     resetLifetimeSeconds: seconds(env.RESET_LIFETIME_SECONDS, 900),
     messagingFactoryModule: env.MESSAGING_FACTORY_MODULE,
+    resetDeliveryModule: env.RESET_DELIVERY_MODULE,
   };
 }

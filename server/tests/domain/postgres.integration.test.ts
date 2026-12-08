@@ -18,7 +18,7 @@ test('real PostgreSQL: auth revocation, access/block/privacy, membership removal
     const { app, auth, access } = await createApp({ config: testConfig, database: db, logger: false });
     try {
       const header = `Bearer ${await auth.issue({ userId: ids.alice, sessionId }, 900)}`;
-      assert.equal((await app.inject({ url: '/api/v1/me', headers: { authorization: header } })).statusCode, 503);
+      assert.equal((await app.inject({ url: '/api/v1/me', headers: { authorization: header } })).statusCode, 200);
       assert.equal((await app.inject('/ready')).json().data.database, 'connected');
       await assert.rejects(access.authorize(ids.outsider, ids.group, 'READ'), { code: 'NOT_FOUND' });
       await assert.rejects(access.authorize(ids.charlie, ids.group, 'MANAGE'), { code: 'ROLE_REQUIRED' });
