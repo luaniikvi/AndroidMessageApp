@@ -14,6 +14,10 @@ M1 `7ba6ba5` đã push origin/akhoa. Thêm social repository/service/handlers: u
 
 PostgreSQL provider M2 PASS 26 successful operations; kiểm tra schema response thật, role outsider/self-escalation, owner transfer, membership revoke, idempotency conflict, vote/đổi/đóng, fake message failure rollback poll/events, cursor sai actor/query. Tổng integration 3 scenario PASS; lint/typecheck PASS. N2 thật vẫn BLOCKED; group/poll events chỉ xác minh fake delivery sau commit. Calls xử lý block/session termination sẽ nối ở M4, chưa tuyên bố pass phần đó.
 
+## Phương án B — checkpoint Mốc 3
+
+Thêm security.integration.test.ts: request friendship/accept đồng thời, group/poll retry đồng thời, vote một người/close race, owner transfer race vẫn một OWNER, cursor expiry/actor/query, SQL injection string không thành SQL, privacy FRIENDS, reset expired, avatar ownership, missing summary rollback DIRECT, block giữ READ/từ chối SEND, solo leave archive, integrated host thiếu N2 trả503. Các kiểm tra chạy PostgreSQL thật và fake ports, không đọc/ghi messaging. Thêm upgrade từ D_0001–4 đã push: seed user/membership thật, nâng D_0005, bảo toàn password hash/member. Không sửa migration cũ. N1 global advisory write gate giữ consistency; N2 phải gọi AccessPort(tx) lấy shared gate, cần review thông lượng/thứ tự lock trước tích hợp thật.
+
 Ngày 07/12/2026. Đây là bàn giao foundation/contract/stub N1; chưa kết thúc baseline chung của nhóm và chưa triển khai Mốc 1–4. Không tuyên bố hoàn thành app nhắn tin hoặc gọi Internet.
 
 ## Tài liệu và kiểm tra ban đầu

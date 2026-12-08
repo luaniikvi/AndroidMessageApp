@@ -46,3 +46,14 @@ test('upgrade from actual origin/main migrations preserves committed data', asyn
     console.log(`Upgrade base migrations: ${base.length}; main initially has no server migrations`);
   });
 });
+test('upgrade from pushed N1 milestone 0 preserves real domain users and memberships', async () => {
+  await withTestDatabase(async db => {
+    const migrations=await discoverMigrations(resolve('migrations'));
+    await migrate(db.pool,migrations.filter(m=>m.id<='D_0004_calls'));
+    await seedDemo(db,'upgrade-test-password');
+    const before=(await db.query('SELECT password_hash FROM domain.credentials WHERE user_id=$1',[ids.alice])).rows[0]!.password_hash;
+    await migrate(db.pool,migrations);
+    assert.equal((await db.query('SELECT password_hash FROM domain.credentials WHERE user_id=$1',[ids.alice])).rows[0]!.password_hash,before);
+    assert.equal((await db.query('SELECT 1 FROM domain.memberships WHERE conversation_id=$1',[ids.group])).rowCount,3);
+  });
+});
