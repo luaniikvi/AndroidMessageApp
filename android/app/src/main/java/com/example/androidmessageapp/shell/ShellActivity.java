@@ -1,0 +1,104 @@
+package com.example.androidmessageapp.shell;
+
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.TextView;
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import com.example.androidmessageapp.foundation.ui.R;
+import com.example.androidmessageapp.foundation.contracts.Route;
+import com.example.androidmessageapp.foundation.contracts.SessionProvider;
+import com.google.android.material.appbar.MaterialToolbar;
+
+/** Launcher and route placeholders, separate from every owner's feature implementation. */
+public final class ShellActivity extends AppCompatActivity {
+    private static final String ROUTE = "n4_shell_route";
+    private ShellBootstrap bootstrap;
+    private Route placeholder;
+
+    public static Intent placeholder(Context context, Route route) {
+        return new Intent(context, ShellActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(ROUTE, route.name.name()).putExtra("id", route.id).putExtra("mode", route.mode);
+    }
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState); EdgeToEdge.enable(this);
+        setContentView(R.layout.n4_shell_screen);
+        View root = findViewById(R.id.n4_shell_root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom); return insets;
+        });
+        MaterialToolbar toolbar = findViewById(R.id.n4_shell_toolbar);
+        String name = getIntent().getStringExtra(ROUTE);
+        if (name != null) {
+            try { placeholder = new Route(Route.Name.valueOf(name), getIntent().getStringExtra("id"), getIntent().getStringExtra("mode")); }
+            catch (RuntimeException invalid) { finish(); return; }
+            toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+            toolbar.setNavigationOnClickListener(view -> finish());
+            toolbar.setTitle(title(placeholder.name));
+            findViewById(R.id.n4_shell_actions).setVisibility(View.GONE);
+            ((TextView) findViewById(R.id.n4_shell_status)).setText(R.string.n4_shell_entry_unavailable);
+            findViewById(R.id.n4_shell_home).setVisibility(View.VISIBLE);
+            findViewById(R.id.n4_shell_home).setOnClickListener(view -> finish());
+            return;
+        }
+        findViewById(R.id.n4_shell_auth).setOnClickListener(view -> open(Route.of(Route.Name.Auth, null)));
+        findViewById(R.id.n4_shell_retry).setOnClickListener(view -> {
+            ShellBootstrap latest = ShellBootstrap.current();
+            if (latest != null) latest.retryIntegration();
+        });
+        findViewById(R.id.n4_shell_conversations).setOnClickListener(view -> open(Route.of(Route.Name.Conversations, null)));
+        findViewById(R.id.n4_shell_people).setOnClickListener(view -> open(Route.of(Route.Name.People, null)));
+        findViewById(R.id.n4_shell_settings).setOnClickListener(view -> open(Route.of(Route.Name.Settings, null)));
+        findViewById(R.id.n4_shell_history).setOnClickListener(view -> open(Route.of(Route.Name.CallHistory, null)));
+        findViewById(R.id.n4_shell_profile).setOnClickListener(view -> {
+            SessionProvider.SessionState session = bootstrap == null ? null : bootstrap.session();
+            if (session != null && session.authenticated) open(Route.of(Route.Name.Profile, session.userId));
+        });
+        findViewById(R.id.n4_shell_logout).setOnClickListener(view -> { if (bootstrap != null) bootstrap.logout(); });
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (placeholder != null) return;
+        ShellBootstrap latest = ShellBootstrap.current();
+        if (bootstrap != latest && bootstrap != null) bootstrap.state().removeObservers(this);
+        bootstrap = latest;
+        if (bootstrap == null) render(null);
+        else { bootstrap.state().removeObservers(this); bootstrap.state().observe(this, this::render); }
+    }
+
+    private void render(ShellBootstrap.State state) {
+        boolean ready = state == ShellBootstrap.State.READY;
+        TextView status = findViewById(R.id.n4_shell_status);
+        status.setText(ready ? R.string.n4_shell_ready : state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE
+                ? R.string.n4_shell_integration_unavailable : R.string.n4_shell_needs_session);
+        for (int id : new int[] { R.id.n4_shell_conversations, R.id.n4_shell_people, R.id.n4_shell_settings,
+                R.id.n4_shell_history, R.id.n4_shell_profile, R.id.n4_shell_logout }) findViewById(id).setEnabled(ready);
+        findViewById(R.id.n4_shell_auth).setVisibility(ready ? View.GONE : View.VISIBLE);
+        findViewById(R.id.n4_shell_retry).setVisibility(state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE ? View.VISIBLE : View.GONE);
+    }
+
+    private void open(Route route) {
+        ShellBootstrap latest = ShellBootstrap.current();
+        if (latest != null) latest.navigator().open(route);
+        else startActivity(placeholder(this, route));
+    }
+
+    private static int title(Route.Name name) {
+        switch (name) {
+            case Auth: return R.string.n4_shell_auth;
+            case Profile: return R.string.n4_shell_profile;
+            case People: return R.string.n4_shell_people;
+            case Settings: return R.string.n4_shell_settings;
+            case Chat: return R.string.n4_shell_chat;
+            default: return R.string.n4_shell_title;
+        }
+    }
+}

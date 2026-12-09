@@ -13,8 +13,11 @@ import time
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--adb', default='adb')
 parser.add_argument('--serial', help='Required only when multiple devices are connected')
+parser.add_argument('--package', default='com.example.androidmessageapp.demo.conversations', choices=[
+    'com.example.androidmessageapp.demo.conversations', 'com.example.androidmessageapp'])
 parser.add_argument('--class-name', default=','.join('com.example.androidmessageapp.n4.' + name for name in (
-    'N4LifecycleInstrumentedTest', 'N4RaceInstrumentedTest', 'N4UiJourneyInstrumentedTest')))
+    'N4LifecycleInstrumentedTest', 'N4RaceInstrumentedTest', 'N4UiJourneyInstrumentedTest',
+    'N4CallRecoveryInstrumentedTest', 'N4ConversationRecoveryInstrumentedTest', 'N4ShellLifecycleInstrumentedTest')))
 args = parser.parse_args()
 if not all(name.startswith('com.example.androidmessageapp.n4.') for name in args.class_name.split(',')):
     parser.error('Only N4 test classes are supported')
@@ -26,7 +29,7 @@ if not args.serial:
     args.serial = connected[0]
 
 repository = pathlib.Path(__file__).resolve().parents[2]
-directory = repository / 'app/build/n4-device-qa'
+directory = repository / 'android/demo/conversations/build/n4-device-qa'
 directory.mkdir(parents=True, exist_ok=True)
 log_path = directory / 'instrumentation-final.log'
 base = [args.adb, '-s', args.serial]
@@ -41,17 +44,17 @@ def bootstrap(test):
             return
     result = subprocess.run(base + ['shell', 'dumpsys', 'activity', 'activities'], capture_output=True, text=True, encoding='utf-8', errors='replace')
     resumed = [line for line in result.stdout.splitlines() if 'topResumedActivity=' in line]
-    if any('com.example.androidmessageapp/' in line for line in resumed):
+    if any(args.package + '/' in line for line in resumed):
         return
     with guard:
         if active['test'] != test:
             return
     subprocess.run(base + ['shell', 'am', 'start', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER',
-                           '-f', '0x10008000', '-n', 'com.example.androidmessageapp/.feature.n4.demo.N4DemoActivity'],
+                           '-f', '0x10008000', '-n', args.package + '/com.example.androidmessageapp.feature.n4.demo.N4DemoActivity'],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 command = base + ['shell', 'am', 'instrument', '-w', '-r', '-e', 'class', args.class_name,
-                 'com.example.androidmessageapp.test/androidx.test.runner.AndroidJUnitRunner']
+                 args.package + '.test/androidx.test.runner.AndroidJUnitRunner']
 current_class = current_method = ''
 process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
 with log_path.open('w', encoding='utf-8') as log:

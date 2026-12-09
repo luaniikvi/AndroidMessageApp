@@ -1,0 +1,70 @@
+package com.example.androidmessageapp.n4;
+
+import org.json.JSONObject;
+import org.junit.Test;
+import com.example.androidmessageapp.feature.conversations.data.ConversationRepository;
+import com.example.androidmessageapp.feature.n4.data.*;
+import com.example.androidmessageapp.feature.n4.model.Conversation;
+import com.example.androidmessageapp.foundation.contracts.*;
+import java.util.Collections;
+import static org.junit.Assert.*;
+import com.example.androidmessageapp.n4.ApiConsumerContractTest.Capture;
+import com.example.androidmessageapp.n4.ApiConsumerContractTest.Queue;
+import com.example.androidmessageapp.n4.ApiConsumerContractTest.Wire;
+
+public class N4FreshReadContractTest {
+    @Test public void freshAccessChecksCannotJoinOrReplaceAnOlderSharedRead() throws Exception {
+        Wire wire = new Wire();
+        try (N4Api api = new N4Api(wire, Runnable::run, Runnable::run)) {
+            ConversationRepository repository = new ConversationRepository(api); String id = Fixtures.id(100);
+            Capture<Conversation> old = new Capture<>(), fresh = new Capture<>(), otherFresh = new Capture<>(), shared = new Capture<>();
+            repository.get(id, old); repository.getFresh(id, fresh); repository.getFresh(id, otherFresh); repository.get(id, shared);
+            assertEquals(3, wire.requests.size());
+            for (HttpTransport.Request request : wire.requests) { assertEquals("GET", request.method); assertEquals("/api/v1/conversations/" + id, request.path); assertNull(request.jsonBody); }
+            JSONObject row = Fixtures.load().getJSONArray("conversations").getJSONObject(0);
+            wire.success(0, row); assertEquals(1, old.successes); assertEquals(1, shared.successes);
+            assertEquals(0, fresh.successes); assertEquals(0, otherFresh.successes);
+            wire.fail(1, "ACCESS_DENIED", 403); assertEquals("ACCESS_DENIED", fresh.error.code); assertEquals(0, fresh.successes);
+            wire.success(2, row); assertEquals(1, otherFresh.successes); assertNull(otherFresh.error);
+        }
+    }
+
+    @Test public void cancellingFreshReadLeavesSharedFlightAndSessionCloseCancelsBoth() throws Exception {
+        Wire wire = new Wire(); N4Api api = new N4Api(wire, Runnable::run, Runnable::run);
+        ConversationRepository repository = new ConversationRepository(api); String id = Fixtures.id(100);
+        Capture<Conversation> ordinary = new Capture<>(), cancelled = new Capture<>(), active = new Capture<>(), shared = new Capture<>();
+        repository.get(id, ordinary); Subscription check = repository.getFresh(id, cancelled); repository.getFresh(id, active);
+        check.close(); assertEquals(1, wire.cancelled);
+        repository.get(id, shared); assertEquals(3, wire.requests.size());
+        api.close(); assertEquals(3, wire.cancelled);
+        JSONObject row = Fixtures.load().getJSONArray("conversations").getJSONObject(0);
+        for (int i = 0; i < 3; i++) wire.success(i, row);
+        assertEquals(0, ordinary.successes); assertEquals(0, cancelled.successes); assertEquals(0, active.successes); assertEquals(0, shared.successes);
+    }
+
+    @Test public void freshReadSuppressesAlreadyDecodedDeliveryAfterCancellationOrClose() throws Exception {
+        Wire wire = new Wire(); Queue delivery = new Queue(); N4Api api = new N4Api(wire, Runnable::run, delivery);
+        ConversationRepository repository = new ConversationRepository(api); String id = Fixtures.id(100);
+        JSONObject row = Fixtures.load().getJSONArray("conversations").getJSONObject(0);
+        Capture<Conversation> cancelled = new Capture<>(), closed = new Capture<>();
+        Subscription check = repository.getFresh(id, cancelled); wire.success(0, row); check.close(); delivery.drain();
+        assertEquals(0, cancelled.successes);
+        repository.getFresh(id, closed); wire.success(1, row); api.close(); delivery.drain();
+        assertEquals(0, closed.successes);
+    }
+
+    @Test public void freshReadKeepsIdentityValidationAndRespectsRetryAfter() throws Exception {
+        Wire wire = new Wire();
+        try (N4Api api = new N4Api(wire, Runnable::run, Runnable::run)) {
+            ConversationRepository repository = new ConversationRepository(api);
+            Capture<Conversation> wrong = new Capture<>(); repository.getFresh(Fixtures.id(999), wrong);
+            wire.success(0, Fixtures.load().getJSONArray("conversations").getJSONObject(0)); assertEquals("INVALID_RESPONSE", wrong.error.code);
+            Capture<Conversation> limited = new Capture<>(); repository.getFresh(Fixtures.id(100), limited);
+            wire.callbacks.get(1).onSuccess(new HttpTransport.Response(429,
+                    Json.object("error", Json.object("code", "RATE_LIMITED", "message", "Chờ", "fields", null), "requestId", "fresh-limit").toString(),
+                    Collections.singletonMap("Retry-After", "30")));
+            Capture<Conversation> blocked = new Capture<>(); repository.getFresh(Fixtures.id(100), blocked);
+            assertEquals(2, wire.requests.size()); assertEquals("RATE_LIMITED", blocked.error.code); assertTrue(blocked.error.retryAfterMillis > 0);
+        }
+    }
+}

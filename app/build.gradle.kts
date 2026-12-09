@@ -4,6 +4,7 @@ plugins {
 
 android {
     namespace = "com.example.androidmessageapp"
+    buildToolsVersion = "36.0.0"
     compileSdk {
         version = release(37)
     }
@@ -42,9 +43,11 @@ android {
         viewBinding = true
     }
     sourceSets.getByName("test").resources.srcDir("src/debug/assets")
+
 }
 
 dependencies {
+    implementation(project(":app-shell"))
     // N4: declared directly; SDK, Java and existing dependencies are unchanged.
     implementation("androidx.lifecycle:lifecycle-livedata:2.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.10.0")
