@@ -1,0 +1,628 @@
+package com.example.androidmessageapp.chat.data;
+
+import com.example.androidmessageapp.chat.models.ChatMessage;
+import com.example.androidmessageapp.chat.models.ChatSnapshot;
+import com.example.androidmessageapp.chat.models.ChatValues;
+import com.example.androidmessageapp.chat.models.MessagePage;
+import com.example.androidmessageapp.chat.models.MessageRow;
+import com.example.androidmessageapp.chat.models.SendTextRequest;
+import com.example.androidmessageapp.chat.models.SendFileRequest;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+
+/**
+ * Single source of truth shared by chat surfaces during one authenticated session.
+ * This core deliberately stores no disk data or token and does not use the legacy unscoped DB.
+ * All API starts use ioExecutor. Observer delivery uses notificationExecutor (Android main).
+ * Public operations and callbacks serialize on the repository monitor; no blocking I/O is allowed
+ * in callbacks/Subscription.close(). A new activation invalidates even same-user old handles.
+ */
+public final class ChatRepository implements AutoCloseable {
+    private static final int PAGE_SIZE = 30;
+    private final ChatApi api;
+    private final Executor ioExecutor;
+    private final Executor notificationExecutor;
+    private final Clock clock;
+    private final Map<String, Conversation> conversations = new HashMap<>();
+    private SessionScope session;
+    private long generation;
+
+    public ChatRepository(ChatApi api, Executor ioExecutor, Executor notificationExecutor, Clock clock) {
+        this.api = Objects.requireNonNull(api);
+        this.ioExecutor = Objects.requireNonNull(ioExecutor);
+        this.notificationExecutor = Objects.requireNonNull(notificationExecutor);
+        this.clock = Objects.requireNonNull(clock);
+    }
+
+    /** N3 must call on login/account replacement, and close() immediately on logout/revocation. */
+    public synchronized SessionScope activateSession(String userId) {
+        String validated = ChatValues.id(userId);
+        close();
+        session = new SessionScope(validated, ++generation);
+        return session;
+    }
+
+    public synchronized Conversation conversation(SessionScope expected, String conversationId) {
+        requireSession(expected);
+        String id = ChatValues.id(conversationId);
+        return conversations.computeIfAbsent(id, key -> new Conversation(expected, key));
+    }
+
+    @Override
+    public synchronized void close() {
+        session = null;
+        List<Conversation> previous = new ArrayList<>(conversations.values());
+        conversations.clear();
+        for (Conversation conversation : previous) {
+            conversation.invalidate();
+        }
+    }
+
+    private void requireSession(SessionScope expected) {
+        if (session == null || session != expected) {
+            throw new IllegalStateException("Inactive chat session");
+        }
+    }
+
+    public synchronized boolean isActive(SessionScope expected) {
+        return session != null && session == expected;
+    }
+
+    /** Used by the authenticated realtime coordinator after server revocation. */
+    public synchronized void revokeConversation(SessionScope expected, String id) {
+        if (isActive(expected)) {
+            conversation(expected, id).invalidate();
+        }
+    }
+
+    public final class Conversation {
+        public final String id;
+        private final SessionScope scope;
+        private MessageLedger ledger;
+        private final Map<String, Outgoing> outbox = new LinkedHashMap<>();
+        private final Map<String, FileOutgoing> fileOutbox = new LinkedHashMap<>();
+        private final Set<RequestSlot<?>> requests = new LinkedHashSet<>();
+        private final List<Observation> observations = new ArrayList<>();
+        private String draft = "";
+        private boolean valid = true;
+        private boolean historyLoaded;
+        private String olderCursor;
+        private RequestSlot<MessagePage> historyRequest;
+        private ChatFailure historyFailure;
+        private String query = "";
+        private final Set<String> searchIds = new LinkedHashSet<>();
+        private boolean searchLoaded;
+        private String searchCursor;
+        private RequestSlot<MessagePage> searchRequest;
+        private ChatFailure searchFailure;
+
+        private Conversation(SessionScope scope, String id) {
+            this.scope = scope;
+            this.id = id;
+            ledger = new MessageLedger(id);
+        }
+
+        private boolean active() {
+            return valid && scope == session;
+        }
+
+        private void requireActive() {
+            requireSession(scope);
+            if (!valid) {
+                throw new IllegalStateException("Inactive conversation");
+            }
+        }
+
+        public ChatSnapshot snapshot() {
+            synchronized (ChatRepository.this) {
+                if (!active()) {
+                    return ChatSnapshot.inactive();
+                }
+                List<MessageRow> rows = new ArrayList<>();
+                for (ChatMessage message : ledger.ordered()) {
+                    rows.add(MessageRow.sent(message));
+                }
+                for (Outgoing outgoing : outbox.values()) {
+                    rows.add(MessageRow.outgoing(scope.userId, outgoing.request, outgoing.failure));
+                }
+                for (FileOutgoing outgoing : fileOutbox.values()) {
+                    rows.add(MessageRow.outgoingFile(scope.userId, outgoing.request, outgoing.failure));
+                }
+                List<ChatMessage> results = new ArrayList<>();
+                for (String messageId : searchIds) {
+                    ChatMessage message = ledger.byId(messageId);
+                    if (message != null && !message.recalled) {
+                        results.add(message);
+                    }
+                }
+                results.sort(Comparator.comparingLong((ChatMessage m) -> m.seq).reversed());
+                return new ChatSnapshot(true, rows, draft, historyLoaded, historyRequest != null,
+                        olderCursor, historyFailure, query, results, searchLoaded,
+                        searchRequest != null, searchCursor, searchFailure);
+            }
+        }
+
+        /** Closing observation releases only the surface; other surfaces keep sharing this data. */
+        public Subscription observe(Consumer<ChatSnapshot> listener) {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                Observation observation = new Observation(Objects.requireNonNull(listener));
+                observations.add(observation);
+                observation.offer();
+                return observation;
+            }
+        }
+
+        public void saveDraft(String text) {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                draft = ChatValues.text(text, 4000, false);
+                if (draft == null) {
+                    draft = "";
+                }
+                publish();
+            }
+        }
+
+        /** New deliberate send gets a new ID; retry() never constructs/edits a payload. */
+        public String sendText(String text, String replyToMessageId) {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                SendTextRequest request = new SendTextRequest(UUID.randomUUID().toString(), text,
+                        replyToMessageId);
+                Outgoing outgoing = new Outgoing(request);
+                outbox.put(request.clientMessageId, outgoing);
+                if (draft.equals(text)) {
+                    draft = "";
+                }
+                startSend(outgoing);
+                return request.clientMessageId;
+            }
+        }
+
+        /** Retry uncertain forward with the SAME command (stable clientMessageId).
+         * No automatic retries; callers honor ChatFailure.canRetryAt for rate limits.
+         */
+        public void perform(ChatActions.Api actions, ChatActions.Command command,
+                Consumer<ChatFailure> failure) {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                if (!id.equals(command.conversationId))
+                    throw new IllegalArgumentException("Wrong source conversation");
+                RequestSlot<ChatMessage> slot = new RequestSlot<>(this);
+                slot.start(callback -> actions.execute(scope, command, callback), message -> {
+                    if (command.kind == ChatActions.Kind.FORWARD) {
+                        if (!command.targetConversationId.equals(message.conversationId)
+                                || !command.clientMessageId.equals(message.clientMessageId)
+                                || !scope.userId.equals(message.senderId))
+                            throw new IllegalArgumentException("Invalid forward response");
+                        conversation(scope, message.conversationId).acceptRemote(message);
+                    } else {
+                        if (!command.messageId.equals(message.id))
+                            throw new IllegalArgumentException("Invalid action response");
+                        acceptRemote(message);
+                    }
+                }, error -> {
+                    handleFailure(error);
+                    failure.accept(error);
+                });
+            }
+        }
+
+        public boolean retry(String clientMessageId) {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                String key = ChatValues.id(clientMessageId);
+                Outgoing outgoing = outbox.get(key);
+                if (outgoing != null) {
+                    if (outgoing.requestSlot != null || outgoing.failure == null
+                            || !outgoing.failure.canRetryAt(clock.instant())) return false;
+                    startSend(outgoing);
+                    return true;
+                }
+                FileOutgoing file = fileOutbox.get(key);
+                if (file == null || file.requestSlot != null || file.failure == null
+                        || !file.failure.canRetryAt(clock.instant())) return false;
+                startFileSend(file);
+                return true;
+            }
+        }
+
+        /** Sends an already-uploaded FILE attachment set with an immutable retry body. */
+        public String sendFile(ChatFileApi fileApi, java.util.List<String> attachmentIds,
+                String text, String replyToMessageId) {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                SendFileRequest request = new SendFileRequest(UUID.randomUUID().toString(),
+                        attachmentIds, text, replyToMessageId);
+                FileOutgoing outgoing = new FileOutgoing(fileApi, request);
+                fileOutbox.put(request.clientMessageId, outgoing);
+                startFileSend(outgoing);
+                return request.clientMessageId;
+            }
+        }
+
+        private void startFileSend(FileOutgoing outgoing) {
+            outgoing.failure = null;
+            RequestSlot<ChatMessage> slot = new RequestSlot<>(this);
+            outgoing.requestSlot = slot;
+            publish();
+            slot.start(callback -> outgoing.api.sendFile(scope, id, outgoing.request, callback), message -> {
+                if (!scope.userId.equals(message.senderId)
+                        || !outgoing.request.clientMessageId.equals(message.clientMessageId)
+                        || !id.equals(message.conversationId)
+                        || message.type != ChatMessage.Type.FILE) {
+                    throw new IllegalArgumentException("Mismatched file acknowledgement");
+                }
+                merge(Collections.singletonList(message));
+                publish();
+            }, failure -> {
+                outgoing.requestSlot = null;
+                if (fileOutbox.containsKey(outgoing.request.clientMessageId)) {
+                    outgoing.failure = failure;
+                }
+                handleFailure(failure);
+                publish();
+            });
+        }
+
+        private void startSend(Outgoing outgoing) {
+            outgoing.failure = null;
+            RequestSlot<ChatMessage> slot = new RequestSlot<>(this);
+            outgoing.requestSlot = slot;
+            publish();
+            slot.start(callback -> api.sendText(scope, id, outgoing.request, callback), message -> {
+                // A 200/201 can only acknowledge this exact immutable send and principal.
+                if (!scope.userId.equals(message.senderId)
+                        || !outgoing.request.clientMessageId.equals(message.clientMessageId)) {
+                    throw new IllegalArgumentException("Mismatched send acknowledgement");
+                }
+                merge(Collections.singletonList(message));
+                publish();
+            }, failure -> {
+                outgoing.requestSlot = null;
+                if (outbox.containsKey(outgoing.request.clientMessageId)) {
+                    outgoing.failure = failure;
+                }
+                handleFailure(failure);
+                publish();
+            });
+        }
+
+        public boolean refreshLatest() {
+            return loadHistory(false);
+        }
+
+        public boolean loadOlder() {
+            return loadHistory(true);
+        }
+
+        private boolean loadHistory(boolean older) {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                if (historyRequest != null || older && historyLoaded && olderCursor == null) {
+                    return false;
+                }
+                String cursor = older && historyLoaded ? olderCursor : null;
+                boolean advance = !historyLoaded || older;
+                RequestSlot<MessagePage> slot = new RequestSlot<>(this);
+                historyRequest = slot;
+                historyFailure = null;
+                publish();
+                slot.start(callback -> api.history(scope, id, cursor, PAGE_SIZE, callback), page -> {
+                    validatePage(page, cursor, false);
+                    merge(page.items);
+                    if (advance) {
+                        olderCursor = page.nextCursor;
+                    }
+                    historyLoaded = true;
+                    historyRequest = null;
+                    publish();
+                }, failure -> {
+                    historyRequest = null;
+                    historyFailure = failure;
+                    handleFailure(failure);
+                    publish();
+                });
+                return true;
+            }
+        }
+
+        /** A query replacement cancels its request; callbacks also check the request identity. */
+        public void search(String text) {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                String validated = ChatValues.text(text, 100, false);
+                if (validated == null || validated.codePoints().allMatch(c ->
+                        Character.isWhitespace(c) || Character.isSpaceChar(c))) {
+                    validated = "";
+                }
+                if (searchRequest != null) {
+                    searchRequest.cancel();
+                    searchRequest = null;
+                }
+                query = validated;
+                searchIds.clear();
+                searchCursor = null;
+                searchLoaded = false;
+                searchFailure = null;
+                if (query.isEmpty()) {
+                    publish();
+                } else {
+                    loadSearch();
+                }
+            }
+        }
+
+        public boolean loadMoreSearch() {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                return loadSearch();
+            }
+        }
+
+        private boolean loadSearch() {
+            if (query.isEmpty() || searchRequest != null || searchLoaded && searchCursor == null) {
+                return false;
+            }
+            String cursor = searchLoaded ? searchCursor : null;
+            String requestedQuery = query;
+            RequestSlot<MessagePage> slot = new RequestSlot<>(this);
+            searchRequest = slot;
+            searchFailure = null;
+            publish();
+            slot.start(callback -> api.search(scope, id, requestedQuery, cursor, PAGE_SIZE, callback),
+                    page -> {
+                        validatePage(page, cursor, true);
+                        merge(page.items);
+                        for (ChatMessage message : page.items) {
+                            searchIds.add(message.id);
+                        }
+                        searchCursor = page.nextCursor;
+                        searchLoaded = true;
+                        searchRequest = null;
+                        publish();
+                    }, failure -> {
+                        searchRequest = null;
+                        searchFailure = failure;
+                        handleFailure(failure);
+                        publish();
+                    });
+            return true;
+        }
+
+        private void validatePage(MessagePage page, String cursor, boolean search) {
+            if (page.items.size() > PAGE_SIZE
+                    || cursor != null && cursor.equals(page.nextCursor)) {
+                throw new IllegalArgumentException("Invalid page boundary");
+            }
+            long previous = search ? ChatMessage.MAX_SEQ + 1 : 0;
+            for (ChatMessage message : page.items) {
+                if (!id.equals(message.conversationId) || search && message.recalled
+                        || (search ? message.seq >= previous : message.seq <= previous)) {
+                    throw new IllegalArgumentException("Invalid page order/projection");
+                }
+                previous = message.seq;
+            }
+        }
+
+        /** Same merge entry point for HTTP and N5 realtime; caller must hold this scope's handle. */
+        public boolean acceptRemote(ChatMessage message) {
+            synchronized (ChatRepository.this) {
+                if (!active()) {
+                    return false;
+                }
+                merge(Collections.singletonList(Objects.requireNonNull(message)));
+                publish();
+                return true;
+            }
+        }
+
+        private void merge(List<ChatMessage> incoming) {
+            ledger.merge(incoming);
+            for (ChatMessage message : incoming) {
+                if (scope.userId.equals(message.senderId)) {
+                    Outgoing outgoing = outbox.remove(message.clientMessageId);
+                    if (outgoing != null && outgoing.requestSlot != null) {
+                        outgoing.requestSlot.cancel();
+                    }
+                    FileOutgoing file = fileOutbox.remove(message.clientMessageId);
+                    if (file != null && file.requestSlot != null) {
+                        file.requestSlot.cancel();
+                    }
+                }
+            }
+        }
+
+        private void handleFailure(ChatFailure failure) {
+            if (failure.endsSession()) {
+                ChatRepository.this.close();
+            } else if ("ACCESS_DENIED".equals(failure.code) || "NOT_FOUND".equals(failure.code)) {
+                // Conservative: stop exposing cached conversation after authorization fails.
+                invalidate();
+            }
+        }
+
+        private void invalidate() {
+            valid = false;
+            for (RequestSlot<?> request : new ArrayList<>(requests)) {
+                request.cancel();
+            }
+            ledger = new MessageLedger(id);
+            outbox.clear();
+            fileOutbox.clear();
+            searchIds.clear();
+            draft = "";
+            query = "";
+            historyRequest = null;
+            searchRequest = null;
+            publish();
+            observations.clear();
+        }
+
+        private void publish() {
+            for (Observation observation : new ArrayList<>(observations)) {
+                observation.offer();
+            }
+        }
+
+        private final class Observation implements Subscription {
+            private Consumer<ChatSnapshot> listener;
+            private boolean scheduled;
+
+            private Observation(Consumer<ChatSnapshot> listener) {
+                this.listener = listener;
+            }
+
+            private void offer() {
+                if (!scheduled && listener != null) {
+                    scheduled = true;
+                    notificationExecutor.execute(() -> {
+                        synchronized (ChatRepository.this) {
+                            scheduled = false;
+                            if (listener != null) {
+                                // Resolve at delivery, including logout/reentrant updates by a peer.
+                                listener.accept(snapshot());
+                            }
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void close() {
+                synchronized (ChatRepository.this) {
+                    listener = null;
+                    observations.remove(this);
+                }
+            }
+        }
+    }
+
+    private static final class Outgoing {
+        final SendTextRequest request;
+        ChatFailure failure;
+        RequestSlot<?> requestSlot;
+
+        Outgoing(SendTextRequest request) {
+            this.request = request;
+        }
+    }
+
+    private static final class FileOutgoing {
+        final ChatFileApi api;
+        final SendFileRequest request;
+        ChatFailure failure;
+        RequestSlot<?> requestSlot;
+
+        FileOutgoing(ChatFileApi api, SendFileRequest request) {
+            this.api = Objects.requireNonNull(api);
+            this.request = request;
+        }
+    }
+
+    private interface Start<T> {
+        Subscription invoke(ChatApi.Callback<T> callback);
+    }
+
+    /** Handles cancellation before start, synchronous completion, duplicate/late callbacks. */
+    private final class RequestSlot<T> implements ChatApi.Callback<T> {
+        private final Conversation owner;
+        private boolean finished;
+        private Subscription cancellation;
+        private Consumer<T> success;
+        private Consumer<ChatFailure> failure;
+
+        RequestSlot(Conversation owner) {
+            this.owner = owner;
+            owner.requests.add(this);
+        }
+
+        void start(Start<T> start, Consumer<T> success, Consumer<ChatFailure> failure) {
+            this.success = success;
+            this.failure = failure;
+            ioExecutor.execute(() -> {
+                synchronized (ChatRepository.this) {
+                    if (finished || !owner.active()) {
+                        return;
+                    }
+                }
+                try {
+                    Subscription handle = Objects.requireNonNull(start.invoke(this));
+                    synchronized (ChatRepository.this) {
+                        if (finished || !owner.active()) {
+                            handle.close();
+                        } else {
+                            cancellation = handle;
+                        }
+                    }
+                } catch (RuntimeException exception) {
+                    onFailure(new ChatFailure("TRANSPORT_FAILURE"));
+                }
+            });
+        }
+
+        @Override
+        public void onSuccess(T value) {
+            synchronized (ChatRepository.this) {
+                if (!take()) {
+                    return;
+                }
+                try {
+                    success.accept(Objects.requireNonNull(value));
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    failure.accept(new ChatFailure("INVALID_RESPONSE"));
+                }
+                releaseCallbacks();
+            }
+        }
+
+        @Override
+        public void onFailure(ChatFailure error) {
+            synchronized (ChatRepository.this) {
+                if (take()) {
+                    failure.accept(error == null ? new ChatFailure("INVALID_RESPONSE") : error);
+                    releaseCallbacks();
+                }
+            }
+        }
+
+        private boolean take() {
+            if (finished || !owner.active()) {
+                return false;
+            }
+            finished = true;
+            owner.requests.remove(this);
+            cancellation = null;
+            return true;
+        }
+
+        void cancel() {
+            finished = true;
+            owner.requests.remove(this);
+            if (cancellation != null) {
+                cancellation.close();
+                cancellation = null;
+            }
+            releaseCallbacks();
+        }
+
+        private void releaseCallbacks() {
+            success = null;
+            failure = null;
+        }
+    }
+}

@@ -1,0 +1,38 @@
+﻿REVIEW_TRACKED_DIFF:
+.gitignore
+WORKTREE_STATUS:
+ M .gitignore
+?? .ralph/
+?? AGENTS.md
+?? MY_PROMPT.md
+?? MY_PROMPT_RALPH_CODEX.md
+?? run-command.txt
+CURRENT_INPUT_SHA256:
+
+Hash                                                             Path                                                                                       
+----                                                             ----                                                                                       
+1639FA2D6198BD580D2450F3B306BCAED4232A580411AFA03520D4568FD4052E F:\AndroidStudioProjects\AndroidMessageApp\AGENTS.md                                       
+9C64B68A33DE2D69AAD9BA12339ACE11835D17B5E791FECD2D4627F3C4AF2DD1 F:\AndroidStudioProjects\AndroidMessageApp\MY_PROMPT.md                                    
+37E862E1AC42D29849EA69B693A35B565EF9DA952103CAC66C477125965FD0AB F:\AndroidStudioProjects\AndroidMessageApp\Nhiem-vu\Phan_cong_code_app_va_server_5_nguoi.md
+C8291995A88CF6ABD72CBAD274BC7185287129A318AF64925F716F4D16C75AB1 F:\AndroidStudioProjects\AndroidMessageApp\Nhiem-vu\Hop_dong_tich_hop_v1.md                
+7319C3E85A2DCB242A138CEF7BB3B98512819B40DB10098A4C7F0A1564585E21 F:\AndroidStudioProjects\AndroidMessageApp\Nhiem-vu\Danh_sach_tinh_nang_app_nhan_tin.md    
+
+
+
+REPORT_RESULTS:
+<testsuite name="com.example.androidmessageapp.ExampleUnitTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-08T20:04:01.111Z" hostname="DESKTOP-6TLKNH3" time="0.011">
+  <testcase name="addition_isCorrect" classname="com.example.androidmessageapp.ExampleUnitTest" time="0.003"/>
+<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-08T20:04:55" hostname="localhost">
+  <testsuite name="com.example.androidmessageapp.ExampleInstrumentedTest" tests="1" failures="0" errors="0" skipped="0" time="0.002" timestamp="2026-12-08T20:04:55" hostname="localhost">
+    <testcase name="useAppContext" classname="com.example.androidmessageapp.ExampleInstrumentedTest" time="0.002" />
+0 errors, 22 warnings, 3 hints
+GRADLE_RESULTS:
+assembleDebug.log: BUILD SUCCESSFUL in 20s
+test.log: BUILD SUCCESSFUL in 2s
+testDebugUnitTest-fresh.log: BUILD SUCCESSFUL in 21s
+lint.log: BUILD SUCCESSFUL in 2s
+connectedAndroidTest.log: BUILD SUCCESSFUL in 22s
+AVD_CONFIGURATION:
+ADB_AFTER_CLEANUP:
+List of devices attached
+

@@ -1,0 +1,230 @@
+INFO         | Android emulator version 37.2.13.0 (build_id 16740729) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+INFO         | Found systemPath C:\Users\AduWin10\AppData\Local\Android\Sdk\system-images\android-37.0\google_apis_playstore\x86_64\
+INFO         | Guest usage of host flag 'VulkanVirtualQueue' will be ignored.
+INFO         | Increasing RAM size to 4096MB
+INFO         | IPv4 server found: 8.8.8.8
+INFO         | Ignore IPv6 address: 907a:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 907a:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 907a:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 4889:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 4889:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 4889:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 608f:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 608f:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 608f:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: e89f:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: e89f:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: e89f:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 18a8:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 18a8:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 18a8:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 48b0:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 48b0:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 48b0:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 68b6:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 68b6:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 68b6:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: f0c1:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: f0c1:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: f0c1:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 88c9:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 88c9:9563:a001:0:907a:9563:a001:0
+INFO         | Ignore IPv6 address: 88c9:9563:a001:0:907a:9563:a001:0
+INFO         | Guest GLES Driver: Auto (ext controls)
+INFO         | emuglConfig_init: vulkan_mode_selected:lavapipe gles_mode_selected:swiftshader
+INFO         | Checking system compatibility:
+INFO         |   Checking: hasCompatibleHypervisor
+INFO         |      Ok: Hypervisor compatibility to run avd: `Medium_Phone_API_37.0` are met
+INFO         |   Checking: hasSufficientSystem
+INFO         |      Warning: Suggested minimum system RAM to run avd 'Medium_Phone_API_37.0' is 16384 MiB (available: 15724 MiB)
+INFO         |   Checking: hasSufficientHwGpu
+INFO         |      Ok: Hardware GPU compatibility checks are not required
+INFO         |   Checking: hasSufficientDiskSpace
+INFO         |      Ok: Disk space requirements to run avd: `Medium_Phone_API_37.0` are met
+USER_WARNING | Suggested minimum system RAM to run avd 'Medium_Phone_API_37.0' is 16384 MiB (available: 15724 MiB).
+INFO         | Storing crashdata in: C:\Users\AduWin10\AppData\Local\Temp\\AndroidEmulator\emu-crash-37.2.13.db, detection is enabled for process: 20608
+INFO         | Initializing gfxstream backend
+INFO         | startOpenglesRendererImpl: gpu info
+INFO         | GPU #1
+  Make: 10de
+  Model: NVIDIA GeForce RTX 3060 Laptop GPU
+  Device ID: 2520
+
+INFO         | Vulkan 1.4 is not supported for the guest and won't be enabled
+INFO         | Disabling implicit Vulkan layers to avoid compatibility issues. Set VK_LOADER_LAYERS_DISABLE manually to disable this behavior.
+INFO         | initIcdPaths: ICD set to 'lavapipe', using Lavapipe ICD
+INFO         | Setting ICD filenames for the loader = C:\Users\AduWin10\AppData\Local\Android\Sdk\emulator\lib64\vulkan\lvp_icd.json
+INFO         | SharedLibrary::open for [C:\Users\AduWin10\AppData\Local\Android\Sdk\emulator\qemu\windows-x86_64\lib64\vulkan\vulkan-1.dll]
+INFO         | SharedLibrary::open for [C:\Users\AduWin10\AppData\Local\Android\Sdk\emulator\lib64\vulkan\vulkan-1.dll]
+INFO         | Added library: C:\Users\AduWin10\AppData\Local\Android\Sdk\emulator\lib64\vulkan\vulkan-1.dll
+INFO         | Selecting Vulkan device: llvmpipe (LLVM 21.1.2, 256 bits), Version: 1.4.318
+INFO         | Using Vulkan externalMemoryMode: HostAllocation for VkEmulation
+INFO         | Format VK_FORMAT_G10X6_B10X6R10X6_2PLANE_422_UNORM_3PACK16 does not support YCbCr sampler conversion
+INFO         | Initializing VkEmulation features:
+INFO         |     glInteropSupported: false
+INFO         |     useDeferredCommands: true
+INFO         |     createResourceWithRequirements: true
+INFO         |     useVulkanComposition: false
+INFO         |     useVulkanNativeSwapchain: false
+INFO         |     enable guestRenderDoc: false
+INFO         |     ASTC LDR emulation mode: Gpu
+INFO         |     enable ETC2 emulation: true
+INFO         |     enable Ycbcr emulation: false
+INFO         |     guestVulkanOnly: false
+INFO         |     useDedicatedAllocations: false
+INFO         |     guestVulkanMaxApiVersion: 1.3.0
+INFO         |     enableProtectedMemoryEmulation: false
+INFO         | Graphics Adapter Vendor Google (Google Inc.)
+INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)
+INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_depth_stencil GL_OES_vertex_half_float GL_OES_standard_derivatives GL_OES_texture_npot GL_OES_rgb8_rgba8 GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_texture_format_BGRA8888 GL_APPLE_texture_format_BGRA8888 
+INFO         | Graphics Device Extensions N/A
+INFO         | Disabling sparse binding feature support
+INFO         | Sending adb public key [QAAAAJu+C2ttCFGt3ghdprwkvd50Vxe9IL7+tOaxwVltlX2xeoUmRnIAYzMMku60GpXuBsEMZYgiJ79TRQIbuG6hda8tpy4Zvr9E05b1A+2lFvcFhImgrbxlgkE1VzZ+puAo2g4XEnbogFfK9edzA79cDlu5DvGzr/RbxaCSxnSd45lTzrNfryL3lrEXySF62W8VwbUKpWJkiva5OVemRUainkvTi2AWiQOSeeeuYKgwpVRuDrzhQphEwVTrPzCwfKZHezzWK+qXbun/o+t6y8yN3kjVhwzFrV7gYX8y5pMVqQlDwKg6ryg5wURowRt8EKkdamf6QmRBIw13A5D4o/rAweQ136+kDR7WEEmRRlXqwnw+DqC43kmdAyEc9HNPE+Mzo9zjbnB/Rku1lWkwn6wad9lRcSZ7UVF/rhwRHPXa+Tx1t63l69a+wTKpYGpLilGdPyweVbGDvBZ2n+dhJrGGSO/aoALltXBx3fG3Mz0KzSQRHhnOwILBuSSK3rkfEDVvwrVB7/pv78VFt18LMUUC3HHYZUKmwxxTT4EAGo68tAlKycM6cZZhgHjBpD6aGMdVPIxWzUsnt2fw4QIAilXSO99Cs6zTpri3Ms3WqEKOW/KaEgFH0jgup8WNQSW+HvUrjP5BZ3C5DOxLWC4I5oWRp1LSbEsU41zMGgeLFe+WjAK9hqB+PwEAAQA= @unknown]
+INFO         | Userspace boot properties:
+INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+INFO         |   androidboot.dalvik.vm.heapsize=576m
+INFO         |   androidboot.debug.hwui.renderer=skiagl
+INFO         |   androidboot.debug.sf.nobootanimation=1
+INFO         |   androidboot.hardware=ranchu
+INFO         |   androidboot.hardware.gltransport=pipe
+INFO         |   androidboot.hardware.vulkan=ranchu
+INFO         |   androidboot.logcat=*:V
+INFO         |   androidboot.opengles.version=196608
+INFO         |   androidboot.qemu=1
+INFO         |   androidboot.qemu.adb.pubkey=QAAAAJu+C2ttCFGt3ghdprwkvd50Vxe9IL7+tOaxwVltlX2xeoUmRnIAYzMMku60GpXuBsEMZYgiJ79TRQIbuG6hda8tpy4Zvr9E05b1A+2lFvcFhImgrbxlgkE1VzZ+puAo2g4XEnbogFfK9edzA79cDlu5DvGzr/RbxaCSxnSd45lTzrNfryL3lrEXySF62W8VwbUKpWJkiva5OVemRUainkvTi2AWiQOSeeeuYKgwpVRuDrzhQphEwVTrPzCwfKZHezzWK+qXbun/o+t6y8yN3kjVhwzFrV7gYX8y5pMVqQlDwKg6ryg5wURowRt8EKkdamf6QmRBIw13A5D4o/rAweQ136+kDR7WEEmRRlXqwnw+DqC43kmdAyEc9HNPE+Mzo9zjbnB/Rku1lWkwn6wad9lRcSZ7UVF/rhwRHPXa+Tx1t63l69a+wTKpYGpLilGdPyweVbGDvBZ2n+dhJrGGSO/aoALltXBx3fG3Mz0KzSQRHhnOwILBuSSK3rkfEDVvwrVB7/pv78VFt18LMUUC3HHYZUKmwxxTT4EAGo68tAlKycM6cZZhgHjBpD6aGMdVPIxWzUsnt2fw4QIAilXSO99Cs6zTpri3Ms3WqEKOW/KaEgFH0jgup8WNQSW+HvUrjP5BZ3C5DOxLWC4I5oWRp1LSbEsU41zMGgeLFe+WjAK9hqB+PwEAAQA= @unknown
+INFO         |   androidboot.qemu.avd_name=Medium_Phone_API_37.0
+INFO         |   androidboot.qemu.camera_hq_edge_processing=0
+INFO         |   androidboot.qemu.camera_protocol_ver=1
+INFO         |   androidboot.qemu.cpuvulkan.version=4210688
+INFO         |   androidboot.qemu.gltransport.drawFlushInterval=800
+INFO         |   androidboot.qemu.gltransport.name=pipe
+INFO         |   androidboot.qemu.hwcodec.avcdec=2
+INFO         |   androidboot.qemu.hwcodec.hevcdec=2
+INFO         |   androidboot.qemu.hwcodec.vpxdec=2
+INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
+INFO         |   androidboot.qemu.skin=1080x2400
+INFO         |   androidboot.qemu.virtiowifi=1
+INFO         |   androidboot.qemu.vsync=60
+INFO         |   androidboot.serialno=EMULATOR37X2X13X0
+INFO         |   androidboot.vbmeta.digest=cecab551759182545a2e397e70677665d4e151538e0acc7e756806a821b5e2d8
+INFO         |   androidboot.vbmeta.hash_alg=sha256
+INFO         |   androidboot.vbmeta.size=6784
+INFO         |   androidboot.veritymode=enforcing
+WHPX on Windows 10.0.19045 detected.
+Windows Hypervisor Platform accelerator is operational
+INFO         | Monitoring duration of emulator setup.
+WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
+INFO         | Using security allow list from: C:\Users\AduWin10\AppData\Local\Android\Sdk\emulator\lib\emulator_access.json
+INFO         | The active JSON Web Key Sets can be found here: C:\Users\AduWin10\AppData\Local\Temp\avd\running\20608\jwks\5207bfac-e872-4a20-a8c5-09559f6163b4\active.jwk
+INFO         | Scanning C:\Users\AduWin10\AppData\Local\Temp\avd\running\20608\jwks\5207bfac-e872-4a20-a8c5-09559f6163b4 for jwk keys.
+INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+INFO         | Advertising in: C:\Users\AduWin10\AppData\Local\Temp\avd\running\pid_20608.ini
+INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Activated packet streamer for uwb emulation
+INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+WARNING      | getEnvironmentConfig: No environment config is provided
+INFO         | getEnvironmentConfig: Using default virtual scene mode for the environment.
+INFO         | getEnvironmentConfig: Using default configuration for mode mesh3d for the environment.
+INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
+INFO         | Loading snapshot 'default_boot'...
+WARNING      | Error -1 from the snapshot callback
+
+WARNING      | Failed to load snapshot 'default_boot'
+USER_INFO    | The emulator is performing a cold boot without a saved state because there's no snapshot and you have configured it not to save on exit.
+INFO         | Boot completed in 32889 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+INFO         | IPv4 server found: 8.8.8.8
+INFO         | Ignore IPv6 address: d03e:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: d03e:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: d03e:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 884d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 884d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 884d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a053:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a053:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a053:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 2864:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 2864:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 2864:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 586c:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 586c:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 586c:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 8874:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 8874:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 8874:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a87a:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a87a:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a87a:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 3086:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 3086:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 3086:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: c88d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: c88d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: c88d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | IPv4 server found: 8.8.8.8
+INFO         | Ignore IPv6 address: d03e:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: d03e:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: d03e:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 884d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 884d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 884d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a053:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a053:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a053:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 2864:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 2864:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 2864:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 586c:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 586c:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 586c:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 8874:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 8874:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 8874:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a87a:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a87a:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a87a:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 3086:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 3086:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 3086:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: c88d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: c88d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: c88d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | IPv4 server found: 8.8.8.8
+INFO         | Ignore IPv6 address: d03e:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: d03e:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: d03e:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 884d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 884d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 884d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a053:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a053:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a053:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 2864:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 2864:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 2864:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 586c:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 586c:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 586c:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 8874:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 8874:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 8874:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a87a:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a87a:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: a87a:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 3086:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 3086:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: 3086:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: c88d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: c88d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Ignore IPv6 address: c88d:aba5:a101:0:d03e:aba5:a101:0
+INFO         | Wait for emulator (pid 20608) 20 seconds to shutdown gracefully before kill;you can set environment variable ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL(in seconds) to change the default value (20 seconds)
+
+WARNING      | Not saving state: RAM not mapped as shared
+INFO         | Saving snapshot 'default_boot' took 2 ms
+INFO         | removeScene: scene=0x1a1771d9760
+INFO         | removeAll
+WARNING      | Netsim Wifi dns:///localhost:62741 is gone due to Stream removed (CANCELLED)

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.androidmessageapp.chat.ChatRepositoryTest" tests="27" skipped="0" failures="0" errors="0" timestamp="2026-12-09T14:41:24.412Z" hostname="DESKTOP-6TLKNH3" time="0.045">
+  <properties/>
+  <testcase name="acknowledgementForAnotherSendDoesNotRemovePendingMessage" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.005"/>
+  <testcase name="timeoutAfterCommitRetriesExactPayloadAndConvergesWithRemote" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.002"/>
+  <testcase name="conflictingClientOrSequenceIdentityRejectsEntirePage" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.004"/>
+  <testcase name="changedIdentityInPageCannotPartiallyCommitEarlierRows" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="rateLimitHonorsRetryAfterAndDoesNotGuessWhenMissing" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.0"/>
+  <testcase name="historyMergesOverlappingPagesAndConcurrentNewMessagesBySeq" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.002"/>
+  <testcase name="retryWaitsForResponseAndRejectsBusinessErrors" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.0"/>
+  <testcase name="repeatedNewSendHasNewKeyEvenWithSameText" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="responseThenDuplicateEventAndOlderRevisionKeepOneStableRow" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.0"/>
+  <testcase name="differentSendersCanUseSameClientIdWithoutCollapsingRows" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="authorizationFailurePurgesOnlyThatConversationAndRevokedSessionPurgesAll" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="failedPageRetainsCursorAndRowsAndCanBeRetried" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="unchangedCursorCannotCreateEndlessHistoryLoop" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="draftsAndConversationHandlesAreIsolatedAcrossUsersAndSameUserRelogin" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.002"/>
+  <testcase name="searchHasIndependentOpaqueCursorAndRejectsPreviousQueryCallback" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.003"/>
+  <testcase name="logoutCancelsAllKindsOfIoAndIgnoresLateDataAndFailures" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="fakeEnforcesIdempotencyConflictForChangedBodyOrConversation" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="repeatedCursorCannotCommitRowsOrLoseRetryBoundary" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="malformedIdExceptionDoesNotEchoInputOrRetainCause" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="invalidBatchIsAtomicAndWrongConversationNeverLeaks" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="textLimitsCountUnicodeCodePointsAndWhitespaceDoesNotSend" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.005"/>
+  <testcase name="closedObservationCannotDeliverQueuedPrivateSnapshot" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.004"/>
+  <testcase name="closingOneSurfaceObservationKeepsOtherSurfaceAndSharedDraft" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.002"/>
+  <testcase name="differentSendersCanReuseClientIdButServerIdentitiesCannotCollide" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="syncApiCompletionDoesNotLeaveRequestInFlight" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="queuedWorkAndQueuedSnapshotsCannotCrossSessionBoundary" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <testcase name="logoutInsideObserverCannotDeliverOldSnapshotToAnotherObserver" classname="com.example.androidmessageapp.chat.ChatRepositoryTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
