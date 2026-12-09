@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test:domain": "tsx src/foundation/run-tests.ts tests/domain/*.unit.test.ts",
     "test:integration": "tsx src/foundation/run-tests.ts tests/domain/*.integration.test.ts",
+    "test:smoke:n1": "node ../scripts/db/n1-smoke.mjs",
     "test:migrations": "tsx src/foundation/run-tests.ts tests/domain/migrations.database.test.ts",
     "test:messaging": "tsx src/foundation/run-tests.ts tests/messaging/*.test.ts",
     "test:smoke": "tsx src/foundation/run-tests.ts tests/messaging/smoke.test.ts",

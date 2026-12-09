@@ -11,6 +11,7 @@ import type { Session } from '../../src/foundation/dto.js';
 import { Ajv } from 'ajv';
 import addFormats from 'ajv-formats';
 import { loadSpecification } from '../../src/domain/specification.js';
+import { recordProviderOperation } from './provider-host.js';
 
 test('M1 PostgreSQL provider: identity/session/reset/profile and concurrent DIRECT/preferences/snapshot', async () => {
   await withTestDatabase(async db => {
@@ -26,6 +27,10 @@ test('M1 PostgreSQL provider: identity/session/reset/profile and concurrent DIRE
       assert.equal(response.statusCode, status, response.body);
       const result = response.json();
       if (dto) assert.ok(ajv.validate({ $ref: `https://chianv.local/contracts/domain/schema.json#/$defs/${dto}` }, result.data), JSON.stringify(ajv.errors));
+      if(status<300){
+        const op=spec.operations.find(op=>op.method===method&&new RegExp('^'+op.path.replace(/\{\w+\}/g,'[^/]+')+'$').test(path.split('?')[0]!));
+        if(op)recordProviderOperation(op.operationId);
+      }
       return result.data;
     };
     try {
@@ -38,6 +43,7 @@ test('M1 PostgreSQL provider: identity/session/reset/profile and concurrent DIRE
       const refresh = await Promise.all([1, 2].map(() => app.inject({ method: 'POST', url: '/api/v1/auth/refresh', payload: { refreshToken: alice.refreshToken } })));
       assert.deepEqual(refresh.map(r => r.statusCode).sort(), [200, 401]);
       alice = refresh.find(r => r.statusCode === 200)!.json().data;
+      alice = await request('POST','/auth/refresh',{refreshToken:alice.refreshToken},undefined,200,'Session');
       await request('GET', '/me', undefined, alice, 200, 'UserSelf');
       await request('PATCH', '/me', { displayName: 'Alice new', bio: 'Private bio' }, alice, 200, 'UserSelf');
       await request('PATCH', '/me/privacy', { profileVisibility: 'FRIENDS', activityVisible: false }, alice, 200, 'Privacy');

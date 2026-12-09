@@ -4,6 +4,11 @@ import addFormats from 'ajv-formats';
 import type { FastifyInstance, HTTPMethods } from 'fastify';
 import type { Session } from '../../src/foundation/dto.js';
 import { loadSpecification } from '../../src/domain/specification.js';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+export function recordProviderOperation(operationId:string) {
+  if(process.env.PROVIDER_COVERAGE_DIR)writeFileSync(join(process.env.PROVIDER_COVERAGE_DIR,`${operationId}.json`),JSON.stringify({operationId}));
+}
 export async function providerClient(app: FastifyInstance) {
   const spec = await loadSpecification(), ajv = new Ajv({ strict: false }); addFormats.default(ajv); ajv.addSchema(spec.common); ajv.addSchema(spec.domain);
   const covered = new Set<string>();
@@ -17,6 +22,7 @@ export async function providerClient(app: FastifyInstance) {
       assert.ok(operation, 'Unknown operation');
       assert.ok(ajv.validate({ $ref: `https://chianv.local/contracts/domain/schema.json#/$defs/${operation.response}` }, result.data), JSON.stringify(ajv.errors));
       covered.add(operation.operationId);
+      recordProviderOperation(operation.operationId);
     } else assert.ok(ajv.validate({ $ref: 'https://chianv.local/contracts/common/schema.json#/$defs/Error' }, result));
     return result.data as T;
   }

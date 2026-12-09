@@ -64,12 +64,11 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run build
       - run: npm run test:domain
       - run: npm run test:integration
+      - run: npm run test:smoke:n1
       - run: npm run test:migrations
-      - name: N2 integration entry (must be supplied by N2)
-        run: npm run test:messaging
-      - run: npm run contracts:check
   migrations:
     runs-on: ubuntu-latest
     services:
@@ -96,3 +95,32 @@ jobs:
           node-version: '24.17.0'
       - run: npm ci
       - run: npm run test:migrations
+
+  backend-integration:
+    # Branch push N1 không chứa source N2. PR vào main là integration gate:
+    # thiếu source/package/test N2 ở merge checkout phải fail, không bị bỏ qua.
+    if: github.event_name == 'pull_request'
+    needs: [server, migrations]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.17.0'
+      - name: Install N2 package dependencies
+        run: npm ci --prefix src/messaging
+      - name: Typecheck N2 shared port boundary
+        run: npm --prefix src/messaging run typecheck
+      - name: Validate common, domain and messaging contracts
+        run: npm --prefix src/messaging run contracts:check
+      - name: Run N2 messaging and realtime tests
+        run: npm --prefix src/messaging test
+      - name: Run N2 tests with PostgreSQL
+        run: npm --prefix src/messaging test
+        env:
+          N2_TEST_POSTGRES: '1'
