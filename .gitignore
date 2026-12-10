@@ -14,3 +14,8 @@
 .cxx
 local.properties
 UTEx/
+/Nhiem-vu
+/docs
+*.md
+.ralph
+.ralph.bak

@@ -1,0 +1,31 @@
+package com.example.androidmessageapp.chat.data;
+
+import com.example.androidmessageapp.chat.models.ChatMessage;
+import com.example.androidmessageapp.chat.models.MessagePage;
+import com.example.androidmessageapp.chat.models.SendTextRequest;
+
+/**
+ * N5 messaging boundary pending N3/N4's shared HttpTransport/SessionProvider types.
+ * Implementations bind credentials to the supplied scope, never a later current account.
+ * Calls start on the repository's I/O executor and return promptly. Complete once on any thread.
+ * Decode v1 success/error envelopes; only TOKEN_EXPIRED may use N3 refreshOnce.
+ * Never substitute a fake on transport failure. Closing a request cancels underlying I/O.
+ */
+public interface ChatApi {
+    interface Callback<T> {
+        void onSuccess(T value);
+        void onFailure(ChatFailure failure);
+    }
+
+    // POST /api/v1/conversations/{id}/messages (201 or idempotent 200)
+    Subscription sendText(SessionScope session, String conversationId, SendTextRequest request,
+            Callback<ChatMessage> callback);
+
+    // GET /api/v1/conversations/{id}/messages?before=&limit= (null before omits query)
+    Subscription history(SessionScope session, String conversationId, String before, int limit,
+            Callback<MessagePage> callback);
+
+    // GET /api/v1/conversations/{id}/messages/search?q=&cursor=&limit=
+    Subscription search(SessionScope session, String conversationId, String query, String cursor,
+            int limit, Callback<MessagePage> callback);
+}
