@@ -114,6 +114,20 @@ public class AttachmentTransferTest {
         assertTrue(Files.exists(committed));
     }
 
+    @Test public void privateDestinationCanBeReusedAfterDiscard() throws Exception {
+        Path root = Files.createTempDirectory("chat-private-retry");
+        AppPrivateTempDestination destination = new AppPrivateTempDestination(root.toFile());
+        try (OutputStream output = destination.open()) {
+            output.write(1);
+        }
+        destination.discard();
+        try (OutputStream output = destination.open()) {
+            output.write(2);
+        }
+        assertNull(destination.committedFile());
+        destination.discard();
+    }
+
     @Test public void coordinatorRetriesSameImmutableUploadRequest() {
         FakeAttachmentApi api = new FakeAttachmentApi();
         api.failFirst = true;
@@ -140,6 +154,29 @@ public class AttachmentTransferTest {
         assertEquals(api.requests.get(0).fileName, api.requests.get(1).fileName);
     }
 
+    @Test public void coordinatorDoesNotRetryAuthorizationOrValidationFailures() {
+        FakeAttachmentApi api = new FakeAttachmentApi();
+        api.failFirst = true;
+        api.firstFailureCode = "ACCESS_DENIED";
+        SessionScope session = new SessionScope(
+                "00000000-0000-0000-0000-000000000001", 1);
+        AttachmentCoordinator coordinator = new AttachmentCoordinator(api, session, Runnable::run,
+                () -> true);
+        AttachmentModels.UploadRequest request = new AttachmentModels.UploadRequest(
+                ChatMessage.Purpose.CHAT, "00000000-0000-0000-0000-000000000002", "a.txt",
+                "text/plain", 3);
+        AttachmentCoordinator.Operation<AttachmentModels.Metadata> operation = coordinator.upload(
+                request, () -> new ByteArrayInputStream(new byte[] {1, 2, 3}), p -> { },
+                new AttachmentCoordinator.Result<AttachmentModels.Metadata>() {
+                    @Override public void onSuccess(AttachmentModels.Metadata value) { }
+                    @Override public void onFailure(ChatFailure failure) { }
+                });
+        operation.start();
+        assertEquals(AttachmentCoordinator.State.FAILED, operation.snapshot().state);
+        assertFalse(operation.retry());
+        assertEquals(1, api.requests.size());
+    }
+
     @Test public void coordinatorRejectsWrongDownloadMetadata() throws Exception {
         FakeAttachmentApi api = new FakeAttachmentApi();
         SessionScope session = new SessionScope(
@@ -163,6 +200,7 @@ public class AttachmentTransferTest {
     private static final class FakeAttachmentApi implements AttachmentApi {
         final List<AttachmentModels.UploadRequest> requests = new ArrayList<>();
         boolean failFirst;
+        String firstFailureCode = "NETWORK_ERROR";
         boolean wrongDownloadId;
         int uploadCount;
 
@@ -172,7 +210,7 @@ public class AttachmentTransferTest {
             requests.add(request);
             uploadCount++;
             if (failFirst && uploadCount == 1) {
-                callback.onFailure(new ChatFailure("NETWORK_ERROR"));
+                callback.onFailure(new ChatFailure(firstFailureCode));
             } else {
                 progress.onProgress(new AttachmentTransfer.Progress(AttachmentTransfer.State.RUNNING, 3, 3, null));
                 callback.onSuccess(new AttachmentModels.Metadata("00000000-0000-0000-0000-000000000004",

@@ -213,7 +213,8 @@ public class ChatRepositoryTest {
         assertEquals("search?cursor=+/", api.searches.get(2).cursor);
         api.searches.get(2).succeed(page(null, message(5), message(4)));
         assertEquals(3, conversation.snapshot().searchResults.size());
-        assertEquals(6, conversation.snapshot().searchResults.get(0).seq);
+        assertEquals(4, conversation.snapshot().searchResults.get(0).seq);
+        assertEquals(6, conversation.snapshot().searchResults.get(2).seq);
         assertEquals("history-next", conversation.snapshot().olderCursor);
         assertFalse(conversation.loadMoreSearch());
         conversation.acceptRemote(recalled(message(5), 2));

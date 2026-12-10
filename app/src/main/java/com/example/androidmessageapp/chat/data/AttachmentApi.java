@@ -22,3 +22,12 @@ public interface AttachmentApi {
             AttachmentTransfer.Destination destination, ProgressCallback progress,
             ChatApi.Callback<DownloadResult> callback);
 }
+
+/*
+ * Adapter obligations: upload must consume Source as a bounded stream and
+ * report bytes through ProgressCallback; download must write only to the
+ * supplied destination and delete partial output on cancellation/failure.
+ * Subscription.close() must cancel the underlying HTTP body and bind the
+ * request to the supplied SessionScope. These are port requirements, not a
+ * fake fallback or a claim that the owner HTTP implementation exists here.
+ */

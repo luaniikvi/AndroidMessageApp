@@ -64,6 +64,7 @@ public final class AttachmentCoordinator {
         private final Result<T> result;
         private Subscription subscription = Subscription.NONE;
         private Snapshot snapshot = new Snapshot(State.QUEUED, 0, 0, null);
+        private ChatFailure lastFailure;
         private boolean started;
         private boolean terminal;
 
@@ -111,22 +112,35 @@ public final class AttachmentCoordinator {
                 if (uploadRequest != null) {
                     @SuppressWarnings("unchecked")
                     Operation<Metadata> self = (Operation<Metadata>) this;
-                    subscription = api.upload(session, uploadRequest, source, self::onProgress,
+                    Subscription handle = api.upload(session, uploadRequest, source, self::onProgress,
                             new ChatApi.Callback<Metadata>() {
                                 @Override public void onSuccess(Metadata value) { succeed((T) value); }
                                 @Override public void onFailure(ChatFailure failure) { fail(failure); }
                             });
+                    install(handle);
                 } else {
                     @SuppressWarnings("unchecked")
                     Operation<DownloadResult> self = (Operation<DownloadResult>) this;
-                    subscription = api.download(session, attachmentId, destination, self::onProgress,
+                    Subscription handle = api.download(session, attachmentId, destination, self::onProgress,
                             new ChatApi.Callback<DownloadResult>() {
                                 @Override public void onSuccess(DownloadResult value) { succeed((T) value); }
                                 @Override public void onFailure(ChatFailure failure) { fail(failure); }
                             });
+                    install(handle);
                 }
             } catch (RuntimeException exception) {
                 fail(new ChatFailure("TRANSPORT_FAILURE"));
+            }
+        }
+
+        private void install(Subscription handle) {
+            Subscription checked = Objects.requireNonNull(handle);
+            synchronized (this) {
+                if (terminal) {
+                    checked.close();
+                } else {
+                    subscription = checked;
+                }
             }
         }
 
@@ -152,20 +166,34 @@ public final class AttachmentCoordinator {
         }
 
         private void succeed(T value) {
-            if (value == null) {
-                fail(new ChatFailure("INVALID_RESPONSE"));
-                return;
-            }
-            if (!validResult(value)) {
-                fail(new ChatFailure("INVALID_RESPONSE"));
-                return;
-            }
+            boolean invalid;
+            boolean inactive;
             synchronized (this) {
-                if (terminal || !active.getAsBoolean()) {
+                if (terminal) {
                     return;
                 }
-                terminal = true;
-                snapshot = new Snapshot(State.SUCCEEDED, snapshot.bytes, snapshot.total, null);
+                inactive = !active.getAsBoolean();
+                invalid = !inactive && (value == null || !validResult(value));
+                if (inactive) {
+                    terminal = true;
+                    snapshot = new Snapshot(State.CANCELLED, snapshot.bytes, snapshot.total, "CANCELLED");
+                }
+                if (invalid) {
+                    // Keep the destination private and discard it below, outside this lock.
+                } else {
+                    if (!inactive) {
+                        terminal = true;
+                        snapshot = new Snapshot(State.SUCCEEDED, snapshot.bytes, snapshot.total, null);
+                    }
+                }
+            }
+            if (inactive) {
+                discardDestination();
+                return;
+            }
+            if (invalid) {
+                fail(new ChatFailure("INVALID_RESPONSE"));
+                return;
             }
             try { result.onSuccess(value); }
             catch (RuntimeException ignored) { }
@@ -192,20 +220,33 @@ public final class AttachmentCoordinator {
         }
 
         private void fail(ChatFailure failure) {
+            Subscription current;
             synchronized (this) {
                 if (terminal) return;
                 terminal = true;
                 snapshot = new Snapshot(active.getAsBoolean() ? State.FAILED : State.CANCELLED,
                         snapshot.bytes, snapshot.total, failure == null ? "INVALID_RESPONSE" : failure.code);
+                lastFailure = failure == null ? new ChatFailure("INVALID_RESPONSE") : failure;
+                current = subscription;
             }
+            current.close();
+            discardDestination();
             try { result.onFailure(failure == null ? new ChatFailure("INVALID_RESPONSE") : failure); }
             catch (RuntimeException ignored) { }
         }
 
+        private void discardDestination() {
+            if (destination != null) {
+                try { destination.discard(); } catch (RuntimeException ignored) { }
+            }
+        }
+
         public synchronized boolean retry() {
-            if (!terminal || snapshot.state != State.FAILED || !active.getAsBoolean()) return false;
+            if (!terminal || snapshot.state != State.FAILED || lastFailure == null
+                    || !lastFailure.canRetryAt(java.time.Instant.now()) || !active.getAsBoolean()) return false;
             terminal = false;
             started = false;
+            lastFailure = null;
             snapshot = new Snapshot(State.QUEUED, 0, uploadRequest == null ? 0 : uploadRequest.sizeBytes, null);
             start();
             return true;

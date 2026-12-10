@@ -60,6 +60,7 @@ public final class AttachmentTransfer implements AutoCloseable {
     private long bytes;
     private String error;
     private Consumer<Progress> listener;
+    private boolean discarded;
 
     public AttachmentTransfer(Source source, Destination destination, long size,
             BooleanSupplier authorized) {
@@ -102,8 +103,12 @@ public final class AttachmentTransfer implements AutoCloseable {
         }
     }
 
-    private synchronized void checkRunning() throws IOException {
-        if (state != State.RUNNING || !isAuthorized()) {
+    private void checkRunning() throws IOException {
+        State current;
+        synchronized (this) {
+            current = state;
+        }
+        if (current != State.RUNNING || !isAuthorized()) {
             throw new IOException("Cancelled");
         }
     }
@@ -172,9 +177,7 @@ public final class AttachmentTransfer implements AutoCloseable {
                 discard = state != State.SUCCEEDED;
                 update = new Progress(state, bytes, size, error);
             }
-            if (discard) {
-                discardQuietly();
-            }
+            if (discard) discardOnce();
             notifyListener(update);
         } finally {
             synchronized (this) {
@@ -182,13 +185,15 @@ public final class AttachmentTransfer implements AutoCloseable {
                 output = null;
                 listener = null;
             }
-            if (!complete) {
-                discardQuietly();
-            }
+            if (!complete) discardOnce();
         }
     }
 
-    private void discardQuietly() {
+    private void discardOnce() {
+        synchronized (this) {
+            if (discarded) return;
+            discarded = true;
+        }
         try {
             destination.discard();
         } catch (RuntimeException ignored) {

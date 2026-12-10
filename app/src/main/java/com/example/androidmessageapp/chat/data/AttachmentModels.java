@@ -19,7 +19,7 @@ public final class AttachmentModels {
         public UploadRequest(ChatMessage.Purpose purpose, String conversationId,
                 String fileName, String mimeType, long sizeBytes) {
             this.purpose = Objects.requireNonNull(purpose);
-            if (purpose == ChatMessage.Purpose.CHAT && conversationId == null) {
+            if (purpose != ChatMessage.Purpose.AVATAR && conversationId == null) {
                 throw new IllegalArgumentException("Conversation required");
             }
             this.conversationId = conversationId == null ? null : ChatValues.id(conversationId);

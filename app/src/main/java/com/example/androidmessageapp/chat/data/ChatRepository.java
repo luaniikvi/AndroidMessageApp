@@ -115,6 +115,12 @@ public final class ChatRepository implements AutoCloseable {
             ledger = new MessageLedger(id);
         }
 
+        /** Stable only for this authenticated activation; changes on logout/account replacement. */
+        public long sessionGeneration() { return scope.generation; }
+
+        /** Non-credential session identity for binding host-provided feature adapters. */
+        public SessionScope sessionScope() { return scope; }
+
         private boolean active() {
             return valid && scope == session;
         }
@@ -148,7 +154,9 @@ public final class ChatRepository implements AutoCloseable {
                         results.add(message);
                     }
                 }
-                results.sort(Comparator.comparingLong((ChatMessage m) -> m.seq).reversed());
+                // Keep the same oldest-to-newest visual order as conversation history. Search
+                // pages arrive newest-first, so adding an older page prepends rows stably.
+                results.sort(Comparator.comparingLong((ChatMessage m) -> m.seq));
                 return new ChatSnapshot(true, rows, draft, historyLoaded, historyRequest != null,
                         olderCursor, historyFailure, query, results, searchLoaded,
                         searchRequest != null, searchCursor, searchFailure);

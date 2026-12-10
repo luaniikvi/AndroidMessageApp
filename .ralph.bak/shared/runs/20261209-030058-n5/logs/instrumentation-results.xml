@@ -1,9 +1,0 @@
-<?xml version='1.0' encoding='UTF-8' ?>
-<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-12-08T20:04:55" hostname="localhost">
-  <testsuite name="com.example.androidmessageapp.ExampleInstrumentedTest" tests="1" failures="0" errors="0" skipped="0" time="0.002" timestamp="2026-12-08T20:04:55" hostname="localhost">
-    <properties>
-      <property name="device" value="emulator-5554" />
-    </properties>
-    <testcase name="useAppContext" classname="com.example.androidmessageapp.ExampleInstrumentedTest" time="0.002" />
-  </testsuite>
-</testsuites>

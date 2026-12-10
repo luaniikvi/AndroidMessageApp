@@ -14,13 +14,13 @@ import java.util.UUID;
  */
 public final class AppPrivateTempDestination implements AttachmentTransfer.Destination {
     private final File root;
-    private final File temporary;
+    private File temporary;
     private File committed;
     private boolean opened;
 
     public AppPrivateTempDestination(File appPrivateDirectory) {
         root = canonicalDirectory(Objects.requireNonNull(appPrivateDirectory));
-        temporary = new File(root, ".download-" + UUID.randomUUID().toString() + ".part");
+        temporary = newTemporary();
         ensureInsideRoot(temporary);
     }
 
@@ -63,7 +63,14 @@ public final class AppPrivateTempDestination implements AttachmentTransfer.Desti
         if (committed == null) {
             //noinspection ResultOfMethodCallIgnored
             temporary.delete();
+            opened = false;
+            temporary = newTemporary();
+            ensureInsideRoot(temporary);
         }
+    }
+
+    private File newTemporary() {
+        return new File(root, ".download-" + UUID.randomUUID().toString() + ".part");
     }
 
     private static File canonicalDirectory(File value) {
