@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="n4_selected_count">
+        <item quantity="one">Đã chọn %1$d người</item>
+        <item quantity="other">Đã chọn %1$d người</item>
+    </plurals>
+    <plurals name="n4_votes">
+        <item quantity="one">%1$d người tham gia</item>
+        <item quantity="other">%1$d người tham gia</item>
+    </plurals>
+    <plurals name="n4_option_result">
+        <item quantity="one">%1$d phiếu · %2$d%%</item>
+        <item quantity="other">%1$d phiếu · %2$d%%</item>
+    </plurals>
+    <plurals name="n4_unread">
+        <item quantity="one">%1$d tin chưa đọc</item>
+        <item quantity="other">%1$d tin chưa đọc</item>
+    </plurals>
+</resources>

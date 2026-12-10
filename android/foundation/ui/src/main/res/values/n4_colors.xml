@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="n4_call_background">#121212</color>
+  <color name="n4_call_text">#FFFFFF</color>
+  <color name="n4_error">#DC2626</color>
+  <color name="n4_success">#16A34A</color>
+</resources>

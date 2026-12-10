@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical">
+  <com.google.android.material.appbar.MaterialToolbar
+    android:id="@+id/toolbar"
+    android:layout_width="match_parent"
+    android:layout_height="?attr/actionBarSize"
+    app:title="@string/n4_conversations"
+    app:navigationIcon="@drawable/n4_ic_back"
+    app:navigationIconTint="?attr/colorOnSurface"
+    app:navigationContentDescription="@string/n4_back" />
+  <com.google.android.material.imageview.ShapeableImageView
+    app:shapeAppearanceOverlay="@style/N4.Shape.Avatar"
+    android:scaleType="centerCrop"
+    android:id="@+id/headerAvatar"
+    android:layout_width="@dimen/n4_space_64"
+    android:layout_height="@dimen/n4_space_64"
+    android:layout_gravity="center_horizontal"
+    android:layout_margin="@dimen/n4_space_8"
+    android:padding="@dimen/n4_space_16"
+    android:background="@drawable/n4_avatar_background"
+    android:importantForAccessibility="no"
+    app:srcCompat="@drawable/n4_ic_group"
+    app:tint="?attr/colorOnSurfaceVariant"
+    android:visibility="gone" />
+  <com.google.android.material.textfield.TextInputLayout
+    android:id="@+id/searchBox"
+    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/n4_space_16"
+    android:layout_marginBottom="@dimen/n4_space_8"
+    android:hint="@string/n4_search"
+    app:endIconMode="clear_text">
+    <com.google.android.material.textfield.TextInputEditText
+      android:id="@+id/search"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:inputType="text"
+      android:maxLines="1"
+      android:imeOptions="actionSearch"
+      android:importantForAutofill="no" />
+  </com.google.android.material.textfield.TextInputLayout>
+  <HorizontalScrollView
+    android:id="@+id/selectedScroll"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:scrollbars="none"
+    android:visibility="gone">
+    <com.google.android.material.chip.ChipGroup
+      android:id="@+id/selected"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:paddingHorizontal="@dimen/n4_space_16"
+      app:singleLine="true" />
+  </HorizontalScrollView>
+  <TextView
+    android:id="@+id/error"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="@dimen/n4_space_16"
+    android:paddingVertical="@dimen/n4_space_8"
+    android:textAppearance="?attr/textAppearanceBodyMedium"
+    android:accessibilityLiveRegion="polite"
+    android:visibility="gone" />
+  <com.google.android.material.progressindicator.LinearProgressIndicator
+    android:id="@+id/progress"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:indeterminate="true"
+    android:visibility="gone" />
+  <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+    android:id="@+id/refresh"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1">
+    <FrameLayout
+      android:layout_width="match_parent"
+      android:layout_height="match_parent">
+      <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/n4_space_16" />
+      <TextView
+        android:id="@+id/empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:padding="@dimen/n4_space_32"
+        android:text="@string/n4_empty"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone" />
+    </FrameLayout>
+  </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/retry"
+    style="@style/Widget.Material3.Button.TextButton"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/n4_space_48"
+    android:text="@string/n4_retry"
+    android:visibility="gone" />
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/action"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/n4_space_16"
+    android:layout_marginBottom="@dimen/n4_space_8"
+    android:minHeight="@dimen/n4_space_48"
+    android:text="@string/n4_done"
+    android:visibility="gone" />
+</LinearLayout>

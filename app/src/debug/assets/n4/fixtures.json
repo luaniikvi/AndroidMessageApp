@@ -1,0 +1,740 @@
+{
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "displayName": "Minh Anh",
+      "avatarAttachmentId": null,
+      "bio": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "displayName": "Quốc Bảo",
+      "avatarAttachmentId": null,
+      "bio": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "displayName": "Thảo Vy",
+      "avatarAttachmentId": null,
+      "bio": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "displayName": "Đức Huy",
+      "avatarAttachmentId": null,
+      "bio": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "displayName": "Gia Linh",
+      "avatarAttachmentId": null,
+      "bio": null
+    }
+  ],
+  "conversations": [
+    {
+      "id": "00000000-0000-4000-8000-000000000100",
+      "type": "GROUP",
+      "title": "Đồ án Lập trình Mobile",
+      "avatarAttachmentId": null,
+      "peer": null,
+      "myRole": "OWNER",
+      "preferences": {
+        "pinned": true,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "00000000-0000-4000-8000-000000000100",
+        "lastMessageId": "00000000-0000-4000-8000-000000001100",
+        "lastSeq": 15,
+        "lastMessagePreview": "Minh Anh: Tối nay mình ghép phần nhóm nhé.",
+        "lastMessageAt": "2026-12-07T08:30:00Z",
+        "unreadCount": 5
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "type": "DIRECT",
+      "title": "Quốc Bảo",
+      "avatarAttachmentId": null,
+      "peer": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "displayName": "Quốc Bảo",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "myRole": null,
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "00000000-0000-4000-8000-000000000101",
+        "lastMessageId": "00000000-0000-4000-8000-000000001101",
+        "lastSeq": 15,
+        "lastMessagePreview": "Mình đã gửi tài liệu cho bạn rồi.",
+        "lastMessageAt": "2026-12-07T08:30:00Z",
+        "unreadCount": 3
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "type": "GROUP",
+      "title": "Bạn thân cuối tuần",
+      "avatarAttachmentId": null,
+      "peer": null,
+      "myRole": "ADMIN",
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": true
+      },
+      "summary": {
+        "conversationId": "00000000-0000-4000-8000-000000000102",
+        "lastMessageId": "00000000-0000-4000-8000-000000001102",
+        "lastSeq": 15,
+        "lastMessagePreview": "Thảo Vy: Chủ nhật đi cà phê nhé?",
+        "lastMessageAt": "2026-12-07T08:30:00Z",
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "type": "GROUP",
+      "title": "Ôn thi Android",
+      "avatarAttachmentId": null,
+      "peer": null,
+      "myRole": "MEMBER",
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "00000000-0000-4000-8000-000000000103",
+        "lastMessageId": "00000000-0000-4000-8000-000000001103",
+        "lastSeq": 15,
+        "lastMessagePreview": "Đức Huy: Mình gặp ở thư viện lúc 8 giờ.",
+        "lastMessageAt": "2026-12-07T08:30:00Z",
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "type": "DIRECT",
+      "title": "Thảo Vy",
+      "avatarAttachmentId": null,
+      "peer": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "displayName": "Thảo Vy",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "myRole": null,
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "00000000-0000-4000-8000-000000000104",
+        "lastMessageId": null,
+        "lastSeq": 0,
+        "lastMessagePreview": null,
+        "lastMessageAt": null,
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000105",
+      "type": "DIRECT",
+      "title": "Gia Linh",
+      "avatarAttachmentId": null,
+      "peer": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "displayName": "Gia Linh",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "myRole": null,
+      "preferences": {
+        "pinned": false,
+        "hidden": true,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "00000000-0000-4000-8000-000000000105",
+        "lastMessageId": "00000000-0000-4000-8000-000000001105",
+        "lastSeq": 15,
+        "lastMessagePreview": "Cảm ơn bạn, hẹn gặp lại!",
+        "lastMessageAt": "2026-12-07T08:30:00Z",
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    }
+  ],
+  "members": {
+    "00000000-0000-4000-8000-000000000100": [
+      {
+        "user": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "displayName": "Minh Anh",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "role": "OWNER",
+        "joinedAt": "2026-12-07T08:30:00Z"
+      },
+      {
+        "user": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "displayName": "Quốc Bảo",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "role": "ADMIN",
+        "joinedAt": "2026-12-07T08:30:00Z"
+      },
+      {
+        "user": {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "displayName": "Thảo Vy",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "role": "MEMBER",
+        "joinedAt": "2026-12-07T08:30:00Z"
+      }
+    ],
+    "00000000-0000-4000-8000-000000000102": [
+      {
+        "user": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "displayName": "Minh Anh",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "role": "ADMIN",
+        "joinedAt": "2026-12-07T08:30:00Z"
+      },
+      {
+        "user": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "displayName": "Quốc Bảo",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "role": "OWNER",
+        "joinedAt": "2026-12-07T08:30:00Z"
+      },
+      {
+        "user": {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "displayName": "Thảo Vy",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "role": "MEMBER",
+        "joinedAt": "2026-12-07T08:30:00Z"
+      }
+    ],
+    "00000000-0000-4000-8000-000000000103": [
+      {
+        "user": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "displayName": "Minh Anh",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "role": "MEMBER",
+        "joinedAt": "2026-12-07T08:30:00Z"
+      },
+      {
+        "user": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "displayName": "Quốc Bảo",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "role": "OWNER",
+        "joinedAt": "2026-12-07T08:30:00Z"
+      },
+      {
+        "user": {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "displayName": "Thảo Vy",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "role": "MEMBER",
+        "joinedAt": "2026-12-07T08:30:00Z"
+      }
+    ]
+  },
+  "polls": [
+    {
+      "id": "00000000-0000-4000-8000-000000000200",
+      "conversationId": "00000000-0000-4000-8000-000000000100",
+      "creatorId": "00000000-0000-4000-8000-000000000001",
+      "question": "Nhóm mình họp vào thời gian nào?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000000201",
+          "text": "Tối thứ Sáu",
+          "voteCount": 2
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000202",
+          "text": "Sáng thứ Bảy",
+          "voteCount": 1
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000203",
+          "text": "Chiều Chủ nhật",
+          "voteCount": 0
+        }
+      ],
+      "myOptionId": "00000000-0000-4000-8000-000000000201",
+      "totalVoters": 3,
+      "closed": false,
+      "version": 3,
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000210",
+      "conversationId": "00000000-0000-4000-8000-000000000100",
+      "creatorId": "00000000-0000-4000-8000-000000000002",
+      "question": "Chọn ngôn ngữ cho đồ án",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000000211",
+          "text": "Java",
+          "voteCount": 3
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000212",
+          "text": "Kotlin",
+          "voteCount": 0
+        }
+      ],
+      "myOptionId": "00000000-0000-4000-8000-000000000211",
+      "totalVoters": 3,
+      "closed": true,
+      "version": 5,
+      "createdAt": "2026-12-07T08:30:00Z"
+    }
+  ],
+  "calls": [
+    {
+      "id": "00000000-0000-4000-8000-000000000300",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "MISSED",
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000301",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000001",
+      "calleeId": "00000000-0000-4000-8000-000000000002",
+      "mode": "VIDEO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:00Z",
+      "connectedAt": "2026-12-07T08:30:00Z",
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "HANGUP",
+      "endedBy": "00000000-0000-4000-8000-000000000001",
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000302",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "DECLINED",
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000303",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000001",
+      "calleeId": "00000000-0000-4000-8000-000000000002",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "CANCELLED",
+      "endedBy": null,
+      "canControl": true
+    }
+  ],
+  "callStates": [
+    {
+      "id": "00000000-0000-4000-8000-000000000320",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000001",
+      "calleeId": "00000000-0000-4000-8000-000000000002",
+      "mode": "AUDIO",
+      "state": "RINGING",
+      "version": 1,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:45Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000321",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "VIDEO",
+      "state": "CONNECTING",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:00Z",
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:45Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000322",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000001",
+      "calleeId": "00000000-0000-4000-8000-000000000002",
+      "mode": "AUDIO",
+      "state": "ACTIVE",
+      "version": 3,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:00Z",
+      "connectedAt": "2026-12-07T08:30:00Z",
+      "endedAt": null,
+      "expiresAt": null,
+      "endReason": null,
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000300",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "MISSED",
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000301",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000001",
+      "calleeId": "00000000-0000-4000-8000-000000000002",
+      "mode": "VIDEO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:00Z",
+      "connectedAt": "2026-12-07T08:30:00Z",
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "HANGUP",
+      "endedBy": "00000000-0000-4000-8000-000000000001",
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000302",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "DECLINED",
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000303",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000001",
+      "calleeId": "00000000-0000-4000-8000-000000000002",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "CANCELLED",
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000330",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "CONNECTION_FAILED",
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000331",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "DISCONNECTED",
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000332",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "SESSION_REVOKED",
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000333",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "ACCESS_REVOKED",
+      "endedBy": null,
+      "canControl": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000334",
+      "conversationId": "00000000-0000-4000-8000-000000000101",
+      "callerId": "00000000-0000-4000-8000-000000000002",
+      "calleeId": "00000000-0000-4000-8000-000000000001",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:32:00Z",
+      "expiresAt": null,
+      "endReason": "PERMISSION_DENIED",
+      "endedBy": null,
+      "canControl": true
+    }
+  ],
+  "errors": [
+    {
+      "error": {
+        "code": "AUTH_REQUIRED",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "TOKEN_EXPIRED",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "SESSION_REVOKED",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "ACCESS_DENIED",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "ROLE_REQUIRED",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "POLL_CLOSED",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "OWNER_TRANSFER_REQUIRED",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "USER_BUSY",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "CALL_TAKEN",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "CALL_STATE_CONFLICT",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "CALL_SIGNAL_STALE",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "CALL_NOT_PARTICIPANT",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    },
+    {
+      "error": {
+        "code": "INVALID_CURSOR",
+        "message": "Lỗi kiểm thử",
+        "fields": null
+      },
+      "requestId": "req-fixture"
+    }
+  ]
+}

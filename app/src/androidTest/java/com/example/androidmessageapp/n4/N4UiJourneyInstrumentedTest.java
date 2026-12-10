@@ -1,0 +1,273 @@
+package com.example.androidmessageapp.n4;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.pm.ActivityInfo;
+import android.graphics.Bitmap;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.TextView;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
+import com.example.androidmessageapp.foundation.ui.R;
+import com.example.androidmessageapp.foundation.ui.databinding.*;
+import com.example.androidmessageapp.feature.groups.ui.*;
+import com.example.androidmessageapp.feature.n4.*;
+import com.example.androidmessageapp.feature.n4.demo.N4DemoActivity;
+import com.example.androidmessageapp.feature.n4.ui.N4Activity;
+import com.example.androidmessageapp.foundation.contracts.Route;
+import com.google.android.material.appbar.MaterialToolbar;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import java.io.*;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+import static org.junit.Assert.*;
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
+
+/** Real Activities on one device, with debug fixture transport. No backend/media E2E claims. */
+@RunWith(AndroidJUnit4.class)
+public class N4UiJourneyInstrumentedTest {
+    private static final String GROUP = "00000000-0000-4000-8000-000000000100";
+    private static final String DIRECT = "00000000-0000-4000-8000-000000000101";
+    private int originalNightMode;
+    @Before public void before() { originalNightMode = AppCompatDelegate.getDefaultNightMode(); }
+    @After public void after() {
+        main(() -> { N4Feature.uninstall(); AppCompatDelegate.setDefaultNightMode(originalNightMode); });
+    }
+    @Test public void searchEmptyErrorAndHiddenList() throws Exception {
+        try (ActivityScenario<N4DemoActivity> hub = ActivityScenario.launch(N4DemoActivity.class)) {
+            graph();
+            try (ActivityScenario<N4Activity> screen = launch(Route.of(Route.Name.Conversations, null))) {
+                await(() -> listCount() == 5); capture("conversations");
+                screen.onActivity(a -> ((EditText) a.findViewById(R.id.search)).setText("khong-co-hoi-thoai-nay"));
+                await(() -> listCount() == 0 && visible(R.id.empty)); capture("search-empty");
+                screen.onActivity(a -> ((EditText) a.findViewById(R.id.search)).setText("a".repeat(101)));
+                await(() -> visible(R.id.error)); capture("search-validation");
+                screen.onActivity(a -> ((EditText) a.findViewById(R.id.search)).setText("")); await(() -> listCount() == 5);
+                screen.onActivity(a -> toolbar(a).getMenu().performIdentifierAction(13, 0));
+                await(() -> listCount() == 1); capture("hidden-list");
+                screen.recreate(); screen.onActivity(a -> assertEquals(a.getString(R.string.n4_hidden), toolbar(a).getTitle()));
+            }
+        }
+    }
+    @Test public void memberSelectionAndCreateGroupSurviveRotation() throws Exception {
+        try (ActivityScenario<N4DemoActivity> hub = ActivityScenario.launch(N4DemoActivity.class)) {
+            graph();
+            try (ActivityScenario<CreateGroupActivity> form = ActivityScenario.launch(CreateGroupActivity.class)) {
+                form.onActivity(a -> {
+                    ((EditText) a.findViewById(R.id.input)).setText("Nhóm kiểm thử trên điện thoại");
+                    a.findViewById(R.id.add).performClick();
+                });
+                await(() -> peopleDialog() != null && dialogListCount() > 1); capture("people-bottom-sheet");
+                main(() -> {
+                    RecyclerView list = peopleDialog().requireDialog().findViewById(R.id.list);
+                    list.findViewHolderForAdapterPosition(0).itemView.performClick();
+                    list.findViewHolderForAdapterPosition(1).itemView.performClick();
+                });
+                capture("people-selected");
+                main(() -> peopleDialog().requireDialog().findViewById(R.id.action).performClick());
+                await(() -> peopleDialog() == null); capture("create-group");
+                form.onActivity(a -> {
+                    a.findViewById(R.id.input).requestFocus();
+                    androidx.core.view.WindowCompat.getInsetsController(a.getWindow(), a.getWindow().getDecorView()).show(androidx.core.view.WindowInsetsCompat.Type.ime());
+                });
+                await(() -> {
+                    Activity a = current(); androidx.core.view.WindowInsetsCompat insets = androidx.core.view.ViewCompat.getRootWindowInsets(a.getWindow().getDecorView());
+                    return insets != null && insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+                }); capture("create-group-keyboard");
+                form.onActivity(a -> {
+                    View button = a.findViewById(R.id.submit); int[] location = new int[2]; button.getLocationOnScreen(location);
+                    androidx.core.view.WindowInsetsCompat insets = androidx.core.view.ViewCompat.getRootWindowInsets(a.getWindow().getDecorView());
+                    assertTrue("Create button is covered by keyboard", location[1] + button.getHeight() <= a.getWindow().getDecorView().getHeight() - insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom + 2);
+                    androidx.core.view.WindowCompat.getInsetsController(a.getWindow(), a.getWindow().getDecorView()).hide(androidx.core.view.WindowInsetsCompat.Type.ime());
+                });
+                form.recreate(); form.onActivity(a -> {
+                    assertEquals("Nhóm kiểm thử trên điện thoại", ((EditText) a.findViewById(R.id.input)).getText().toString());
+                    assertEquals(2, ((ViewGroup) a.findViewById(R.id.options)).getChildCount());
+                    a.findViewById(R.id.submit).performClick();
+                });
+                await(() -> current() instanceof N4Activity && "Nhóm kiểm thử trên điện thoại".contentEquals(toolbar(current()).getTitle()) && listCount() == 3);
+                capture("created-group-details"); main(() -> current().finish());
+            }
+        }
+    }
+    @Test public void pollCreationAndVoteUseRealScreenState() throws Exception {
+        try (ActivityScenario<N4DemoActivity> hub = ActivityScenario.launch(N4DemoActivity.class)) {
+            graph();
+            try (ActivityScenario<N4Activity> form = launch(Route.of(Route.Name.CreatePoll, GROUP))) {
+                await(() -> current() != null && current().findViewById(R.id.submit).isEnabled());
+                form.onActivity(a -> {
+                    ViewGroup content = a.findViewById(android.R.id.content); N4FormScreenBinding b = N4FormScreenBinding.bind(content.getChildAt(0));
+                    b.input.setText("Nhóm mình họp vào ngày nào?");
+                    N4OptionInputBinding.bind(b.options.getChildAt(0)).input.setText("Thứ bảy");
+                    N4OptionInputBinding.bind(b.options.getChildAt(1)).input.setText("Chủ nhật");
+                });
+                capture("create-poll"); form.recreate();
+                form.onActivity(a -> a.findViewById(R.id.submit).performClick());
+                await(() -> current() != null && text(R.id.question).equals("Nhóm mình họp vào ngày nào?") && listCount() == 2);
+                capture("created-poll");
+                main(() -> ((RecyclerView) current().findViewById(R.id.list)).findViewHolderForAdapterPosition(0).itemView.performClick());
+                await(() -> {
+                    RecyclerView list = current().findViewById(R.id.list);
+                    return ((android.widget.CompoundButton) list.findViewHolderForAdapterPosition(0).itemView.findViewById(R.id.choice)).isChecked();
+                }); capture("poll-voted"); main(() -> current().findViewById(R.id.close).performClick());
+                onView(withText(R.string.n4_confirm)).inRoot(isDialog()).perform(click());
+                await(() -> current() != null && text(R.id.status).equals(current().getString(R.string.n4_poll_closed)));
+                capture("poll-closed-after-vote");
+                main(() -> { RecyclerView list = current().findViewById(R.id.list); assertFalse(list.findViewHolderForAdapterPosition(0).itemView.isEnabled()); current().finish(); });
+            }
+        }
+    }
+    @Test public void screenGalleryLightDarkAndLandscape() throws Exception {
+        try (ActivityScenario<N4DemoActivity> hub = ActivityScenario.launch(N4DemoActivity.class)) {
+            graph();
+            for (int mode : new int[]{AppCompatDelegate.MODE_NIGHT_NO, AppCompatDelegate.MODE_NIGHT_YES}) {
+                main(() -> AppCompatDelegate.setDefaultNightMode(mode)); SystemClock.sleep(300);
+                String theme = mode == AppCompatDelegate.MODE_NIGHT_YES ? "dark-" : "light-";
+                Route[] routes = {
+                    Route.of(Route.Name.Conversations, null), Route.of(Route.Name.GroupDetails, GROUP),
+                    Route.of(Route.Name.GroupDetails, "00000000-0000-4000-8000-000000000102"),
+                    Route.of(Route.Name.GroupDetails, "00000000-0000-4000-8000-000000000103"),
+                    Route.of(Route.Name.PollDetails, "00000000-0000-4000-8000-000000000200"),
+                    Route.of(Route.Name.PollDetails, "00000000-0000-4000-8000-000000000210"),
+                    Route.of(Route.Name.CallHistory, null), Route.of(Route.Name.PickConversation, UUID.randomUUID().toString()),
+                    new Route(Route.Name.StartCall, DIRECT, "AUDIO"), new Route(Route.Name.StartCall, DIRECT, "VIDEO")
+                };
+                int index = 0;
+                for (Route route : routes) {
+                    // Keep the demo launcher alive. ActivityScenario adds CLEAR_TASK;
+                    // using it repeatedly would turn this into a background-launch test.
+                    hub.onActivity(a -> a.startActivity(N4Activity.intent(a, route)));
+                    try {
+                        await(() -> current() instanceof N4Activity);
+                        if (route.name != Route.Name.StartCall) await(() -> listCount() > 0);
+                        else await(() -> !text(R.id.name).isEmpty());
+                        main(() -> {
+                            Activity a = current();
+                            if (route.name == Route.Name.StartCall) {
+                                androidx.core.view.WindowInsetsControllerCompat bars = androidx.core.view.WindowCompat.getInsetsController(a.getWindow(), a.getWindow().getDecorView());
+                                assertFalse("Call status icons must contrast with dark call background", bars.isAppearanceLightStatusBars());
+                                assertFalse("Call navigation icons must contrast with dark call background", bars.isAppearanceLightNavigationBars());
+                            } else assertEquals(Integer.valueOf(com.google.android.material.color.MaterialColors.getColor(toolbar(a), com.google.android.material.R.attr.colorOnSurface)), toolbar(a).getNavigationIconTint());
+                        });
+                        capture(theme + String.format(Locale.ROOT, "%02d-", index++) + route.name + (route.mode == null ? "" : "-" + route.mode));
+                        if (route.name == Route.Name.PollDetails && route.id.endsWith("200")) {
+                            main(() -> current().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+                            await(() -> current() != null && current().getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+                            capture(theme + "poll-landscape");
+                            main(() -> current().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+                        }
+                    } finally { main(() -> { Activity a = current(); if (a instanceof N4Activity) a.finish(); }); }
+                    await(() -> current() instanceof N4DemoActivity);
+                }
+            }
+        }
+    }
+    @Test public void longPollQuestionLeavesReachableOptionsInLandscape() throws Exception {
+        String question = "Lịch họp và nội dung ôn tập của nhóm ".repeat(7).substring(0, 200);
+        try (ActivityScenario<N4DemoActivity> hub = ActivityScenario.launch(N4DemoActivity.class)) {
+            graph();
+            try (ActivityScenario<N4Activity> form = launch(Route.of(Route.Name.CreatePoll, GROUP))) {
+                await(() -> current() != null && current().findViewById(R.id.submit).isEnabled());
+                form.onActivity(a -> {
+                    ViewGroup content = a.findViewById(android.R.id.content); N4FormScreenBinding b = N4FormScreenBinding.bind(content.getChildAt(0));
+                    b.input.setText(question); N4OptionInputBinding.bind(b.options.getChildAt(0)).input.setText("Thứ bảy");
+                    N4OptionInputBinding.bind(b.options.getChildAt(1)).input.setText("Chủ nhật"); b.submit.performClick();
+                });
+                await(() -> text(R.id.question).equals(question) && listCount() == 2);
+                main(() -> current().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+                await(() -> current() != null && current().getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+                capture("poll-long-landscape");
+                try {
+                    main(() -> {
+                        RecyclerView list = current().findViewById(R.id.list);
+                        int minimum = (int) (48 * list.getResources().getDisplayMetrics().density);
+                        assertTrue("Long question consumes the whole poll viewport", list.getHeight() >= minimum);
+                        list.requestRectangleOnScreen(new android.graphics.Rect(0, 0, list.getWidth(), minimum), false);
+                    });
+                    capture("poll-long-options-reachable");
+                    main(() -> {
+                        RecyclerView list = current().findViewById(R.id.list); android.graphics.Rect visible = new android.graphics.Rect();
+                        assertTrue(list.getGlobalVisibleRect(visible));
+                        assertTrue("Poll options must be reachable by scrolling", visible.height() >= 48 * list.getResources().getDisplayMetrics().density);
+                    });
+                } finally { main(() -> { Activity a = current(); if (a != null) { a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED); a.finish(); } }); }
+            }
+        }
+    }
+    @Test public void pickerReturnsOneSelectionAndOneCancel() throws Exception {
+        try (ActivityScenario<N4DemoActivity> hub = ActivityScenario.launch(N4DemoActivity.class)) {
+            graph(); List<String> results = new ArrayList<>();
+            hub.onActivity(a -> N4Feature.current().navigator.pickConversation(UUID.randomUUID().toString(), results::add));
+            await(() -> current() instanceof N4Activity && listCount() > 0);
+            main(() -> ((RecyclerView) current().findViewById(R.id.list)).findViewHolderForAdapterPosition(0).itemView.performClick());
+            await(() -> current() instanceof N4DemoActivity && results.size() == 1);
+            main(() -> assertNotNull(results.get(0)));
+            hub.onActivity(a -> N4Feature.current().navigator.pickConversation(UUID.randomUUID().toString(), results::add));
+            await(() -> current() instanceof N4Activity);
+            main(() -> ((N4Activity) current()).getOnBackPressedDispatcher().onBackPressed());
+            await(() -> current() instanceof N4DemoActivity && results.size() == 2);
+            main(() -> { assertEquals(2, results.size()); assertNull(results.get(1)); });
+        }
+    }
+    @Test public void incomingDemoCanRejectWithoutMediaConsent() throws Exception {
+        try (ActivityScenario<N4DemoActivity> hub = ActivityScenario.launch(N4DemoActivity.class)) {
+            graph(); hub.onActivity(a -> toolbar(a).getMenu().performIdentifierAction(4, 0));
+            await(() -> current() instanceof N4Activity && visible(R.id.accept)); capture("incoming-call-demo");
+            main(() -> { assertFalse(N4Feature.current().calls.hasConsent()); current().findViewById(R.id.reject).performClick(); });
+            await(() -> N4Feature.current().calls.call.getValue() != null && N4Feature.current().calls.call.getValue().ended());
+            capture("incoming-rejected");
+            main(() -> { assertFalse(N4Feature.current().calls.hasConsent()); assertEquals("DECLINED", N4Feature.current().calls.call.getValue().endReason); current().finish(); });
+        }
+    }
+    private ActivityScenario<N4Activity> launch(Route route) {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        return ActivityScenario.launch(N4Activity.intent(context, route));
+    }
+    private void graph() { await(() -> N4Feature.current() != null && !N4Feature.current().isClosed()); }
+    private static void main(Runnable run) { InstrumentationRegistry.getInstrumentation().runOnMainSync(run); }
+    private static Activity current() {
+        for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))
+            if (a.getClass().getName().startsWith("com.example.androidmessageapp.feature.")) return a;
+        return null;
+    }
+    private static MaterialToolbar toolbar(Activity a) { return a.findViewById(R.id.toolbar); }
+    private static boolean visible(int id) { Activity a = current(); View v = a == null ? null : a.findViewById(id); return v != null && v.getVisibility() == View.VISIBLE; }
+    private static String text(int id) { Activity a = current(); TextView v = a == null ? null : a.findViewById(id); return v == null ? "" : v.getText().toString(); }
+    private static int listCount() {
+        Activity a = current(); RecyclerView list = a == null ? null : a.findViewById(R.id.list);
+        return list == null || list.getAdapter() == null ? -1 : list.getAdapter().getItemCount();
+    }
+    private static PeopleDialog peopleDialog() {
+        Activity a = current();
+        return a instanceof CreateGroupActivity ? (PeopleDialog) ((CreateGroupActivity) a).getSupportFragmentManager().findFragmentByTag("n4_group_people") : null;
+    }
+    private static int dialogListCount() { PeopleDialog d = peopleDialog(); if (d == null || d.getDialog() == null) return -1; RecyclerView list = d.getDialog().findViewById(R.id.list); return list.getAdapter() == null ? -1 : list.getAdapter().getItemCount(); }
+    private static void await(BooleanSupplier condition) {
+        long deadline = SystemClock.elapsedRealtime() + 10000;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            boolean[] done = {false}; main(() -> done[0] = condition.getAsBoolean());
+            if (done[0]) return; SystemClock.sleep(50);
+        }
+        fail("N4 UI condition did not complete within 10 seconds");
+    }
+    private static void capture(String name) throws Exception {
+        await(() -> current() != null); InstrumentationRegistry.getInstrumentation().waitForIdleSync(); SystemClock.sleep(900);
+        Bitmap bitmap = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot(); assertNotNull("Device screenshot", bitmap);
+        File directory = new File(InstrumentationRegistry.getInstrumentation().getTargetContext().getExternalFilesDir(null), "n4-device-qa");
+        if (!directory.exists() && !directory.mkdirs()) throw new IOException("Screenshot directory");
+        try (FileOutputStream output = new FileOutputStream(new File(directory, name + ".png"))) { bitmap.compress(Bitmap.CompressFormat.PNG, 100, output); }
+        finally { bitmap.recycle(); }
+    }
+}

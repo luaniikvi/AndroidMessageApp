@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="n4_missed_audio_notification">Bạn đã bỏ lỡ một cuộc gọi thoại. Mở để xem lịch sử.</string>
+    <string name="n4_missed_video_notification">Bạn đã bỏ lỡ một cuộc gọi video. Mở để xem lịch sử.</string>
+</resources>

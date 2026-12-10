@@ -1,0 +1,31 @@
+package com.example.androidmessageapp.feature.conversations;
+
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.savedstate.SavedStateRegistryOwner;
+import com.example.androidmessageapp.foundation.contracts.*;
+import com.example.androidmessageapp.feature.conversations.data.ConversationRepository;
+import com.example.androidmessageapp.feature.groups.data.GroupRepository;
+import com.example.androidmessageapp.feature.groups.data.PeopleSource;
+import com.example.androidmessageapp.feature.polls.data.PollRepository;
+import com.example.androidmessageapp.feature.n4.data.N4Events;
+
+/** Feature-facing dependencies. The app shell owns the implementation and composition. */
+public interface ConversationsHost {
+    String actorId();
+    boolean demo();
+    SessionProvider session();
+    Navigator navigator();
+    AttachmentGateway attachments();
+    PeopleSource people();
+    RealtimeClient realtime();
+    ConversationRepository conversations();
+    GroupRepository groups();
+    PollRepository polls();
+    N4Events events();
+    LiveData<Boolean> valid();
+    boolean isClosed();
+    void hostVisible(boolean visible);
+    ViewModelProvider.Factory factory(SavedStateRegistryOwner owner, Route route);
+    void deliverPicker(String requestId, String conversationIdOrNull);
+}
