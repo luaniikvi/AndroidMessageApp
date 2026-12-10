@@ -123,7 +123,7 @@ AutoCloseable {
             }
             try {
                 JSONObject result = (JSONObject)this.exchange("POST", "auth/refresh", new JSONObject().put("refreshToken", (Object)token), null);
-                if (!this.sessions.replace(epoch, result)) {
+                if (!this.sessions.replaceRefresh(epoch, expectedIdentity, result)) {
                     throw new ApiFailure("SESSION_REVOKED");
                 }
                 return this.sessions.token();

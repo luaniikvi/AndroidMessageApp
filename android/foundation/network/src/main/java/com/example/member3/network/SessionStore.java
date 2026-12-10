@@ -7,11 +7,10 @@ import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import com.example.androidmessageapp.foundation.contracts.SessionProvider.SessionState;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
 import java.security.KeyStore;
-import java.security.spec.AlgorithmParameterSpec;
 import java.time.Instant;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.crypto.Cipher;
@@ -21,10 +20,18 @@ import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONObject;
 
 public final class SessionStore {
-    private final SharedPreferences prefs;
+    interface Persistence {
+        JSONObject read() throws Exception;
+        void write(JSONObject value) throws Exception;
+        void clear();
+    }
+    private final Persistence persistence;
     private final CopyOnWriteArrayList<Runnable> cleanup = new CopyOnWriteArrayList();
     private final MutableLiveData<String> observedUser = new MutableLiveData<>();
+    private final MutableLiveData<SessionState> state =
+            new MutableLiveData<>(new SessionState(null, null, false));
     private JSONObject session;
+    private String sessionId;
     private long generation;
     private long identityEpoch;
 
@@ -33,56 +40,109 @@ public final class SessionStore {
     }
 
     public SessionStore(Context context) {
-        this.prefs = context.getSharedPreferences("member3_session", 0);
+        this(new EncryptedPersistence(context));
     }
 
-    private SecretKey key() throws Exception {
-        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
-        store.load(null);
-        if (!store.containsAlias("member3_session")) {
-            KeyGenerator generator = KeyGenerator.getInstance("AES", "AndroidKeyStore");
-            generator.init((AlgorithmParameterSpec)new KeyGenParameterSpec.Builder("member3_session", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT).setBlockModes(new String[]{"GCM"}).setEncryptionPaddings(new String[]{"NoPadding"}).build());
-            generator.generateKey();
-        }
-        return (SecretKey)store.getKey("member3_session", null);
+    SessionStore(Persistence persistence) { this.persistence = persistence; }
+
+    public androidx.lifecycle.LiveData<SessionState> observeState() {
+        return state;
     }
+
+    public synchronized SessionState snapshot() {
+        return new SessionState(userId(), sessionId, session != null);
+    }
+
+    public synchronized String sessionId() { return sessionId; }
 
     public synchronized void restore() throws Exception {
-        String encoded = this.prefs.getString("cipher", null);
-        if (encoded == null) {
-            return;
-        }
         try {
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(2, (Key)this.key(), new GCMParameterSpec(128, Base64.decode((String)this.prefs.getString("iv", ""), (int)2)));
-            this.session = new JSONObject(new String(cipher.doFinal(Base64.decode((String)encoded, (int)2)), StandardCharsets.UTF_8));
-            if (!Instant.parse(session.getString("refreshExpiresAt")).isAfter(Instant.now())) { clear(); return; }
-            this.observedUser.postValue(this.userId());
-        }
-        catch (Exception error) {
-            this.clear();
+            JSONObject restored = persistence.read();
+            if (restored == null) return;
+            validate(restored);
+            if (!Instant.parse(restored.getString("refreshExpiresAt")).isAfter(Instant.now())) { clear(); return; }
+            install(restored);
+        } catch (Exception error) {
+            clear();
             throw error;
         }
     }
 
     public synchronized void save(JSONObject value) throws Exception {
+        JSONObject copy = new JSONObject(value.toString());
+        validate(copy);
+        persistence.write(copy);
+        install(copy);
+    }
+
+    private static void validate(JSONObject value) throws Exception {
         String user = value.getJSONObject("user").getString("id");
-        if (!java.util.UUID.fromString(user).toString().equalsIgnoreCase(user)) throw new IllegalArgumentException();
-        if (value.getString("accessToken").isEmpty() || value.getString("refreshToken").isEmpty()) {
-            throw new IllegalArgumentException();
-        }
+        uuid(user);
+        if (value.getString("refreshToken").isEmpty()) throw new IllegalArgumentException("Session token");
         Instant.parse(value.getString("accessExpiresAt"));
         Instant.parse(value.getString("refreshExpiresAt"));
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(1, this.key());
-        String data = Base64.encodeToString((byte[])cipher.doFinal(value.toString().getBytes(StandardCharsets.UTF_8)), (int)2);
-        if (!this.prefs.edit().putString("cipher", data).putString("iv", Base64.encodeToString((byte[])cipher.getIV(), (int)2)).commit()) {
-            throw new IOException();
+        claims(value);
+    }
+
+    // Decode identity claims from the server-issued token; authorization remains server-side.
+    // The backend Session DTO has no sessionId field: JWT sid is stable across refresh rotation.
+    private static JSONObject claims(JSONObject value) throws Exception {
+        String[] parts = value.getString("accessToken").split("\\.", -1);
+        if (parts.length != 3) throw new IllegalArgumentException("Session token");
+        JSONObject payload = new JSONObject(new String(java.util.Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8));
+        uuid(payload.getString("sid"));
+        if (!value.getJSONObject("user").getString("id").equals(payload.getString("sub")))
+            throw new IllegalArgumentException("Session identity");
+        return payload;
+    }
+
+    private static void uuid(String value) {
+        if (!java.util.UUID.fromString(value).toString().equalsIgnoreCase(value)) throw new IllegalArgumentException("Session id");
+    }
+
+    private void install(JSONObject value) throws Exception {
+        String nextId = claims(value).getString("sid");
+        boolean changed = !java.util.Objects.equals(userId(), value.getJSONObject("user").getString("id"))
+                || !java.util.Objects.equals(sessionId, nextId);
+        boolean hadSession = session != null;
+        session = value;
+        sessionId = nextId;
+        generation++;
+        if (changed) identityEpoch++;
+        observedUser.postValue(userId());
+        state.postValue(snapshot());
+        if (changed && hadSession) cleanScopes();
+    }
+
+    private static final class EncryptedPersistence implements Persistence {
+        private final SharedPreferences prefs;
+        EncryptedPersistence(Context context) { prefs = context.getSharedPreferences("member3_session", 0); }
+        private SecretKey key() throws Exception {
+            KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+            store.load(null);
+            if (!store.containsAlias("member3_session")) {
+                KeyGenerator generator = KeyGenerator.getInstance("AES", "AndroidKeyStore");
+                generator.init(new KeyGenParameterSpec.Builder("member3_session", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+                generator.generateKey();
+            }
+            return (SecretKey) store.getKey("member3_session", null);
         }
-        if (!java.util.Objects.equals(userId(), user)) identityEpoch++;
-        this.session = new JSONObject(value.toString());
-        ++this.generation;
-        this.observedUser.postValue(this.userId());
+        public JSONObject read() throws Exception {
+            String encoded = prefs.getString("cipher", null);
+            if (encoded == null) return null;
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, Base64.decode(prefs.getString("iv", ""), Base64.NO_WRAP)));
+            return new JSONObject(new String(cipher.doFinal(Base64.decode(encoded, Base64.NO_WRAP)), StandardCharsets.UTF_8));
+        }
+        public void write(JSONObject value) throws Exception {
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, key());
+            String data = Base64.encodeToString(cipher.doFinal(value.toString().getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
+            if (!prefs.edit().putString("cipher", data).putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP)).commit())
+                throw new IOException("Session persistence");
+        }
+        public void clear() { prefs.edit().clear().commit(); }
     }
 
     public synchronized boolean replace(long expected, JSONObject value) throws Exception {
@@ -90,6 +150,19 @@ public final class SessionStore {
             return false;
         }
         this.save(value);
+        return true;
+    }
+
+    public synchronized void revoke(String expectedSessionId) {
+        if (expectedSessionId != null && expectedSessionId.equals(sessionId)) clear();
+    }
+
+    public synchronized boolean replaceRefresh(long expected, long expectedIdentity, JSONObject value) throws Exception {
+        if (expected != generation || expectedIdentity != identityEpoch || session == null) return false;
+        validate(value);
+        if (!sessionId.equals(claims(value).getString("sid")) || !userId().equals(value.getJSONObject("user").getString("id")))
+            throw new IllegalArgumentException("Refresh identity");
+        save(value);
         return true;
     }
 
@@ -122,9 +195,15 @@ public final class SessionStore {
     public synchronized void clear() {
         identityEpoch++;
         this.session = null;
+        this.sessionId = null;
         this.observedUser.postValue(null);
         ++this.generation;
-        this.prefs.edit().clear().commit();
+        this.persistence.clear();
+        state.postValue(snapshot());
+        cleanScopes();
+    }
+
+    private void cleanScopes() {
         for (Runnable action : this.cleanup) {
             action.run();
         }

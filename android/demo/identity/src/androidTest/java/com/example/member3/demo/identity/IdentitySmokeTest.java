@@ -28,13 +28,17 @@ public class IdentitySmokeTest {
  @Test public void keystoreRestoreAndLogoutRejectStaleWrites() throws Exception {
   android.content.Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
   SessionStore sessions = new SessionStore(context); sessions.clear();
+  String payload = new JSONObject().put("sub", "11111111-1111-4111-8111-111111111111")
+   .put("sid", "22222222-2222-4222-8222-222222222222").toString();
+  String accessToken = "header." + java.util.Base64.getUrlEncoder().withoutPadding()
+   .encodeToString(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)) + ".test-signature";
   JSONObject session = new JSONObject().put("user", new JSONObject().put("id", "11111111-1111-4111-8111-111111111111"))
-   .put("accessToken", "test-access").put("refreshToken", "test-refresh")
+   .put("accessToken", accessToken).put("refreshToken", "test-refresh")
    .put("accessExpiresAt", "2099-01-01T00:00:00Z").put("refreshExpiresAt", "2099-02-01T00:00:00Z");
   sessions.save(session);
   String cipher = context.getSharedPreferences("member3_session",0).getString("cipher", "");
-  assertFalse(cipher.contains("test-access"));
-  SessionStore restored = new SessionStore(context); restored.restore(); assertEquals("test-access",restored.token());
+  assertFalse(cipher.contains(accessToken));
+  SessionStore restored = new SessionStore(context); restored.restore(); assertEquals(accessToken,restored.token()); assertEquals("22222222-2222-4222-8222-222222222222",restored.sessionId());
   long generation = restored.generation(); restored.clear(); assertFalse(restored.replace(generation,session)); assertNull(restored.token());
  }
  @Test public void rejectsCleartextTransport() {
