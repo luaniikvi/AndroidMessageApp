@@ -18,7 +18,7 @@ import org.json.JSONObject;
 
 /** One repository activation. Supply HttpTransportAdapter.forCurrentSession(), never a global
  * current-account transport. Close alongside the repository on logout/replacement/revocation. */
-public final class HttpChatApi implements ChatApi, ChatFileApi, AutoCloseable {
+public final class HttpChatApi implements ChatApi, ChatFileApi, ChatActions.Api, AutoCloseable {
     private final HttpTransport transport;
     private SessionScope scope;
     private final Clock clock;
@@ -89,8 +89,67 @@ public final class HttpChatApi implements ChatApi, ChatFileApi, AutoCloseable {
         }, callback);
     }
 
+    @Override public Subscription execute(SessionScope session, ChatActions.Command command,
+            Callback<ChatMessage> callback) {
+        Objects.requireNonNull(command);
+        String messagePath = "/api/v1/messages/" + command.messageId;
+        if (command.kind == ChatActions.Kind.RECALL) {
+            return start(session, "POST", messagePath + "/recall", new JSONObject(), data -> {
+                ChatMessage message = actionMessage(data, command);
+                if (!message.recalled) throw new JSONException("Expected recall");
+                return message;
+            }, callback);
+        }
+        if (command.kind == ChatActions.Kind.FORWARD) {
+            JSONObject body = new JSONObject();
+            put(body, "targetConversationId", command.targetConversationId);
+            put(body, "clientMessageId", command.clientMessageId);
+            return start(session, "POST", messagePath + "/forward", body, data -> {
+                ChatMessage message = inConversation(MessageJson.message(data), command.targetConversationId);
+                if (!command.clientMessageId.equals(message.clientMessageId)
+                        || !session.userId.equals(message.senderId) || !message.forwarded)
+                    throw new JSONException("Unexpected forward result");
+                return message;
+            }, callback);
+        }
+        boolean pin = command.kind == ChatActions.Kind.PIN || command.kind == ChatActions.Kind.UNPIN;
+        boolean add = command.kind == ChatActions.Kind.PIN || command.kind == ChatActions.Kind.REACT;
+        String path = pin ? "/api/v1/conversations/" + command.conversationId + "/pins/" + command.messageId
+                : messagePath + "/reactions/" + command.emoji;
+        Pending<ChatMessage> call = open(session, callback);
+        if (call == null) return Subscription.NONE;
+        dispatch(call, add ? "PUT" : "DELETE", path, add ? new JSONObject() : null, data -> {
+            if (!command.messageId.equals(MessageJson.string(data, "messageId")))
+                throw new JSONException("Wrong action projection");
+            if (pin) {
+                Object pinned = data.get("pinned");
+                if (!(pinned instanceof Boolean) || ((Boolean) pinned) != add)
+                    throw new JSONException("Invalid pin projection");
+            } else {
+                JSONArray reactions = data.getJSONArray("reactions");
+                for (int i = 0; i < reactions.length(); i++) MessageJson.reaction(reactions.getJSONObject(i));
+            }
+            return data;
+        }, ignored -> dispatch(call, "GET", messagePath, null,
+                data -> actionMessage(data, command), value -> call.finish(value, null)));
+        return call;
+    }
+
+    private static ChatMessage actionMessage(JSONObject data, ChatActions.Command command) throws JSONException {
+        ChatMessage message = inConversation(MessageJson.message(data), command.conversationId);
+        if (!command.messageId.equals(message.id)) throw new JSONException("Wrong message");
+        return message;
+    }
+
     private <T> Subscription start(SessionScope expected, String method, String path,
             JSONObject body, Decoder<T> decoder, Callback<T> callback) {
+        Pending<T> call = open(expected, callback);
+        if (call == null) return Subscription.NONE;
+        dispatch(call, method, path, body, decoder, value -> call.finish(value, null));
+        return call;
+    }
+
+    private <T> Pending<T> open(SessionScope expected, Callback<T> callback) {
         Pending<T> call = new Pending<>(callback);
         boolean active;
         synchronized (this) {
@@ -98,14 +157,22 @@ public final class HttpChatApi implements ChatApi, ChatFileApi, AutoCloseable {
             if (active) pending.add(call);
         }
         if (!active) {
-            callback.onFailure(new ChatFailure("SESSION_REVOKED")); return Subscription.NONE;
+            callback.onFailure(new ChatFailure("SESSION_REVOKED")); return null;
         }
+        return call;
+    }
+
+    private <T, R> void dispatch(Pending<T> call, String method, String path, JSONObject body,
+            Decoder<R> decoder, java.util.function.Consumer<R> success) {
+        long stage = call.prepare();
+        if (stage == 0) return;
         com.example.androidmessageapp.foundation.contracts.Subscription handle = transport.execute(
                 new HttpTransport.Request(method, path, body == null ? null : body.toString()),
                 HttpTransport.SessionPolicy.AUTHENTICATED,
                 new com.example.androidmessageapp.foundation.contracts.Callback<HttpTransport.Response>() {
                     @Override public void onSuccess(HttpTransport.Response response) {
-                        T value = null;
+                        if (!call.claim(stage)) return;
+                        R value = null;
                         ChatFailure failure = null;
                         try {
                             JSONObject envelope = new JSONObject(response.body);
@@ -118,25 +185,46 @@ public final class HttpChatApi implements ChatApi, ChatFileApi, AutoCloseable {
                                 failure = new ChatFailure(code, retryAt(retry));
                             } else { value = decoder.decode(envelope.getJSONObject("data")); }
                         } catch (Exception invalid) { failure = new ChatFailure("INVALID_RESPONSE"); }
-                        call.finish(value, failure);
+                        if (failure != null) call.finish(null, failure); else success.accept(value);
                     }
                     @Override public void onError(ApiError error) {
+                        if (!call.claim(stage)) return;
                         call.finish(null, new ChatFailure("OFFLINE".equals(error.code) ? "NETWORK_ERROR" : error.code,
                                 error.retryAfterMillis > 0 ? clock.instant().plusMillis(error.retryAfterMillis) : null));
                     }
                 });
-        call.install(handle);
-        return call;
+        call.install(stage, handle);
     }
 
     private final class Pending<T> implements Subscription {
         final Callback<T> callback;
         com.example.androidmessageapp.foundation.contracts.Subscription handle;
         boolean done;
+        long stage;
+        boolean responded;
         Pending(Callback<T> callback) { this.callback = Objects.requireNonNull(callback); }
-        void install(com.example.androidmessageapp.foundation.contracts.Subscription value) {
+        long prepare() {
+            synchronized (HttpChatApi.this) {
+                if (done || closed) return 0;
+                responded = false;
+                return ++stage;
+            }
+        }
+        boolean claim(long expectedStage) {
+            synchronized (HttpChatApi.this) {
+                if (done || closed || stage != expectedStage || responded) return false;
+                responded = true;
+                return true;
+            }
+        }
+        void install(long expectedStage, com.example.androidmessageapp.foundation.contracts.Subscription value) {
             boolean cancel;
-            synchronized (HttpChatApi.this) { cancel = done; if (!cancel) handle = value; }
+            com.example.androidmessageapp.foundation.contracts.Subscription previous = null;
+            synchronized (HttpChatApi.this) {
+                cancel = done || closed || stage != expectedStage;
+                if (!cancel) { previous = handle; handle = value; }
+            }
+            if (previous != null) previous.close();
             if (cancel) value.close();
         }
         void finish(T value, ChatFailure failure) {

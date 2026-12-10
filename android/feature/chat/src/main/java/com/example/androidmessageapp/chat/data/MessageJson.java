@@ -27,8 +27,7 @@ public final class MessageJson {
         JSONArray counts = value.getJSONArray("reactions");
         for (int i = 0; i < counts.length(); i++) {
             JSONObject count = counts.getJSONObject(i);
-            reactions.add(new ChatMessage.ReactionCount(string(count, "emoji"),
-                    Math.toIntExact(number(count, "count")), bool(count, "mine")));
+            reactions.add(reaction(count));
         }
         ChatMessage.ReplyPreview reply = null;
         Object rawReply = value.get("replyTo");
@@ -55,6 +54,11 @@ public final class MessageJson {
         JSONArray items = value.getJSONArray("items");
         for (int i = 0; i < items.length(); i++) messages.add(message(items.getJSONObject(i)));
         return new MessagePage(messages, nullable(value, "nextCursor"));
+    }
+
+    static ChatMessage.ReactionCount reaction(JSONObject count) throws JSONException {
+        return new ChatMessage.ReactionCount(string(count, "emoji"),
+                Math.toIntExact(number(count, "count")), bool(count, "mine"));
     }
 
     static String string(JSONObject value, String key) throws JSONException {
