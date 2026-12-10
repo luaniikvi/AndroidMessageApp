@@ -197,6 +197,68 @@ public class AttachmentTransferTest {
         assertNull(destination.committedFile());
     }
 
+    @Test public void coordinatorIgnoresOldCallbacksAndHandleAfterRetry() {
+        List<com.example.androidmessageapp.chat.data.ChatApi.Callback<AttachmentModels.Metadata>> callbacks = new ArrayList<>();
+        List<AttachmentApi.ProgressCallback> updates = new ArrayList<>();
+        List<Integer> closed = new ArrayList<>();
+        List<String> events = new ArrayList<>();
+        AtomicBoolean allowed = new AtomicBoolean(true);
+        AttachmentApi api = new AttachmentApi() {
+            @Override public Subscription upload(SessionScope session, AttachmentModels.UploadRequest request,
+                    AttachmentTransfer.Source source, ProgressCallback progress,
+                    com.example.androidmessageapp.chat.data.ChatApi.Callback<AttachmentModels.Metadata> callback) {
+                int index = callbacks.size();
+                callbacks.add(callback);
+                updates.add(progress);
+                if (index == 0) callback.onFailure(new ChatFailure("NETWORK_ERROR"));
+                return () -> closed.add(index);
+            }
+            @Override public Subscription download(SessionScope session, String id,
+                    AttachmentTransfer.Destination destination, ProgressCallback progress,
+                    com.example.androidmessageapp.chat.data.ChatApi.Callback<AttachmentModels.DownloadResult> callback) {
+                throw new AssertionError("Unexpected download");
+            }
+        };
+        AttachmentCoordinator coordinator = new AttachmentCoordinator(api,
+                new SessionScope("00000000-0000-0000-0000-000000000001", 1),
+                Runnable::run, allowed::get);
+        AttachmentModels.UploadRequest request = new AttachmentModels.UploadRequest(
+                ChatMessage.Purpose.CHAT, "00000000-0000-0000-0000-000000000002",
+                "a.txt", "text/plain", 3);
+        List<AttachmentCoordinator.Operation<AttachmentModels.Metadata>> operations = new ArrayList<>();
+        AttachmentCoordinator.Operation<AttachmentModels.Metadata> operation = coordinator.upload(request,
+                () -> new ByteArrayInputStream(new byte[3]), p -> events.add("progress"),
+                new AttachmentCoordinator.Result<AttachmentModels.Metadata>() {
+                    @Override public void onSuccess(AttachmentModels.Metadata value) { events.add("success"); }
+                    @Override public void onFailure(ChatFailure failure) {
+                        events.add("failure");
+                        assertTrue(operations.get(0).retry());
+                    }
+                });
+        operations.add(operation);
+        operation.start();
+        assertEquals(2, callbacks.size());
+        assertEquals(java.util.Collections.singletonList(0), closed);
+        AttachmentModels.Metadata metadata = new AttachmentModels.Metadata(
+                "00000000-0000-0000-0000-000000000004", request.purpose,
+                request.fileName, request.mimeType, 3, java.time.Instant.now());
+        updates.get(0).onProgress(new AttachmentTransfer.Progress(AttachmentTransfer.State.RUNNING, 2, 3, null));
+        callbacks.get(0).onSuccess(metadata);
+        callbacks.get(0).onFailure(new ChatFailure("ACCESS_DENIED"));
+        assertEquals(AttachmentCoordinator.State.RUNNING, operation.snapshot().state);
+        assertEquals(java.util.Collections.singletonList("failure"), events);
+        updates.get(1).onProgress(new AttachmentTransfer.Progress(AttachmentTransfer.State.RUNNING, 1, 3, null));
+        assertEquals(1, operation.snapshot().bytes);
+        allowed.set(false);
+        updates.get(1).onProgress(new AttachmentTransfer.Progress(AttachmentTransfer.State.RUNNING, 3, 3, null));
+        assertEquals(1, operation.snapshot().bytes);
+        operation.close();
+        callbacks.get(1).onSuccess(metadata);
+        assertEquals(AttachmentCoordinator.State.CANCELLED, operation.snapshot().state);
+        assertEquals(java.util.Arrays.asList(0, 1), closed);
+        assertEquals(java.util.Arrays.asList("failure", "progress"), events);
+    }
+
     private static final class FakeAttachmentApi implements AttachmentApi {
         final List<AttachmentModels.UploadRequest> requests = new ArrayList<>();
         boolean failFirst;

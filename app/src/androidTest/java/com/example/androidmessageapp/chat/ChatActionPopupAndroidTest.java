@@ -1,0 +1,154 @@
+package com.example.androidmessageapp.chat;
+
+import android.content.Intent;
+import android.widget.FrameLayout;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.example.androidmessageapp.R;
+import com.example.androidmessageapp.chat.data.*;
+import com.example.androidmessageapp.chat.demo.ChatDemo;
+import com.example.androidmessageapp.chat.view.*;
+import com.example.androidmessageapp.view.activities.main.MainActivity;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.Test;
+import static org.junit.Assert.*;
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
+
+/** Popup interaction in a real Window; transport failures are deterministic fakes. */
+public class ChatActionPopupAndroidTest {
+    @Test public void pinPopupAndStatusRetryKeepCommandAndRespectDeniedFailure() {
+        ChatDemo.Harness demo = ChatDemo.create(UUID.randomUUID().toString(), UUID.randomUUID().toString());
+        List<ChatActions.Command> commands = new ArrayList<>();
+        ChatFeatureApi features = (ChatFeatureApi) Proxy.newProxyInstance(
+                ChatFeatureApi.class.getClassLoader(), new Class<?>[] { ChatFeatureApi.class },
+                (proxy, method, args) -> {
+                    if (!method.getName().equals("execute"))
+                        throw new AssertionError("Unexpected feature call: " + method.getName());
+                    commands.add((ChatActions.Command) args[1]);
+                    @SuppressWarnings("unchecked")
+                    ChatApi.Callback<com.example.androidmessageapp.chat.models.ChatMessage> callback =
+                            (ChatApi.Callback<com.example.androidmessageapp.chat.models.ChatMessage>) args[2];
+                    callback.onFailure(new ChatFailure(commands.size() == 1 ? "TIMEOUT" : "ACCESS_DENIED"));
+                    return Subscription.NONE;
+                });
+        ActivityScenario<MainActivity> scenario = ActivityScenario.launch(new Intent(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(), MainActivity.class));
+        ChatSurface[] surface = new ChatSurface[1];
+        RecyclerView[] list = new RecyclerView[1];
+        try {
+            scenario.onActivity(activity -> {
+                demo.conversation.sendText("Popup action test", null);
+                FrameLayout container = new FrameLayout(activity);
+                activity.setContentView(container);
+                surface[0] = ChatEntry.attach(activity, container, demo.conversation.id,
+                        ChatSurfaceSession.Host.MAIN, activity, activity, demo.conversation,
+                        demo.realtime, new ChatSurfaceSession.Visibility() {
+                            @Override public void setVisible(String id, String room) { }
+                            @Override public void remove(String id) { }
+                        }, null, features);
+                list[0] = surface[0].view().findViewById(R.id.chat_messages);
+            });
+            long deadline = android.os.SystemClock.uptimeMillis() + 5000;
+            boolean[] ready = { false };
+            do {
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                scenario.onActivity(activity -> ready[0] = list[0].findViewHolderForAdapterPosition(0) != null);
+                if (ready[0]) break;
+                android.os.SystemClock.sleep(20);
+            } while (android.os.SystemClock.uptimeMillis() < deadline);
+            assertTrue("Message row did not appear", ready[0]);
+            scenario.onActivity(activity -> assertTrue(list[0].findViewHolderForAdapterPosition(0)
+                    .itemView.performLongClick()));
+            onView(withText(R.string.chat_pin)).perform(click());
+            scenario.onActivity(activity -> {
+                assertEquals(1, commands.size());
+                assertEquals(ChatActions.Kind.PIN, commands.get(0).kind);
+            });
+            onView(withText(R.string.chat_action_retry)).perform(click());
+            scenario.onActivity(activity -> {
+                assertEquals(2, commands.size());
+                assertSame(commands.get(0), commands.get(1));
+                assertEquals(activity.getString(R.string.chat_session_ended),
+                        ((android.widget.TextView) surface[0].view().findViewById(R.id.chat_status))
+                                .getText().toString());
+                assertFalse(surface[0].view().findViewById(R.id.chat_status).performClick());
+                assertEquals(2, commands.size());
+            });
+        } finally {
+            scenario.onActivity(activity -> { if (surface[0] != null) surface[0].close(); demo.close(); });
+            scenario.close();
+        }
+    }
+    @Test public void downloadPopupStartsSelectedAttachmentAndCanCancel() throws Exception {
+        ChatDemo.Harness demo = ChatDemo.create(UUID.randomUUID().toString(), UUID.randomUUID().toString());
+        String attachmentId = UUID.randomUUID().toString();
+        java.util.concurrent.LinkedBlockingQueue<String> downloads = new java.util.concurrent.LinkedBlockingQueue<>();
+        java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean();
+        ChatFeatureApi features = (ChatFeatureApi) Proxy.newProxyInstance(
+                ChatFeatureApi.class.getClassLoader(), new Class<?>[] { ChatFeatureApi.class },
+                (proxy, method, args) -> {
+                    if (!method.getName().equals("download"))
+                        throw new AssertionError("Unexpected feature call: " + method.getName());
+                    assertNotSame(android.os.Looper.getMainLooper(), android.os.Looper.myLooper());
+                    downloads.add((String) args[1]);
+                    return (Subscription) () -> cancelled.set(true);
+                });
+        ActivityScenario<MainActivity> scenario = ActivityScenario.launch(new Intent(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(), MainActivity.class));
+        ChatSurface[] surface = new ChatSurface[1];
+        RecyclerView[] list = new RecyclerView[1];
+        try {
+            scenario.onActivity(activity -> {
+                com.example.androidmessageapp.chat.models.ChatMessage message =
+                        new com.example.androidmessageapp.chat.models.ChatMessage(
+                            UUID.randomUUID().toString(), UUID.randomUUID().toString(), demo.conversation.id,
+                            demo.session.userId, 1,
+                            com.example.androidmessageapp.chat.models.ChatMessage.Type.FILE, null,
+                            java.util.Collections.singletonList(new com.example.androidmessageapp.chat.models.ChatMessage.Attachment(
+                                attachmentId, com.example.androidmessageapp.chat.models.ChatMessage.Purpose.CHAT,
+                                "popup.txt", "text/plain", 3, java.time.Instant.now())),
+                            null, null, false, false, java.util.Collections.emptyList(), false,
+                            new com.example.androidmessageapp.chat.models.ChatMessage.ReceiptCounts(1, 0, 0),
+                            java.time.Instant.now(), 1);
+                demo.conversation.acceptRemote(message);
+                FrameLayout container = new FrameLayout(activity);
+                activity.setContentView(container);
+                surface[0] = ChatEntry.attach(activity, container, demo.conversation.id,
+                        ChatSurfaceSession.Host.MAIN, activity, activity, demo.conversation,
+                        demo.realtime, new ChatSurfaceSession.Visibility() {
+                            @Override public void setVisible(String id, String room) { }
+                            @Override public void remove(String id) { }
+                        }, null, features);
+                list[0] = surface[0].view().findViewById(R.id.chat_messages);
+            });
+            long deadline = android.os.SystemClock.uptimeMillis() + 5000;
+            boolean[] ready = { false };
+            do {
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                scenario.onActivity(activity -> ready[0] = list[0].findViewHolderForAdapterPosition(0) != null);
+                if (ready[0]) break;
+                android.os.SystemClock.sleep(20);
+            } while (android.os.SystemClock.uptimeMillis() < deadline);
+            assertTrue("File row did not appear", ready[0]);
+            scenario.onActivity(activity -> assertTrue(list[0].findViewHolderForAdapterPosition(0)
+                    .itemView.performLongClick()));
+            String label = InstrumentationRegistry.getInstrumentation().getTargetContext()
+                    .getString(R.string.chat_download, "popup.txt");
+            onView(withText(label)).perform(click());
+            assertEquals(attachmentId, downloads.poll(5, java.util.concurrent.TimeUnit.SECONDS));
+            onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.chat_cancel_transfer)).perform(click());
+            scenario.onActivity(activity -> assertTrue("Cancel closes download subscription", cancelled.get()));
+            assertTrue("Only one download requested", downloads.isEmpty());
+        } finally {
+            scenario.onActivity(activity -> { if (surface[0] != null) surface[0].close(); demo.close(); });
+            scenario.close();
+        }
+    }
+
+}

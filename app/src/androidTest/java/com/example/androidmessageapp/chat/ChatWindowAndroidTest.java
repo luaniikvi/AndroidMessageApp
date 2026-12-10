@@ -1,0 +1,192 @@
+package com.example.androidmessageapp.chat;
+
+import android.content.Intent;
+import com.example.androidmessageapp.chat.data.Subscription;
+import com.example.androidmessageapp.chat.data.SessionScope;
+import com.example.androidmessageapp.chat.data.ChatApi;
+import com.example.androidmessageapp.chat.models.ChatMessage;
+import com.example.androidmessageapp.realtime.RealtimePorts;
+import com.example.androidmessageapp.realtime.ChatRealtime;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import java.time.Clock;
+import java.util.List;
+import java.util.ArrayList;
+import android.view.View;
+import android.widget.FrameLayout;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.core.app.ActivityScenario;
+import androidx.lifecycle.Lifecycle;
+import com.example.androidmessageapp.R;
+import com.example.androidmessageapp.chat.demo.ChatDemo;
+import com.example.androidmessageapp.chat.view.ChatEntry;
+import com.example.androidmessageapp.chat.view.ChatSurface;
+import com.example.androidmessageapp.chat.view.ChatSurfaceSession;
+import com.example.androidmessageapp.view.activities.main.MainActivity;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/** Window-level acceptance with the existing app Activity and fake chat transports. */
+public class ChatWindowAndroidTest {
+    private static void main(Runnable action) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(action);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    @Test public void scrollingReportsOnlyRowsInTheWindowViewport() {
+        ChatDemo.Harness demo = ChatDemo.create(UUID.randomUUID().toString(), UUID.randomUUID().toString());
+        List<Long> reads = new ArrayList<>();
+        RealtimePorts.Http http =
+                new RealtimePorts.Http() {
+            @Override public Subscription conversation(
+                    SessionScope scope, String id,
+                    ChatApi.Callback<Boolean> cb) {
+                cb.onSuccess(true); return Subscription.NONE;
+            }
+            @Override public Subscription message(
+                    SessionScope scope, String id,
+                    ChatApi.Callback<ChatMessage> cb) {
+                throw new AssertionError("Unexpected message lookup");
+            }
+            @Override public Subscription receipts(
+                    SessionScope scope, String id, long delivered,
+                    long read, ChatApi.Callback<RealtimePorts.Receipt> cb) {
+                if (read > 0) reads.add(read);
+                cb.onSuccess(new RealtimePorts.Receipt(
+                        id, scope.userId, delivered, read));
+                return Subscription.NONE;
+            }
+        };
+        ChatRealtime realtime = new ChatRealtime(
+                demo.repository, demo.session, demo.httpApi, http, new ChatDemo.FakeSocket(),
+                Runnable::run, Clock.systemUTC());
+        ActivityScenario<MainActivity> scenario = ActivityScenario.launch(new Intent(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(), MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        ChatSurface[] surface = new ChatSurface[1];
+        RecyclerView[] list = new RecyclerView[1];
+        try {
+            main(() -> {
+                for (int i = 0; i < 80; i++) demo.conversation.sendText("Viewport row " + i, null);
+                realtime.start();
+            });
+            scenario.onActivity(activity -> {
+                FrameLayout container = new FrameLayout(activity);
+                activity.setContentView(container);
+                surface[0] = ChatEntry.attachMain(activity, container, demo.conversation.id,
+                        activity, activity, demo.conversation, realtime, new ChatSurfaceSession.Visibility() {
+                            @Override public void setVisible(String id, String room) { }
+                            @Override public void remove(String id) { }
+                        }, null);
+                list[0] = surface[0].view().findViewById(R.id.chat_messages);
+            });
+            // AsyncListDiffer and the first layout must finish before requesting a scroll.
+            long deadline = android.os.SystemClock.uptimeMillis() + 5000;
+            boolean[] ready = { false };
+            do {
+                main(() -> ready[0] = list[0].getAdapter().getItemCount() == 80
+                        && !list[0].isLayoutRequested());
+                if (ready[0]) break;
+                android.os.SystemClock.sleep(20);
+            } while (android.os.SystemClock.uptimeMillis() < deadline);
+            assertTrue("Initial list did not settle", ready[0]);
+            main(() -> ((LinearLayoutManager) list[0].getLayoutManager())
+                    .scrollToPositionWithOffset(0, 0));
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            main(() -> {
+                LinearLayoutManager manager =
+                        (LinearLayoutManager) list[0].getLayoutManager();
+                int last = manager.findLastVisibleItemPosition();
+                assertEquals(0, manager.findFirstVisibleItemPosition());
+                assertTrue(last >= 0 && last < 79);
+                assertFalse(reads.isEmpty());
+                assertEquals(Long.valueOf(last + 1L), reads.get(reads.size() - 1));
+                assertNull(manager.findViewByPosition(79));
+            });
+        } finally {
+            main(() -> { if (surface[0] != null) surface[0].close(); realtime.close(); demo.close(); });
+            scenario.close();
+        }
+    }
+
+    @Test public void mainSurfaceFitsWindowAndVisibilityFollowsActivityLifecycle() {
+        ChatDemo.Harness demo = ChatDemo.create(UUID.randomUUID().toString(),
+                UUID.randomUUID().toString());
+        Intent intent = new Intent(InstrumentationRegistry.getInstrumentation().getTargetContext(),
+                MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ActivityScenario<MainActivity> scenario = ActivityScenario.launch(intent);
+        MainActivity[] host = new MainActivity[1];
+        scenario.onActivity(activity -> host[0] = activity);
+        MainActivity activity = host[0];
+        ChatSurface[] surface = new ChatSurface[1];
+        FrameLayout[] container = new FrameLayout[1];
+        Set<String> visible = new HashSet<>();
+        try {
+            main(() -> {
+                container[0] = new FrameLayout(activity);
+                activity.setContentView(container[0]);
+                surface[0] = ChatEntry.attachMain(activity, container[0], demo.conversation.id,
+                        activity, activity, demo.conversation, demo.realtime,
+                        new ChatSurfaceSession.Visibility() {
+                            @Override public void setVisible(String id, String room) { visible.add(id); }
+                            @Override public void remove(String id) { visible.remove(id); }
+                        }, null);
+            });
+            main(() -> {
+                View root = surface[0].view();
+                View decor = activity.getWindow().getDecorView();
+                View composer = root.findViewById(R.id.chat_message_input);
+                assertTrue(root.isAttachedToWindow());
+                assertTrue(root.getWidth() > 0);
+                assertTrue(root.getHeight() > 0);
+                assertTrue(root.getWidth() <= decor.getWidth());
+                assertTrue(root.getHeight() <= decor.getHeight());
+                assertTrue(composer.isShown());
+                int[] rootLocation = new int[2];
+                int[] composerLocation = new int[2];
+                root.getLocationOnScreen(rootLocation);
+                composer.getLocationOnScreen(composerLocation);
+                assertTrue(composerLocation[1] >= rootLocation[1]);
+                assertTrue(composerLocation[1] + composer.getHeight()
+                        <= rootLocation[1] + root.getHeight());
+                assertEquals(1, visible.size());
+            });
+            scenario.moveToState(Lifecycle.State.CREATED);
+            main(() -> assertTrue(visible.isEmpty()));
+            scenario.moveToState(Lifecycle.State.RESUMED);
+            main(() -> assertEquals(1, visible.size()));
+            main(() -> ((android.widget.EditText) surface[0].view()
+                    .findViewById(R.id.chat_message_input)).setText("draft across recreation"));
+            View oldRoot = surface[0].view();
+            scenario.recreate();
+            main(() -> {
+                assertTrue(visible.isEmpty());
+                assertFalse(oldRoot.isAttachedToWindow());
+            });
+            scenario.onActivity(recreated -> {
+                assertNotSame(activity, recreated);
+                FrameLayout replacement = new FrameLayout(recreated);
+                recreated.setContentView(replacement);
+                surface[0] = ChatEntry.attachMain(recreated, replacement, demo.conversation.id,
+                        recreated, recreated, demo.conversation, demo.realtime,
+                        new ChatSurfaceSession.Visibility() {
+                            @Override public void setVisible(String id, String room) { visible.add(id); }
+                            @Override public void remove(String id) { visible.remove(id); }
+                        }, null);
+                assertEquals("draft across recreation", ((android.widget.EditText) surface[0]
+                        .view().findViewById(R.id.chat_message_input)).getText().toString());
+                assertEquals(1, visible.size());
+            });
+        } finally {
+            main(() -> {
+                if (surface[0] != null) surface[0].close();
+
+                demo.close();
+            });
+            scenario.close();
+        }
+    }
+}

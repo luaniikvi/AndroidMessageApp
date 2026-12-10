@@ -69,6 +69,16 @@ public final class AppPrivateTempDestination implements AttachmentTransfer.Desti
         }
     }
 
+    /** Deletes completed private output as well as partial data on session disposal. */
+    public synchronized void deletePrivateOutput() {
+        if (committed != null) {
+            //noinspection ResultOfMethodCallIgnored
+            committed.delete();
+        }
+        //noinspection ResultOfMethodCallIgnored
+        temporary.delete();
+    }
+
     private File newTemporary() {
         return new File(root, ".download-" + UUID.randomUUID().toString() + ".part");
     }

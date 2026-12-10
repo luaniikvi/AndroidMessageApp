@@ -45,4 +45,10 @@
     <string name="chat_transfer_retry">Attachment transfer failed · Tap to retry</string>
     <string name="chat_uploading">Uploading attachment… %1$d%%</string>
     <string name="chat_action_failed">Message action failed</string>
+    <string name="chat_cancel_transfer">Cancel transfer</string>
+    <string name="chat_action_retry">Action failed. Tap to retry.</string>
+    <string name="chat_download">Download %1$s</string>
+    <string name="chat_downloading">Downloading attachment? %1$d%%</string>
+    <string name="chat_downloaded">Attachment saved in private cache</string>
+    <string name="chat_open_download">Open downloaded attachment</string>
 </resources>

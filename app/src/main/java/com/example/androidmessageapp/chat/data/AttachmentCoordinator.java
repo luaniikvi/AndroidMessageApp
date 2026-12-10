@@ -67,6 +67,7 @@ public final class AttachmentCoordinator {
         private ChatFailure lastFailure;
         private boolean started;
         private boolean terminal;
+        private long attempt;
 
         private Operation(UploadRequest request, AttachmentTransfer.Source source,
                 AttachmentTransfer.Destination unused, Consumer<AttachmentTransfer.Progress> progress,
@@ -104,39 +105,43 @@ public final class AttachmentCoordinator {
             }
             snapshot = new Snapshot(State.RUNNING, 0, uploadRequest == null ? 0 : uploadRequest.sizeBytes,
                     null);
-            worker.execute(this::invoke);
+            long identity = ++attempt;
+            worker.execute(() -> invoke(identity));
         }
 
-        private void invoke() {
+        private void invoke(long identity) {
+            synchronized (this) {
+                if (terminal || identity != attempt || !active.getAsBoolean()) return;
+            }
             try {
                 if (uploadRequest != null) {
                     @SuppressWarnings("unchecked")
                     Operation<Metadata> self = (Operation<Metadata>) this;
-                    Subscription handle = api.upload(session, uploadRequest, source, self::onProgress,
+                    Subscription handle = api.upload(session, uploadRequest, source, update -> self.onProgress(identity, update),
                             new ChatApi.Callback<Metadata>() {
-                                @Override public void onSuccess(Metadata value) { succeed((T) value); }
-                                @Override public void onFailure(ChatFailure failure) { fail(failure); }
+                                @Override public void onSuccess(Metadata value) { succeed(identity, (T) value); }
+                                @Override public void onFailure(ChatFailure failure) { fail(identity, failure); }
                             });
-                    install(handle);
+                    install(identity, handle);
                 } else {
                     @SuppressWarnings("unchecked")
                     Operation<DownloadResult> self = (Operation<DownloadResult>) this;
-                    Subscription handle = api.download(session, attachmentId, destination, self::onProgress,
+                    Subscription handle = api.download(session, attachmentId, destination, update -> self.onProgress(identity, update),
                             new ChatApi.Callback<DownloadResult>() {
-                                @Override public void onSuccess(DownloadResult value) { succeed((T) value); }
-                                @Override public void onFailure(ChatFailure failure) { fail(failure); }
+                                @Override public void onSuccess(DownloadResult value) { succeed(identity, (T) value); }
+                                @Override public void onFailure(ChatFailure failure) { fail(identity, failure); }
                             });
-                    install(handle);
+                    install(identity, handle);
                 }
             } catch (RuntimeException exception) {
-                fail(new ChatFailure("TRANSPORT_FAILURE"));
+                fail(identity, new ChatFailure("TRANSPORT_FAILURE"));
             }
         }
 
-        private void install(Subscription handle) {
+        private void install(long identity, Subscription handle) {
             Subscription checked = Objects.requireNonNull(handle);
             synchronized (this) {
-                if (terminal) {
+                if (terminal || identity != attempt || !active.getAsBoolean()) {
                     checked.close();
                 } else {
                     subscription = checked;
@@ -144,15 +149,12 @@ public final class AttachmentCoordinator {
             }
         }
 
-        private void onProgress(AttachmentTransfer.Progress update) {
+        private synchronized void onProgress(long identity, AttachmentTransfer.Progress update) {
+            if (terminal || identity != attempt || !active.getAsBoolean()) return;
+            snapshot = new Snapshot(map(update.state), update.bytes, update.total, update.error);
             try {
                 progress.accept(update);
             } catch (RuntimeException ignored) { }
-            synchronized (this) {
-                if (!terminal) {
-                    snapshot = new Snapshot(map(update.state), update.bytes, update.total, update.error);
-                }
-            }
         }
 
         private State map(AttachmentTransfer.State state) {
@@ -165,11 +167,11 @@ public final class AttachmentCoordinator {
             }
         }
 
-        private void succeed(T value) {
+        private synchronized void succeed(long identity, T value) {
             boolean invalid;
             boolean inactive;
             synchronized (this) {
-                if (terminal) {
+                if (terminal || identity != attempt) {
                     return;
                 }
                 inactive = !active.getAsBoolean();
@@ -192,7 +194,7 @@ public final class AttachmentCoordinator {
                 return;
             }
             if (invalid) {
-                fail(new ChatFailure("INVALID_RESPONSE"));
+                fail(identity, new ChatFailure("INVALID_RESPONSE"));
                 return;
             }
             try { result.onSuccess(value); }
@@ -219,10 +221,10 @@ public final class AttachmentCoordinator {
             return true;
         }
 
-        private void fail(ChatFailure failure) {
+        private synchronized void fail(long identity, ChatFailure failure) {
             Subscription current;
             synchronized (this) {
-                if (terminal) return;
+                if (terminal || identity != attempt) return;
                 terminal = true;
                 snapshot = new Snapshot(active.getAsBoolean() ? State.FAILED : State.CANCELLED,
                         snapshot.bytes, snapshot.total, failure == null ? "INVALID_RESPONSE" : failure.code);

@@ -14,6 +14,11 @@ public final class ChatDemoNavigation implements ChatNavigation {
     public final List<String> openedGroups = new ArrayList<>();
     public final List<String> openedPolls = new ArrayList<>();
     public final List<String> calls = new ArrayList<>();
+    public final List<String> openedAttachments = new ArrayList<>();
+    @Override public void openAttachment(java.io.File privateFile,
+            com.example.androidmessageapp.chat.data.AttachmentModels.Metadata metadata) {
+        openedAttachments.add(metadata.id);
+    }
     private final List<Request> requests = new ArrayList<>();
     private final List<AttachmentRequest> attachmentRequests = new ArrayList<>();
 

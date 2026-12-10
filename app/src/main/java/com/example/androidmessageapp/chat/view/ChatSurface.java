@@ -3,12 +3,10 @@ package com.example.androidmessageapp.chat.view;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.OpenableColumns;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,12 +22,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.chat.data.Subscription;
-import com.example.androidmessageapp.chat.data.AttachmentCoordinator;
-import com.example.androidmessageapp.chat.data.AttachmentModels;
-import com.example.androidmessageapp.chat.data.AttachmentTransfer;
 import com.example.androidmessageapp.chat.data.ChatActions;
 import com.example.androidmessageapp.chat.data.ChatFeatureApi;
-import com.example.androidmessageapp.chat.data.ContentUriSource;
 import com.example.androidmessageapp.chat.models.ChatMessage;
 import com.example.androidmessageapp.chat.models.ChatSnapshot;
 import com.example.androidmessageapp.chat.models.MessageRow;
@@ -38,8 +32,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.Arrays;
-import java.util.concurrent.ForkJoinPool;
 
 /** Lifecycle-bound view. It owns view listeners and one visibility lease, never repository data. */
 public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseable {
@@ -56,10 +48,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
     private final LinearLayoutManager layoutManager;
     private final ChatNavigation navigation;
     private final ChatFeatureApi features;
-    private final Button attach;
+    private final Button attach, cancelTransfer;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Subscription[] pickerRequest = { Subscription.NONE };
-    private AttachmentCoordinator.Operation<?> transfer;
+    private String activePickerId;
+    private androidx.lifecycle.Observer<ChatViewModel.TransferState> transferObserver;
+    private androidx.lifecycle.Observer<ChatViewModel.ActionFailure> actionObserver;
     private String transferNotice;
     private androidx.lifecycle.Observer<ChatSnapshot> observer;
     private LifecycleOwner owner;
@@ -88,6 +82,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
         audio = root.findViewById(R.id.chat_audio_call);
         video = root.findViewById(R.id.chat_video_call);
         attach = root.findViewById(R.id.chat_attach);
+        cancelTransfer = root.findViewById(R.id.chat_cancel_transfer);
+        cancelTransfer.setOnClickListener(ignored -> model.cancelTransfer());
         attach.setVisibility(features != null && navigation != null ? View.VISIBLE : View.GONE);
         layoutManager = new LinearLayoutManager(context);
         layoutManager.setStackFromEnd(true);
@@ -135,6 +131,10 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
         observer = this::render;
         lifecycleOwner.getLifecycle().addObserver(this);
         model.state().observe(lifecycleOwner, observer);
+        transferObserver = ignored -> renderStatus(model.snapshot());
+        model.transferState().observe(lifecycleOwner, transferObserver);
+        actionObserver = ignored -> renderStatus(model.snapshot());
+        model.actionFailure().observe(lifecycleOwner, actionObserver);
     }
 
     private void bindActions() {
@@ -199,9 +199,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
         if (closed || navigation == null) return;
         pickerRequest[0].close();
         String requestId = UUID.randomUUID().toString();
+        activePickerId = requestId;
         java.util.concurrent.atomic.AtomicBoolean consumed = new java.util.concurrent.atomic.AtomicBoolean();
         Subscription request = navigation.pickConversation(requestId, selected -> {
             if (consumed.compareAndSet(false, true)) main.post(() -> {
+                if (closed || !model.snapshot().active || !requestId.equals(activePickerId)) return;
+                activePickerId = null;
                 pickerRequest[0].close(); pickerRequest[0] = Subscription.NONE;
                 if (!closed && selected != null) navigation.conversationPicked(requestId, selected);
             });
@@ -218,7 +221,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
             send.setEnabled(false); messageInput.setEnabled(false); search.setEnabled(false);
             refresh.setEnabled(false); group.setEnabled(false); picker.setEnabled(false);
             audio.setEnabled(false); video.setEnabled(false); attach.setEnabled(false);
-            if (transfer != null) { transfer.close(); transfer = null; }
+            activePickerId = null;
+            pickerRequest[0].close(); pickerRequest[0] = Subscription.NONE;
             // Revocation/logout must remove the old account's rows and draft from the View.
             messageInput.setText(""); searchInput.setText(""); replyLabel.setText("");
             replyLabel.setVisibility(View.GONE); replyToMessageId = null;
@@ -263,16 +267,37 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
     }
 
     private void renderStatus(ChatSnapshot state) {
-        if (transferNotice != null) {
-            boolean canRetryTransfer = transfer != null
-                    && transfer.snapshot().state == AttachmentCoordinator.State.FAILED;
-            status.setText(canRetryTransfer
-                    ? context.getString(R.string.chat_transfer_retry) : transferNotice);
+        ChatViewModel.TransferState upload = model.transferState().getValue();
+        cancelTransfer.setVisibility(state.active && upload != null ? View.VISIBLE : View.GONE);
+        if (!state.active) return;
+        if (upload != null) {
+            boolean retry = upload.failure != null
+                    && upload.failure.canRetryAt(java.time.Instant.now());
+            status.setText(upload.running ? context.getString(model.isDownloading()
+                    ? R.string.chat_downloading : R.string.chat_uploading, upload.percent)
+                    : context.getString(upload.failure == null ? R.string.chat_downloaded
+                            : retry ? R.string.chat_transfer_retry : R.string.chat_transfer_failed));
             status.setVisibility(View.VISIBLE);
-            refresh.setVisibility(View.GONE);
-            status.setOnClickListener(canRetryTransfer ? ignored -> {
-                if (transfer != null) transfer.retry();
-            } : null);
+            status.setOnClickListener(retry ? ignored -> model.retryTransfer() : null);
+            if (!upload.running && upload.failure == null && navigation != null
+                    && model.completedDownload() != null) {
+                status.setText(R.string.chat_open_download);
+                status.setOnClickListener(ignored -> {
+                    java.io.File file = model.completedDownload();
+                    if (!closed && file != null) navigation.openAttachment(file,
+                            model.completedDownloadMetadata());
+                });
+            }
+        } else if (model.actionFailure().getValue() != null) {
+            ChatViewModel.ActionFailure action = model.actionFailure().getValue();
+            boolean retry = action.failure.canRetryAt(java.time.Instant.now());
+            status.setText(retry ? R.string.chat_action_retry : R.string.chat_action_failed);
+            status.setVisibility(View.VISIBLE);
+            status.setOnClickListener(retry ? ignored -> model.retryAction() : null);
+        } else if (transferNotice != null) {
+            status.setText(transferNotice);
+            status.setVisibility(View.VISIBLE);
+            status.setOnClickListener(null);
         } else if (state.searchFailure != null
                 || state.searchQuery.isEmpty() && state.historyFailure != null) {
             status.setOnClickListener(null);
@@ -353,6 +378,14 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
             });
         }
         if (features != null) {
+            for (ChatMessage.Attachment attachment : message.attachments) {
+                menu.getMenu().add(context.getString(R.string.chat_download, attachment.fileName))
+                        .setOnMenuItemClickListener(item -> {
+                            if (!closed) model.downloadAttachment(context.getApplicationContext().getCacheDir(),
+                                    attachment.id, features);
+                            return true;
+                        });
+            }
             menu.getMenu().add(R.string.chat_recall).setOnMenuItemClickListener(item -> {
                 runAction(ChatActions.command(ChatActions.Kind.RECALL, message, null, null));
                 return true;
@@ -392,21 +425,19 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
 
     private void runAction(ChatActions.Command command) {
         if (closed || features == null) return;
-        model.perform(features, command, failure -> main.post(() -> {
-            if (!closed && failure != null) {
-                transferNotice = context.getString(R.string.chat_action_failed);
-                renderStatus(model.snapshot());
-            }
-        }));
+        model.performAction(features, command);
     }
 
     private void pickForwardTarget(ChatMessage message) {
         if (closed || navigation == null || features == null) return;
         pickerRequest[0].close();
         String requestId = UUID.randomUUID().toString();
+        activePickerId = requestId;
         java.util.concurrent.atomic.AtomicBoolean consumed = new java.util.concurrent.atomic.AtomicBoolean();
         Subscription request = navigation.pickConversation(requestId, selected -> {
             if (consumed.compareAndSet(false, true)) main.post(() -> {
+                if (closed || !model.snapshot().active || !requestId.equals(activePickerId)) return;
+                activePickerId = null;
                 pickerRequest[0].close(); pickerRequest[0] = Subscription.NONE;
                 if (!closed && selected != null) {
                     ChatActions.Command command = ChatActions.command(ChatActions.Kind.FORWARD,
@@ -423,9 +454,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
         if (closed || navigation == null || features == null) return;
         pickerRequest[0].close();
         String requestId = UUID.randomUUID().toString();
+        activePickerId = requestId;
         java.util.concurrent.atomic.AtomicBoolean consumed = new java.util.concurrent.atomic.AtomicBoolean();
         Subscription request = navigation.pickAttachment(requestId, uri -> {
             if (consumed.compareAndSet(false, true)) main.post(() -> {
+                if (closed || !model.snapshot().active || !requestId.equals(activePickerId)) return;
+                activePickerId = null;
                 pickerRequest[0].close(); pickerRequest[0] = Subscription.NONE;
                 if (!closed && uri != null) uploadAttachment(uri);
             });
@@ -435,73 +469,9 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
     }
 
     private void uploadAttachment(Uri uri) {
-        if (closed || features == null || !"content".equals(uri.getScheme())) return;
-        String mime = context.getContentResolver().getType(uri);
-        String name = null;
-        long size = -1;
-        try (Cursor cursor = context.getContentResolver().query(uri,
-                new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE }, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                int sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE);
-                if (nameIndex >= 0) name = cursor.getString(nameIndex);
-                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex);
-            }
-        } catch (RuntimeException ignored) { }
-        if (name == null || size < 0 || size > AttachmentTransfer.MAX_BYTES) {
-            transferNotice = context.getString(R.string.chat_transfer_failed);
-            renderStatus(model.snapshot());
-            return;
-        }
-        final String caption = messageInput.getText().toString();
-        final String reply = replyToMessageId;
-        try {
-            AttachmentModels.UploadRequest request = new AttachmentModels.UploadRequest(
-                    ChatMessage.Purpose.CHAT, conversationId, name, mime, size);
-            ContentUriSource source = new ContentUriSource(context.getContentResolver(), uri, mime, size);
-            AttachmentCoordinator coordinator = new AttachmentCoordinator(features,
-                    model.snapshot().active ? conversationScope() : null, ForkJoinPool.commonPool(),
-                    () -> !closed && model.snapshot().active);
-            transferNotice = context.getString(R.string.chat_uploading, 0);
-            AttachmentCoordinator.Operation<AttachmentModels.Metadata> operation = coordinator.upload(
-                    request, source, progress -> main.post(() -> updateProgress(progress)),
-                    new AttachmentCoordinator.Result<AttachmentModels.Metadata>() {
-                        @Override public void onSuccess(AttachmentModels.Metadata metadata) {
-                            main.post(() -> {
-                                if (closed || !model.snapshot().active) return;
-                                transfer = null; transferNotice = null;
-                                model.sendFile(features, Arrays.asList(metadata.id), caption, reply);
-                                if (messageInput.getText().toString().equals(caption)) messageInput.setText("");
-                                replyToMessageId = null; replyLabel.setVisibility(View.GONE);
-                                renderStatus(model.snapshot());
-                            });
-                        }
-                        @Override public void onFailure(com.example.androidmessageapp.chat.data.ChatFailure failure) {
-                            main.post(() -> {
-                                if (!closed) {
-                                    transferNotice = context.getString(R.string.chat_transfer_failed);
-                                    renderStatus(model.snapshot());
-                                }
-                            });
-                        }
-                    });
-            transfer = operation;
-            operation.start();
-        } catch (RuntimeException exception) {
-            transferNotice = context.getString(R.string.chat_transfer_failed);
-            renderStatus(model.snapshot());
-        }
-    }
-
-    private com.example.androidmessageapp.chat.data.SessionScope conversationScope() {
-        return model.conversationScope();
-    }
-
-    private void updateProgress(AttachmentTransfer.Progress progress) {
-        if (closed) return;
-        int percent = progress.total <= 0 ? 0 : (int) Math.min(100, progress.bytes * 100 / progress.total);
-        transferNotice = context.getString(R.string.chat_uploading, percent);
-        renderStatus(model.snapshot());
+        if (closed || features == null || !model.snapshot().active) return;
+        model.uploadAttachment(context.getApplicationContext().getContentResolver(), uri, features,
+                conversationId, messageInput.getText().toString(), replyToMessageId);
     }
 
     @Override public void onStart(@NonNull LifecycleOwner owner) {
@@ -520,9 +490,11 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
         if (closed) return;
         closed = true;
         pickerRequest[0].close(); pickerRequest[0] = Subscription.NONE;
-        if (transfer != null) { transfer.close(); transfer = null; }
+        activePickerId = null;
         if (owner != null) {
             model.state().removeObserver(observer);
+            model.transferState().removeObserver(transferObserver);
+            model.actionFailure().removeObserver(actionObserver);
             owner.getLifecycle().removeObserver(this);
             owner = null;
         }
@@ -533,6 +505,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
         audio.setOnClickListener(null); video.setOnClickListener(null);
         messageInput.setOnEditorActionListener(null);
         status.setOnClickListener(null);
+        cancelTransfer.setOnClickListener(null);
         if (root.getParent() instanceof ViewGroup) ((ViewGroup) root.getParent()).removeView(root);
     }
 }
