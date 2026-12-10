@@ -299,11 +299,90 @@ AutoCloseable {
         return new AttachmentUploadClient(this, sessionIdentity());
     }
 
+    public AttachmentDownloadClient attachmentDownloads() {
+        return new AttachmentDownloadClient(this, sessionIdentity());
+    }
+
+    Api.Task downloadAttachment(long identity, AttachmentDownloadClient.Request request,
+            java.util.function.LongConsumer progress, Api.Callback callback) {
+        AttachmentUploadClient.Attempt attempt = new AttachmentUploadClient.Attempt(
+                () -> !closed.get() && identity == sessions.identityEpoch() && sessions.token() != null);
+        attempt.onFinish = () -> { sessions.removeCleanup(attempt); transfers.remove(attempt); };
+        Api.Task task;
+        synchronized (sessions) {
+            if (closed.get() || identity != sessions.identityEpoch() || sessions.token() == null) {
+                task = null;
+            } else {
+                task = requestInternal(true, (data, failure) -> {
+                    attempt.finish();
+                    callback.complete(data, failure);
+                }, token -> {
+                    attempt.check();
+                    HttpsURLConnection connection = connections.open(
+                            base.resolve("attachments/" + request.attachmentId + "/content"));
+                    try {
+                        attempt.install(connection);
+                        connection.setInstanceFollowRedirects(false);
+                        connection.setConnectTimeout(12000);
+                        connection.setReadTimeout(15000);
+                        connection.setRequestMethod("GET");
+                        connection.setRequestProperty("Authorization", "Bearer " + token);
+                        connection.setRequestProperty("Accept", request.mimeType);
+                        connection.setRequestProperty("Accept-Encoding", "identity");
+                        int status = connection.getResponseCode();
+                        if (status >= 400) return readJson(connection, false);
+                        if (status != 200) throw new ApiFailure("INVALID_RESPONSE", status, null, null);
+                        String mime = connection.getContentType();
+                        String encoding = connection.getHeaderField("Content-Encoding");
+                        if (mime == null || !request.mimeType.equalsIgnoreCase(mime.split(";", 2)[0].trim())
+                                || (encoding != null && !"identity".equalsIgnoreCase(encoding))) {
+                            throw new ApiFailure("INVALID_RESPONSE");
+                        }
+                        String length = connection.getHeaderField("Content-Length");
+                        if (length != null && (!length.matches("[0-9]+")
+                                || Long.parseLong(length) != request.sizeBytes)) {
+                            throw new ApiFailure("INVALID_RESPONSE");
+                        }
+                        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                        try (InputStream in = connection.getInputStream()) {
+                            attempt.install(in);
+                            byte[] buffer = new byte[8192];
+                            while (true) {
+                                attempt.check();
+                                int count = in.read(buffer);
+                                if (count == -1) break;
+                                attempt.check();
+                                if ((long) bytes.size() + count > request.sizeBytes) throw new ApiFailure("INVALID_RESPONSE");
+                                bytes.write(buffer, 0, count);
+                                progress.accept(bytes.size());
+                            }
+                        }
+                        attempt.check();
+                        if (bytes.size() != request.sizeBytes) throw new ApiFailure("INVALID_RESPONSE");
+                        return bytes.toByteArray();
+                    } finally {
+                        attempt.release();
+                        connection.disconnect();
+                    }
+                });
+                sessions.addCleanup(attempt);
+                transfers.add(attempt);
+            }
+        }
+        if (task == null) {
+            callback.complete(null, new ApiFailure("SESSION_REVOKED"));
+            return () -> { };
+        }
+        attempt.afterRegistration();
+        Api.Task pending = task;
+        return () -> { pending.cancel(); attempt.run(); };
+    }
+
     Api.Task uploadAttachment(long identity, AttachmentUploadClient.Request request,
             AttachmentUploadClient.Source source, java.util.function.LongConsumer progress, Api.Callback callback) {
         AttachmentUploadClient.Attempt attempt = new AttachmentUploadClient.Attempt(
                 () -> !closed.get() && identity == sessions.identityEpoch() && sessions.token() != null);
-        attempt.onFinish = () -> { sessions.removeCleanup(attempt); uploads.remove(attempt); };
+        attempt.onFinish = () -> { sessions.removeCleanup(attempt); transfers.remove(attempt); };
         Api.Task task;
         synchronized (sessions) {
             if (closed.get() || identity != sessions.identityEpoch() || sessions.token() == null) {
@@ -359,7 +438,7 @@ AutoCloseable {
                     }
                 });
                 sessions.addCleanup(attempt);
-                uploads.add(attempt);
+                transfers.add(attempt);
             }
         }
         if (task == null) {
@@ -371,7 +450,7 @@ AutoCloseable {
         return () -> { pending.cancel(); attempt.run(); };
     }
 
-    private final java.util.Set<AttachmentUploadClient.Attempt> uploads = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final java.util.Set<AttachmentUploadClient.Attempt> transfers = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private static HttpTransport.Response response(HttpsURLConnection connection, int status, JSONObject envelope) {
         java.util.Map<String, String> headers = new java.util.HashMap<>();
@@ -566,8 +645,8 @@ AutoCloseable {
     @Override
     public void close() {
         synchronized (sessions) { closed.set(true); }
-        uploads.forEach(AttachmentUploadClient.Attempt::run);
-        uploads.forEach(AttachmentUploadClient.Attempt::finish);
+        transfers.forEach(AttachmentUploadClient.Attempt::run);
+        transfers.forEach(AttachmentUploadClient.Attempt::finish);
         this.io.shutdownNow();
         this.refreshIo.shutdownNow();
     }
