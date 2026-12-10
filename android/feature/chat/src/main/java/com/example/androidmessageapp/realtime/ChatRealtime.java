@@ -67,7 +67,7 @@ public final class ChatRealtime implements AutoCloseable {
         Room room = rooms.computeIfAbsent(id, key -> new Room(repository.conversation(scope, key)));
         Surface surface = new Surface(room);
         room.surfaces.add(surface);
-        if (online && room.surfaces.size() == 1) subscribe(room);
+        if (online && room.surfaces.size() == 1 && !room.subscribed) subscribe(room);
         return surface;
     }
     public synchronized boolean isOnline() { return active() && online; }
@@ -75,6 +75,8 @@ public final class ChatRealtime implements AutoCloseable {
     /** Explicit retry after a transient subscribe/catch-up failure; never retries denied rooms. */
     public synchronized void retrySync() {
         if (active() && online) {
+            // Room mutations must settle before another acquire/release can be issued.
+            for (Room room : rooms.values()) if (room.changingLease) return;
             resetConnection(); online = true;
             for (Room room : new ArrayList<>(rooms.values())) subscribe(room);
         }
@@ -92,11 +94,13 @@ public final class ChatRealtime implements AutoCloseable {
     private synchronized void onConnected() {
         if (!active()) return;
         resetConnection(); online = true; failure = null;
+        rooms.values().removeIf(room -> room.surfaces.isEmpty());
         for (Room room : new ArrayList<>(rooms.values())) subscribe(room);
     }
     private synchronized void onDisconnected(ChatFailure error) {
         if (!active()) return;
         resetConnection(); failure = error;
+        rooms.values().removeIf(room -> room.surfaces.isEmpty());
         if (error != null && error.endsSession()) { repository.close(); close(); }
     }
     private void resetConnection() {
@@ -104,18 +108,51 @@ public final class ChatRealtime implements AutoCloseable {
         for (Pending<?> request : new ArrayList<>(pending)) request.close();
         presence.clear(); presenceTimes.clear();
         for (Room room : rooms.values()) {
-            room.subscribed = false; room.typing.clear(); room.typingTimes.clear();
+            room.subscribed = false; room.changingLease = false;
+            room.typing.clear(); room.typingTimes.clear();
         }
     }
     private void subscribe(Room room) {
-        command(room, "conversation.subscribe", null, null, ignored -> {
+        if (room.changingLease) return;
+        room.changingLease = true;
+        leaseCommand(room, "conversation.subscribe", () -> {
+            room.changingLease = false;
             room.subscribed = true;
+            if (room.surfaces.isEmpty()) { release(room); return; }
             long boundary = oldestKnown(room);
             request(room, cb -> http.conversation(scope, room.chat.id, cb), (Boolean ok) -> {
                 if (!ok) throw new IllegalArgumentException("Invalid metadata ACK");
                 catchUp(room, null, boundary, ChatMessage.MAX_SEQ + 1, new HashSet<>());
             });
+        }, error -> {
+            room.changingLease = false;
+            // A timeout does not prove that the server failed to acquire the room.
+            if (rooms.get(room.chat.id) == room && room.surfaces.isEmpty()) {
+                room.subscribed = true; release(room);
+            }
         });
+    }
+    private void release(Room room) {
+        if (room.changingLease || !active() || !online) return;
+        if (!room.subscribed) { rooms.remove(room.chat.id, room); return; }
+        room.changingLease = true;
+        leaseCommand(room, "conversation.unsubscribe", () -> {
+            room.changingLease = false; room.subscribed = false;
+            if (room.surfaces.isEmpty()) rooms.remove(room.chat.id, room);
+            else subscribe(room);
+        }, error -> {
+            // Keep the uncertain lease for explicit retrySync; never overlap a newer subscribe.
+            room.changingLease = false; room.subscribed = false;
+            if (!room.surfaces.isEmpty()) subscribe(room);
+        });
+    }
+    private void leaseCommand(Room room, String name, Runnable success, Consumer<ChatFailure> error) {
+        Pending<Boolean> call = new Pending<>(room, ok -> {
+            if (!ok) throw new IllegalArgumentException("Invalid ACK");
+            success.run();
+        }, error);
+        call.leaseCommand = true;
+        call.start(cb -> socket.command(name, UUID.randomUUID().toString(), room.chat.id, null, null, cb));
     }
     private long oldestKnown(Room room) {
         // Highest cached seq can be an out-of-order socket event with a gap below it.
@@ -173,7 +210,7 @@ public final class ChatRealtime implements AutoCloseable {
             request(room, cb -> http.conversation(scope, room.chat.id, cb), (Boolean ok) -> {
                 if (!ok) throw new IllegalArgumentException("Invalid metadata ACK");
             });
-        } else if (!room.subscribed) return;
+        } else if (!room.subscribed || room.surfaces.isEmpty()) return;
         else if (event.data instanceof Message) {
             ChatMessage message = ((Message) event.data).message;
             if (room.chat.id.equals(message.conversationId)) {
@@ -305,10 +342,11 @@ public final class ChatRealtime implements AutoCloseable {
                 if (closed) return;
                 closed = true; visible.clear(); room.surfaces.remove(this);
                 if (room.surfaces.isEmpty()) {
-                    for (Pending<?> p : new ArrayList<>(pending)) if (p.room == room) p.close();
-                    rooms.remove(room.chat.id); room.typing.clear();
-                    if (active() && online && room.subscribed)
-                        new Pending<Boolean>(null, ignored -> { }, null).start(cb -> socket.command("conversation.unsubscribe", UUID.randomUUID().toString(), room.chat.id, null, null, cb));
+                    for (Pending<?> p : new ArrayList<>(pending))
+                        if (p.room == room && !p.leaseCommand) p.close();
+                    room.typing.clear();
+                    if (active() && online) release(room);
+                    else rooms.remove(room.chat.id, room);
                 }
             }
         }
@@ -318,7 +356,7 @@ public final class ChatRealtime implements AutoCloseable {
         final Set<Surface> surfaces = new HashSet<>();
         final Map<String, Instant> typing = new HashMap<>(), typingTimes = new HashMap<>();
         final Map<String, Receipt> receipts = new HashMap<>();
-        boolean subscribed;
+        boolean subscribed, changingLease;
         Room(ChatRepository.Conversation chat) { this.chat = chat; }
     }
     private interface Start<T> { Subscription call(ChatApi.Callback<T> callback); }
@@ -328,7 +366,7 @@ public final class ChatRealtime implements AutoCloseable {
         final Consumer<T> success;
         final Consumer<ChatFailure> error;
         Subscription handle;
-        boolean done;
+        boolean done, leaseCommand;
         Pending(Room room, Consumer<T> success, Consumer<ChatFailure> error) {
             this.room = room; this.success = success; this.error = error; pending.add(this);
         }

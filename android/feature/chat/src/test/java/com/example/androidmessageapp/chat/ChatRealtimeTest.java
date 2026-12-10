@@ -64,6 +64,92 @@ public class ChatRealtimeTest {
         assertEquals(room,wire.rooms.get(1));
         assertTrue(web.metadata.get(0).closed);
     }
+    @Test public void closingBeforeSubscribeAckReleasesServerLeaseAfterAck() {
+        wire.listener.disconnected(new ChatFailure("OFFLINE"));
+        wire.defer = true; wire.listener.connected();
+        surface.close();
+        assertEquals(2, wire.names.size());
+        wire.reply(0, true);
+        assertEquals("conversation.unsubscribe", wire.names.get(2));
+        assertEquals(1, web.metadata.size()); // Only the cancelled pre-disconnect request.
+        wire.reply(1, true);
+    }
+    @Test public void reopeningDuringUnsubscribeWaitsBeforeAcquiringNewLease() {
+        wire.defer = true;
+        surface.close();
+        ChatRealtime.Surface replacement = rt.open(room);
+        assertEquals(Arrays.asList("conversation.subscribe", "conversation.unsubscribe"), wire.names);
+        wire.reply(0, true);
+        assertEquals("conversation.subscribe", wire.names.get(2));
+        wire.reply(1, true);
+        assertEquals(2, web.metadata.size());
+        replacement.close();
+        assertEquals("conversation.unsubscribe", wire.names.get(3));
+    }
+    @Test public void reopeningBeforeSubscribeAckSharesPendingLease() {
+        wire.listener.disconnected(new ChatFailure("OFFLINE"));
+        wire.defer = true; wire.listener.connected(); surface.close();
+        ChatRealtime.Surface replacement = rt.open(room);
+        assertEquals(2, wire.names.size());
+        wire.reply(0, true);
+        assertEquals(2, wire.names.size()); assertEquals(2, web.metadata.size());
+        replacement.close(); assertEquals("conversation.unsubscribe", wire.names.get(2));
+    }
+    @Test public void retryCannotOverlapPendingRoomMutation() {
+        wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.defer = true;
+        wire.listener.connected(); rt.retrySync(); assertEquals(2, wire.names.size());
+        wire.reply(0, true); rt.retrySync(); assertEquals(3, wire.names.size());
+        surface.close(); rt.retrySync(); assertEquals(3, wire.names.size());
+        wire.reply(1, true); assertEquals("conversation.unsubscribe", wire.names.get(3));
+    }
+    @Test public void failedSubscribeStillReleasesPossibleServerLeaseWhenClosed() {
+        wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.defer = true;
+        wire.listener.connected(); surface.close();
+        wire.replies.get(0).onFailure(new ChatFailure("TIMEOUT"));
+        assertEquals("conversation.unsubscribe", wire.names.get(2));
+        wire.reply(1, true); assertEquals(1, web.metadata.size());
+    }
+    @Test public void failedUnsubscribeRequiresFreshAcquireWhenReopened() {
+        wire.defer = true; surface.close();
+        wire.replies.get(0).onFailure(new ChatFailure("TIMEOUT"));
+        ChatRealtime.Surface replacement = rt.open(room);
+        assertEquals("conversation.subscribe", wire.names.get(2));
+        wire.reply(1, true); assertEquals(2, web.metadata.size());
+        replacement.close(); assertEquals("conversation.unsubscribe", wire.names.get(3));
+    }
+    @Test public void disconnectDropsClosedRoomAndFencesOldLeaseAck() {
+        wire.defer = true; surface.close(); wire.listener.disconnected(new ChatFailure("OFFLINE"));
+        wire.listener.connected(); wire.reply(0, true);
+        assertEquals(2, wire.names.size());
+        ChatRealtime.Surface replacement = rt.open(room);
+        assertEquals("conversation.subscribe", wire.names.get(2));
+        replacement.close(); rt.close(); wire.reply(1, true);
+        assertEquals(3, wire.names.size());
+    }
+    @Test public void releasingRoomDoesNotProcessMessageOrSendReceipt() {
+        wire.defer = true; surface.close(); emit(new Message(message(1)));
+        assertTrue(chat.snapshot().messages.isEmpty()); assertTrue(web.receiptRequests.isEmpty());
+    }
+    @Test public void sharedPendingLeaseIsReleasedOnlyAfterLastSurfaceCloses() {
+        wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.defer = true;
+        wire.listener.connected(); ChatRealtime.Surface bubble = rt.open(room);
+        surface.close(); wire.reply(0, true);
+        assertEquals(2, wire.names.size()); assertEquals(2, web.metadata.size());
+        bubble.close(); assertEquals("conversation.unsubscribe", wire.names.get(2));
+        wire.reply(1, true); wire.reply(0, true); assertEquals(3, wire.names.size());
+    }
+    @Test public void closingReopenedSurfaceBeforeReleaseAckDoesNotAcquireAgain() {
+        wire.defer = true; surface.close();
+        ChatRealtime.Surface replacement = rt.open(room); replacement.close(); wire.reply(0, true);
+        assertEquals(2, wire.names.size()); assertEquals(1, web.metadata.size());
+    }
+    @Test public void explicitRetryCleansUncertainReleaseWithoutAnOpenSurface() {
+        wire.defer = true; surface.close();
+        wire.replies.get(0).onFailure(new ChatFailure("TIMEOUT")); rt.retrySync();
+        assertEquals("conversation.subscribe", wire.names.get(2)); wire.reply(1, true);
+        assertEquals("conversation.unsubscribe", wire.names.get(3)); wire.reply(2, true);
+        rt.retrySync(); assertEquals(4, wire.names.size());
+    }
     @Test public void typingExpiresIgnoresOlderStopAndResetsOffline() {
         emit(new Typing(peer,true,clock.instant().plusSeconds(5)));
         emit(new Typing(peer,false,clock.instant()),clock.instant().minusSeconds(1));
@@ -185,10 +271,14 @@ public class ChatRealtimeTest {
     }
     static class Wire implements Socket {
         Listener listener; boolean closed; String ackFailure; CallSignal signal;
+        boolean defer;
+        List<ChatApi.Callback<Boolean>> replies = new ArrayList<>();
+        void reply(int index, boolean value) { replies.get(index).onSuccess(value); }
         List<String> names=new ArrayList<>(),rooms=new ArrayList<>();
         public Subscription connect(SessionScope scope,Listener listener) { this.listener=listener; return ()->closed=true; }
         public Subscription command(String name,String requestId,String room,Boolean typing,CallSignal signal,ChatApi.Callback<Boolean> cb) {
             names.add(name); rooms.add(room); if (signal!=null) this.signal=signal;
+            if (defer) { replies.add(cb); return () -> { }; }
             if (ackFailure!=null) cb.onFailure(new ChatFailure(ackFailure)); else cb.onSuccess(true);
             return ()->{ };
         }
