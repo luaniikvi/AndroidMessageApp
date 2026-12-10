@@ -26,6 +26,8 @@ public final class SessionStore {
         void clear();
     }
     private final Persistence persistence;
+    private final java.util.function.BooleanSupplier isMainThread;
+    private final java.util.concurrent.Executor delivery;
     private final CopyOnWriteArrayList<Runnable> cleanup = new CopyOnWriteArrayList();
     private final MutableLiveData<String> observedUser = new MutableLiveData<>();
     private final MutableLiveData<SessionState> state =
@@ -40,10 +42,14 @@ public final class SessionStore {
     }
 
     public SessionStore(Context context) {
-        this(new EncryptedPersistence(context));
+        this(new EncryptedPersistence(context), () -> android.os.Looper.myLooper() == android.os.Looper.getMainLooper(),
+                command -> new android.os.Handler(android.os.Looper.getMainLooper()).post(command));
     }
 
-    SessionStore(Persistence persistence) { this.persistence = persistence; }
+    SessionStore(Persistence persistence) { this(persistence, () -> true, Runnable::run); }
+    SessionStore(Persistence persistence, java.util.function.BooleanSupplier isMainThread, java.util.concurrent.Executor delivery) {
+        this.persistence = persistence; this.isMainThread = isMainThread; this.delivery = delivery;
+    }
 
     public androidx.lifecycle.LiveData<SessionState> observeState() {
         return state;
@@ -109,9 +115,8 @@ public final class SessionStore {
         sessionId = nextId;
         generation++;
         if (changed) identityEpoch++;
-        observedUser.postValue(userId());
-        state.postValue(snapshot());
         if (changed && hadSession) cleanScopes();
+        publish();
     }
 
     private static final class EncryptedPersistence implements Persistence {
@@ -196,11 +201,21 @@ public final class SessionStore {
         identityEpoch++;
         this.session = null;
         this.sessionId = null;
-        this.observedUser.postValue(null);
         ++this.generation;
         this.persistence.clear();
-        state.postValue(snapshot());
         cleanScopes();
+        publish();
+    }
+
+    private void publish() {
+        long expected = generation;
+        Runnable emit = () -> {
+            synchronized (SessionStore.this) {
+                if (generation != expected) return;
+                observedUser.setValue(userId()); state.setValue(snapshot());
+            }
+        };
+        if (isMainThread.getAsBoolean()) emit.run(); else delivery.execute(emit);
     }
 
     private void cleanScopes() {

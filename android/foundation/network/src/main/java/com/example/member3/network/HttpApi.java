@@ -23,6 +23,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.Executor;
+import com.example.androidmessageapp.foundation.contracts.HttpTransport;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 
@@ -33,24 +35,45 @@ AutoCloseable {
     private final SessionStore sessions;
     private final ExecutorService io = Executors.newFixedThreadPool(4);
     private final ExecutorService refreshIo = Executors.newSingleThreadExecutor();
-    private final Handler main = new Handler(Looper.getMainLooper());
-    private final SingleFlight<String> refresh = new SingleFlight<>();
+    private final Executor delivery;
+    interface Connections { HttpsURLConnection open(URI target) throws IOException; }
+    private final Connections connections;
+    private SingleFlight<String> refresh = new SingleFlight<>();
+    private long refreshIdentity = -1;
+    private final AtomicBoolean closed = new AtomicBoolean();
 
     public HttpApi(String baseUrl, SessionStore sessions) {
+        this(baseUrl, sessions, command -> new Handler(Looper.getMainLooper()).post(command),
+                target -> (HttpsURLConnection) target.toURL().openConnection());
+    }
+
+    HttpApi(String baseUrl, SessionStore sessions, Executor delivery, Connections connections) {
         this.base = URI.create(baseUrl);
         if (!"https".equals(this.base.getScheme()) || this.base.getHost() == null || this.base.getUserInfo() != null || this.base.getQuery() != null || this.base.getFragment() != null || !this.base.getPath().endsWith("/api/v1/")) {
             throw new IllegalArgumentException("HTTPS base URL must end in /api/v1/");
         }
         this.sessions = sessions;
+        this.delivery = delivery;
+        this.connections = connections;
     }
 
     @Override
     public Api.Task request(String method, String path, JSONObject body, boolean authenticated, Api.Callback callback) {
+        return requestInternal(method, path, body, authenticated, false, callback);
+    }
+
+    Api.Task requestResponse(String method, String path, JSONObject body, Api.Callback callback) {
+        return requestInternal(method, path, body, true, true, callback);
+    }
+
+    private Api.Task requestInternal(String method, String path, JSONObject body, boolean authenticated, boolean raw, Api.Callback callback) {
         AtomicBoolean cancelled = new AtomicBoolean();
-        long generation = this.sessions.generation();
-        long identityEpoch = this.sessions.identityEpoch();
-        String token = authenticated ? this.sessions.token() : null;
-        String actor = this.sessions.userId();
+        final long generation, identityEpoch;
+        final String token, actor;
+        synchronized (sessions) {
+            generation = sessions.generation(); identityEpoch = sessions.identityEpoch();
+            token = authenticated ? sessions.token() : null; actor = sessions.userId();
+        }
         Future<?> future = this.io.submit(() -> {
             Object data = null;
             ApiFailure error = null;
@@ -59,7 +82,7 @@ AutoCloseable {
                     throw new ApiFailure("AUTH_REQUIRED");
                 }
                 try {
-                    data = this.exchange(method, path, body, token);
+                    data = this.exchange(method, path, body, token, raw);
                 }
                 catch (ApiFailure failure) {
                     if (authenticated && failure.status == 401 && failure.code.equals("TOKEN_EXPIRED")) {
@@ -67,19 +90,32 @@ AutoCloseable {
                             throw new ApiFailure("SESSION_REVOKED");
                         }
                         String renewed;
-                        if (this.sessions.generation() != generation) {
-                            renewed = this.sessions.token();
-                            if (Objects.equals(renewed, token) || renewed == null) {
-                                throw new ApiFailure("SESSION_REVOKED");
+                        CompletableFuture<String> pending = null;
+                        synchronized (sessions) {
+                            if (identityEpoch != sessions.identityEpoch()) throw new ApiFailure("SESSION_REVOKED");
+                            if (sessions.generation() != generation) {
+                                renewed = sessions.token();
+                                if (Objects.equals(renewed, token) || renewed == null) throw new ApiFailure("SESSION_REVOKED");
+                            } else {
+                                renewed = null;
                             }
-                        } else {
-                            renewed = this.refreshToken(generation, identityEpoch).get();
                         }
+                        if (renewed == null) pending = refreshToken(generation, identityEpoch);
+                        if (pending != null) renewed = pending.get();
                         if (identityEpoch != sessions.identityEpoch()) throw new ApiFailure("SESSION_REVOKED");
-                        data = this.exchange(method, path, body, renewed);
+                        try { data = this.exchange(method, path, body, renewed, raw); }
+                        catch (ApiFailure retryFailure) {
+                            synchronized (sessions) {
+                                if (retryFailure.status == 401 && identityEpoch == sessions.identityEpoch()
+                                        && Objects.equals(renewed, sessions.token())) sessions.clear();
+                            }
+                            throw retryFailure;
+                        }
                     } else {
                         if (!authenticated || failure.status != 401 || this.sessions.generation() != generation) throw failure;
-                        this.sessions.clear();
+                        synchronized (sessions) {
+                            if (sessions.generation() == generation) sessions.clear();
+                        }
                         throw failure;
                     }
                 }
@@ -93,8 +129,8 @@ AutoCloseable {
             }
             Object result = data;
             ApiFailure apiFailure = error;
-            this.main.post(() -> {
-                if (!cancelled.get()) {
+            this.delivery.execute(() -> {
+                if (!cancelled.get() && !closed.get()) {
                     if (authenticated && identityEpoch != sessions.identityEpoch()) {
                         callback.complete(null, new ApiFailure("SESSION_REVOKED"));
                     } else {
@@ -109,20 +145,29 @@ AutoCloseable {
         };
     }
 
-    private CompletableFuture<String> refreshToken(long expectedGeneration, long expectedIdentity) {
+    private synchronized CompletableFuture<String> refreshToken(long expectedGeneration, long expectedIdentity) {
+        if (sessions.identityEpoch() != expectedIdentity) {
+            CompletableFuture<String> stale = new CompletableFuture<>();
+            stale.completeExceptionally(new ApiFailure("SESSION_REVOKED")); return stale;
+        }
+        if (refreshIdentity != expectedIdentity) {
+            refresh = new SingleFlight<>(); refreshIdentity = expectedIdentity;
+        }
         return this.refresh.run(this.refreshIo, () -> {
-            if (sessions.identityEpoch() != expectedIdentity) throw new ApiFailure("SESSION_REVOKED");
-            long epoch = this.sessions.generation();
-            if (epoch != expectedGeneration) {
-                if (sessions.token() == null) throw new ApiFailure("SESSION_REVOKED");
-                return sessions.token();
-            }
-            String token = this.sessions.refreshToken();
-            if (token == null) {
-                throw new ApiFailure("AUTH_REQUIRED");
+            final long epoch;
+            final String token;
+            synchronized (sessions) {
+                if (sessions.identityEpoch() != expectedIdentity) throw new ApiFailure("SESSION_REVOKED");
+                epoch = sessions.generation();
+                if (epoch != expectedGeneration) {
+                    if (sessions.token() == null) throw new ApiFailure("SESSION_REVOKED");
+                    return sessions.token();
+                }
+                token = sessions.refreshToken();
+                if (token == null) throw new ApiFailure("AUTH_REQUIRED");
             }
             try {
-                JSONObject result = (JSONObject)this.exchange("POST", "auth/refresh", new JSONObject().put("refreshToken", (Object)token), null);
+                JSONObject result = (JSONObject)this.exchange("POST", "auth/refresh", new JSONObject().put("refreshToken", (Object)token), null, false);
                 if (!this.sessions.replaceRefresh(epoch, expectedIdentity, result)) {
                     throw new ApiFailure("SESSION_REVOKED");
                 }
@@ -130,7 +175,9 @@ AutoCloseable {
             }
             catch (ApiFailure error) {
                 if (error.status == 401 && this.sessions.generation() == epoch) {
-                    this.sessions.clear();
+                    synchronized (sessions) {
+                        if (sessions.generation() == epoch) sessions.clear();
+                    }
                 }
                 throw error;
             }
@@ -139,22 +186,27 @@ AutoCloseable {
 
     public Api.Task refreshOnce(Api.Callback callback) {
         AtomicBoolean cancelled = new AtomicBoolean();
-        this.refreshToken(sessions.generation(), sessions.identityEpoch()).whenComplete((token, error) -> this.main.post(() -> {
-            if (cancelled.get()) {
+        final long generation, identity;
+        synchronized (sessions) { generation = sessions.generation(); identity = sessions.identityEpoch(); }
+        this.refreshToken(generation, identity).whenComplete((token, error) -> this.delivery.execute(() -> {
+            if (cancelled.get() || closed.get()) {
                 return;
             }
             Throwable cause = error instanceof CompletionException ? error.getCause() : error;
+            if (identity != sessions.identityEpoch()) { callback.complete(null, new ApiFailure("SESSION_REVOKED")); return; }
             callback.complete(error == null ? token : null, cause == null ? null : (cause instanceof ApiFailure ? (ApiFailure)cause : new ApiFailure("OFFLINE")));
         }));
         return () -> cancelled.set(true);
     }
 
-    private Object exchange(String method, String path, JSONObject body, String token) throws Exception {
-        URI target = this.base.resolve(path);
-        if (!target.getScheme().equals(this.base.getScheme()) || !target.getAuthority().equals(this.base.getAuthority()) || !target.getPath().startsWith(this.base.getPath()) || path.startsWith("/") || target.getPath().contains("..") || target.getFragment() != null) {
+    private Object exchange(String method, String path, JSONObject body, String token, boolean raw) throws Exception {
+        URI target;
+        try { target = this.base.resolve(path); }
+        catch (IllegalArgumentException invalid) { throw new ApiFailure("INVALID_REQUEST"); }
+        if (!target.getScheme().equals(this.base.getScheme()) || !target.getAuthority().equals(this.base.getAuthority()) || !target.getPath().startsWith(this.base.getPath()) || path.startsWith("/") || target.getPath().contains("..") || target.getPath().contains("\\") || target.getRawPath().matches("(?i).*(%2e|%2f|%5c).*") || target.getFragment() != null) {
             throw new ApiFailure("INVALID_REQUEST");
         }
-        HttpsURLConnection connection = (HttpsURLConnection)target.toURL().openConnection();
+        HttpsURLConnection connection = connections.open(target);
         try {
             int status;
             InputStream stream;
@@ -196,6 +248,11 @@ AutoCloseable {
             }
             JSONObject envelope = new JSONObject(buffer.toString("UTF-8"));
             envelope.getString("requestId");
+            if (raw && (status < 200 || status >= 300)) {
+                JSONObject issue = envelope.getJSONObject("error");
+                if (status == 401) throw new ApiFailure(issue.getString("code"), status, issue.optJSONObject("fields") == null ? null : issue.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
+                return response(connection, status, envelope);
+            }
             if (status < 200 || status >= 300) {
                 JSONObject error = envelope.getJSONObject("error");
                 throw new ApiFailure(error.getString("code"), status, error.optJSONObject("fields") == null ? null : error.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
@@ -204,11 +261,19 @@ AutoCloseable {
                 throw new ApiFailure("INVALID_RESPONSE");
             }
             Object object = envelope.isNull("data") ? null : envelope.get("data");
-            return object;
+            return raw ? response(connection, status, envelope) : object;
         }
         finally {
             connection.disconnect();
         }
+    }
+
+    private static HttpTransport.Response response(HttpsURLConnection connection, int status, JSONObject envelope) {
+        java.util.Map<String, String> headers = new java.util.HashMap<>();
+        connection.getHeaderFields().forEach((name, values) -> {
+            if (name != null && values != null) headers.put(name, String.join(", ", values));
+        });
+        return new HttpTransport.Response(status, envelope.toString(), headers);
     }
 
     public Api.Task uploadAvatar(Context context, Uri uri, Api.Callback callback) {
@@ -299,8 +364,8 @@ AutoCloseable {
             }
             JSONObject result = data;
             ApiFailure issue = error;
-            this.main.post(() -> {
-                if (!cancelled.get()) {
+            this.delivery.execute(() -> {
+                if (!cancelled.get() && !closed.get()) {
                     callback.complete(transferEpoch == sessions.identityEpoch() ? result : null,
                             transferEpoch == sessions.identityEpoch() ? issue : new ApiFailure("SESSION_REVOKED"));
                 }
@@ -380,8 +445,8 @@ AutoCloseable {
             }
             Bitmap result = data;
             ApiFailure error = failure;
-            this.main.post(() -> {
-                if (!cancelled.get()) {
+            this.delivery.execute(() -> {
+                if (!cancelled.get() && !closed.get()) {
                     callback.complete(transferEpoch == sessions.identityEpoch() ? result : null,
                             transferEpoch == sessions.identityEpoch() ? error : new ApiFailure("SESSION_REVOKED"));
                 }
@@ -395,6 +460,7 @@ AutoCloseable {
 
     @Override
     public void close() {
+        closed.set(true);
         this.io.shutdownNow();
         this.refreshIo.shutdownNow();
     }
