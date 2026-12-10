@@ -8,8 +8,10 @@
   },
   "scripts": {
     "dev": "tsx watch src/bootstrap/main.ts",
+    "dev:n1": "tsx watch src/bootstrap/n1.ts",
     "demo:n1": "tsx tests/domain/demo.ts",
     "start": "node dist/server/src/bootstrap/main.js",
+    "start:n1": "node dist/server/src/bootstrap/n1.js",
     "build": "tsc && node scripts/package-runtime.mjs",
     "lint": "cd .. && eslint --config server/src/foundation/eslint.config.mjs server/src server/tests scripts/db",
     "typecheck": "tsc --noEmit",
@@ -19,6 +21,7 @@
     "test:migrations": "tsx src/foundation/run-tests.ts tests/domain/migrations.database.test.ts",
     "test:server": "tsx src/foundation/run-tests.ts tests/server/*.test.ts",
     "test:artifact": "npm run build && tsx src/foundation/run-tests.ts tests/server/runtime-artifact.test.ts",
+    "test:docker": "npm run build && tsx src/foundation/run-tests.ts tests/runtime/docker.test.ts",
     "test:messaging": "tsx src/foundation/run-tests.ts tests/messaging/*.test.ts",
     "test:smoke": "tsx src/foundation/run-tests.ts tests/messaging/smoke.test.ts",
     "contracts:check": "tsx ../scripts/contracts/check.ts",

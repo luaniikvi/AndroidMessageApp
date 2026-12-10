@@ -6,6 +6,7 @@ import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
 import { withTestDatabase } from '../domain/database-host.js';
 import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
@@ -36,15 +37,19 @@ test('production runtime artifact supports auth, messaging and Socket.IO outside
         });
         assert.equal(install.status, 0, 'production dependency installation must succeed');
       }
+      const reservation = createServer();
+      reservation.listen(0, '127.0.0.1');
+      await once(reservation, 'listening');
+      const port = (reservation.address() as { port: number }).port;
+      await new Promise<void>(resolve => reservation.close(() => resolve()));
       child = spawn(process.execPath, ['--input-type=module', '--eval', `
-        import { createApp } from './dist/server/src/bootstrap/app.js';
-        import { integratedMessaging } from './dist/server/src/bootstrap/integrated.js';
-        import { loadConfig } from './dist/server/src/foundation/config.js';
-        const { app } = await createApp({ config: loadConfig(), logger: false, messagingFactory: integratedMessaging() });
-        const url = await app.listen({ host: '127.0.0.1', port: 0 });
-        process.on('message', async () => { await app.close(); process.disconnect(); });
-        process.send({ url });
+        await import('./dist/server/src/bootstrap/main.js');
+        if (process.exitCode) process.exit(process.exitCode);
+        // Windows terminates children for child.kill(); emit the Node signal handler instead.
+        process.on('message', () => { process.emit('SIGTERM'); process.disconnect(); });
+        process.send({ url: 'http://127.0.0.1:' + process.env.PORT });
       `], { cwd: staging, env: { ...process.env, NODE_ENV: 'production',
+        HOST: '127.0.0.1', PORT: String(port),
         DATABASE_URL: db.pool.options.connectionString,
         ACCESS_TOKEN_SECRET: 'artifact-test-only-secret-32-bytes-minimum' },
         stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
@@ -84,7 +89,6 @@ test('production runtime artifact supports auth, messaging and Socket.IO outside
       });
       assert.equal(read.status, 200);
       assert.equal((await read.json()).data.items[0].id, sent.id);
-      for (const socket of sockets) socket.disconnect();
       const exited = once(child, 'exit', { signal: AbortSignal.timeout(10000) });
       child.send('close');
       assert.equal((await exited)[0], 0, 'runtime must close sockets and database pool');
