@@ -50,6 +50,7 @@ export interface MessagingDependencies {
   access: AccessPort;
   authenticate(token: string): Promise<ActorSession | null>;
   sessionLive(actor: ActorSession): Promise<boolean>;
+  signalingActivity?(actor: ActorSession): Promise<void>;
   devicesMuted(actorId: UUID, conversationId: UUID): Promise<boolean>;
   conversationUsers(conversationId: UUID): Promise<UUID[]>;
   send(deviceToken: string, data: Record<string, string>): Promise<void>;

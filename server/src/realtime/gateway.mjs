@@ -2,7 +2,7 @@ import { validSignal } from "../messaging/signal.ts";
 import { randomUUID } from "node:crypto";
 export function gateway(
   io,
-  { authenticate, access, callPolicy, sessionLive },
+  { authenticate, access, callPolicy, sessionLive, signalingActivity },
 ) {
   const ns = io.of("/v1"),
     seen = new Map(),
@@ -106,6 +106,17 @@ export function gateway(
   }
   ns.on("connection", (s) => {
     const a = s.data.actor;
+    const heartbeat = signalingActivity
+      ? setInterval(() => {
+          void (async () => {
+            if (!(await sessionLive(a))) {
+              s.disconnect(true);
+              return;
+            }
+            await signalingActivity(a);
+          })().catch(console.error);
+        }, 10000)
+      : null;
     s.join("user:" + a.userId);
     s.join("session:" + a.sessionId);
     void sendPresence(a.userId).catch(console.error);
@@ -188,6 +199,7 @@ export function gateway(
         )
       : null;
     s.on("disconnect", () => {
+      clearInterval(heartbeat);
       clearTimeout(timer);
       seen.set(a.userId, new Date().toISOString());
       void sendPresence(a.userId).catch(console.error);
