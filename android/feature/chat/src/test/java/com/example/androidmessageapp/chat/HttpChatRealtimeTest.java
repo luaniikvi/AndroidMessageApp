@@ -161,6 +161,37 @@ public class HttpChatRealtimeTest {
             assertEquals(starts, wire.starts); // No stale metadata response starts another history fetch.
         } finally { repository.close(); bound.close(); }
     }
+    @Test public void decodedWireEventsUseExistingDedupLeasesAndRevocation() throws Exception {
+        HttpChatApi bound = new HttpChatApi(wire, clock);
+        ChatRepository repository = new ChatRepository(bound, Runnable::run, Runnable::run, clock);
+        SessionScope active = repository.activateSession(USER); bound.bindSession(active);
+        Socket socket = new Socket();
+        try (ChatRealtime realtime = new ChatRealtime(repository, active, bound, bound, socket, Runnable::run, clock)) {
+            ChatRealtime.Surface first = realtime.open(ROOM), second = realtime.open(ROOM);
+            List<RealtimePorts.Event> observed = new ArrayList<>(); realtime.addEventListener(observed::add);
+            realtime.start(); socket.listener.connected(); wire.respond(envelope(conversation()));
+            wire.respond(envelope(new JSONObject().put("items", new JSONArray()).put("nextCursor", JSONObject.NULL)));
+            JSONObject source = ChatEventJsonTest.fixtures().getJSONObject(0);
+            socket.listener.event(ChatEventJson.decode(source, ChatEventJsonTest.SESSION));
+            assertEquals(1, repository.conversation(active, ROOM).snapshot().messages.size());
+            assertTrue(wire.request.path.endsWith("/receipts"));
+            int starts = wire.starts;
+            socket.listener.event(ChatEventJson.decode(source, ChatEventJsonTest.SESSION));
+            assertEquals(starts, wire.starts); assertEquals(1, observed.size());
+            first.close(); assertFalse(socket.commands.contains("conversation.unsubscribe"));
+            JSONObject revoked = ChatEventJsonTest.envelope("session.revoked", null,
+                    new JSONObject().put("sessionId", USER));
+            assertThrows(IllegalArgumentException.class,
+                    () -> socket.listener.event(ChatEventJson.decode(revoked, ChatEventJsonTest.SESSION)));
+            assertTrue(repository.isActive(active));
+            revoked.getJSONObject("data").put("sessionId", ChatEventJsonTest.SESSION);
+            socket.listener.event(ChatEventJson.decode(revoked, ChatEventJsonTest.SESSION));
+            assertFalse(repository.isActive(active)); assertFalse(realtime.isOnline());
+            source.put("eventId", USER);
+            socket.listener.event(ChatEventJson.decode(source, ChatEventJsonTest.SESSION));
+            assertEquals(1, observed.size()); second.close();
+        } finally { repository.close(); bound.close(); }
+    }
     @Test public void actualMetadataDenialRevokesCachedRoomBeforeCatchUp() throws Exception {
         HttpChatApi bound = new HttpChatApi(wire, clock);
         ChatRepository repository = new ChatRepository(bound, Runnable::run, Runnable::run, clock);
