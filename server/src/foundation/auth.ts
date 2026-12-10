@@ -2,7 +2,7 @@ import { SignJWT, jwtVerify, errors } from 'jose';
 import type { Sql } from './db.js';
 import { AppError } from './errors.js';
 
-export interface ActorSession { userId: string; sessionId: string }
+export interface ActorSession { userId: string; sessionId: string; expiresAt?: string }
 export interface SessionLookup { isActive(actor: ActorSession): Promise<boolean> }
 
 export class PgSessionLookup implements SessionLookup {
@@ -26,7 +26,7 @@ export class Authenticator {
       .setSubject(actor.userId).setIssuer('chianv').setAudience('chianv-v1')
       .setIssuedAt().setExpirationTime(`${lifetimeSeconds}s`).sign(this.key);
   }
-  async authenticate(header: string | undefined): Promise<ActorSession> {
+  async authenticate(header: string | undefined, includeExpiry = false): Promise<ActorSession> {
     if (!header?.startsWith('Bearer ')) throw new AppError(401, 'AUTH_REQUIRED', 'Cần đăng nhập');
     let actor: ActorSession;
     try {
@@ -35,7 +35,7 @@ export class Authenticator {
       });
       if (typeof payload.sub !== 'string' || typeof payload.sid !== 'string'
         || !uuid.test(payload.sub) || !uuid.test(payload.sid)) throw new Error('Invalid claims');
-      actor = { userId: payload.sub, sessionId: payload.sid };
+      actor = { userId: payload.sub, sessionId: payload.sid, ...(includeExpiry ? {expiresAt: new Date(payload.exp! * 1000).toISOString()} : {}) };
     } catch (error) {
       if (error instanceof errors.JWTExpired) throw new AppError(401, 'TOKEN_EXPIRED', 'Token hết hạn');
       throw new AppError(401, 'AUTH_REQUIRED', 'Token không hợp lệ');

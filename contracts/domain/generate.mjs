@@ -201,11 +201,11 @@ const fixtures = operations.map(operation => {
     data.message.type = 'POLL'; data.message.pollId = data.poll.id;
     data.message.text = null; data.message.attachments = [];
   }
-  return { operationId: operation.operationId, implementation: 'STUB_MILESTONE_0',
+  return { operationId: operation.operationId, implementation: 'IMPLEMENTED_N1',
     request: { method: operation.method, path: operation.path.replace(/\{\w+\}/g, sampleId),
       ...(body ? { body } : {}), ...(operation.query ? { query: sample(defs[operation.query]) } : {}) },
     contractSuccess: { status: operation.status, body: { data, requestId: 'req-demo-001' } },
-    baselineError: { status: 503, body: { error: { code: 'SERVICE_UNAVAILABLE', message: `${operation.module} chưa được bật ở baseline N1`, fields: null }, requestId: 'req-demo-001' } },
+    dependencyError: { status: 503, body: { error: { code: 'SERVICE_UNAVAILABLE', message: 'Adapter phụ thuộc chưa được cấu hình hoặc không sẵn sàng', fields: null }, requestId: 'req-demo-001' } },
     authorizationError: operation.public ? null : { status: 401, body: { error: { code: 'AUTH_REQUIRED', message: 'Cần đăng nhập', fields: null }, requestId: 'req-demo-001' } },
   };
 });
@@ -218,15 +218,15 @@ for (const operation of operations) {
     const schema = defs[operation[key]];
     for (const [name, value] of Object.entries(schema.properties)) parameters.push({ in: where, name, required: where === 'path' || schema.required.includes(name), schema: value });
   }
-  const success = status => ({ description: `Contract v1 ${status}; implementation chưa bật ở Mốc 0`, content: { 'application/json': { schema: obj({ data: ref(operation.response), requestId: str() }), example: fixture.contractSuccess.body } } });
+  const success = status => ({ description: `Contract v1 ${status}; N1 implementation, dependency N2 theo port`, content: { 'application/json': { schema: obj({ data: ref(operation.response), requestId: str() }), example: fixture.contractSuccess.body } } });
   const responses = { [operation.status]: success(operation.status) };
   if (operation.path === '/conversations/direct' || (operation.path === '/calls' && operation.method === 'POST')) responses[200] = success(200);
-  for (const status of [400, 401, 403, 404, 409, 422, 429, 500, 503]) responses[status] = { description: `Lỗi HTTP ${status}; xử lý theo error.code`, content: { 'application/json': { schema: scalar('Error'), ...(status === 503 ? { example: fixture.baselineError.body } : {}) } } };
+  for (const status of [400, 401, 403, 404, 409, 422, 429, 500, 503]) responses[status] = { description: `Lỗi HTTP ${status}; xử lý theo error.code`, content: { 'application/json': { schema: scalar('Error'), ...(status === 503 ? { example: fixture.dependencyError.body } : {}) } } };
   paths[operation.path] ??= {};
-  paths[operation.path][operation.method.toLowerCase()] = { operationId: operation.operationId, tags: [operation.module], 'x-implementation': 'STUB_MILESTONE_0', security: operation.public ? [] : [{ bearerAuth: [] }], parameters,
+  paths[operation.path][operation.method.toLowerCase()] = { operationId: operation.operationId, tags: [operation.module], 'x-implementation': 'IMPLEMENTED_N1', security: operation.public ? [] : [{ bearerAuth: [] }], parameters,
     ...(operation.body ? { requestBody: { required: true, content: { 'application/json': { schema: ref(operation.body), example: fixture.request.body } } } } : {}), responses };
 }
-const openapi = { openapi: '3.1.0', info: { title: 'N1 domain API v1 — baseline stubs', version: '1.0.0' }, servers: [{ url: 'http://localhost:3101/api/v1' }], components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } }, paths };
+const openapi = { openapi: '3.1.0', info: { title: 'N1 domain API v1', version: '1.0.0' }, servers: [{ url: 'http://localhost:3101/api/v1' }], components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } }, paths };
 const root = new URL('../', import.meta.url);
 async function save(path, value) {
   const target = new URL(path, root);
@@ -269,3 +269,35 @@ const codes = {
   413: ['FILE_TOO_LARGE'], 415: ['UNSUPPORTED_FILE_TYPE'], 422: ['VALIDATION_ERROR'], 429: ['RATE_LIMITED'], 500: ['INTERNAL_ERROR'], 503: ['SERVICE_UNAVAILABLE'],
 };
 await save('fixtures/domain/errors.json', Object.entries(codes).flatMap(([status, values]) => values.map(code => ({ status: Number(status), body: { error: { code, message: 'Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai', fields: code === 'VALIDATION_ERROR' ? { displayName: ['Không hợp lệ'] } : null }, requestId: 'req-demo-001' } }))));
+const variables=['accessToken','refreshToken','email','password','newPassword','resetToken','peerId','targetUserId','conversationId','groupId','pollId','optionId','callId','friendRequestId','avatarAttachmentId'];
+const postmanItems=operations.map(op=>{
+  const fixture=fixtures.find(f=>f.operationId===op.operationId);
+  const idVariable=op.module==='groups'?'groupId':op.path.startsWith('/friend-requests')?'friendRequestId':'conversationId';
+  const path=op.path.replace(/\{(\w+)\}/g,(_,name)=>'{{'+(name==='id'?idVariable:name==='userId'?'targetUserId':name)+'}}');
+  const payload=fixture.request.body?JSON.parse(JSON.stringify(fixture.request.body)):undefined;
+  if(payload)for(const key of Object.keys(payload)){
+    if(variables.includes(key))payload[key]='{{'+key+'}}';
+    if(key==='currentPassword')payload[key]='{{password}}';
+    if(key==='token')payload[key]='{{resetToken}}';
+    if(key==='clientRequestId'||key==='clientMessageId')payload[key]='{{$guid}}';
+    if(key==='memberIds'||key==='userIds')payload[key]=['{{targetUserId}}'];
+  }
+  const query=op.query?Object.entries(fixture.request.query??{}).map(([key,value])=>`${key}=${encodeURIComponent(value)}`).join('&'):'';
+  return {name:`${op.method} ${op.path}`,request:{method:op.method,
+    auth:op.public?{type:'noauth'}:{type:'bearer',bearer:[{key:'token',value:'{{accessToken}}',type:'string'}]},
+    header:payload?[{key:'Content-Type',value:'application/json'}]:[],
+    url:{raw:'{{baseUrl}}'+path+(query?'?'+query:''),host:['{{baseUrl}}'],path:path.slice(1).split('/'),...(query?{query:Object.entries(fixture.request.query??{}).map(([key,value])=>({key,value:String(value)}))}:{})},
+    ...(payload?{body:{mode:'raw',raw:JSON.stringify(payload,null,2),options:{raw:{language:'json'}}}}:{})},
+    event:[{listen:'test',script:{type:'text/javascript',exec:[
+      "pm.test('JSON envelope', function () { const r=pm.response.json(); pm.expect(r.requestId).to.be.a('string'); });",
+      "if(pm.response.code<300){const d=pm.response.json().data; if(d&&d.accessToken){pm.collectionVariables.set('accessToken',d.accessToken);pm.collectionVariables.set('refreshToken',d.refreshToken);}",
+      ...(op.path==='/conversations/direct'?["if(d&&d.id)pm.collectionVariables.set('conversationId',d.id);"]:[]),
+      ...(op.path==='/groups'?["if(d&&d.id)pm.collectionVariables.set('groupId',d.id);"]:[]),
+      ...(op.path==='/friend-requests'&&op.method==='POST'?["if(d&&d.id)pm.collectionVariables.set('friendRequestId',d.id);"]:[]),
+      ...(op.module==='polls'&&op.method==='POST'&&op.path.includes('/conversations/')?["if(d&&d.poll){pm.collectionVariables.set('pollId',d.poll.id);pm.collectionVariables.set('optionId',d.poll.options[0].id);}"]:[]),
+      ...(op.path==='/calls'&&op.method==='POST'?["if(d&&d.id)pm.collectionVariables.set('callId',d.id);"]:[]),
+      "}",
+    ]}}]};
+});
+await save('domain/postman.json',{info:{name:'N1 Domain v1 — independent PostgreSQL/demo',schema:'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'},
+  variable:[{key:'baseUrl',value:'http://127.0.0.1:3101/api/v1'},...variables.map(key=>({key,value:''}))],item:postmanItems});

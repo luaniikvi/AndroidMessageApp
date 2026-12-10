@@ -1,14 +1,17 @@
-# Tự cài đặt và kiểm thử N1
+# Chạy và kiểm thử N1 trên Windows
 
-## Môi trường
+Node24.17.0/npm/Docker Desktop Linux engine; không cần psql. DB dev chianv_n1_dev, test chianv_n1_test; PostgreSQL host54311, server3101. Không reset DB nhóm/xóa volume.
 
-Node 24.17.0, npm, Docker Desktop Linux engine; CLI psql không bắt buộc. Từ repository root copy `infra/n1.env.example` thành `infra/n1.local.env`, thay password và ACCESS_TOKEN_SECRET bằng giá trị random local. Không commit env. Lượt triển khai đã thêm exclude cục bộ cho node_modules/dist/env/TURN config; trên clone mới thêm các pattern tương ứng vào file mà `git rev-parse --git-path info/exclude` trả về, trước khi tạo env/install. Chưa sửa .gitignore của N4.
+## Chuẩn bị
+
+Clone mới: thêm server/node_modules/, server/dist/, infra/*.local.env, infra/turn/turnserver.local.conf, server/.env vào file mà `git rev-parse --git-path info/exclude` trả về. Không sửa .gitignore N4. Copy infra/n1.env.example thành infra/n1.local.env, thay password/secret local; không commit env.
 
 ```powershell
+# Mở Docker Desktop/Linux engine trước.
+docker info
 docker compose --env-file infra/n1.local.env -f infra/compose.yml up -d postgres
 Set-Location server
 npm ci
-# Chỉ đọc file env tự tạo, không tải file env lạ và không in biến secret.
 Get-Content ../infra/n1.local.env | ForEach-Object {
   $pair = $_ -split '=', 2
   if ($pair.Length -eq 2 -and -not $pair[0].StartsWith('#')) {
@@ -16,54 +19,75 @@ Get-Content ../infra/n1.local.env | ForEach-Object {
   }
 }
 npm run db:migrate
-$env:DEMO_PASSWORD = 'LocalDemoOnly-ChangeMe'
+# Đặt DEMO_PASSWORD local trước seed, không in/commit giá trị thật.
 npm run db:seed
-npm run dev
 ```
 
-Dev DB riêng ở 127.0.0.1:54311. Compose init chỉ tạo DB test khi volume N1 mới. Không xóa volume đang có dữ liệu. Server listen 127.0.0.1:3101 nếu chạy ngoài container. Production luôn cần secret thật từ environment; `npm run build` rồi `npm start` dùng output ở dist/server/src/bootstrap/main.js. Không commit dist.
+Seed bốn account @example.invalid, charlie block outsider, DIRECT, nhóm OWNER/ADMIN/MEMBER, poll mẫu. Seed lại không overwrite password; CLI chỉ chấp nhận chianv_n1_dev. Tests tạo DB tạm chianv_n1_test_UUID rồi chỉ drop DB tạm của nó; cần account CREATEDB trên PostgreSQL riêng.
 
-## Các check
+## Hai chế độ server
 
-Chạy trong `server/`, import env local ở trên trước các test PostgreSQL:
+- Integrated/production: `npm run dev`, hoặc `npm run build` rồi `npm start`. MESSAGING_FACTORY_MODULE trỏ fileURL implementation N2; RESET_DELIVERY_MODULE trỏ createResetDelivery adapter thật. Thiếu N2, dependent writes503 trước mutation; summary/avatar/presence503 qua port. Không fallback fake. TURN_URLS/TURN_SECRET/TURN_TTL_SECONDS cho credential thật.
+- Demo độc lập: `npm run demo:n1`. Chỉ DB chianv_n1_dev/test và NODE_ENV khácproduction, log rõ DEMO MODE. PostgreSQL domain/auth thật, fakeN2 rõ ràng; không message/relay/media/email thật. Reset demo không log/trả token; confirm kiểm bằng automated fake delivery tests. Message fake trong RAM mất khi restart; không dùng production.
+
+Chỉ một server port3101. Dừng Docker server cũ để chạy demo, giữ DB:
+
+```powershell
+# Root
+docker compose --env-file infra/n1.local.env -f infra/compose.yml stop server
+# server/
+npm run demo:n1
+# Ctrl+C dừng dev/demo.
+```
+
+## Postman và curl
+
+Import `contracts/domain/postman.json`. Đặt baseUrl=http://127.0.0.1:3101/api/v1 và email/password local; register/login/refresh tự lưu accessToken/refreshToken. Điền peerId/targetUserId/conversationId/groupId/pollId/optionId/callId. Chuyển session để accept/quản trị nhóm; collection không chạy thẳng46requests với một user. {{$guid}} tạo key mới; giữ UUID/body thủ công khi test retry. Không nhúng credential thật.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:3101/health
+Invoke-RestMethod http://127.0.0.1:3101/ready
+curl.exe http://127.0.0.1:3101/health
+```
+
+## Kiểm thử tự động
+
+Trong server/, import env local trước test DB:
 
 ```powershell
 npm run lint
 npm run typecheck
+npm run build
 npm run test:domain
 npm run test:integration
 npm run test:migrations
-npm run build
+npm run test:smoke:n1
 ```
 
-Không có TEST_DATABASE_URL thì DB test fail với BLOCKED, không skip/pass giả. URL test phải chỉ tới chianv_n1_test, user cần CREATEDB trên PostgreSQL riêng. Test tạo/xóa đúng DB tạm tên xác định, không reset dev/test gốc. Không dùng account DB nhóm cho test này.
+smoke:n1 chạy mọi *.integration.test.ts, coverage riêng trong TEMP, yêu cầu đủ46API có success thực và validateDTO; thiếu một API fail. Không thay test:smoke N2. Unit giữ auth/validation/rate/Tx/graph/policy/cursor; PostgreSQL provider bao phủ identity/social/group/poll/security/calls/races. FakeN2 có fail/deny/record/rollback; fake clock kiểm timeout nhanh.
 
-| File test trong server/tests/domain | Bằng chứng |
-|---|---|
-| foundation.unit.test.ts | Config, password/token hash, JWT/session fake, commit/rollback/afterCommit, dependency graph, ownership deny |
-| contracts.unit.test.ts | 46 endpoint request/schema/fixture; success example validate; provider stub 503/401; field validation; rate limit; call stub từ chối |
-| ports.unit.test.ts | Fake N2 chỉ dùng trong test; cùng Tx/afterCommit, attachment deny, summary rỗng; factory DI/close |
-| postgres.integration.test.ts | PostgreSQL thật: JWT session revoke; outsider; role; block READ/SEND/PIN; privacy; rời nhóm; transaction callback |
-| migrations.database.test.ts | DB rỗng, runner đồng thời; checksum; rollback DDL; unique DIRECT/friend/vote/lock; FK/check; upgrade từ Git main |
-
-56 unit/provider/fake tests không phải 56 chức năng nghiệp vụ đã hoàn thành. Test integration thật ở đây là foundation + domain AccessPort với PostgreSQL, chưa ghép implementation N2. Constraint busy lock pass chưa chứng minh lifecycle calls, timeout hoặc Internet media đã chạy.
+Hiện58 unit/schema/auth subtests,6 PostgreSQL scenarios,3 migration scenarios, smoke46/46. Mỗi scenario gồm nhiều HTTP/assertion; không chứng minh WebRTC. Missing TEST_DATABASE_URL fail BLOCKED, không skip. Upgrade từ Git main thực và D_0001–4 có user/hash/member thật lên D_0005/6.
 
 ## Docker server
 
-Từ root sau khi migrate DB:
-
 ```powershell
+# Root; migrate trước, startup không tự migrate.
 docker compose --env-file infra/n1.local.env -f infra/compose.yml --profile server up -d --build server
 Invoke-RestMethod http://127.0.0.1:3101/health
 Invoke-RestMethod http://127.0.0.1:3101/ready
-# Migration CLI trong production image (không cần tsx):
 docker compose --env-file infra/n1.local.env -f infra/compose.yml exec -T server node dist/scripts/db/migrate.js
-# Dừng server nếu muốn dùng npm run dev cùng port:
 docker compose --env-file infra/n1.local.env -f infra/compose.yml stop server
 ```
 
-Không chạy hai process cùng port 3101. Health là liveness; ready truy vấn DB nhưng chưa bảo đảm mọi feature N2 sẵn sàng. Migration chạy riêng, không tự chạy khi server startup. TURN xem `infra/turn/README.md`; chưa triển khai VPS/certificate hoặc test hai thiết bị.
+Production image không có demo/tests. Health là liveness, ready kiểmDB, không thayN2. TURN xem infra/turn/README.md; VPS/cert/public relay/hai thiết bị chưa chạy.
 
-## Checks cần N2/nhóm
+## Lỗi thường gặp
 
-`test:messaging`, `test:smoke`, `contracts:check`, `contracts:mock` đã đăng ký; implementation N2 chưa có nên hiện fail module/file missing. Không chỉnh script thành echo thành công. CI server chạy N1 trước rồi chạy test:messaging/contracts:check và sẽ chưa xanh toàn nhóm. Ownership PR thiếu rules ở base sẽ fail OWNERSHIP_BOOTSTRAP_REQUIRED. Unit test checker dùng rules giả không thay thế check ownership thực trên base main. Android/device/calls Internet chưa chạy trong phạm vi Mốc 0 N1.
+- Docker daemon unavailable: mở Docker Desktop/Linux engine; không xóa volume.
+- Port3101 bị dùng: dừng server cũ/service server, giữDB.
+- Migration checksum: không sửa migration cũ/xóa ledger; dùng D_0007trở đi qua review.
+- 503N2/TURN: kiểm moduleURL/config; chọn demo:n1 có chủ đích, không tắt auth.
+- INVALID_CURSOR: cursor5phút gắn actor/query; tải trang đầu lại khi hết hạn.
+- ACTIVE hết30s: gateway chưa gọi signalingActivity heartbeat; media không thay heartbeat.
+- Candidate N1 hiện có 63 domain unit/provider tests, 6 PostgreSQL integration scenarios, 3 migration scenarios và smoke 46/46. Đây là số test cases, không phải tổng assertion hay coverage statement. Bộ test tích hợp N1+N2 chạy riêng trên PostgreSQL, xem `MERGE_VALIDATION_REPORT.md`. Không test nào chứng minh WebRTC media qua Internet. Thiếu TEST_DATABASE_URL phải fail BLOCKED, không skip. Upgrade từ main và từ D_0001–4 có user/hash/member thật lên D_0005/6.
+- CI branch N1 chạy độc lập. Gate tích hợp chạy trên merge-group hoặc sau khi N1 và N2 cùng có mặt trên main; ownership PR vẫn cần rules tin cậy trong base. Báo cáo phân biệt PASS, BLOCKED và NOT RUN; không tắt gate để đổi trạng thái.

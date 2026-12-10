@@ -15,7 +15,14 @@ export function installHttpFoundation(app: FastifyInstance, auth: Authenticator)
   app.setErrorHandler<FastifyError>((error, request, reply) => {
     let normalized: AppError;
     if (error instanceof AppError) normalized = error;
+    else if ('status' in error && typeof error.status === 'number' && typeof error.code === 'string'
+      && error.status >= 400 && error.status < 500) normalized = new AppError(error.status, error.code, error.code);
     else if (error.validation) {
+      const cursorInvalid=error.validationContext==='querystring'&&error.validation.some(detail=>detail.instancePath==='/cursor');
+      if(cursorInvalid){
+        reply.code(400).send({error:{code:'INVALID_CURSOR',message:'Cursor không hợp lệ',fields:null},requestId:request.id});
+        return;
+      }
       const fields: Record<string, string[]> = {};
       for (const detail of error.validation) {
         const key = detail.instancePath.replace(/^\//, '').replaceAll('/', '.')

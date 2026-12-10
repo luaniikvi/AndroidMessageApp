@@ -1,21 +1,20 @@
-# Bàn giao N1 — Mốc 0
+# N1 — Server Domain và Foundation
 
-Đây là nền tảng server và contract/stub N1, **chưa phải ứng dụng nhắn tin hoàn chỉnh**. `baseline-v1` chưa có trên main nên dừng trước Mốc 1. Android hiện có ở root được giữ nguyên. Ba tài liệu đầu vào trong `input/` chỉ đọc, không được đưa vào commit.
+N1 phát triển và bàn giao trên `feat/server-domain`. **46 API thuộc N1** có handler và kiểm tra độc lập với PostgreSQL cùng adapter giả cho dependency N2. Bộ test tích hợp N1+N2 chạy được ở snapshot thử nghiệm; remote N2 cần sửa heartbeat trước khi gọi tương thích hoàn chỉnh. Email/FCM thật, Android thiết bị và TURN Internet chưa nghiệm thu. Production không fallback sang fake.
 
-## Thứ tự đọc
+## Lộ trình đọc source
 
-1. `IMPLEMENTATION_PLAN.md`: phạm vi, dependency, checklist và ranh giới mốc.
-2. `ARCHITECTURE.md`: luồng HTTP và composition root; mở `server/src/bootstrap/app.ts` song song.
-3. `DATABASE.md`: ERD; đọc bốn thư mục `server/migrations/domain/` rồi `server/src/foundation/migrations.ts`.
-4. `API_GUIDE.md`: phân biệt contract response với response stub; xem `contracts/domain/openapi.json` và fixture HTTP.
-5. `TEST_GUIDE.md`: khởi động DB riêng, chạy test, migrate/seed và server.
-6. `INTEGRATION_GUIDE.md` và `INTEGRATION_REQUESTS.md`: điểm ghép N2/Android, những gì nhóm phải review.
-7. `IMPLEMENTATION_REPORT.md`: kết quả thực tế, giới hạn bằng chứng, commit và push.
+1. **Foundation:** `server/src/bootstrap/main.ts`, `app.ts`, `foundation/config.ts`, `http.ts`, `auth.ts`, `security.ts`; config → auth → validate → handler → envelope.
+2. **Database:** DATABASE.md; `foundation/db.ts`, `domain-tx.ts`, `migrations.ts`, sáu thư mục `server/migrations/domain/`; D_0001–4 giữ nguyên, D_0005 snapshot, D_0006 signaling metadata.
+3. **Authentication:** `domain/identity/index.ts` → `service.ts` → `repository.ts`; đọc `delivery.ts`, refresh/reset/revoke transaction và `identity.integration.test.ts`.
+4. **Profile/privacy:** cùng identity service; `domain/access/service.ts`/`repository.ts` che bio/activity, AttachmentPort xác nhận ảnh.
+5. **Friends/blocks:** `domain/social/index.ts`, `service.ts`, `repository.ts`; send/accept/reject/cancel, cặp user chuẩn hóa, block không xóa lịch sử hoặc nhóm.
+6. **Conversations:** `domain/conversations/`, `foundation/pagination.ts`; unique DIRECT, preferences cá nhân, ChatSummaryPort, cursor snapshot.
+7. **Groups:** `domain/groups/`; role/owner/current membership, row lock và revoke room sau commit.
+8. **Polls:** `domain/polls/`; vote/version, MessageCommands chung Tx, rollback khi adapter lỗi.
+9. **Calls:** `domain/calls/service.ts`, `repository.ts`, `policy.ts`, `signaling.ts`, `ice.ts`; clock/timeouts/session/busy và worker trong main.ts. N1 không có media engine/relay.
+10. **Integration N2:** `foundation/ports.ts`, `dto.ts`, `bootstrap/factories.ts`, INTEGRATION_GUIDE.md và INTEGRATION_REQUESTS.md. Đề xuất interface chưa được coi là nhóm đã review.
 
-Đường dẫn trong tài liệu tính từ repository root. Source dùng tên tiếng Anh; comment giải thích transaction/security bằng tiếng Việt. Không có controller/service đăng nhập hoặc tạo nhóm giả: các module hiện export factory stub, cùng dùng `server/src/domain/stub.ts` để trả 503 rõ ràng.
+Mỗi module có index nhận request, service xử lý nghiệp vụ, repository/SQL truy cập schema domain. `domain/module.ts` đăng ký schema/auth và bọc success; không còn stub.ts. Test trong `server/tests/domain/`; runtime-ports.ts chỉ dùng trong test/demo entry rõ ràng. Đường dẫn tính từ root.
 
-## Điểm bắt đầu trong source
-
-`bootstrap/main.ts` đọc config, kết nối PostgreSQL và listen 3101. `bootstrap/app.ts` ghép DB, auth, AccessPort, schema, module domain và factory N2. `foundation/http.ts` xử lý auth/error envelope; `foundation/auth.ts` kiểm tra JWT lẫn trạng thái session DB. `domain/access/service.ts` là policy thực, gọi `repository.ts` bằng SQL có tham số. `foundation/db.ts` cung cấp Tx/afterCommit cho cả N1 và N2.
-
-Test host độc lập ở `server/tests/domain/test-host.ts`; fake N2 chỉ nằm trong `server/tests/domain/fake-ports.ts`. Bootstrap server bình thường không tự chọn fake. Tích hợp thật còn cần N2 và các demo Android của N3–N5, sau đó nhóm chốt baseline/tag.
+Để tự chạy, đọc TEST_GUIDE.md. API_GUIDE.md có đủ46 API và ví dụ, `contracts/domain/postman.json` có collection không chứa credential thật. Checkpoint/commit và ma trận46 API ở IMPLEMENTATION_REPORT.md, bản máy đọc ở `contracts/domain/api-status.json`.

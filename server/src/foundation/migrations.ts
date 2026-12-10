@@ -57,6 +57,7 @@ export async function migrate(pool: pg.Pool, migrations: Migration[]): Promise<v
   const ordered = orderMigrations(migrations);
   const client = await pool.connect();
   let locked = false;
+  let discard=false;
   try {
     await client.query("SELECT pg_advisory_lock(713101, 1)");
     locked = true;
@@ -82,6 +83,7 @@ export async function migrate(pool: pg.Pool, migrations: Migration[]): Promise<v
     }
   } finally {
     try { if (locked) await client.query('SELECT pg_advisory_unlock(713101, 1)'); }
-    finally { client.release(); }
+    catch { discard=true; }
+    finally { client.release(discard); }
   }
 }

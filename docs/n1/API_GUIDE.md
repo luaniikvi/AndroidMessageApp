@@ -1,97 +1,2483 @@
-# API N1 — contract và stub Mốc 0
+# API N1 v1 — phương án B
 
-Prefix `/api/v1`; camelCase, UUID, thời gian ISO UTC Z. Success `{data,requestId}`; null vẫn HTTP 200. Lỗi `{error:{code,message,fields},requestId}`. Page `{items,nextCursor}`, limit mặc định 30/max 100, q<=100; cursor opaque. Actor lấy từ Bearer session. Toàn bộ 46 endpoint mục 3/9 đã chuyển schema nhưng chưa có success nghiệp vụ thật.
+46 API đã có implementation N1 và success provider test PostgreSQL; fake adapter chỉ dùng cho N1 độc lập. Bộ tích hợp N1+N2 chạy được ở snapshot thử nghiệm; remote N2 cần sửa heartbeat trước khi gọi tương thích hoàn chỉnh. Xem `N1_INTEGRATION_COMPATIBILITY.md` và `MERGE_VALIDATION_REPORT.md`. Prefix `/api/v1`; JSON camelCase/UUID/UTC; Bearer access token; actor không lấy từ body. Success `{data,requestId}`, null vẫn 200; lỗi `{error:{code,message,fields},requestId}`. Page `{items,nextCursor}`, limit 30/max 100, q <= 100. Cursor opaque, sống 5 phút và gắn actor/query.
 
-Nguồn máy đọc: `contracts/domain/openapi.json`, `schema.json`, `routes.json`; common scalar/error ở `contracts/common/schema.json`. Mỗi operation có request/query/path, response DTO, status và auth metadata. Mỗi API đều có ví dụ đầy đủ trong `contracts/fixtures/domain/http.json` theo operationId: `request`, `contractSuccess`, `baselineError`, `authorizationError`. `contractSuccess` là mục tiêu v1; provider hiện chỉ chứng minh stub/auth/validation. Xem errors.json cho mã lỗi, scenarios.json cho user/member/poll/call/event.
+OpenAPI/schema: contracts/domain/openapi.json, schema.json và contracts/common/schema.json. Ví dụ máy đọc: contracts/fixtures/domain/http.json; lỗi/errors và scenarios bên cạnh. Postman: contracts/domain/postman.json; đặt biến rỗng bằng dữ liệu local, không lưu secret vào Git. Các token/password ví dụ dưới là placeholder, không credential thật.
 
-## Gọi thử server hiện tại
+Flow: module/index.ts handler → service.ts → repository/SQL hoặc port → PostgreSQL → DTO/envelope; foundation validation/auth trước handler. Test success kiểm bằng npm run test:smoke:n1, yêu cầu46/46operations. Unit chung validate schema/auth; business/security/concurrency trong *.integration.test.ts, không coi schema-only test là unit từng nhánh nghiệp vụ.
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:3101/health
-Invoke-RestMethod http://127.0.0.1:3101/ready
-# HTTP 503: request hợp lệ, chưa triển khai đăng ký.
-$body = @{email='alice@example.invalid';password='LocalDemoOnly-ChangeMe';displayName='Alice'} | ConvertTo-Json
-try { Invoke-RestMethod -Method Post -Uri http://127.0.0.1:3101/api/v1/auth/register -ContentType application/json -Body $body }
-catch { [int]$_.Exception.Response.StatusCode; $_.ErrorDetails.Message }
-# HTTP 401 AUTH_REQUIRED, chưa có public API cấp token ở Mốc 0.
-try { Invoke-RestMethod http://127.0.0.1:3101/api/v1/me }
-catch { [int]$_.Exception.Response.StatusCode; $_.ErrorDetails.Message }
+| Method | Endpoint | Module | Implementation | Dependency |
+|---|---|---|---|---|
+| POST | `/api/v1/auth/register` | identity | `server/src/domain/identity/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| POST | `/api/v1/auth/login` | identity | `server/src/domain/identity/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| POST | `/api/v1/auth/refresh` | identity | `server/src/domain/identity/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| POST | `/api/v1/auth/logout` | identity | `server/src/domain/identity/index.ts` | EventPublisher khi revoke |
+| POST | `/api/v1/auth/password-reset/request` | identity | `server/src/domain/identity/index.ts` | ResetDelivery |
+| POST | `/api/v1/auth/password-reset/confirm` | identity | `server/src/domain/identity/index.ts` | EventPublisher khi revoke |
+| GET | `/api/v1/me` | identity | `server/src/domain/identity/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| PATCH | `/api/v1/me` | identity | `server/src/domain/identity/index.ts` | AttachmentPort nếu gán ảnh |
+| PUT | `/api/v1/me/password` | identity | `server/src/domain/identity/index.ts` | EventPublisher khi revoke |
+| PATCH | `/api/v1/me/privacy` | identity | `server/src/domain/identity/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| GET | `/api/v1/users` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| GET | `/api/v1/users/{userId}` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| GET | `/api/v1/users/{userId}/activity` | social | `server/src/domain/social/index.ts` | PresencePort (khi policy cho phép) |
+| POST | `/api/v1/friend-requests` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| GET | `/api/v1/friend-requests` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| PUT | `/api/v1/friend-requests/{id}` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| GET | `/api/v1/friends` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| DELETE | `/api/v1/friends/{userId}` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| GET | `/api/v1/blocks` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| PUT | `/api/v1/blocks/{userId}` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| DELETE | `/api/v1/blocks/{userId}` | social | `server/src/domain/social/index.ts` | Không trực tiếp (UserPublic qua AccessPort N1) |
+| POST | `/api/v1/conversations/direct` | conversations | `server/src/domain/conversations/index.ts` | ChatSummaryPort/EventPublisher |
+| GET | `/api/v1/conversations` | conversations | `server/src/domain/conversations/index.ts` | ChatSummaryPort/EventPublisher |
+| GET | `/api/v1/conversations/{id}` | conversations | `server/src/domain/conversations/index.ts` | ChatSummaryPort/EventPublisher |
+| PATCH | `/api/v1/conversations/{id}/preferences` | conversations | `server/src/domain/conversations/index.ts` | ChatSummaryPort/EventPublisher |
+| POST | `/api/v1/groups` | groups | `server/src/domain/groups/index.ts` | ChatSummaryPort/AttachmentPort/EventPublisher |
+| PATCH | `/api/v1/groups/{id}` | groups | `server/src/domain/groups/index.ts` | ChatSummaryPort/AttachmentPort/EventPublisher |
+| GET | `/api/v1/groups/{id}/members` | groups | `server/src/domain/groups/index.ts` | ChatSummaryPort/AttachmentPort/EventPublisher |
+| POST | `/api/v1/groups/{id}/members` | groups | `server/src/domain/groups/index.ts` | ChatSummaryPort/AttachmentPort/EventPublisher |
+| PATCH | `/api/v1/groups/{id}/members/{userId}` | groups | `server/src/domain/groups/index.ts` | ChatSummaryPort/AttachmentPort/EventPublisher |
+| DELETE | `/api/v1/groups/{id}/members/{userId}` | groups | `server/src/domain/groups/index.ts` | ChatSummaryPort/AttachmentPort/EventPublisher |
+| PUT | `/api/v1/groups/{id}/owner` | groups | `server/src/domain/groups/index.ts` | ChatSummaryPort/AttachmentPort/EventPublisher |
+| POST | `/api/v1/groups/{id}/leave` | groups | `server/src/domain/groups/index.ts` | ChatSummaryPort/AttachmentPort/EventPublisher |
+| POST | `/api/v1/conversations/{id}/polls` | polls | `server/src/domain/polls/index.ts` | MessageCommands/EventPublisher |
+| GET | `/api/v1/polls/{pollId}` | polls | `server/src/domain/polls/index.ts` | MessageCommands/EventPublisher |
+| PUT | `/api/v1/polls/{pollId}/vote` | polls | `server/src/domain/polls/index.ts` | MessageCommands/EventPublisher |
+| POST | `/api/v1/polls/{pollId}/close` | polls | `server/src/domain/polls/index.ts` | MessageCommands/EventPublisher |
+| POST | `/api/v1/calls` | calls | `server/src/domain/calls/index.ts` | EventPublisher; TURN config; heartbeat N2 |
+| GET | `/api/v1/calls` | calls | `server/src/domain/calls/index.ts` | EventPublisher; TURN config; heartbeat N2 |
+| GET | `/api/v1/calls/{callId}` | calls | `server/src/domain/calls/index.ts` | EventPublisher; TURN config; heartbeat N2 |
+| POST | `/api/v1/calls/{callId}/accept` | calls | `server/src/domain/calls/index.ts` | EventPublisher; TURN config; heartbeat N2 |
+| POST | `/api/v1/calls/{callId}/cancel` | calls | `server/src/domain/calls/index.ts` | EventPublisher; TURN config; heartbeat N2 |
+| POST | `/api/v1/calls/{callId}/connected` | calls | `server/src/domain/calls/index.ts` | EventPublisher; TURN config; heartbeat N2 |
+| POST | `/api/v1/calls/{callId}/reject` | calls | `server/src/domain/calls/index.ts` | EventPublisher; TURN config; heartbeat N2 |
+| POST | `/api/v1/calls/{callId}/end` | calls | `server/src/domain/calls/index.ts` | EventPublisher; TURN config; heartbeat N2 |
+| GET | `/api/v1/calls/{callId}/ice-config` | calls | `server/src/domain/calls/index.ts` | EventPublisher; TURN config; heartbeat N2 |
+
+## POST /api/v1/auth/register
+
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /auth/register. Auth: public, refresh/reset vẫn cần token tương ứng. Success 201.
+
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/auth/register",
+  "body": {
+    "email": "alice@example.invalid",
+    "password": "DemoOnly-ChangeMe",
+    "displayName": "example"
+  }
+}
 ```
 
-Không lấy token fake để tắt auth server thật. Seed chỉ tạo dữ liệu demo. Domain test host tự tạo session test/issue JWT; server bình thường dùng PgSessionLookup kiểm tra DB.
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
 
-## Request/response/error của bất kỳ API
-
-Ví dụ từ root, đổi method/path để xem từng trường bắt buộc/nullable ở ví dụ tương ứng. JSON Schema là nguồn kiểm tra type/optional, fixture là ví dụ dữ liệu.
-
-```powershell
-$examples = Get-Content -Raw -Encoding UTF8 contracts/fixtures/domain/http.json | ConvertFrom-Json
-$examples | Where-Object { $_.request.method -eq 'POST' -and $_.request.path -eq '/auth/login' } | ConvertTo-Json -Depth 30
-# Tạo poll: chọn theo operationId.
-$examples | Where-Object operationId -eq 'polls_post__conversations_id_polls' | ConvertTo-Json -Depth 30
-# Xem hết endpoint và operationId để chọn ví dụ.
-Get-Content -Raw contracts/domain/routes.json | ConvertFrom-Json | Select-Object method,path,operationId,response,status
+```json
+{
+  "status": 201,
+  "body": {
+    "data": {
+      "user": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "displayName": "example",
+        "avatarAttachmentId": null,
+        "bio": null,
+        "email": "alice@example.invalid",
+        "privacy": {
+          "profileVisibility": "EVERYONE",
+          "activityVisible": false
+        },
+        "createdAt": "2026-12-07T08:30:00Z"
+      },
+      "accessToken": "example",
+      "accessExpiresAt": "2026-12-07T08:30:00Z",
+      "refreshToken": "example",
+      "refreshExpiresAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
 ```
 
-Tại Mốc 0 public body sai trả 422, protected thiếu token trả 401; request hợp lệ và có auth trả 503 với fields null. Test provider trong `server/tests/domain/contracts.unit.test.ts` duyệt từng API cùng fixture. Chưa có provider test success cho nghiệp vụ tương lai.
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
 
-## Các quy tắc phải giữ khi bật implementation
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
 
-Auth: rotate refresh trong Tx; hash refresh/reset; reset một lần và request reset luôn accepted true; revoke socket/session khi logout. Email người khác không xuất hiện trong UserPublic. Avatar qua AttachmentPort N2, không upload API N1.
+## POST /api/v1/auth/login
 
-DIRECT unique cặp, mở lại hidden; list ghép summary/unread từ N2; cursor snapshot, preferences riêng actor; không xóa vật lý. Nhóm/current membership/OWNER/ADMIN theo contract; rời nhóm mất read/send/download. Group clientRequestId và poll clientMessageId có fingerprint/idempotency; poll + tin POLL chung Tx MessageCommands, khóa poll khi vote/close; event sau commit. Đây là yêu cầu Mốc 1–3, chưa là implementation hoàn thành.
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /auth/login. Auth: public, refresh/reset vẫn cần token tương ứng. Success 200.
 
-Calls chỉ DIRECT, AUDIO/VIDEO; RINGING 45s → CONNECTING 30s → ACTIVE khi hai selected session connected → ENDED terminal. Signaling mất >30s thì kết thúc; mỗi user một call chưa ended. Session callee đầu tiên thắng. History giữ sau block; credential/control vẫn kiểm tra đúng session/quyền. Chưa có worker/lifecycle/ICE credential/media thật; CallSignalingPort stub từ chối 503. Không thêm type CALL hoặc unread.
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
 
-## Danh mục endpoint
+Request ví dụ (pathID thay bằng dữ liệu thật):
 
-Tất cả endpoint dưới hiện STUB 503 sau auth/validation. Cột success là status/DTO contract tương lai, nằm trong success envelope. Request body và query chính xác nằm trong OpenAPI/fixture theo đường dẫn này.
+```json
+{
+  "method": "POST",
+  "path": "/auth/login",
+  "body": {
+    "email": "alice@example.invalid",
+    "password": "DemoOnly-ChangeMe"
+  }
+}
+```
 
-| Method + path | Request schema | Success data/status | Public |
-|---|---|---|---|
-| POST `/auth/register` | `body: identity_post__auth_registerBody` | Session, 201 | true |
-| POST `/auth/login` | `body: identity_post__auth_loginBody` | Session, 200 | true |
-| POST `/auth/refresh` | `body: identity_post__auth_refreshBody` | Session, 200 | true |
-| POST `/auth/logout` | `body: identity_post__auth_logoutBody` | Null, 200 | false |
-| POST `/auth/password-reset/request` | `body: identity_post__auth_password_reset_requestBody` | Accepted, 200 | true |
-| POST `/auth/password-reset/confirm` | `body: identity_post__auth_password_reset_confirmBody` | Null, 200 | true |
-| GET `/me` | `none` | UserSelf, 200 | false |
-| PATCH `/me` | `body: identity_patch__meBody` | UserSelf, 200 | false |
-| PUT `/me/password` | `body: identity_put__me_passwordBody` | Null, 200 | false |
-| PATCH `/me/privacy` | `body: identity_patch__me_privacyBody` | Privacy, 200 | false |
-| GET `/users` | `query: social_get__usersQuery` | PageUserPublic, 200 | false |
-| GET `/users/{userId}` | `params: social_get__users_userId_Params` | UserPublic, 200 | false |
-| GET `/users/{userId}/activity` | `params: social_get__users_userId_activityParams` | Activity, 200 | false |
-| POST `/friend-requests` | `body: social_post__friend_requestsBody` | FriendRequest, 201 | false |
-| GET `/friend-requests` | `query: social_get__friend_requestsQuery` | PageFriendRequest, 200 | false |
-| PUT `/friend-requests/{id}` | `body: social_put__friend_requests_id_Body, params: social_put__friend_requests_id_Params` | FriendRequest, 200 | false |
-| GET `/friends` | `query: social_get__friendsQuery` | PageUserPublic, 200 | false |
-| DELETE `/friends/{userId}` | `params: social_delete__friends_userId_Params` | Null, 200 | false |
-| GET `/blocks` | `query: social_get__blocksQuery` | PageUserPublic, 200 | false |
-| PUT `/blocks/{userId}` | `body: social_put__blocks_userId_Body, params: social_put__blocks_userId_Params` | Null, 200 | false |
-| DELETE `/blocks/{userId}` | `params: social_delete__blocks_userId_Params` | Null, 200 | false |
-| POST `/conversations/direct` | `body: conversations_post__conversations_directBody` | Conversation, 201 new / 200 retry | false |
-| GET `/conversations` | `query: conversations_get__conversationsQuery` | PageConversation, 200 | false |
-| GET `/conversations/{id}` | `params: conversations_get__conversations_id_Params` | Conversation, 200 | false |
-| PATCH `/conversations/{id}/preferences` | `body: conversations_patch__conversations_id_preferencesBody, params: conversations_patch__conversations_id_preferencesParams` | ConversationPreferences, 200 | false |
-| POST `/groups` | `body: groups_post__groupsBody` | Conversation, 201 | false |
-| PATCH `/groups/{id}` | `body: groups_patch__groups_id_Body, params: groups_patch__groups_id_Params` | Conversation, 200 | false |
-| GET `/groups/{id}/members` | `query: groups_get__groups_id_membersQuery, params: groups_get__groups_id_membersParams` | PageMember, 200 | false |
-| POST `/groups/{id}/members` | `body: groups_post__groups_id_membersBody, params: groups_post__groups_id_membersParams` | Members, 200 | false |
-| PATCH `/groups/{id}/members/{userId}` | `body: groups_patch__groups_id_members_userId_Body, params: groups_patch__groups_id_members_userId_Params` | Member, 200 | false |
-| DELETE `/groups/{id}/members/{userId}` | `params: groups_delete__groups_id_members_userId_Params` | Null, 200 | false |
-| PUT `/groups/{id}/owner` | `body: groups_put__groups_id_ownerBody, params: groups_put__groups_id_ownerParams` | Members, 200 | false |
-| POST `/groups/{id}/leave` | `body: groups_post__groups_id_leaveBody, params: groups_post__groups_id_leaveParams` | Null, 200 | false |
-| POST `/conversations/{id}/polls` | `body: polls_post__conversations_id_pollsBody, params: polls_post__conversations_id_pollsParams` | PollAnnouncement, 201 | false |
-| GET `/polls/{pollId}` | `params: polls_get__polls_pollId_Params` | Poll, 200 | false |
-| PUT `/polls/{pollId}/vote` | `body: polls_put__polls_pollId_voteBody, params: polls_put__polls_pollId_voteParams` | Poll, 200 | false |
-| POST `/polls/{pollId}/close` | `body: polls_post__polls_pollId_closeBody, params: polls_post__polls_pollId_closeParams` | Poll, 200 | false |
-| POST `/calls` | `body: calls_post__callsBody` | Call, 201 new / 200 retry | false |
-| GET `/calls` | `query: calls_get__callsQuery` | PageCall, 200 | false |
-| GET `/calls/{callId}` | `params: calls_get__calls_callId_Params` | Call, 200 | false |
-| POST `/calls/{callId}/accept` | `body: calls_post__calls_callId_acceptBody, params: calls_post__calls_callId_acceptParams` | Call, 200 | false |
-| POST `/calls/{callId}/cancel` | `body: calls_post__calls_callId_cancelBody, params: calls_post__calls_callId_cancelParams` | Call, 200 | false |
-| POST `/calls/{callId}/connected` | `body: calls_post__calls_callId_connectedBody, params: calls_post__calls_callId_connectedParams` | Call, 200 | false |
-| POST `/calls/{callId}/reject` | `body: calls_post__calls_callId_rejectBody, params: calls_post__calls_callId_rejectParams` | Call, 200 | false |
-| POST `/calls/{callId}/end` | `body: calls_post__calls_callId_endBody, params: calls_post__calls_callId_endParams` | Call, 200 | false |
-| GET `/calls/{callId}/ice-config` | `params: calls_get__calls_callId_ice_configParams` | IceConfig, 200 | false |
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "user": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "displayName": "example",
+        "avatarAttachmentId": null,
+        "bio": null,
+        "email": "alice@example.invalid",
+        "privacy": {
+          "profileVisibility": "EVERYONE",
+          "activityVisible": false
+        },
+        "createdAt": "2026-12-07T08:30:00Z"
+      },
+      "accessToken": "example",
+      "accessExpiresAt": "2026-12-07T08:30:00Z",
+      "refreshToken": "example",
+      "refreshExpiresAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/auth/refresh
+
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /auth/refresh. Auth: public, refresh/reset vẫn cần token tương ứng. Success 200.
+
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/auth/refresh",
+  "body": {
+    "refreshToken": "example"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "user": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "displayName": "example",
+        "avatarAttachmentId": null,
+        "bio": null,
+        "email": "alice@example.invalid",
+        "privacy": {
+          "profileVisibility": "EVERYONE",
+          "activityVisible": false
+        },
+        "createdAt": "2026-12-07T08:30:00Z"
+      },
+      "accessToken": "example",
+      "accessExpiresAt": "2026-12-07T08:30:00Z",
+      "refreshToken": "example",
+      "refreshExpiresAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/auth/logout
+
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /auth/logout. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: EventPublisher khi revoke. Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/auth/logout",
+  "body": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": null,
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/auth/password-reset/request
+
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /auth/password-reset/request. Auth: public, refresh/reset vẫn cần token tương ứng. Success 200.
+
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: ResetDelivery. Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/auth/password-reset/request",
+  "body": {
+    "email": "alice@example.invalid"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "accepted": true
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/auth/password-reset/confirm
+
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /auth/password-reset/confirm. Auth: public, refresh/reset vẫn cần token tương ứng. Success 200.
+
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: EventPublisher khi revoke. Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/auth/password-reset/confirm",
+  "body": {
+    "token": "example",
+    "newPassword": "DemoOnly-ChangeMe"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": null,
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/me
+
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /me. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/me"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "displayName": "example",
+      "avatarAttachmentId": null,
+      "bio": null,
+      "email": "alice@example.invalid",
+      "privacy": {
+        "profileVisibility": "EVERYONE",
+        "activityVisible": false
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PATCH /api/v1/me
+
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /me. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: AttachmentPort nếu gán ảnh. Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PATCH",
+  "path": "/me",
+  "body": {
+    "displayName": "example"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "displayName": "example",
+      "avatarAttachmentId": null,
+      "bio": null,
+      "email": "alice@example.invalid",
+      "privacy": {
+        "profileVisibility": "EVERYONE",
+        "activityVisible": false
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PUT /api/v1/me/password
+
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /me/password. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: EventPublisher khi revoke. Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PUT",
+  "path": "/me/password",
+  "body": {
+    "currentPassword": "DemoOnly-ChangeMe",
+    "newPassword": "DemoOnly-ChangeMe"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": null,
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PATCH /api/v1/me/privacy
+
+Mục đích: Tài khoản/phiên/hồ sơ/quyền riêng tư, thao tác /me/privacy. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/identity/index.ts` → `server/src/domain/identity/service.ts` → `server/src/domain/identity/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PATCH",
+  "path": "/me/privacy",
+  "body": {
+    "profileVisibility": "EVERYONE"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "profileVisibility": "EVERYONE",
+      "activityVisible": false
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATION_ERROR, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "AUTH_REQUIRED",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/users
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /users. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/users",
+  "query": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [],
+      "nextCursor": null
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/users/{userId}
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /users/{userId}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/users/11111111-1111-4111-8111-111111111111"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "displayName": "example",
+      "avatarAttachmentId": null,
+      "bio": null
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/users/{userId}/activity
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /users/{userId}/activity. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: PresencePort (khi policy cho phép). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/users/11111111-1111-4111-8111-111111111111/activity"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "userId": "11111111-1111-4111-8111-111111111111",
+      "state": "ONLINE",
+      "lastSeenAt": null
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/friend-requests
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /friend-requests. Auth: Bearer session hợp lệ. Success 201.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/friend-requests",
+  "body": {
+    "targetUserId": "22222222-2222-4222-8222-222222222222"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 201,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "from": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "displayName": "example",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "to": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "displayName": "Bob",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "status": "PENDING",
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/friend-requests
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /friend-requests. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/friend-requests",
+  "query": {
+    "direction": "incoming"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [],
+      "nextCursor": null
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PUT /api/v1/friend-requests/{id}
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /friend-requests/{id}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PUT",
+  "path": "/friend-requests/11111111-1111-4111-8111-111111111111",
+  "body": {
+    "action": "ACCEPT"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "from": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "displayName": "example",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "to": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "displayName": "Bob",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "status": "ACCEPTED",
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/friends
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /friends. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/friends",
+  "query": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [],
+      "nextCursor": null
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## DELETE /api/v1/friends/{userId}
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /friends/{userId}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "DELETE",
+  "path": "/friends/11111111-1111-4111-8111-111111111111"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": null,
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/blocks
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /blocks. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/blocks",
+  "query": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [],
+      "nextCursor": null
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PUT /api/v1/blocks/{userId}
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /blocks/{userId}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PUT",
+  "path": "/blocks/11111111-1111-4111-8111-111111111111",
+  "body": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": null,
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## DELETE /api/v1/blocks/{userId}
+
+Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /blocks/{userId}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "DELETE",
+  "path": "/blocks/11111111-1111-4111-8111-111111111111"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": null,
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/conversations/direct
+
+Mục đích: DIRECT/danh sách/preferences, thao tác /conversations/direct. Auth: Bearer session hợp lệ. Success 201 mới /200 khi retry cùng request.
+
+File: `server/src/domain/conversations/index.ts` → `server/src/domain/conversations/service.ts` → `server/src/domain/conversations/repository.ts` hoặc port. Dependency: ChatSummaryPort/EventPublisher. Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/conversations/direct",
+  "body": {
+    "peerId": "22222222-2222-4222-8222-222222222222"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 201,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "type": "DIRECT",
+      "title": "example",
+      "avatarAttachmentId": null,
+      "peer": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "displayName": "Bob",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "myRole": null,
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "lastMessageId": null,
+        "lastSeq": 0,
+        "lastMessagePreview": null,
+        "lastMessageAt": null,
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/conversations
+
+Mục đích: DIRECT/danh sách/preferences, thao tác /conversations. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/conversations/index.ts` → `server/src/domain/conversations/service.ts` → `server/src/domain/conversations/repository.ts` hoặc port. Dependency: ChatSummaryPort/EventPublisher. Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/conversations",
+  "query": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [],
+      "nextCursor": null
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/conversations/{id}
+
+Mục đích: DIRECT/danh sách/preferences, thao tác /conversations/{id}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/conversations/index.ts` → `server/src/domain/conversations/service.ts` → `server/src/domain/conversations/repository.ts` hoặc port. Dependency: ChatSummaryPort/EventPublisher. Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/conversations/11111111-1111-4111-8111-111111111111"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "type": "DIRECT",
+      "title": "example",
+      "avatarAttachmentId": null,
+      "peer": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "displayName": "Bob",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "myRole": null,
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "lastMessageId": null,
+        "lastSeq": 0,
+        "lastMessagePreview": null,
+        "lastMessageAt": null,
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PATCH /api/v1/conversations/{id}/preferences
+
+Mục đích: DIRECT/danh sách/preferences, thao tác /conversations/{id}/preferences. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/conversations/index.ts` → `server/src/domain/conversations/service.ts` → `server/src/domain/conversations/repository.ts` hoặc port. Dependency: ChatSummaryPort/EventPublisher. Test: `server/tests/domain/identity.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PATCH",
+  "path": "/conversations/11111111-1111-4111-8111-111111111111/preferences",
+  "body": {
+    "pinned": false
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "pinned": false,
+      "hidden": false,
+      "muted": false
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, STATE_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/groups
+
+Mục đích: Nhóm/membership/role/owner, thao tác /groups. Auth: Bearer session hợp lệ. Success 201.
+
+File: `server/src/domain/groups/index.ts` → `server/src/domain/groups/service.ts` → `server/src/domain/groups/repository.ts` hoặc port. Dependency: ChatSummaryPort/AttachmentPort/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/groups",
+  "body": {
+    "name": "example",
+    "memberIds": [],
+    "clientRequestId": "11111111-1111-4111-8111-111111111111"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 201,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "type": "GROUP",
+      "title": "example",
+      "avatarAttachmentId": null,
+      "peer": null,
+      "myRole": "OWNER",
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "lastMessageId": null,
+        "lastSeq": 0,
+        "lastMessagePreview": null,
+        "lastMessageAt": null,
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, OWNER_TRANSFER_REQUIRED, USER_BLOCKED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PATCH /api/v1/groups/{id}
+
+Mục đích: Nhóm/membership/role/owner, thao tác /groups/{id}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/groups/index.ts` → `server/src/domain/groups/service.ts` → `server/src/domain/groups/repository.ts` hoặc port. Dependency: ChatSummaryPort/AttachmentPort/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PATCH",
+  "path": "/groups/11111111-1111-4111-8111-111111111111",
+  "body": {
+    "name": "example"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "type": "GROUP",
+      "title": "example",
+      "avatarAttachmentId": null,
+      "peer": null,
+      "myRole": "OWNER",
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "lastMessageId": null,
+        "lastSeq": 0,
+        "lastMessagePreview": null,
+        "lastMessageAt": null,
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, OWNER_TRANSFER_REQUIRED, USER_BLOCKED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/groups/{id}/members
+
+Mục đích: Nhóm/membership/role/owner, thao tác /groups/{id}/members. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/groups/index.ts` → `server/src/domain/groups/service.ts` → `server/src/domain/groups/repository.ts` hoặc port. Dependency: ChatSummaryPort/AttachmentPort/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/groups/11111111-1111-4111-8111-111111111111/members",
+  "query": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [],
+      "nextCursor": null
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, OWNER_TRANSFER_REQUIRED, USER_BLOCKED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/groups/{id}/members
+
+Mục đích: Nhóm/membership/role/owner, thao tác /groups/{id}/members. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/groups/index.ts` → `server/src/domain/groups/service.ts` → `server/src/domain/groups/repository.ts` hoặc port. Dependency: ChatSummaryPort/AttachmentPort/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/groups/11111111-1111-4111-8111-111111111111/members",
+  "body": {
+    "userIds": [
+      "11111111-1111-4111-8111-111111111111"
+    ]
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "members": []
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, OWNER_TRANSFER_REQUIRED, USER_BLOCKED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PATCH /api/v1/groups/{id}/members/{userId}
+
+Mục đích: Nhóm/membership/role/owner, thao tác /groups/{id}/members/{userId}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/groups/index.ts` → `server/src/domain/groups/service.ts` → `server/src/domain/groups/repository.ts` hoặc port. Dependency: ChatSummaryPort/AttachmentPort/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PATCH",
+  "path": "/groups/11111111-1111-4111-8111-111111111111/members/11111111-1111-4111-8111-111111111111",
+  "body": {
+    "role": "ADMIN"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "user": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "displayName": "example",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "role": "ADMIN",
+      "joinedAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, OWNER_TRANSFER_REQUIRED, USER_BLOCKED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## DELETE /api/v1/groups/{id}/members/{userId}
+
+Mục đích: Nhóm/membership/role/owner, thao tác /groups/{id}/members/{userId}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/groups/index.ts` → `server/src/domain/groups/service.ts` → `server/src/domain/groups/repository.ts` hoặc port. Dependency: ChatSummaryPort/AttachmentPort/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "DELETE",
+  "path": "/groups/11111111-1111-4111-8111-111111111111/members/11111111-1111-4111-8111-111111111111"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": null,
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, OWNER_TRANSFER_REQUIRED, USER_BLOCKED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PUT /api/v1/groups/{id}/owner
+
+Mục đích: Nhóm/membership/role/owner, thao tác /groups/{id}/owner. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/groups/index.ts` → `server/src/domain/groups/service.ts` → `server/src/domain/groups/repository.ts` hoặc port. Dependency: ChatSummaryPort/AttachmentPort/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PUT",
+  "path": "/groups/11111111-1111-4111-8111-111111111111/owner",
+  "body": {
+    "userId": "22222222-2222-4222-8222-222222222222"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "members": []
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, OWNER_TRANSFER_REQUIRED, USER_BLOCKED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/groups/{id}/leave
+
+Mục đích: Nhóm/membership/role/owner, thao tác /groups/{id}/leave. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/groups/index.ts` → `server/src/domain/groups/service.ts` → `server/src/domain/groups/repository.ts` hoặc port. Dependency: ChatSummaryPort/AttachmentPort/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/groups/11111111-1111-4111-8111-111111111111/leave",
+  "body": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": null,
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, OWNER_TRANSFER_REQUIRED, USER_BLOCKED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/conversations/{id}/polls
+
+Mục đích: Bình chọn/lựa chọn/phiếu/kết quả, thao tác /conversations/{id}/polls. Auth: Bearer session hợp lệ. Success 201.
+
+File: `server/src/domain/polls/index.ts` → `server/src/domain/polls/service.ts` → `server/src/domain/polls/repository.ts` hoặc port. Dependency: MessageCommands/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/conversations/11111111-1111-4111-8111-111111111111/polls",
+  "body": {
+    "question": "example",
+    "options": [
+      "Sáng",
+      "Chiều"
+    ],
+    "clientMessageId": "11111111-1111-4111-8111-111111111111"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 201,
+  "body": {
+    "data": {
+      "poll": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "creatorId": "11111111-1111-4111-8111-111111111111",
+        "question": "example",
+        "options": [
+          {
+            "id": "88888888-8888-4888-8888-888888888888",
+            "text": "example",
+            "voteCount": 0
+          },
+          {
+            "id": "99999999-9999-4999-8999-999999999999",
+            "text": "example",
+            "voteCount": 0
+          }
+        ],
+        "myOptionId": null,
+        "totalVoters": 0,
+        "closed": false,
+        "version": 1,
+        "createdAt": "2026-12-07T08:30:00Z"
+      },
+      "message": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "clientMessageId": "11111111-1111-4111-8111-111111111111",
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "senderId": "11111111-1111-4111-8111-111111111111",
+        "seq": 1,
+        "type": "POLL",
+        "text": null,
+        "attachments": [],
+        "pollId": "11111111-1111-4111-8111-111111111111",
+        "replyTo": null,
+        "forwarded": false,
+        "recalled": false,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 0,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-07T08:30:00Z",
+        "revision": 1
+      }
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, POLL_CLOSED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/polls/{pollId}
+
+Mục đích: Bình chọn/lựa chọn/phiếu/kết quả, thao tác /polls/{pollId}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/polls/index.ts` → `server/src/domain/polls/service.ts` → `server/src/domain/polls/repository.ts` hoặc port. Dependency: MessageCommands/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/polls/11111111-1111-4111-8111-111111111111"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "creatorId": "11111111-1111-4111-8111-111111111111",
+      "question": "example",
+      "options": [
+        {
+          "id": "88888888-8888-4888-8888-888888888888",
+          "text": "example",
+          "voteCount": 0
+        },
+        {
+          "id": "99999999-9999-4999-8999-999999999999",
+          "text": "example",
+          "voteCount": 0
+        }
+      ],
+      "myOptionId": null,
+      "totalVoters": 0,
+      "closed": false,
+      "version": 1,
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, POLL_CLOSED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## PUT /api/v1/polls/{pollId}/vote
+
+Mục đích: Bình chọn/lựa chọn/phiếu/kết quả, thao tác /polls/{pollId}/vote. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/polls/index.ts` → `server/src/domain/polls/service.ts` → `server/src/domain/polls/repository.ts` hoặc port. Dependency: MessageCommands/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "PUT",
+  "path": "/polls/11111111-1111-4111-8111-111111111111/vote",
+  "body": {
+    "optionId": "88888888-8888-4888-8888-888888888888"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "creatorId": "11111111-1111-4111-8111-111111111111",
+      "question": "example",
+      "options": [
+        {
+          "id": "88888888-8888-4888-8888-888888888888",
+          "text": "example",
+          "voteCount": 1
+        },
+        {
+          "id": "99999999-9999-4999-8999-999999999999",
+          "text": "example",
+          "voteCount": 0
+        }
+      ],
+      "myOptionId": "88888888-8888-4888-8888-888888888888",
+      "totalVoters": 1,
+      "closed": false,
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, POLL_CLOSED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/polls/{pollId}/close
+
+Mục đích: Bình chọn/lựa chọn/phiếu/kết quả, thao tác /polls/{pollId}/close. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/polls/index.ts` → `server/src/domain/polls/service.ts` → `server/src/domain/polls/repository.ts` hoặc port. Dependency: MessageCommands/EventPublisher. Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/polls/11111111-1111-4111-8111-111111111111/close",
+  "body": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "creatorId": "11111111-1111-4111-8111-111111111111",
+      "question": "example",
+      "options": [
+        {
+          "id": "88888888-8888-4888-8888-888888888888",
+          "text": "example",
+          "voteCount": 0
+        },
+        {
+          "id": "99999999-9999-4999-8999-999999999999",
+          "text": "example",
+          "voteCount": 0
+        }
+      ],
+      "myOptionId": null,
+      "totalVoters": 0,
+      "closed": true,
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, ROLE_REQUIRED, POLL_CLOSED, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/calls
+
+Mục đích: Gọi1–1/lifecycle/history/ICE, thao tác /calls. Auth: Bearer session hợp lệ. Success 201 mới /200 khi retry cùng request.
+
+File: `server/src/domain/calls/index.ts` → `server/src/domain/calls/service.ts` → `server/src/domain/calls/repository.ts` hoặc port. Dependency: EventPublisher; TURN config; heartbeat N2. Test: `server/tests/domain/calls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/calls",
+  "body": {
+    "conversationId": "11111111-1111-4111-8111-111111111111",
+    "mode": "AUDIO",
+    "clientRequestId": "11111111-1111-4111-8111-111111111111"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 201,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "RINGING",
+      "version": 1,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:45Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": true
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, CALL_NOT_PARTICIPANT, CALL_STATE_CONFLICT, CALL_TAKEN, USER_BUSY, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/calls
+
+Mục đích: Gọi1–1/lifecycle/history/ICE, thao tác /calls. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/calls/index.ts` → `server/src/domain/calls/service.ts` → `server/src/domain/calls/repository.ts` hoặc port. Dependency: EventPublisher; TURN config; heartbeat N2. Test: `server/tests/domain/calls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/calls",
+  "query": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "items": [],
+      "nextCursor": null
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, CALL_NOT_PARTICIPANT, CALL_STATE_CONFLICT, CALL_TAKEN, USER_BUSY, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/calls/{callId}
+
+Mục đích: Gọi1–1/lifecycle/history/ICE, thao tác /calls/{callId}. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/calls/index.ts` → `server/src/domain/calls/service.ts` → `server/src/domain/calls/repository.ts` hoặc port. Dependency: EventPublisher; TURN config; heartbeat N2. Test: `server/tests/domain/calls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/calls/11111111-1111-4111-8111-111111111111"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "RINGING",
+      "version": 1,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:45Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": true
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, CALL_NOT_PARTICIPANT, CALL_STATE_CONFLICT, CALL_TAKEN, USER_BUSY, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/calls/{callId}/accept
+
+Mục đích: Gọi1–1/lifecycle/history/ICE, thao tác /calls/{callId}/accept. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/calls/index.ts` → `server/src/domain/calls/service.ts` → `server/src/domain/calls/repository.ts` hoặc port. Dependency: EventPublisher; TURN config; heartbeat N2. Test: `server/tests/domain/calls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/calls/11111111-1111-4111-8111-111111111111/accept",
+  "body": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "CONNECTING",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:10Z",
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:40Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": true
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, CALL_NOT_PARTICIPANT, CALL_STATE_CONFLICT, CALL_TAKEN, USER_BUSY, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/calls/{callId}/cancel
+
+Mục đích: Gọi1–1/lifecycle/history/ICE, thao tác /calls/{callId}/cancel. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/calls/index.ts` → `server/src/domain/calls/service.ts` → `server/src/domain/calls/repository.ts` hoặc port. Dependency: EventPublisher; TURN config; heartbeat N2. Test: `server/tests/domain/calls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/calls/11111111-1111-4111-8111-111111111111/cancel",
+  "body": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 3,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:20Z",
+      "expiresAt": null,
+      "endReason": "CANCELLED",
+      "endedBy": "11111111-1111-4111-8111-111111111111",
+      "canControl": false
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, CALL_NOT_PARTICIPANT, CALL_STATE_CONFLICT, CALL_TAKEN, USER_BUSY, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/calls/{callId}/connected
+
+Mục đích: Gọi1–1/lifecycle/history/ICE, thao tác /calls/{callId}/connected. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/calls/index.ts` → `server/src/domain/calls/service.ts` → `server/src/domain/calls/repository.ts` hoặc port. Dependency: EventPublisher; TURN config; heartbeat N2. Test: `server/tests/domain/calls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/calls/11111111-1111-4111-8111-111111111111/connected",
+  "body": {}
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "CONNECTING",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:10Z",
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:40Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": true
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, CALL_NOT_PARTICIPANT, CALL_STATE_CONFLICT, CALL_TAKEN, USER_BUSY, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/calls/{callId}/reject
+
+Mục đích: Gọi1–1/lifecycle/history/ICE, thao tác /calls/{callId}/reject. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/calls/index.ts` → `server/src/domain/calls/service.ts` → `server/src/domain/calls/repository.ts` hoặc port. Dependency: EventPublisher; TURN config; heartbeat N2. Test: `server/tests/domain/calls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/calls/11111111-1111-4111-8111-111111111111/reject",
+  "body": {
+    "reason": "DECLINED"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 3,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:20Z",
+      "expiresAt": null,
+      "endReason": "DECLINED",
+      "endedBy": "22222222-2222-4222-8222-222222222222",
+      "canControl": false
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, CALL_NOT_PARTICIPANT, CALL_STATE_CONFLICT, CALL_TAKEN, USER_BUSY, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## POST /api/v1/calls/{callId}/end
+
+Mục đích: Gọi1–1/lifecycle/history/ICE, thao tác /calls/{callId}/end. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/calls/index.ts` → `server/src/domain/calls/service.ts` → `server/src/domain/calls/repository.ts` hoặc port. Dependency: EventPublisher; TURN config; heartbeat N2. Test: `server/tests/domain/calls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "POST",
+  "path": "/calls/11111111-1111-4111-8111-111111111111/end",
+  "body": {
+    "reason": "HANGUP"
+  }
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 3,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:10Z",
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:20Z",
+      "expiresAt": null,
+      "endReason": "HANGUP",
+      "endedBy": "11111111-1111-4111-8111-111111111111",
+      "canControl": false
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, CALL_NOT_PARTICIPANT, CALL_STATE_CONFLICT, CALL_TAKEN, USER_BUSY, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## GET /api/v1/calls/{callId}/ice-config
+
+Mục đích: Gọi1–1/lifecycle/history/ICE, thao tác /calls/{callId}/ice-config. Auth: Bearer session hợp lệ. Success 200.
+
+File: `server/src/domain/calls/index.ts` → `server/src/domain/calls/service.ts` → `server/src/domain/calls/repository.ts` hoặc port. Dependency: EventPublisher; TURN config; heartbeat N2. Test: `server/tests/domain/calls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
+
+Request ví dụ (pathID thay bằng dữ liệu thật):
+
+```json
+{
+  "method": "GET",
+  "path": "/calls/11111111-1111-4111-8111-111111111111/ice-config"
+}
+```
+
+Response ví dụ contract (success thực tế dùng UUID/time/token server cấp):
+
+```json
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "iceServers": [
+        {
+          "urls": [
+            "example"
+          ]
+        }
+      ],
+      "expiresAt": "2026-12-07T08:30:00Z"
+    },
+    "requestId": "req-demo-001"
+  }
+}
+```
+
+Lỗi có thể gặp: NOT_FOUND, CALL_NOT_PARTICIPANT, CALL_STATE_CONFLICT, CALL_TAKEN, USER_BUSY, IDEMPOTENCY_CONFLICT, TOKEN_EXPIRED/AUTH_REQUIRED cho protected, INVALID_CURSOR khi querycursor sai, RATE_LIMITED, SERVICE_UNAVAILABLE khi dependency thiếu/lỗi. Ví dụ error:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Ví dụ lỗi; client xử lý code",
+    "fields": null
+  },
+  "requestId": "req-example"
+}
+```
+
+## Quy tắc nghiệp vụ cần nhớ
+
+Refreshrotate trongTx, resetone-use/hash/expiry, không trả tokenreset; logout/password/reset revoke DB/call rồi event saucommit. Block vẫn đọc DIRECT cũ, không gửi/PIN hoặc tươngtácbạnbè, không loại khỏi nhóm. GroupOWNER phải chuyển trướcleave nếu cònngười, oldOWNER xuốngADMIN, lastleavearchive. Poll mộtphiếu/user, optionđúngpoll, versionchỉ tăngkhiđổi, createMessageCommandschungTx. Calls RINGING45s→CONNECTING30s→ACTIVE khi2sessionconnected→ENDEDterminal; signaling>30s disconnect; không MessageCALL/unread; historyduration từ connectedAt/endedAt. TURN credential ngắnhạn, đúngsession; fake không chứngminhInternet.

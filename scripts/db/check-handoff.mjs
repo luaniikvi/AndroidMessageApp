@@ -2,8 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { matchesGlob } from 'node:path';
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-if (git('branch', '--show-current') !== 'akhoa') throw new Error('Branch must be akhoa');
-const rules = JSON.parse(readFileSync('.ownership.yml', 'utf8')).rules.find(rule => rule.branches.includes('akhoa')).paths;
+if (git('branch', '--show-current') !== 'feat/server-domain') throw new Error('Branch must be feat/server-domain');
+const rules = JSON.parse(readFileSync('.ownership.yml', 'utf8')).rules.find(rule => rule.branches.includes('feat/server-domain')).paths;
 const paths = git('diff', '--cached', '--name-only', '-z').split('\0').filter(Boolean);
 const secrets = existsSync('infra/n1.local.env') ? readFileSync('infra/n1.local.env', 'utf8').split(/\r?\n/).map(line => line.slice(line.indexOf('=') + 1)).filter(value => value.length > 24) : [];
 for (const path of paths) {

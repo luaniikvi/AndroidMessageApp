@@ -1,25 +1,41 @@
-# Điểm ghép các thành viên
+# Hướng dẫn tích hợp N1
 
-## N2 — server messaging/realtime/push
+46 API N1 được kiểm thử độc lập. Port dùng chung cần producer/consumer review theo hợp đồng trước tích hợp chính thức. Không bypass CI/ownership. N1 không chứa implementation messaging/realtime/upload/push/FCM/receipts/summary/relay của N2.
 
-Đọc `server/src/foundation/{dto,ports,db,auth}.ts`, `server/src/bootstrap/factories.ts`. Factory cần export `createMessagingModule(dependencies): Promise<MessagingModule>`; nhận db/auth/access/domain/callSignaling và trả `{ports, register, close}`. Truyền factory trực tiếp khi test hoặc cấu hình `MESSAGING_FACTORY_MODULE` bằng file URL tuyệt đối do người triển khai chọn. Không lấy đường dẫn module từ request. Không có import implementation N2 ở domain. Chữ ký này là đề xuất Mốc 0 cần N2 review.
+## N2 — ghép tại composition root
 
-`AccessPort.authorize(actorId,conversationId,READ|SEND|PIN|MANAGE,tx?)` trả type/memberIds/myRole. READ DIRECT giữ lịch sử khi block; SEND/PIN bị USER_BLOCKED. GROUP chỉ thành viên hiện tại; PIN/MANAGE OWNER/ADMIN. Khi thực hiện write, truyền Tx và khóa conversation theo quy ước ở ARCHITECTURE. File/message ownership và recalled do N2 kiểm tra thêm; AccessPort không nhận messageId.
+Đọc server/src/foundation/{ports,dto,db,auth}.ts và bootstrap/factories.ts. Export createMessagingModule(dependencies):Promise<MessagingModule>, nhận db/auth/access/domain/callSignaling; trả {ports,register,close}. Truyền factory trực tiếp vào createApp khi test hoặc MESSAGING_FACTORY_MODULE=fileURL tuyệt đối trong deployment. Không nhận đường dẫn từ HTTP. N1 chỉ gọi interface, không import implementationN2.
 
-`DomainPort` hiện đề xuất read-only facade `getUserPublic/getActivityPolicy`, dùng cùng AccessService. Chưa chốt thêm user lookup batch hoặc shape khác. PresencePort phải tôn trọng policy trước trả ONLINE/OFFLINE. ChatSummaryPort trả Map cho mọi ID được yêu cầu, kể cả hội thoại chưa có tin; không tạo bộ đếm unread bên N1.
+ports gồm ChatSummaryPort/MessageCommands/AttachmentPort/PresencePort/EventPublisher. ChatSummary.getMany phải có summary mọiID (kể cả rỗng); N1 không unread riêng/không đọc bảngN2. Poll create gọi createPollAnnouncement đúng Tx cùng domain.polls/options, N2 đăng ký message.created/conversation.updated qua tx.afterCommit. Fail phải throw để cả poll/message rollback; retry cùng actor/clientMessageId trả cùngmessage, khác payload conflict. N1 không lưu FK messages ngược hoặc cacheMessage trên domain.
 
-MessageCommands nhận chính Tx poll service truyền vào; tạo tin POLL và đăng ký callbacks event bằng tx.afterCommit. Không commit riêng, không tự emit trước commit. EventPublisher publish/revoke trả Promise; callback chạy sau commit. N1 sẽ gọi revokeConversationAccess khi membership mất quyền và revokeSession khi logout/reset/revoke; gateway phải re-check quyền khi subscribe/download/send, tránh phụ thuộc mỗi lần revoke room. Calls stub hiện luôn 503, không được relay khi chưa được policy cho phép.
+AccessPort.authorize READ/SEND/PIN/MANAGE có Tx optional; N2 mutation/file quyền cần cùng Tx. DIRECT block vẫn READ, SEND/PIN từ chối; GROUP current membership; PIN/MANAGE OWNER/ADMIN. N2 kiểm ownership file/message/recalled thêm. DomainPort đề xuất facade read-only getUserPublic/getActivityPolicy, giữ chữ ký cũ.
 
-N1 đã đăng ký scripts N2 trong package.json: test:messaging, test:smoke, contracts:check, contracts:mock. Đường dẫn đề xuất ở INTEGRATION_REQUESTS; hiện chạy sẽ fail vì file chưa có, không phải test giả pass. N2 gửi dependency request để N1 cập nhật package/lock. N2 tạo migration M_0001… và không sửa D migrations đã merge.
+## Lock và revoke
 
-## N3, N4, N5 — Android
+N1 mutate giữ advisory exclusive(713101,2), AccessPort(tx) shared cùngkey rồi FOR SHARE conversation/membership. N2 nên authorize trước khóa message/summary để tránh đảo thứ tự. N1 group mutation khóa conversation và call locksuser theoID. Giải pháp serialize write N1 có hạn thông lượng; IR08 cần N2 review, chưa tự chốt toànnhóm.
 
-`contracts/domain/openapi.json` có 46 operations và JSON Schema/fixture bên cạnh; base URL dev http://localhost:3101/api/v1. Emulator thường dùng host bridge thay localhost của emulator. Actor từ Bearer session. Client dựa error.code, Page.nextCursor opaque, UTC và nullable đúng schema. Fixture success là mục tiêu contract, không phải API đã chạy nghiệp vụ: Mốc 0 trả 503 sau auth/validation. Không chuyển sang fake âm thầm khi API thật lỗi.
+Để chống session revoke race, gateway/messaging kiểm session trong cùng transaction bênN2; handshake/auth trước đó không đủ cho request đang chờlock. N1 tự recheck actor trong mutate. Logout/reset/password revoke session DB, kết thúc call cùngTx; saucommit publish session.revoked rồi revokeSession. Membership removal cập nhật left_at, publish membership.changed và revokeConversationAccess saucommit. Gateway/download phải recheck AccessPort cho mọi thao tác, không chỉ dựa room membership cũ.
 
-N3 dùng auth/profile/social và session.revoked; N4 dùng conversations/groups/polls và call invalidate; N5 dùng Message schema N2, AccessPort chỉ dành server. Chưa có socket gateway/FCM/WebRTC trong phần N1. Toàn bộ Android root hiện tại giữ nguyên; N4 quyết định mapping/module hóa/Gradle khi nhóm review.
+Callbacks saucommit lỗi không rollback data; hiện chưa outbox/retry bềnvững, client GET lại khi reconnect. Event chỉ invalidate khi projection phụ thuộc actor (poll.myOptionId/call.canControl).
 
-Calls: DTO `canControl` là projection theo session, không broadcast Call của một session cho mọi người. Event call.invited/updated chỉ mang callId/version. Call.signal chỉ tới peerSessionId sau policy, không tới room hội thoại. Worker/state/busy/session ownership sẽ làm Mốc 4 sau contract baseline calls được chốt; Mốc 0 chỉ schema/interface/migration và stub fail closed.
+## Calls và heartbeat đề xuất IR09
 
-## Ghép baseline
+Giữ CallSignalingPort.authorizeAndRoute(actorSession,signal) → peerSessionId/normalizedSignal. Không có receiverId từ client, không broadcast SDP/ICE. N2 schema/rate/transport có trách nhiệm riêng; N1 policy cũng kiểm schema, byteSDP/candidate, participant/selectedsession/state/negotiation/dedup/rate240/min/call. Signal ACK/relay không khẳng định media.
 
-Mở PR từ akhoa vào main để người khác review, nhất là producer/consumer của ports/API/DB. Ownership bootstrap hiện bị chặn vì base thiếu rules; cần nhóm review cấu hình ban đầu theo quy trình, không lấy chính PR làm nguồn cấp quyền. N1 không tạo tag/merge main. Sau tất cả baseline PR của năm người được merge và nhóm tạo baseline-v1, fetch/merge origin/main trên akhoa, kiểm tra tag nằm trong main, chạy lại checks rồi mới Mốc 1.
+Factory thêm signalingActivity? optional: heartbeat(actorSession,callId). N2 chỉ gọi cho session đã auth và socket signaling còn sống, đề xuất mỗi<=10s; heartbeat không tăngversion. Chưa review/tích hợp gateway thật, nên N1 ACTIVE tự kết thúc DISCONNECTED khi quá30s khôngheartbeat. Không âm thầm thêm HTTP/socket command vào v1. Gateway reconnect phải GETCall, ENDED thì đóngmedia. N1 worker startup +1s xử lý timeout/revoked/block/lock tồnđọng. OFFER/ANSWER/ICE không lưu payload; hashdedup/negotiation metadata xóa khiend.
+
+ICE endpoint cấp HMAC credential khi TURN configured, auth/session/SEND cònquyền. TURN infra chỉ mẫu choVPS, chưa nghiệmthu forcedrelay/twodevices. N2 push calls chỉ IDs/version, không SDP/ICE/credential.
+
+## Email delivery
+
+RESET_DELIVERY_MODULE có createResetDelivery():Promise<ResetDelivery>; send({email,token,expiresAt}). Link/deeplink/SMTP/provider do adapter cấuhình, không publictoken trong API/log. Test delivery ghi nhận payload trongRAM. Reset request acceptedtrue cảmissingemail/deliveryfailure; reporter ghi mã AFTER_COMMIT_FAILED khôngsecret. Chưa xácminh email thật; retry bềnvững thuộc adapter/provider vận hành.
+
+## Android N3/N4/N5
+
+OpenAPI: contracts/domain/openapi.json; schema/fixture v1 cùngthưmục; Postman collection. baseURL dev :3101/api/v1, emulator dùng hostbridge phùhợp. UserPublic khôngemail, Nullable/optional đúngschema, Page.nextCursoropaque, lỗi xửlý error.code. Token refreshrotate: client chỉ một refreshđangchạy; token cũ không dùnglại. call.canControl projection/session, không broadcastDTO chung.
+
+N3 auth/profile/social/privacy; N4 conversations/groups/polls/calls; N5 chat chỉ quaN2 và routecalls củaN4. Bubble/realtime/FCM/mediaUI không triểnkhaiN1. SourceAndroidrootgiữnguyên. N1độc lập không cónghĩa chat/hai thiếtbị đãtíchhợp.
+
+## Checks và Git
+
+N1 chạy `lint`, `typecheck`, `build`, `test:domain`, `test:integration`, `test:migrations` và `test:smoke:n1` độc lập. Kiểm tra messaging/contracts chạy trên merge-group có đủ N1 và N2; N2 vẫn sở hữu implementation messaging/contracts. N1 chỉ cập nhật ownership branch sang `feat/server-domain`; không đổi contract dùng chung khi chưa review.

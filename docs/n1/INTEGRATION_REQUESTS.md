@@ -1,18 +1,26 @@
-# Yêu cầu phối hợp — chưa tự thay contract/ownership
+# Các yêu cầu phối hợp sau phát triển độc lập
 
-| ID | Người review | Điểm thiếu / mâu thuẫn và đề xuất tương thích | Trạng thái |
-|---|---|---|---|
-| IR-01 | Cả nhóm/N1/N2 | Phân công tên feat/server-domain nhưng nhánh thực N1 là akhoa theo người dùng. Ownership mới đề xuất đúng akhoa; chưa có rules cũ để sửa. Nhóm xác nhận mapping và tên nhánh thực của N2–N5. | Cần review baseline |
-| IR-02 | Cả nhóm | Main chưa có ownership/trusted checker. CI ownership cố ý fail OWNERSHIP_BOOTSTRAP_REQUIRED khi base thiếu rules; không fallback sang PR. Review bootstrap riêng theo quy trình nhóm, thêm username/team N1–N5 vào CODEOWNERS và bật required checks/review trên GitHub. N1 không tự bật protection/ngoại lệ. | BLOCKED cho ownership PR đầu tiên |
-| IR-03 | N1/N2 | DomainPort chỉ được nêu tên, không có chữ ký. Đề xuất read-only facade getUserPublic/getActivityPolicy như AccessPort trong ports.ts; không coi là chữ ký đã chốt. | Cần producer/consumer review |
-| IR-04 | N1/N2 | Review factory createMessagingModule(dependencies) và domain factory DomainDependencies. N2 cung cấp ChatSummaryPort/MessageCommands/AttachmentPort/PresencePort/EventPublisher và gateway thật; không fake trong integrated server. | Chưa có implementation N2 |
-| IR-05 | N2 | Đường dẫn scripts đề xuất: tests/messaging/*.test.ts; tests/messaging/smoke.test.ts; scripts/contracts/check.ts; contracts/mock-server/index.ts. Chúng đã đăng ký trong package.json nhưng chưa tồn tại. N2 confirm tên hoặc yêu cầu N1 đổi script trước baseline. | BLOCKED checks N2 |
-| IR-06 | N1/N2 | Poll response cần Message v1. MessageProjection trong domain schema và DTO chỉ sao chép wire shape từ tài liệu, không có messaging implementation. Khi N2 có schema chuẩn, review chuyển ref/re-export tương thích tránh drift. Event union DTO chứa wire types N2 để port compile; N2 phải kiểm tra provider/consumer. | Cần review schema chung |
-| IR-07 | N4 | .gitignore hiện chỉ cho Android. Đề nghị thêm server/node_modules, server/dist, local env và TURN local config; lượt này chỉ dùng .git/info/exclude. Root Android dùng Gradle Kotlin DSL, khác cây android/ Groovy trong phân công: N4 quyết định, N1 không di chuyển/sửa. | Chờ N4 |
-| IR-08 | N1/N2 | Quy ước transaction: membership mutation khóa conversation FOR UPDATE, AccessPort(tx) FOR SHARE. Block/session revocation cần thứ tự khóa user/session thống nhất với write messaging/calls; đề xuất user ID tăng dần trước conversation khi có pair mutation, review trước triển khai Mốc 1/2/4. | Chưa có write service bật |
-| IR-09 | N1/N2/N4 | Calls baseline schema/ports/migration đã có; signaling policy/lifecycle/heartbeat chưa bật. Gateway cần đề xuất heartbeat/disconnect reporting API nội bộ vì v1 chỉ mô tả authorizeAndRoute, chưa nói cách N1 nhận reconnect/heartbeat khi không có signal. Review port bổ sung trước Mốc 4; không tự sửa v1. | Chặn bật calls |
-| IR-10 | N1/N3 | Contract reset chưa quy định email delivery adapter/link và UI deep link reset. Đề xuất ResetDeliveryPort với test adapter payload, production SMTP/provider được cấu hình, không log token; review trước Mốc 1. | Chưa triển khai reset API |
-| IR-11 | N1/N4/N2 | Conversation list cursor yêu cầu snapshot server; chưa quy định expiry/storage. Đề xuất snapshot TTL cấu hình, cursor HMAC gắn actor/query/snapshot, INVALID_CURSOR khi sai/hết hạn. Không thêm API/DTO hoặc bảng N2; review cách snapshot summary qua port. Group name length/password reset lifetime cũng cần cấu hình đã chốt. | Chờ Mốc 1 |
-| IR-12 | Cả nhóm | Chưa có baseline-v1/tag trên main; chưa có baseline N2/Android demo/contract mock. Bàn giao N1 Mốc 0 rồi dừng; nhóm review PR và tích hợp đủ trước khi tạo tag. | Ranh giới dừng bắt buộc |
+Các mục dưới đây ghi nhận điểm tích hợp cần nhóm xác nhận. Port và hành vi chia sẻ cần producer/consumer review trước khi bật tích hợp chính thức.
 
-Danh sách sản phẩm nói “xóa hội thoại”, contract v1 chỉ có hidden: tuân thủ hidden/preferences, không tạo physical delete. Calls không thêm Message type CALL hay unread; không lưu media/SDP/ICE. Không có thay đổi hành vi HTTP contract nào được tự áp dụng.
+| ID | Trạng thái | Đã làm và phần cần nhóm review |
+|---|---|---|
+| IR-01 | Đã cập nhật N1; còn chờ nhóm xác nhận | Branch N1 chính thức là `feat/server-domain`; xác nhận mapping các branch còn lại và reviewer. |
+| IR-02 | Chặn tích hợp/merge thật | Base main thiếu rules/trusted checker, checker fail OWNERSHIP_BOOTSTRAP_REQUIRED; CODEOWNERS thiếu username. Nhóm review bootstrap, cung cấp owner và bật required checks; N1 không bypass CI/protection. |
+| IR-03 | Có facade tạm, chờ review N2 | DomainPort giữ getUserPublic/getActivityPolicy read-only như Mốc0. Không đổi chữ ký, chưa coi đã được phê duyệt. |
+| IR-04 | Implementation N1 có; chờ N2 thật | Factory DI giữ createMessagingModule, ports typed. N1 services chạy với test adapters, production thiếuN2 báo503. N2 cung cấp implementation/đề nghị dependency qua N1. |
+| IR-05 | Chờ implementation N2 | Giữ test:messaging/test:smoke/contracts:check/mock, thiếu file failBLOCKED. test:smoke:n1 riêng kiểm46 API không thay check nhóm. |
+| IR-06 | Projection tạm, chờ schema N2 review | MessageProjection nguyên wire shape v1 dùng pollresponse. Khi N2 có schema chuẩn review ref/re-export tương thích; không sửa messaging contract/implementation. |
+| IR-07 | Chờ N4 | Dùng local exclude, không sửa .gitignore/Android. N4 quyết định root Android KotlinDSL so với cây android/Groovy trong tài liệu. |
+| IR-08 | Có cơ chế tạm, chờ N2 review | N1 writes advisoryexclusive(713101,2); AccessPort(tx) shared cùngkey + rowlocks, callusers sorted/groupconversation. N2 authorize cùngTx trước khóa message/summary; recheck session trongTx. Serialize N1 có giới hạn throughput, cần review lock order/tải thật. |
+| IR-09 | Implementation lifecycle/policy có; heartbeat thật chưa ghép | Giữ CallSignalingPort, factory thêm signalingActivity? optional heartbeat(actorSession,callId). N2 đề xuất gọi <=10s/socket hợp lệ; không thêm publiccommand. Fake clock/signaling pass, gateway/relay/heartbeat thật BLOCKED. |
+| IR-10 | Đã tách adapter, email thật chờ cấu hình | ResetDelivery qua RESET_DELIVERY_MODULE/createResetDelivery. Fake payload tests pass, token khôngHTTP/log; acceptedtrue dùemailmissing/deliveryfail. Cần link/deeplink và provider retry bềnvững, email thật NOT RUN. |
+| IR-11 | Có quyết định nội bộ, chờ N2/N4 review | Snapshot orderedUUIDs ở domain.list_snapshots, TTL5phút, cursor AESGCM gắn actor/query; đọc lại quyền/hidden/privacy. Giữ API/DTO. Summary qua port, không unread riêng. Cần thống nhất TTL, snapshot consistency khi N2 có tin mới/giới hạn danh sách lớn. |
+| IR-12 | Chờ merge thử nghiệm | N1 được kiểm tra trên branch riêng; merge thử nghiệm với N2 không thay thế review hợp đồng và required checks khi tích hợp chính thức. |
+
+Không thêm physical delete conversation, CALL message hoặc unread mới. Không triển khai groupcall/recording/WebRTC/relay/upload/FCM thay owner. Các giả định nội bộ bổ sung:
+
+- Chuyển OWNER hạ người cũ xuốngADMIN vì contract không chỉ rõ vai trò sau chuyển; giữ đúng mộtOWNER, test quyền có. Nhóm N4 review UI/cách diễn đạt.
+- Block không tự xóa friendship/pending hoặc nhóm vì v1 chỉ cấm tương tác; unblock giữ dữ liệu cũ. Cần nhóm xác nhận mong muốn sản phẩm trước khi đổi hành vi.
+- Request accept/reject khi call vừa timeout trả projection ENDED đã chốt để không rollback timeout, không hồi sinh call. Session thuaaccept409CALL_TAKEN, session sai điều khiển403CALL_NOT_PARTICIPANT.
+- Cursor snapshot giữ thứ tự nhưng nội dung được refresh và loại bỏ tài nguyên mất quyền; không lưu projection riêng tư cũ.
+- Event/delivery saucommit chưa có outbox; transportfailure log mã lỗi, không báo rollback thao tác đã commit. N2/client reconnect GET lại, deliveryprovider cần retry riêng.
