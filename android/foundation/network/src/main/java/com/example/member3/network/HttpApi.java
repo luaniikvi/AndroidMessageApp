@@ -66,6 +66,21 @@ AutoCloseable {
         return requestInternal(method, path, body, true, true, callback);
     }
 
+    long sessionIdentity() {
+        synchronized (sessions) { return sessions.identityEpoch(); }
+    }
+
+    Api.Task requestResponse(long identity, String method, String path, JSONObject body, Api.Callback callback) {
+        synchronized (sessions) {
+            if (identity == sessions.identityEpoch() && sessions.token() != null) {
+                // Capture credentials under the same monitor as the identity check.
+                return requestInternal(method, path, body, true, true, callback);
+            }
+        }
+        callback.complete(null, new ApiFailure("SESSION_REVOKED"));
+        return () -> { };
+    }
+
     private Api.Task requestInternal(String method, String path, JSONObject body, boolean authenticated, boolean raw, Api.Callback callback) {
         AtomicBoolean cancelled = new AtomicBoolean();
         final long generation, identityEpoch;

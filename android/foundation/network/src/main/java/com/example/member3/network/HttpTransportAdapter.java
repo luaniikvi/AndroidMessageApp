@@ -6,18 +6,29 @@ import org.json.JSONObject;
 /** Shares HttpApi's authentication, refresh and cancellation pipeline with feature consumers. */
 public final class HttpTransportAdapter implements HttpTransport {
     private final HttpApi api;
-    public HttpTransportAdapter(HttpApi api) { this.api = java.util.Objects.requireNonNull(api); }
+    private final Long identity;
+    public HttpTransportAdapter(HttpApi api) { this(api, null); }
+    private HttpTransportAdapter(HttpApi api, Long identity) {
+        this.api = java.util.Objects.requireNonNull(api); this.identity = identity;
+    }
+
+    /** Capture once when activating a feature session; refresh preserves this binding. */
+    public HttpTransportAdapter forCurrentSession() {
+        return new HttpTransportAdapter(api, identity == null ? api.sessionIdentity() : identity);
+    }
 
     @Override public Subscription execute(Request request, SessionPolicy policy, Callback<Response> callback) {
         java.util.Objects.requireNonNull(policy);
         JSONObject body;
         try { body = request.jsonBody == null ? null : new JSONObject(request.jsonBody); }
         catch (Exception invalid) { callback.onError(new ApiError("INVALID_REQUEST", 0, null)); return Subscription.NONE; }
-        Api.Task task = api.requestResponse(request.method, request.path.substring("/api/v1/".length()), body,
-                (data, error) -> {
+        Api.Callback completion = (data, error) -> {
                     if (error == null) callback.onSuccess((Response) data);
                     else callback.onError(error(error));
-                });
+                };
+        String path = request.path.substring("/api/v1/".length());
+        Api.Task task = identity == null ? api.requestResponse(request.method, path, body, completion)
+                : api.requestResponse(identity, request.method, path, body, completion);
         return task::cancel;
     }
 

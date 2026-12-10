@@ -9,6 +9,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    sourceSets.getByName("test").resources.srcDir(rootProject.file("contracts/fixtures/messaging"))
 }
 
 dependencies {
@@ -17,4 +18,5 @@ dependencies {
     api(libs.lifecycle.viewmodel)
     implementation(libs.recyclerview)
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20250517")
 }

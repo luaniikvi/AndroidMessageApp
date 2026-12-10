@@ -51,6 +51,23 @@ public class NetworkAdaptersTest {
         public void onError(ApiError e) { error = e; calls++; }
     }
     static HttpTransport.Request get(String path) { return new HttpTransport.Request("GET", "/api/v1/" + path, null); }
+    @Test public void boundTransportRejectsOldScopeBeforeCapturingNewCredentials() throws Exception {
+        AtomicInteger requests = new AtomicInteger();
+        HttpApi api = client(uri -> { requests.incrementAndGet(); return new Wire(200, "{\"requestId\":\"ok\",\"data\":{}}"); });
+        HttpTransportAdapter bound = new HttpTransportAdapter(api).forCurrentSession();
+        long epoch = store.identityEpoch();
+        assertTrue(store.replaceRefresh(store.generation(), epoch, SessionStoreTest.session(user, sid, "renewed")));
+        Result<HttpTransport.Response> refreshed = new Result<>();
+        bound.execute(get("me"), HttpTransport.SessionPolicy.AUTHENTICATED, refreshed);
+        deliver(); assertNotNull(refreshed.value); assertEquals(1, requests.get());
+        store.clear(); store.save(SessionStoreTest.session(user, sid, "new-login"));
+        Result<HttpTransport.Response> stale = new Result<>();
+        bound.forCurrentSession().execute(get("me"), HttpTransport.SessionPolicy.AUTHENTICATED, stale);
+        assertEquals("SESSION_REVOKED", stale.error.code); assertEquals(1, requests.get());
+        Result<HttpTransport.Response> current = new Result<>();
+        new HttpTransportAdapter(api).forCurrentSession().execute(get("me"), HttpTransport.SessionPolicy.AUTHENTICATED, current);
+        deliver(); assertNotNull(current.value); assertEquals(2, requests.get());
+    }
     @Test public void preservesEnvelopeStatusHeadersAndBearer() throws Exception {
         Wire wire = new Wire(201, envelope(new JSONObject().put("id", "created")));
         wire.headers.put("Retry-After", List.of("3"));
