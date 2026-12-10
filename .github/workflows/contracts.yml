@@ -14,9 +14,7 @@ jobs:
       - run: npm --prefix server/src/messaging run typecheck
       - run: npm --prefix server/src/messaging run contracts:check
       - run: npm --prefix server/src/messaging test
-      - run: npm --prefix server/src/messaging test
-        env:
-          N2_TEST_POSTGRES: '1'
+      - run: npm --prefix server/src/messaging run test:postgres
       - name: Compare OpenAPI with pull request base
         if: github.event_name == 'pull_request'
         env:

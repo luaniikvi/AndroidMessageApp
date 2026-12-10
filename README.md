@@ -12,8 +12,7 @@ Backend gồm API domain (N1), messaging và Socket.IO (N2). Hướng dẫn này
 
 ```powershell
 cd server
-npm ci
-npm ci --prefix src/messaging
+npm run deps:ci
 cd ..
 ```
 
@@ -60,12 +59,12 @@ Database: `chianv_n1_dev`, user: `chianv_n1`, địa chỉ: `127.0.0.1:54311`. D
 ```powershell
 cd server
 node --env-file=../infra/n1.local.env --import tsx ../scripts/db/migrate.ts
-node --env-file=../infra/n1.local.env --import tsx src/bootstrap/server.ts
+node --env-file=../infra/n1.local.env --import tsx src/bootstrap/main.ts
 ```
 
 Chỉ chạy lệnh thứ hai sau khi migration báo `Migrations applied and checksums verified`. Giữ terminal mở; nhấn `Ctrl+C` để dừng backend.
 
-Lệnh trên chạy backend tích hợp N1 + N2. `npm run dev` và `npm start` hiện dùng entrypoint N1 riêng, không tự bật messaging.
+Lệnh trên, `npm run dev` và `npm start` (sau `npm run build`) đều chạy backend tích hợp N1 + N2. Dùng `npm run dev:n1` hoặc `npm run start:n1` khi cần chế độ N1 riêng.
 
 ## 5. Kiểm tra server
 
@@ -104,3 +103,11 @@ docker compose --env-file infra/n1.local.env -f infra/compose.yml stop postgres
 | Quên mật khẩu database đã tạo | Dùng lại cấu hình cũ hoặc đổi mật khẩu trong PostgreSQL; không xóa volume nếu cần giữ dữ liệu. |
 
 Email đặt lại mật khẩu, FCM push và TURN cần cấu hình provider riêng. Khởi động theo hướng dẫn này chưa bật các dịch vụ đó.
+
+## Kiểm tra backend
+
+Trong `server/`, chạy `npm run check:backend` để kiểm tra tổng. Lệnh này gồm `check:offline` (không cần PostgreSQL ngoài) và `check:postgres` (cần database test riêng). `npm test` chỉ chạy nhóm offline.
+
+Trước nhóm PostgreSQL, đặt `TEST_DATABASE_URL` trỏ tới database test có tên `chianv_n1_test` hoặc `chianv_server_test`; không dùng database dev hay file env local của app. Harness tạo database riêng cho từng test. Test messaging PostgreSQL tự tạo instance tạm.
+
+Xem [các lệnh và yêu cầu kiểm tra](server/CHECKS.md) cùng [cách chạy artifact và Docker](server/RUNTIME.md).

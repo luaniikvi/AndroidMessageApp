@@ -1,7 +1,10 @@
 # Backend runtime
 
-From `server/`, install both dependency trees with `npm ci` and
-`npm ci --prefix src/messaging`. Use Node 24.x.
+From `server/`, install both dependency trees with `npm run deps:ci`
+(equivalent to `npm ci` followed by `npm ci --prefix src/messaging`). Use Node 24.x.
+
+Run `npm run check:backend` for the complete offline + PostgreSQL gate.
+See [CHECKS.md](CHECKS.md) for database setup and individual checks.
 
 `npm run dev`, `npm start` (after `npm run build`), the compatibility
 `src/bootstrap/server.ts` entrypoint and the Docker image all start N1 + N2.
@@ -30,7 +33,7 @@ With `TEST_DATABASE_URL` pointing only to `chianv_n1_test` or
 `chianv_server_test`, run `npm run test:artifact`. It creates its own database,
 stages runtime-only files and production dependencies outside the checkout,
 then checks the default entrypoint, auth, messages, Socket.IO and shutdown.
-Offline lifecycle tests: `npx tsx src/foundation/run-tests.ts tests/server/runtime.unit.test.ts`.
+Offline lifecycle tests: `npm run test:runtime`.
 
 For Docker, build from the repository root:
 

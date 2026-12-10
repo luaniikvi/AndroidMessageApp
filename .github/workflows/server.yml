@@ -152,8 +152,6 @@ jobs:
       - name: Run N2 messaging and realtime tests
         run: npm --prefix src/messaging test
       - name: Run N2 tests with PostgreSQL
-        run: npm --prefix src/messaging test
-        env:
-          N2_TEST_POSTGRES: '1'
+        run: npm --prefix src/messaging run test:postgres
       - name: Run N1 + N2 PostgreSQL HTTP and Socket.IO smoke
         run: npm run test:server
