@@ -17,7 +17,7 @@ import android.widget.FrameLayout;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.core.app.ActivityScenario;
 import androidx.lifecycle.Lifecycle;
-import com.example.androidmessageapp.R;
+import com.example.androidmessageapp.feature.chat.R;
 import com.example.androidmessageapp.chat.demo.ChatDemo;
 import com.example.androidmessageapp.chat.view.ChatEntry;
 import com.example.androidmessageapp.chat.view.ChatSurface;

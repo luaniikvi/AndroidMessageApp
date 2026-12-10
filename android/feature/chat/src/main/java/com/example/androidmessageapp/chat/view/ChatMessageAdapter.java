@@ -9,7 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
-import com.example.androidmessageapp.R;
+import com.example.androidmessageapp.feature.chat.R;
 import com.example.androidmessageapp.chat.models.ChatMessage;
 import com.example.androidmessageapp.chat.models.MessageRow;
 import java.util.ArrayList;

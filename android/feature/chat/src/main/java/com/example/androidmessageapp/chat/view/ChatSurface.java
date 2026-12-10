@@ -20,7 +20,7 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.example.androidmessageapp.R;
+import com.example.androidmessageapp.feature.chat.R;
 import com.example.androidmessageapp.chat.data.Subscription;
 import com.example.androidmessageapp.chat.data.ChatActions;
 import com.example.androidmessageapp.chat.data.ChatFeatureApi;

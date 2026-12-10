@@ -44,14 +44,16 @@ android {
         buildConfig = true
     }
     sourceSets.getByName("test").resources.srcDir("src/debug/assets")
+    testOptions { animationsDisabled = true }
 
 }
 
 dependencies {
     implementation(project(":app-shell"))
+    implementation(project(":feature:chat"))
     // N4: declared directly; SDK, Java and existing dependencies are unchanged.
-    implementation("androidx.lifecycle:lifecycle-livedata:2.10.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel:2.10.0")
+    implementation(libs.lifecycle.livedata)
+    implementation(libs.lifecycle.viewmodel)
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
     implementation("io.github.webrtc-sdk:android:150.7871.09")
     testImplementation("org.json:json:20250517")
