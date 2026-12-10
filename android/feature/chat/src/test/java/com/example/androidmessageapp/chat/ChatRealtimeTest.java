@@ -31,6 +31,127 @@ public class ChatRealtimeTest {
     private void page(int index, String cursor, ChatMessage... messages) {
         api.history.get(index).succeed(new MessagePage(Arrays.asList(messages), cursor));
     }
+    static class Completion implements ChatApi.Callback<Boolean> {
+        int successes; final List<String> errors = new ArrayList<>();
+        public void onSuccess(Boolean value) { assertTrue(value); successes++; }
+        public void onFailure(ChatFailure error) { errors.add(error.code); }
+    }
+    @Test public void logicalLeaseWaitsForAckAndFreshAuthorization() {
+        surface.close(); wire.defer = true;
+        Completion result = new Completion(); rt.open(room, result);
+        assertEquals(0, result.successes);
+        wire.reply(0, true);
+        assertEquals(0, result.successes);
+        ready(); assertEquals(1, result.successes);
+        ready(); assertEquals(1, result.successes);
+    }
+    @Test public void sharedAuthorizedLeaseCompletesImmediatelyWithoutAnotherSubscribe() {
+        ready(); Completion result = new Completion();
+        ChatRealtime.Surface lease = rt.open(room, result);
+        assertEquals(1, result.successes);
+        lease.close(); assertEquals(Collections.singletonList("conversation.subscribe"), wire.names);
+        assertTrue(rt.isOnline());
+    }
+    @Test public void closingLeaseCancelsOnlyItsReadiness() {
+        Completion first = new Completion(), second = new Completion();
+        ChatRealtime.Surface a = rt.open(room, first); rt.open(room, second);
+        a.close(); ready();
+        assertEquals(0, first.successes); assertTrue(first.errors.isEmpty());
+        assertEquals(1, second.successes); assertEquals(1, wire.names.size());
+    }
+    @Test public void reconnectKeepsUnfinishedReadinessButDoesNotReplayCompletion() {
+        Completion result = new Completion(); rt.open(room, result);
+        wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.listener.connected();
+        web.metadata.get(0).ok(true); assertEquals(0, result.successes);
+        ready(); assertEquals(1, result.successes);
+        wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.listener.connected();
+        ready(); assertEquals(1, result.successes); assertTrue(result.errors.isEmpty());
+    }
+    @Test public void authorizationFailureReportsOnceAndInvalidatesConversationFirst() {
+        List<Boolean> activeAtError = new ArrayList<>(); Completion result = new Completion();
+        rt.open(room, new ChatApi.Callback<Boolean>() {
+            public void onSuccess(Boolean ignored) { fail("Unauthorized success"); }
+            public void onFailure(ChatFailure error) {
+                activeAtError.add(chat.snapshot().active); result.onFailure(error);
+                assertThrows(IllegalStateException.class, () -> rt.open(room));
+            }
+        });
+        web.metadata.get(0).callback.onFailure(new ChatFailure("ACCESS_DENIED"));
+        web.metadata.get(0).ok(true);
+        assertEquals(Collections.singletonList(false), activeAtError);
+        assertEquals(Collections.singletonList("ACCESS_DENIED"), result.errors);
+    }
+    @Test public void transientAcquireFailureReportsOnceAndRetainsOtherSurface() {
+        Completion result = new Completion(); rt.open(room, result);
+        web.metadata.get(0).callback.onFailure(new ChatFailure("TIMEOUT"));
+        assertEquals(Collections.singletonList("TIMEOUT"), result.errors);
+        rt.retrySync(); ready(); assertEquals(0, result.successes);
+        assertTrue(chat.snapshot().active); assertTrue(rt.isOnline());
+    }
+    @Test public void subscribeAckFailureCompletesPendingLeaseOnce() {
+        surface.close(); wire.defer = true; Completion result = new Completion();
+        rt.open(room, result);
+        wire.replies.get(0).onFailure(new ChatFailure("TIMEOUT"));
+        wire.reply(0, true);
+        assertEquals(Collections.singletonList("TIMEOUT"), result.errors);
+        assertEquals(0, result.successes); assertEquals(1, web.metadata.size());
+    }
+    @Test public void removalBeforeAuthorizationFailsPendingLeaseAndFencesLateMetadata() {
+        Completion result = new Completion(); rt.open(room, result);
+        emit(new Membership(scope.userId, Membership.Action.REMOVED)); ready();
+        assertEquals(Collections.singletonList("ACCESS_DENIED"), result.errors);
+        assertEquals(0, result.successes); assertTrue(api.history.isEmpty());
+        assertFalse(chat.snapshot().active);
+    }
+    @Test public void readinessCanCloseLastSurfaceWithoutStartingCatchup() {
+        surface.close(); ChatRealtime.Surface[] holder = new ChatRealtime.Surface[1];
+        holder[0] = rt.open(room, new ChatApi.Callback<Boolean>() {
+            public void onSuccess(Boolean ignored) { holder[0].close(); }
+            public void onFailure(ChatFailure error) { fail(error.code); }
+        });
+        ready(); assertTrue(api.history.isEmpty());
+        assertEquals(Arrays.asList("conversation.subscribe", "conversation.unsubscribe",
+                "conversation.subscribe", "conversation.unsubscribe"), wire.names);
+    }
+    @Test public void readinessConsumerExceptionDoesNotBlockOtherLease() {
+        rt.open(room, new ChatApi.Callback<Boolean>() {
+            public void onSuccess(Boolean ignored) { throw new IllegalStateException(); }
+            public void onFailure(ChatFailure error) { throw new IllegalStateException(); }
+        });
+        Completion result = new Completion(); rt.open(room, result);
+        ready(); assertEquals(1, result.successes); assertEquals(1, api.history.size());
+    }
+    @Test public void readinessCanCloseSessionBeforeCatchupStarts() {
+        rt.open(room, new ChatApi.Callback<Boolean>() {
+            public void onSuccess(Boolean ignored) { rt.close(); }
+            public void onFailure(ChatFailure error) { fail(error.code); }
+        });
+        ready(); assertTrue(wire.closed); assertTrue(api.history.isEmpty());
+    }
+    @Test public void closedOrReplacedSessionSuppressesReadiness() {
+        Completion result = new Completion(); rt.open(room, result);
+        repo.activateSession(id()); ready(); rt.close();
+        assertEquals(0, result.successes); assertTrue(result.errors.isEmpty());
+    }
+    @Test public void typingContractWaitsForAckAndCancellationSuppressesReply() {
+        ready(); wire.defer = true; Completion first = new Completion();
+        surface.typing(true, first); assertEquals(0, first.successes);
+        wire.reply(0, true); assertEquals(1, first.successes);
+        Completion cancelled = new Completion();
+        surface.typing(false, cancelled).close(); wire.reply(1, true);
+        assertEquals(0, cancelled.successes); assertTrue(cancelled.errors.isEmpty());
+        assertEquals(2, wire.names.stream().filter("typing.set"::equals).count());
+    }
+    @Test public void typingContractRejectsBeforeAuthorizationAndPropagatesAckFailure() {
+        Completion offline = new Completion(); surface.typing(true, offline);
+        assertEquals(Collections.singletonList("OFFLINE"), offline.errors);
+        assertEquals(1, wire.names.size()); ready();
+        wire.ackFailure = "RATE_LIMITED"; Completion limited = new Completion();
+        surface.typing(true, limited);
+        assertEquals(Collections.singletonList("RATE_LIMITED"), limited.errors);
+        wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.listener.connected();
+        assertEquals(1, wire.names.stream().filter("typing.set"::equals).count());
+    }
     @Test public void reconnectResubscribesAndWalksOpaquePagesBackToKnownFrontier() {
         ChatMessage old = message(1); chat.acceptRemote(old); ready(); page(0, null, old);
         wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.listener.connected(); ready();
