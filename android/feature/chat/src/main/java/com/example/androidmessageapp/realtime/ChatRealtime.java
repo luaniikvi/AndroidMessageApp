@@ -3,6 +3,7 @@ package com.example.androidmessageapp.realtime;
 import com.example.androidmessageapp.chat.data.*;
 import com.example.androidmessageapp.chat.models.*;
 import com.example.androidmessageapp.realtime.RealtimePorts.*;
+import com.example.androidmessageapp.foundation.contracts.RealtimeClient.ConnectionState;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.Executor;
@@ -25,6 +26,8 @@ public final class ChatRealtime implements AutoCloseable {
     private final Map<String, Presence> presence = new HashMap<>();
     private final Map<String, Instant> presenceTimes = new HashMap<>();
     private final Set<Consumer<Event>> listeners = new HashSet<>();
+    private final Set<Consumer<ConnectionState>> stateListeners = new LinkedHashSet<>();
+    private ConnectionState state = ConnectionState.DISCONNECTED;
     private Subscription connection;
     private boolean closed, online;
     private long epoch;
@@ -42,6 +45,8 @@ public final class ChatRealtime implements AutoCloseable {
         if (!active() || connection != null) return;
         // Sentinel also handles synchronous connect callbacks/revocation.
         connection = () -> { };
+        transition(ConnectionState.CONNECTING);
+        if (!active()) return;
         io.execute(() -> {
             synchronized (ChatRealtime.this) {
                 if (!active()) return;
@@ -71,6 +76,26 @@ public final class ChatRealtime implements AutoCloseable {
         return surface;
     }
     public synchronized boolean isOnline() { return active() && online; }
+    public synchronized ConnectionState connectionState() {
+        return active() ? state : ConnectionState.DISCONNECTED;
+    }
+    /** Immediate current value, then changes on the callback thread; never starts another socket.
+     * Like event listeners, observers must not block or acquire another component's lock. */
+    public synchronized Subscription addConnectionListener(Consumer<ConnectionState> listener) {
+        if (!active()) throw new IllegalStateException("Inactive session");
+        stateListeners.add(Objects.requireNonNull(listener));
+        try { listener.accept(state); } catch (RuntimeException ignored) { }
+        return () -> { synchronized (ChatRealtime.this) { stateListeners.remove(listener); } };
+    }
+    private void transition(ConnectionState value) {
+        if (state == value) return;
+        state = value;
+        for (Consumer<ConnectionState> listener : new ArrayList<>(stateListeners)) {
+            if (state != value) return; // A callback may close the whole session.
+            if (!stateListeners.contains(listener)) continue;
+            try { listener.accept(value); } catch (RuntimeException ignored) { }
+        }
+    }
     public synchronized ChatFailure failure() { return active() ? failure : null; }
     /** Explicit retry after a transient subscribe/catch-up failure; never retries denied rooms. */
     public synchronized void retrySync() {
@@ -94,12 +119,16 @@ public final class ChatRealtime implements AutoCloseable {
     private synchronized void onConnected() {
         if (!active()) return;
         resetConnection(); online = true; failure = null;
+        transition(ConnectionState.CONNECTED);
+        if (!active() || !online) return;
         rooms.values().removeIf(room -> room.surfaces.isEmpty());
         for (Room room : new ArrayList<>(rooms.values())) subscribe(room);
     }
     private synchronized void onDisconnected(ChatFailure error) {
         if (!active()) return;
         resetConnection(); failure = error;
+        transition(ConnectionState.DISCONNECTED);
+        if (!active()) return;
         rooms.values().removeIf(room -> room.surfaces.isEmpty());
         if (error != null && error.endsSession()) { repository.close(); close(); }
     }
@@ -113,7 +142,7 @@ public final class ChatRealtime implements AutoCloseable {
         }
     }
     private void subscribe(Room room) {
-        if (room.changingLease) return;
+        if (!active() || !online || room.changingLease || room.subscribed) return;
         room.changingLease = true;
         leaseCommand(room, "conversation.subscribe", () -> {
             room.changingLease = false;
@@ -190,8 +219,10 @@ public final class ChatRealtime implements AutoCloseable {
         if (seen.size() > 2048) seen.remove(seen.iterator().next());
         for (Consumer<Event> listener : new ArrayList<>(listeners)) {
             if (!active()) return;
-            listener.accept(event);
+            if (!listeners.contains(listener)) continue;
+            try { listener.accept(event); } catch (RuntimeException ignored) { }
         }
+        if (!active() || !online) return;
         if (event.data instanceof Presence) {
             Presence value = (Presence) event.data;
             Instant old = presenceTimes.get(value.userId);
@@ -292,6 +323,8 @@ public final class ChatRealtime implements AutoCloseable {
             room.surfaces.clear(); room.receipts.clear();
         }
         rooms.clear(); seen.clear(); listeners.clear();
+        transition(ConnectionState.DISCONNECTED);
+        stateListeners.clear();
     }
     public final class Surface implements Subscription {
         private final Room room;

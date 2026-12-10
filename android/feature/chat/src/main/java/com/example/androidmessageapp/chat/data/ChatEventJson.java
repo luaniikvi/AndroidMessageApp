@@ -90,7 +90,7 @@ public final class ChatEventJson {
                     break;
                 default: throw new IllegalArgumentException("Unsupported realtime event");
             }
-            return new Event(event.eventId, room, Instant.parse(event.occurredAt), payload);
+            return new Event(event, payload);
         } catch (JSONException | RuntimeException malformed) {
             // Do not retain exceptions whose messages may contain private wire input.
             throw new IllegalArgumentException("Invalid realtime event");

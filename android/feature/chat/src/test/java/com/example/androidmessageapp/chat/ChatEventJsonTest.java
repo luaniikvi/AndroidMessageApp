@@ -158,4 +158,18 @@ public class ChatEventJsonTest {
         source.getJSONObject("data").getJSONObject("message").put("text", "later-mutation");
         assertNotEquals("later-mutation", ((Message) event.data).message.text);
     }
+    @Test public void retainsEveryWireFieldAsIndependentSnapshot() throws Exception {
+        JSONArray values = fixtures();
+        for (int i = 0; i < values.length(); i++) {
+            JSONObject source = values.getJSONObject(i);
+            String original = source.toString();
+            Event event = decode(source);
+            assertNotNull(event.envelope());
+            assertEquals(original, event.envelope().toJson().toString());
+            source.put("data", new JSONObject());
+            event.envelope().toJson().put("data", new JSONObject());
+            event.envelope().data().put("consumerMutation", true);
+            assertEquals(original, event.envelope().toJson().toString());
+        }
+    }
 }

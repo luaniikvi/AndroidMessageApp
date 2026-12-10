@@ -33,16 +33,28 @@ public final class RealtimePorts {
     }
     public interface Payload { }
     public static final class Event {
+        private final com.example.androidmessageapp.foundation.contracts.V1Event envelope;
         public final String eventId, conversationId;
         public final Instant occurredAt;
         public final Payload data;
         // Decoder must reject unsupported envelope version/type and mismatched payloads.
         public Event(String eventId, String conversationId, Instant occurredAt, Payload data) {
+            this(eventId, conversationId, occurredAt, data, null);
+        }
+        /** Retain the immutable validated wire snapshot for shared-contract consumers. */
+        public Event(com.example.androidmessageapp.foundation.contracts.V1Event envelope, Payload data) {
+            this(envelope.eventId, envelope.conversationId, Instant.parse(envelope.occurredAt), data, envelope);
+        }
+        private Event(String eventId, String conversationId, Instant occurredAt, Payload data,
+                com.example.androidmessageapp.foundation.contracts.V1Event envelope) {
             this.eventId = ChatValues.id(eventId);
             this.conversationId = conversationId == null ? null : ChatValues.id(conversationId);
             this.occurredAt = java.util.Objects.requireNonNull(occurredAt);
             this.data = java.util.Objects.requireNonNull(data);
+            this.envelope = envelope;
         }
+        /** Null only for locally constructed events (for example, offline test ports). */
+        public com.example.androidmessageapp.foundation.contracts.V1Event envelope() { return envelope; }
     }
     public static final class Message implements Payload {
         public final ChatMessage message;

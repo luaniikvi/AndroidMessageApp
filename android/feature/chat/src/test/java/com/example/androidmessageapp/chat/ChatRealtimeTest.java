@@ -4,6 +4,7 @@ import com.example.androidmessageapp.chat.data.*;
 import com.example.androidmessageapp.chat.models.*;
 import com.example.androidmessageapp.realtime.*;
 import com.example.androidmessageapp.realtime.RealtimePorts.*;
+import com.example.androidmessageapp.foundation.contracts.RealtimeClient.ConnectionState;
 import org.junit.*;
 import java.time.*;
 import java.util.*;
@@ -38,6 +39,89 @@ public class ChatRealtimeTest {
         page(2, "opaque-b", middle); page(3, null, old);
         assertEquals(3, chat.snapshot().messages.size());
         assertEquals(2, wire.names.stream().filter("conversation.subscribe"::equals).count());
+    }
+    @Test public void observersSeeCurrentConnectionAndDistinctChangesWithoutNewSocket() {
+        List<ConnectionState> states = new ArrayList<>();
+        Subscription observer = rt.addConnectionListener(states::add);
+        assertEquals(Collections.singletonList(ConnectionState.CONNECTED), states);
+        wire.listener.disconnected(new ChatFailure("OFFLINE"));
+        wire.listener.disconnected(new ChatFailure("OFFLINE"));
+        wire.listener.connected();
+        assertEquals(Arrays.asList(ConnectionState.CONNECTED, ConnectionState.DISCONNECTED,
+                ConnectionState.CONNECTED), states);
+        assertEquals(2, wire.names.size());
+        observer.close(); rt.close();
+        assertEquals(3, states.size());
+        assertEquals(ConnectionState.DISCONNECTED, rt.connectionState());
+    }
+    @Test public void observesConnectingAndCloseBeforeNetworkStarts() {
+        Wire fresh = new Wire();
+        ChatRealtime other = new ChatRealtime(repo, scope, api, web, fresh, Runnable::run, clock);
+        List<ConnectionState> states = new ArrayList<>();
+        other.addConnectionListener(value -> {
+            states.add(value);
+            if (value == ConnectionState.CONNECTING) other.close();
+        });
+        other.start();
+        assertEquals(Arrays.asList(ConnectionState.DISCONNECTED, ConnectionState.CONNECTING,
+                ConnectionState.DISCONNECTED), states);
+        assertNull(fresh.listener);
+    }
+    @Test public void observerClosingOnConnectDoesNotSubscribeClosedRooms() {
+        Wire fresh = new Wire(); Web metadata = new Web();
+        ChatRealtime other = new ChatRealtime(repo, scope, api, metadata, fresh, Runnable::run, clock);
+        other.open(id());
+        other.addConnectionListener(value -> { if (value == ConnectionState.CONNECTED) other.close(); });
+        other.start(); fresh.listener.connected();
+        assertTrue(fresh.closed); assertTrue(fresh.names.isEmpty()); assertTrue(metadata.metadata.isEmpty());
+        assertEquals(ConnectionState.DISCONNECTED, other.connectionState());
+    }
+    @Test public void throwingObserverCannotInterruptCatchupOrClose() {
+        List<ConnectionState> states = new ArrayList<>();
+        rt.addConnectionListener(value -> { throw new IllegalStateException("consumer"); });
+        rt.addConnectionListener(states::add);
+        wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.listener.connected();
+        assertEquals(2, web.metadata.size());
+        rt.close();
+        assertTrue(wire.closed);
+        assertEquals(Arrays.asList(ConnectionState.CONNECTED, ConnectionState.DISCONNECTED,
+                ConnectionState.CONNECTED, ConnectionState.DISCONNECTED), states);
+    }
+    @Test public void observerOpeningRoomOnReconnectDoesNotAcquireTwice() {
+        String anotherRoom = id();
+        wire.listener.disconnected(new ChatFailure("OFFLINE"));
+        rt.addConnectionListener(value -> { if (value == ConnectionState.CONNECTED) rt.open(anotherRoom); });
+        wire.listener.connected();
+        assertEquals(1, wire.rooms.stream().filter(anotherRoom::equals).count());
+    }
+    @Test public void closeDisconnectsObserversAndFencesLateCallbacks() {
+        List<ConnectionState> states = new ArrayList<>();
+        rt.addConnectionListener(states::add); rt.close();
+        wire.listener.connected(); wire.listener.disconnected(new ChatFailure("OFFLINE"));
+        assertEquals(Arrays.asList(ConnectionState.CONNECTED, ConnectionState.DISCONNECTED), states);
+        assertThrows(IllegalStateException.class, () -> rt.addConnectionListener(value -> { }));
+    }
+    @Test public void badEventConsumerDoesNotLoseMessageOrOtherConsumers() {
+        List<Event> received = new ArrayList<>();
+        rt.addEventListener(value -> { throw new IllegalArgumentException("consumer"); });
+        rt.addEventListener(received::add);
+        ChatMessage message = message(1);
+        Event event = new Event(id(), room, clock.instant(), new Message(message));
+        wire.listener.event(event); wire.listener.event(event);
+        assertEquals(Collections.singletonList(event), received);
+        assertEquals(message.id, chat.snapshot().messages.get(0).message.id);
+    }
+    @Test public void contractConsumersShareValidatedEnvelopeDedupAndSessionFence() throws Exception {
+        List<Event> received = new ArrayList<>();
+        rt.addEventListener(received::add);
+        org.json.JSONObject source = ChatEventJsonTest.envelope("conversation.updated", room,
+                new org.json.JSONObject().put("conversationId", room));
+        Event event = ChatEventJson.decode(source, id());
+        wire.listener.event(event); wire.listener.event(event);
+        assertEquals(1, received.size());
+        assertEquals(source.toString(), received.get(0).envelope().toJson().toString());
+        rt.close(); wire.listener.event(ChatEventJson.decode(source, id()));
+        assertEquals(1, received.size());
     }
     @Test public void duplicateAndReorderedMessagesConvergeByRevision() {
         ChatMessage m = message(2);
