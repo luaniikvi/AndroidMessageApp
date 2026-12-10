@@ -10,11 +10,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     sourceSets.getByName("test").resources.srcDir(rootProject.file("contracts/fixtures/messaging"))
+    sourceSets.getByName("test").resources.srcDir(rootProject.file("contracts/fixtures/domain"))
 }
 
 dependencies {
     api(project(":foundation:contracts"))
     implementation(project(":foundation:network"))
+    implementation(project(":foundation:n4"))
     api(libs.appcompat)
     api(libs.lifecycle.viewmodel)
     implementation(libs.recyclerview)

@@ -74,7 +74,7 @@ public final class MessageJson {
         if (!(field instanceof Boolean)) throw new JSONException("Expected boolean");
         return (Boolean) field;
     }
-    private static long number(JSONObject value, String key) throws JSONException {
+    static long number(JSONObject value, String key) throws JSONException {
         Object field = value.get(key);
         if (!(field instanceof Number)) throw new JSONException("Expected integer");
         try {

@@ -3,6 +3,8 @@ package com.example.androidmessageapp.chat.data;
 import com.example.androidmessageapp.chat.models.*;
 import com.example.androidmessageapp.foundation.contracts.ApiError;
 import com.example.androidmessageapp.foundation.contracts.HttpTransport;
+import com.example.androidmessageapp.feature.n4.model.Conversation;
+import com.example.androidmessageapp.realtime.RealtimePorts;
 import java.net.URLEncoder;
 import java.time.Clock;
 import java.time.Duration;
@@ -18,7 +20,7 @@ import org.json.JSONObject;
 
 /** One repository activation. Supply HttpTransportAdapter.forCurrentSession(), never a global
  * current-account transport. Close alongside the repository on logout/replacement/revocation. */
-public final class HttpChatApi implements ChatApi, ChatFileApi, ChatActions.Api, AutoCloseable {
+public final class HttpChatApi implements ChatApi, ChatFileApi, ChatActions.Api, RealtimePorts.Http, AutoCloseable {
     private final HttpTransport transport;
     private SessionScope scope;
     private final Clock clock;
@@ -39,6 +41,48 @@ public final class HttpChatApi implements ChatApi, ChatFileApi, ChatActions.Api,
     public synchronized void bindSession(SessionScope session) {
         if (closed || scope != null) throw new IllegalStateException("Chat session already bound or closed");
         scope = Objects.requireNonNull(session);
+    }
+
+    /** Reauthorize on every reconnect; use the shared domain decoder for fresh metadata.
+     * ChatRealtime only needs the authorization result, so no second metadata cache is kept. */
+    @Override public Subscription conversation(SessionScope session, String id, Callback<Boolean> callback) {
+        String room = ChatValues.id(id);
+        return start(session, "GET", "/api/v1/conversations/" + room, null, data -> {
+            Conversation value = new Conversation(data);
+            if (!room.equalsIgnoreCase(value.id)) throw new JSONException("Wrong conversation");
+            return true;
+        }, callback);
+    }
+
+    @Override public Subscription message(SessionScope session, String id, Callback<ChatMessage> callback) {
+        String messageId = ChatValues.id(id);
+        return start(session, "GET", "/api/v1/messages/" + messageId, null, data -> {
+            ChatMessage value = MessageJson.message(data);
+            if (!messageId.equals(value.id)) throw new JSONException("Wrong message");
+            // ChatRealtime additionally checks the requesting room before applying this projection.
+            return value;
+        }, callback);
+    }
+
+    @Override public Subscription receipts(SessionScope session, String id, long delivered, long read,
+            Callback<RealtimePorts.Receipt> callback) {
+        String room = ChatValues.id(id);
+        if (delivered < 0 || read < 0 || delivered > ChatMessage.MAX_SEQ || read > ChatMessage.MAX_SEQ
+                || Math.max(delivered, read) == 0) throw new IllegalArgumentException("Invalid receipt cursor");
+        JSONObject body = new JSONObject();
+        // The server rejects zero cursors. Omit zero, and let READ raise DELIVERED atomically.
+        if (delivered > 0) put(body, "deliveredUpToSeq", delivered);
+        if (read > 0) put(body, "readUpToSeq", read);
+        return start(session, "PUT", "/api/v1/conversations/" + room + "/receipts", body, data -> {
+            RealtimePorts.Receipt value = new RealtimePorts.Receipt(MessageJson.string(data, "conversationId"),
+                    MessageJson.string(data, "userId"), MessageJson.number(data, "deliveredUpToSeq"),
+                    MessageJson.number(data, "readUpToSeq"));
+            Instant.parse(MessageJson.string(data, "updatedAt"));
+            if (!room.equals(value.conversationId) || !session.userId.equals(value.userId)
+                    || value.delivered < Math.max(delivered, read) || value.read < read)
+                throw new JSONException("Wrong receipt cursor");
+            return value;
+        }, callback);
     }
 
     @Override public Subscription sendText(SessionScope session, String conversationId,
