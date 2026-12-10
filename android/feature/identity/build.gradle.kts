@@ -2,7 +2,10 @@ plugins { id("com.android.library") }
 android {
  namespace = "com.example.member3.identity"
  compileSdk = 37
- defaultConfig { minSdk = 30; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+ defaultConfig {
+     minSdk = 30; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+     testInstrumentationRunnerArguments["notAnnotation"] = "com.example.member3.network.LiveBackendOnly"
+ }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_11; targetCompatibility = JavaVersion.VERSION_11 }
  buildFeatures { viewBinding = true }
 }

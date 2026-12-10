@@ -42,3 +42,23 @@ messaging `smoke.test.ts` file. Offline messaging ignores inherited
 `N2_TEST_POSTGRES`; select `test:postgres` explicitly in CI or locally.
 
 These checks do not establish Android APK behavior or real push/email delivery.
+
+`npm run test:android:session` is an additional opt-in Android adapter check.
+Set the guarded `TEST_DATABASE_URL` described above and `ANDROID_SERIAL` to a
+disposable emulator (for example `emulator-5554`). It requires the Android SDK,
+JDK, installed emulator, Node dependencies and `openssl` on PATH. It migrates a
+new database, starts the integrated N1+N2 backend and a temporary HTTPS proxy
+on loopback port 31443, then runs `LiveSessionIntegrationTest` in the identity
+module. Port 31443 and its adb reverse mapping must be unused. The SDK is found
+via `ANDROID_SDK_ROOT`, `ANDROID_HOME`, or the usual Windows user SDK path.
+
+The one-day certificate/key live only in a temporary directory; only the public
+certificate reaches instrumentation. The test installs trust on its own HTTPS
+connections and retains hostname verification. Production trust settings and
+HTTPS policy are unchanged. The harness removes its reverse mapping, closes
+servers and drops only its generated database. It fails if prerequisites are
+missing, instrumentation fails, or required backend HTTP exchanges did not occur.
+`LiveBackendOnly` excludes this class from ordinary offline instrumentation;
+the harness explicitly selects it and enables the annotation. This tests real
+identity/session/network adapters with encrypted restore, not the main APK
+navigation, chat/realtime, or Firebase delivery.
