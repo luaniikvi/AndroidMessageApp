@@ -3,7 +3,7 @@ import multipart from "@fastify/multipart";
 import { Server } from "socket.io";
 
 import { readFileSync } from "node:fs";
-import { transactionRunner, one, check, uuid, fault } from "./db.mjs";
+import { transactionRunner, check, uuid, fault } from "./db.mjs";
 import { messages } from "./messages.mjs";
 import { media } from "./media.mjs";
 import { gateway } from "../realtime/gateway.mjs";

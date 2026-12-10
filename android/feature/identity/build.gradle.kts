@@ -1,4 +1,4 @@
-plugins { id("com.android.library") version "9.5.2" }
+plugins { id("com.android.library") }
 android {
  namespace = "com.example.member3.identity"
  compileSdk = 37

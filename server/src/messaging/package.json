@@ -10,7 +10,7 @@
     "demo": "node ../../../contracts/mock-server/demo.mjs",
     "contracts:check": "node ../../../scripts/contracts/check.mjs",
     "contracts:mock": "npm run demo",
-    "typecheck": "tsc --noEmit --strict --types node --target es2022 --module nodenext --allowImportingTsExtensions ports.ts signal.ts",
+    "typecheck": "tsc --ignoreConfig --noEmit --strict --types node --target es2022 --module nodenext --allowImportingTsExtensions ports.ts signal.ts",
     "demo:android": "node ../../../contracts/mock-server/android.mjs"
   },
   "dependencies": {

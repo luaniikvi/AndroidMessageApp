@@ -16,7 +16,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     sourceSets.getByName("main").apply {
-        java.srcDir(rootProject.file("app/src/debug/java"))
+        java.srcDir(rootProject.file("app/src/debug/java/com/example/androidmessageapp/feature/n4"))
         assets.srcDir(rootProject.file("app/src/debug/assets"))
         res.srcDir(rootProject.file("app/src/debug/res"))
     }

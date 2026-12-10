@@ -2,7 +2,7 @@ import { validSignal } from "../messaging/signal.ts";
 import { randomUUID } from "node:crypto";
 export function gateway(
   io,
-  { authenticate, access, callPolicy, sessionLive, conversationUsers },
+  { authenticate, access, callPolicy, sessionLive },
 ) {
   const ns = io.of("/v1"),
     seen = new Map(),
