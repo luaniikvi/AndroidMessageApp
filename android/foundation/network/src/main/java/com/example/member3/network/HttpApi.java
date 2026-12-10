@@ -81,7 +81,13 @@ AutoCloseable {
         return () -> { };
     }
 
+    private interface Exchange { Object run(String token) throws Exception; }
+
     private Api.Task requestInternal(String method, String path, JSONObject body, boolean authenticated, boolean raw, Api.Callback callback) {
+        return requestInternal(authenticated, callback, token -> exchange(method, path, body, token, raw));
+    }
+
+    private Api.Task requestInternal(boolean authenticated, Api.Callback callback, Exchange exchange) {
         AtomicBoolean cancelled = new AtomicBoolean();
         final long generation, identityEpoch;
         final String token, actor;
@@ -97,7 +103,7 @@ AutoCloseable {
                     throw new ApiFailure("AUTH_REQUIRED");
                 }
                 try {
-                    data = this.exchange(method, path, body, token, raw);
+                    data = exchange.run(token);
                 }
                 catch (ApiFailure failure) {
                     if (authenticated && failure.status == 401 && failure.code.equals("TOKEN_EXPIRED")) {
@@ -118,7 +124,7 @@ AutoCloseable {
                         if (renewed == null) pending = refreshToken(generation, identityEpoch);
                         if (pending != null) renewed = pending.get();
                         if (identityEpoch != sessions.identityEpoch()) throw new ApiFailure("SESSION_REVOKED");
-                        try { data = this.exchange(method, path, body, renewed, raw); }
+                        try { data = exchange.run(renewed); }
                         catch (ApiFailure retryFailure) {
                             synchronized (sessions) {
                                 if (retryFailure.status == 401 && identityEpoch == sessions.identityEpoch()
@@ -223,8 +229,6 @@ AutoCloseable {
         }
         HttpsURLConnection connection = connections.open(target);
         try {
-            int status;
-            InputStream stream;
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(12000);
             connection.setReadTimeout(15000);
@@ -242,46 +246,132 @@ AutoCloseable {
                     out.write(bytes);
                 }
             }
-            stream = (status = connection.getResponseCode()) >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            if (stream == null) {
-                throw new ApiFailure("INVALID_RESPONSE", status, null, null);
-            }
-            String content = connection.getContentType();
-            if (content == null || !content.toLowerCase(Locale.ROOT).contains("application/json")) {
-                throw new ApiFailure("INVALID_RESPONSE");
-            }
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            try (InputStream in = stream;){
-                int n;
-                byte[] chunk = new byte[8192];
-                while ((n = in.read(chunk)) != -1) {
-                    if (buffer.size() + n > 0x200000) {
-                        throw new ApiFailure("INVALID_RESPONSE");
-                    }
-                    buffer.write(chunk, 0, n);
-                }
-            }
-            JSONObject envelope = new JSONObject(buffer.toString("UTF-8"));
-            envelope.getString("requestId");
-            if (raw && (status < 200 || status >= 300)) {
-                JSONObject issue = envelope.getJSONObject("error");
-                if (status == 401) throw new ApiFailure(issue.getString("code"), status, issue.optJSONObject("fields") == null ? null : issue.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
-                return response(connection, status, envelope);
-            }
-            if (status < 200 || status >= 300) {
-                JSONObject error = envelope.getJSONObject("error");
-                throw new ApiFailure(error.getString("code"), status, error.optJSONObject("fields") == null ? null : error.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
-            }
-            if (!envelope.has("data")) {
-                throw new ApiFailure("INVALID_RESPONSE");
-            }
-            Object object = envelope.isNull("data") ? null : envelope.get("data");
-            return raw ? response(connection, status, envelope) : object;
+            return readJson(connection, raw);
+
         }
         finally {
             connection.disconnect();
         }
     }
+
+    private Object readJson(HttpsURLConnection connection, boolean raw) throws Exception {
+        int status;
+        InputStream stream;
+        stream = (status = connection.getResponseCode()) >= 400 ? connection.getErrorStream() : connection.getInputStream();
+        if (stream == null) {
+            throw new ApiFailure("INVALID_RESPONSE", status, null, null);
+        }
+        String content = connection.getContentType();
+        if (content == null || !content.toLowerCase(Locale.ROOT).contains("application/json")) {
+            throw new ApiFailure("INVALID_RESPONSE");
+        }
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try (InputStream in = stream;){
+            int n;
+            byte[] chunk = new byte[8192];
+            while ((n = in.read(chunk)) != -1) {
+                if (buffer.size() + n > 0x200000) {
+                    throw new ApiFailure("INVALID_RESPONSE");
+                }
+                buffer.write(chunk, 0, n);
+            }
+        }
+        JSONObject envelope = new JSONObject(buffer.toString("UTF-8"));
+        envelope.getString("requestId");
+        if (raw && (status < 200 || status >= 300)) {
+            JSONObject issue = envelope.getJSONObject("error");
+            if (status == 401) throw new ApiFailure(issue.getString("code"), status, issue.optJSONObject("fields") == null ? null : issue.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
+            return response(connection, status, envelope);
+        }
+        if (status < 200 || status >= 300) {
+            JSONObject error = envelope.getJSONObject("error");
+            throw new ApiFailure(error.getString("code"), status, error.optJSONObject("fields") == null ? null : error.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
+        }
+        if (!envelope.has("data")) {
+            throw new ApiFailure("INVALID_RESPONSE");
+        }
+        Object object = envelope.isNull("data") ? null : envelope.get("data");
+        return raw ? response(connection, status, envelope) : object;
+    }
+
+    /** A captured identity; this object never rebinds itself after logout or account switch. */
+    public AttachmentUploadClient attachmentUploads() {
+        return new AttachmentUploadClient(this, sessionIdentity());
+    }
+
+    Api.Task uploadAttachment(long identity, AttachmentUploadClient.Request request,
+            AttachmentUploadClient.Source source, java.util.function.LongConsumer progress, Api.Callback callback) {
+        AttachmentUploadClient.Attempt attempt = new AttachmentUploadClient.Attempt(
+                () -> !closed.get() && identity == sessions.identityEpoch() && sessions.token() != null);
+        attempt.onFinish = () -> { sessions.removeCleanup(attempt); uploads.remove(attempt); };
+        Api.Task task;
+        synchronized (sessions) {
+            if (closed.get() || identity != sessions.identityEpoch() || sessions.token() == null) {
+                task = null;
+            } else {
+                task = requestInternal(true, (data, failure) -> {
+                    attempt.finish();
+                    callback.complete(data, failure);
+                }, token -> {
+                    attempt.check();
+                    HttpsURLConnection connection = connections.open(base.resolve("attachments"));
+                    try {
+                        attempt.install(connection);
+                        connection.setInstanceFollowRedirects(false);
+                        connection.setConnectTimeout(12000);
+                        connection.setReadTimeout(15000);
+                        connection.setRequestMethod("POST");
+                        connection.setDoOutput(true);
+                        connection.setRequestProperty("Authorization", "Bearer " + token);
+                        connection.setRequestProperty("Accept", "application/json");
+                        String boundary = "attachment" + UUID.randomUUID();
+                        connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+                        byte[] head = request.head(boundary);
+                        byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8);
+                        connection.setFixedLengthStreamingMode(head.length + request.sizeBytes + tail.length);
+                        try (OutputStream out = connection.getOutputStream()) {
+                            attempt.install(out);
+                            out.write(head);
+                            try (InputStream in = source.open()) {
+                                attempt.install(in);
+                                byte[] buffer = new byte[8192];
+                                long sent = 0;
+                                while (true) {
+                                    attempt.check();
+                                    int count = in.read(buffer);
+                                    if (count == -1) break;
+                                    attempt.check();
+                                    if (sent + count > request.sizeBytes) throw new ApiFailure("INVALID_REQUEST");
+                                    out.write(buffer, 0, count);
+                                    sent += count;
+                                    progress.accept(sent);
+                                }
+                                if (sent != request.sizeBytes) throw new ApiFailure("INVALID_REQUEST");
+                            }
+                            attempt.check();
+                            out.write(tail);
+                        }
+                        attempt.check();
+                        return readJson(connection, false);
+                    } finally {
+                        attempt.release();
+                        connection.disconnect();
+                    }
+                });
+                sessions.addCleanup(attempt);
+                uploads.add(attempt);
+            }
+        }
+        if (task == null) {
+            callback.complete(null, new ApiFailure("SESSION_REVOKED"));
+            return () -> { };
+        }
+        attempt.afterRegistration();
+        Api.Task pending = task;
+        return () -> { pending.cancel(); attempt.run(); };
+    }
+
+    private final java.util.Set<AttachmentUploadClient.Attempt> uploads = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private static HttpTransport.Response response(HttpsURLConnection connection, int status, JSONObject envelope) {
         java.util.Map<String, String> headers = new java.util.HashMap<>();
@@ -475,7 +565,9 @@ AutoCloseable {
 
     @Override
     public void close() {
-        closed.set(true);
+        synchronized (sessions) { closed.set(true); }
+        uploads.forEach(AttachmentUploadClient.Attempt::run);
+        uploads.forEach(AttachmentUploadClient.Attempt::finish);
         this.io.shutdownNow();
         this.refreshIo.shutdownNow();
     }
