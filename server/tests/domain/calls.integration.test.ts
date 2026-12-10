@@ -75,6 +75,7 @@ test('M4 PostgreSQL calls lifecycle/provider/signaling: sessions, races, timeout
       assert.equal((await db.query('SELECT 1 FROM domain.call_user_locks')).rowCount,0);
       assert.equal((await db.query('SELECT 1 FROM domain.call_signaling_state')).rowCount,0);
       let next=await create();await req('POST',`/calls/${next.id}/reject`,{reason:'DECLINED'},b);
+      next=await create();await req('POST',`/calls/${next.id}/reject`,{reason:'PERMISSION_DENIED'},b);
       next=await create();await req('POST',`/calls/${next.id}/cancel`,{},a);
       next=await create();now+=45000;await calls.sweep();assert.equal((await req<Call>('GET','/calls/'+next.id,undefined,a)).endReason,'MISSED');
       next=await create();await req('POST',`/calls/${next.id}/accept`,{},b);now+=30000;await calls.sweep();assert.equal((await req<Call>('GET','/calls/'+next.id,undefined,a)).endReason,'CONNECTION_FAILED');

@@ -49,6 +49,7 @@ test('M3 PostgreSQL adversarial security/concurrency/snapshot/rollback and missi
       const page:Page<UserPublic>=await req('GET','/users?limit=1',undefined,a);
       await db.query("UPDATE domain.list_snapshots SET expires_at=now()-interval '1 second'");
       await req('GET','/users?cursor='+page.nextCursor,undefined,a,400);
+      await req('GET','/users?cursor=',undefined,a,400);
       await req('GET',"/users?q="+encodeURIComponent("' OR 1=1 --"),undefined,a);
       await req('PATCH','/me',{bio:'private'},b);
       await req('PATCH','/me/privacy',{profileVisibility:'FRIENDS',activityVisible:false},b);

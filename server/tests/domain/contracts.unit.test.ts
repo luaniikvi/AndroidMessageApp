@@ -11,10 +11,10 @@ interface Fixture {
   operationId: string;
   request: { method: string; path: string; body?: object; query?: Record<string, string | number | boolean> };
   contractSuccess: { status: number; body: { data: unknown; requestId: string } };
-  baselineError: { status: number; body: object };
+  dependencyError: { status: number; body: object };
 }
 const fixtures: Fixture[] = JSON.parse(await readFile('../contracts/fixtures/domain/http.json', 'utf8'));
-test('every N1 endpoint has valid schema, success/null/error fixture and authenticated baseline provider', async t => {
+test('every N1 endpoint has valid schema/fixture and rejects unauthenticated protected access', async t => {
   const spec = await loadSpecification();
   const ajv = new Ajv({ strict: false });
   addFormats.default(ajv);
@@ -32,7 +32,7 @@ test('every N1 endpoint has valid schema, success/null/error fixture and authent
       assert.ok(fixture);
       const valid = ajv.compile({ $ref: `https://chianv.local/contracts/domain/schema.json#/$defs/${operation.response}` });
       assert.ok(valid(fixture.contractSuccess.body.data), JSON.stringify(valid.errors));
-      assert.ok(ajv.validate({ $ref: 'https://chianv.local/contracts/common/schema.json#/$defs/Error' }, fixture.baselineError.body));
+      assert.ok(ajv.validate({ $ref: 'https://chianv.local/contracts/common/schema.json#/$defs/Error' }, fixture.dependencyError.body));
       const url = `${fixture.request.path}?${new URLSearchParams(Object.entries(fixture.request.query ?? {}).map(([key, value]) => [key, String(value)]))}`;
       // Success nghiệp vụ được kiểm thử bằng PostgreSQL ở *.integration.test.ts, không gọi DB giả ở unit host.
       assert.ok(authorization);
