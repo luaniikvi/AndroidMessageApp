@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chatRoot" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="?android:attr/colorBackground">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="16dp" android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/chat_demo_title" android:textSize="22sp" android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/chat_demo_description" android:layout_marginBottom="8dp" />
+        <EditText android:id="@+id/serverAddress" android:layout_width="match_parent"
+            android:layout_height="48dp" android:inputType="textUri"
+            android:hint="@string/chat_demo_address" android:singleLine="true" android:importantForAutofill="no" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <Spinner android:id="@+id/account" android:layout_width="0dp" android:layout_height="48dp"
+                android:layout_weight="1" android:entries="@array/chat_demo_accounts"
+                android:contentDescription="@string/chat_demo_account" />
+            <Button android:id="@+id/connect" android:layout_width="wrap_content" android:layout_height="48dp"
+                android:text="@string/chat_demo_connect" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <Button android:id="@+id/search" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="48dp" android:text="Tìm tin" />
+            <Button android:id="@+id/pins" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="48dp" android:text="Tin ghim" />
+            <Button android:id="@+id/backToChat" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="48dp" android:text="Về chat" android:visibility="gone" />
+        </LinearLayout>
+        <TextView android:id="@+id/viewLabel" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone" />
+        <TextView android:id="@+id/connection" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" />
+        <TextView android:id="@+id/error" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="?attr/colorError" android:visibility="gone"
+            android:accessibilityLiveRegion="polite" />
+        <Button android:id="@+id/older" android:layout_width="match_parent" android:layout_height="48dp"
+            android:text="@string/chat_demo_older" android:visibility="gone" />
+    </LinearLayout>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/messages"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:paddingHorizontal="16dp" android:clipToPadding="false" />
+    <TextView android:id="@+id/typing" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp" android:text="@string/chat_demo_typing" android:visibility="gone" />
+    <TextView android:id="@+id/transfer" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp" android:visibility="gone" android:accessibilityLiveRegion="polite" />
+    <Button android:id="@+id/replyContext" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:maxLines="2" android:visibility="gone" />
+    <LinearLayout android:id="@+id/pendingPanel" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:paddingHorizontal="16dp" android:visibility="gone">
+        <TextView android:id="@+id/pendingText" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" />
+        <Button android:id="@+id/dropPending" android:layout_width="wrap_content" android:layout_height="48dp"
+            android:text="Bỏ" />
+        <Button android:id="@+id/retry" android:layout_width="wrap_content" android:layout_height="48dp"
+            android:text="@string/chat_demo_retry" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="8dp">
+        <Button android:id="@+id/attach" android:layout_width="wrap_content" android:layout_height="48dp"
+            android:text="Tệp" android:contentDescription="Gửi tệp đính kèm" />
+        <EditText android:id="@+id/composer" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:minHeight="48dp" android:maxLines="4"
+            android:inputType="textCapSentences|textMultiLine" android:hint="@string/chat_demo_message"
+            android:importantForAutofill="no" />
+        <Button android:id="@+id/send" android:layout_width="wrap_content" android:layout_height="48dp"
+            android:text="@string/chat_demo_send" />
+    </LinearLayout>
+</LinearLayout>

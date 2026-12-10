@@ -1,6 +1,9 @@
 package com.example.androidmessageapp.view.activities.login;
 
 import android.content.Intent;
+import android.widget.Button;
+import android.view.ViewGroup;
+import com.example.androidmessageapp.BuildConfig;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.widget.Toast;
@@ -32,6 +35,13 @@ public class LoginActivity extends BaseActivity {
 
         userRepository = new UserRepository(this);
         bindKey();
+        if (BuildConfig.DEBUG) {
+            Button demo = new Button(this);
+            demo.setText("Thử chat với server");
+            ((ViewGroup) binding.btnSignup.getParent()).addView(demo);
+            demo.setOnClickListener(v -> startActivity(new Intent().setClassName(
+                    this, "com.example.androidmessageapp.demo.ServerChatActivity")));
+        }
     }
     public void bindKey() {
 
