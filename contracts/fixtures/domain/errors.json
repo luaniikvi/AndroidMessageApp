@@ -1,0 +1,281 @@
+[
+  {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "INVALID_CURSOR",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "AUTH_REQUIRED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "TOKEN_EXPIRED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "SESSION_REVOKED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ACCESS_DENIED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "USER_BLOCKED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ROLE_REQUIRED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "CALL_NOT_PARTICIPANT",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "ALREADY_EXISTS",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "POLL_CLOSED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "OWNER_TRANSFER_REQUIRED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "STATE_CONFLICT",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "USER_BUSY",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "CALL_TAKEN",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "CALL_STATE_CONFLICT",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "CALL_SIGNAL_STALE",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 413,
+    "body": {
+      "error": {
+        "code": "FILE_TOO_LARGE",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 415,
+    "body": {
+      "error": {
+        "code": "UNSUPPORTED_FILE_TYPE",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": {
+          "displayName": [
+            "Không hợp lệ"
+          ]
+        }
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 429,
+    "body": {
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 500,
+    "body": {
+      "error": {
+        "code": "INTERNAL_ERROR",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "SERVICE_UNAVAILABLE",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  }
+]

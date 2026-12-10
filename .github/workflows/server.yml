@@ -1,0 +1,126 @@
+name: N1 server
+on:
+  push:
+    branches: [akhoa]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  ownership:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.17.0'
+      - name: Check using trusted base code and rules
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+        shell: bash
+        run: |
+          if ! git cat-file -e "$BASE_SHA:.ownership.yml"; then
+            echo 'OWNERSHIP_BOOTSTRAP_REQUIRED: team must review initial rules; no self-approval.'
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/trusted-base"
+          git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/trusted-base"
+          cd "$RUNNER_TEMP/trusted-base/server"
+          npm ci
+          cd "$GITHUB_WORKSPACE"
+          OWNERSHIP_BASE="$BASE_SHA" OWNERSHIP_HEAD="$HEAD_SHA" OWNERSHIP_BRANCH="$HEAD_BRANCH" node --import "$RUNNER_TEMP/trusted-base/server/node_modules/tsx/dist/loader.mjs" "$RUNNER_TEMP/trusted-base/scripts/db/ownership.ts"
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.7-alpine
+        env:
+          POSTGRES_USER: chianv_n1
+          POSTGRES_PASSWORD: ci-only-ephemeral-password
+          POSTGRES_DB: chianv_n1_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U chianv_n1" --health-interval 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://chianv_n1:ci-only-ephemeral-password@localhost:5432/chianv_n1_test
+      MIGRATION_BASE_REF: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.17.0'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test:domain
+      - run: npm run test:integration
+      - run: npm run test:smoke:n1
+      - run: npm run test:migrations
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.7-alpine
+        env:
+          POSTGRES_USER: chianv_n1
+          POSTGRES_PASSWORD: ci-only-ephemeral-password
+          POSTGRES_DB: chianv_n1_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U chianv_n1" --health-interval 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://chianv_n1:ci-only-ephemeral-password@localhost:5432/chianv_n1_test
+      MIGRATION_BASE_REF: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.17.0'
+      - run: npm ci
+      - run: npm run test:migrations
+
+  backend-integration:
+    # Branch push N1 không chứa source N2. PR vào main là integration gate:
+    # thiếu source/package/test N2 ở merge checkout phải fail, không bị bỏ qua.
+    if: github.event_name == 'pull_request'
+    needs: [server, migrations]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.17.0'
+      - name: Install N2 package dependencies
+        run: npm ci --prefix src/messaging
+      - name: Typecheck N2 shared port boundary
+        run: npm --prefix src/messaging run typecheck
+      - name: Validate common, domain and messaging contracts
+        run: npm --prefix src/messaging run contracts:check
+      - name: Run N2 messaging and realtime tests
+        run: npm --prefix src/messaging test
+      - name: Run N2 tests with PostgreSQL
+        run: npm --prefix src/messaging test
+        env:
+          N2_TEST_POSTGRES: '1'

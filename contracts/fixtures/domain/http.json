@@ -1,0 +1,2237 @@
+[
+  {
+    "operationId": "identity_post__auth_register",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/auth/register",
+      "body": {
+        "email": "alice@example.invalid",
+        "password": "DemoOnly-ChangeMe",
+        "displayName": "example"
+      }
+    },
+    "contractSuccess": {
+      "status": 201,
+      "body": {
+        "data": {
+          "user": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "displayName": "example",
+            "avatarAttachmentId": null,
+            "bio": null,
+            "email": "alice@example.invalid",
+            "privacy": {
+              "profileVisibility": "EVERYONE",
+              "activityVisible": false
+            },
+            "createdAt": "2026-12-07T08:30:00Z"
+          },
+          "accessToken": "example",
+          "accessExpiresAt": "2026-12-07T08:30:00Z",
+          "refreshToken": "example",
+          "refreshExpiresAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": null
+  },
+  {
+    "operationId": "identity_post__auth_login",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/auth/login",
+      "body": {
+        "email": "alice@example.invalid",
+        "password": "DemoOnly-ChangeMe"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "user": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "displayName": "example",
+            "avatarAttachmentId": null,
+            "bio": null,
+            "email": "alice@example.invalid",
+            "privacy": {
+              "profileVisibility": "EVERYONE",
+              "activityVisible": false
+            },
+            "createdAt": "2026-12-07T08:30:00Z"
+          },
+          "accessToken": "example",
+          "accessExpiresAt": "2026-12-07T08:30:00Z",
+          "refreshToken": "example",
+          "refreshExpiresAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": null
+  },
+  {
+    "operationId": "identity_post__auth_refresh",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/auth/refresh",
+      "body": {
+        "refreshToken": "example"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "user": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "displayName": "example",
+            "avatarAttachmentId": null,
+            "bio": null,
+            "email": "alice@example.invalid",
+            "privacy": {
+              "profileVisibility": "EVERYONE",
+              "activityVisible": false
+            },
+            "createdAt": "2026-12-07T08:30:00Z"
+          },
+          "accessToken": "example",
+          "accessExpiresAt": "2026-12-07T08:30:00Z",
+          "refreshToken": "example",
+          "refreshExpiresAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": null
+  },
+  {
+    "operationId": "identity_post__auth_logout",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/auth/logout",
+      "body": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": null,
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "identity_post__auth_password_reset_request",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/auth/password-reset/request",
+      "body": {
+        "email": "alice@example.invalid"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "accepted": true
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": null
+  },
+  {
+    "operationId": "identity_post__auth_password_reset_confirm",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/auth/password-reset/confirm",
+      "body": {
+        "token": "example",
+        "newPassword": "DemoOnly-ChangeMe"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": null,
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": null
+  },
+  {
+    "operationId": "identity_get__me",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/me"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "displayName": "example",
+          "avatarAttachmentId": null,
+          "bio": null,
+          "email": "alice@example.invalid",
+          "privacy": {
+            "profileVisibility": "EVERYONE",
+            "activityVisible": false
+          },
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "identity_patch__me",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PATCH",
+      "path": "/me",
+      "body": {
+        "displayName": "example"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "displayName": "example",
+          "avatarAttachmentId": null,
+          "bio": null,
+          "email": "alice@example.invalid",
+          "privacy": {
+            "profileVisibility": "EVERYONE",
+            "activityVisible": false
+          },
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "identity_put__me_password",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PUT",
+      "path": "/me/password",
+      "body": {
+        "currentPassword": "DemoOnly-ChangeMe",
+        "newPassword": "DemoOnly-ChangeMe"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": null,
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "identity_patch__me_privacy",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PATCH",
+      "path": "/me/privacy",
+      "body": {
+        "profileVisibility": "EVERYONE"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "profileVisibility": "EVERYONE",
+          "activityVisible": false
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "identity chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_get__users",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/users",
+      "query": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "items": [],
+          "nextCursor": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_get__users_userId_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/users/11111111-1111-4111-8111-111111111111"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "displayName": "example",
+          "avatarAttachmentId": null,
+          "bio": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_get__users_userId_activity",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/users/11111111-1111-4111-8111-111111111111/activity"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "userId": "11111111-1111-4111-8111-111111111111",
+          "state": "ONLINE",
+          "lastSeenAt": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_post__friend_requests",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/friend-requests",
+      "body": {
+        "targetUserId": "22222222-2222-4222-8222-222222222222"
+      }
+    },
+    "contractSuccess": {
+      "status": 201,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "from": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "displayName": "example",
+            "avatarAttachmentId": null,
+            "bio": null
+          },
+          "to": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "displayName": "Bob",
+            "avatarAttachmentId": null,
+            "bio": null
+          },
+          "status": "PENDING",
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_get__friend_requests",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/friend-requests",
+      "query": {
+        "direction": "incoming"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "items": [],
+          "nextCursor": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_put__friend_requests_id_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PUT",
+      "path": "/friend-requests/11111111-1111-4111-8111-111111111111",
+      "body": {
+        "action": "ACCEPT"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "from": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "displayName": "example",
+            "avatarAttachmentId": null,
+            "bio": null
+          },
+          "to": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "displayName": "Bob",
+            "avatarAttachmentId": null,
+            "bio": null
+          },
+          "status": "ACCEPTED",
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_get__friends",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/friends",
+      "query": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "items": [],
+          "nextCursor": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_delete__friends_userId_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "DELETE",
+      "path": "/friends/11111111-1111-4111-8111-111111111111"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": null,
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_get__blocks",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/blocks",
+      "query": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "items": [],
+          "nextCursor": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_put__blocks_userId_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PUT",
+      "path": "/blocks/11111111-1111-4111-8111-111111111111",
+      "body": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": null,
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "social_delete__blocks_userId_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "DELETE",
+      "path": "/blocks/11111111-1111-4111-8111-111111111111"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": null,
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "social chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "conversations_post__conversations_direct",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/conversations/direct",
+      "body": {
+        "peerId": "22222222-2222-4222-8222-222222222222"
+      }
+    },
+    "contractSuccess": {
+      "status": 201,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "type": "DIRECT",
+          "title": "example",
+          "avatarAttachmentId": null,
+          "peer": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "displayName": "Bob",
+            "avatarAttachmentId": null,
+            "bio": null
+          },
+          "myRole": null,
+          "preferences": {
+            "pinned": false,
+            "hidden": false,
+            "muted": false
+          },
+          "summary": {
+            "conversationId": "11111111-1111-4111-8111-111111111111",
+            "lastMessageId": null,
+            "lastSeq": 0,
+            "lastMessagePreview": null,
+            "lastMessageAt": null,
+            "unreadCount": 0
+          },
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "conversations chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "conversations_get__conversations",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/conversations",
+      "query": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "items": [],
+          "nextCursor": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "conversations chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "conversations_get__conversations_id_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/conversations/11111111-1111-4111-8111-111111111111"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "type": "DIRECT",
+          "title": "example",
+          "avatarAttachmentId": null,
+          "peer": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "displayName": "Bob",
+            "avatarAttachmentId": null,
+            "bio": null
+          },
+          "myRole": null,
+          "preferences": {
+            "pinned": false,
+            "hidden": false,
+            "muted": false
+          },
+          "summary": {
+            "conversationId": "11111111-1111-4111-8111-111111111111",
+            "lastMessageId": null,
+            "lastSeq": 0,
+            "lastMessagePreview": null,
+            "lastMessageAt": null,
+            "unreadCount": 0
+          },
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "conversations chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "conversations_patch__conversations_id_preferences",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PATCH",
+      "path": "/conversations/11111111-1111-4111-8111-111111111111/preferences",
+      "body": {
+        "pinned": false
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "pinned": false,
+          "hidden": false,
+          "muted": false
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "conversations chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "groups_post__groups",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/groups",
+      "body": {
+        "name": "example",
+        "memberIds": [],
+        "clientRequestId": "11111111-1111-4111-8111-111111111111"
+      }
+    },
+    "contractSuccess": {
+      "status": 201,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "type": "GROUP",
+          "title": "example",
+          "avatarAttachmentId": null,
+          "peer": null,
+          "myRole": "OWNER",
+          "preferences": {
+            "pinned": false,
+            "hidden": false,
+            "muted": false
+          },
+          "summary": {
+            "conversationId": "11111111-1111-4111-8111-111111111111",
+            "lastMessageId": null,
+            "lastSeq": 0,
+            "lastMessagePreview": null,
+            "lastMessageAt": null,
+            "unreadCount": 0
+          },
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "groups chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "groups_patch__groups_id_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PATCH",
+      "path": "/groups/11111111-1111-4111-8111-111111111111",
+      "body": {
+        "name": "example"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "type": "GROUP",
+          "title": "example",
+          "avatarAttachmentId": null,
+          "peer": null,
+          "myRole": "OWNER",
+          "preferences": {
+            "pinned": false,
+            "hidden": false,
+            "muted": false
+          },
+          "summary": {
+            "conversationId": "11111111-1111-4111-8111-111111111111",
+            "lastMessageId": null,
+            "lastSeq": 0,
+            "lastMessagePreview": null,
+            "lastMessageAt": null,
+            "unreadCount": 0
+          },
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "groups chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "groups_get__groups_id_members",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/groups/11111111-1111-4111-8111-111111111111/members",
+      "query": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "items": [],
+          "nextCursor": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "groups chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "groups_post__groups_id_members",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/groups/11111111-1111-4111-8111-111111111111/members",
+      "body": {
+        "userIds": [
+          "11111111-1111-4111-8111-111111111111"
+        ]
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "members": []
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "groups chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "groups_patch__groups_id_members_userId_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PATCH",
+      "path": "/groups/11111111-1111-4111-8111-111111111111/members/11111111-1111-4111-8111-111111111111",
+      "body": {
+        "role": "ADMIN"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "user": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "displayName": "example",
+            "avatarAttachmentId": null,
+            "bio": null
+          },
+          "role": "ADMIN",
+          "joinedAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "groups chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "groups_delete__groups_id_members_userId_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "DELETE",
+      "path": "/groups/11111111-1111-4111-8111-111111111111/members/11111111-1111-4111-8111-111111111111"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": null,
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "groups chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "groups_put__groups_id_owner",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PUT",
+      "path": "/groups/11111111-1111-4111-8111-111111111111/owner",
+      "body": {
+        "userId": "22222222-2222-4222-8222-222222222222"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "members": []
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "groups chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "groups_post__groups_id_leave",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/groups/11111111-1111-4111-8111-111111111111/leave",
+      "body": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": null,
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "groups chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "polls_post__conversations_id_polls",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/conversations/11111111-1111-4111-8111-111111111111/polls",
+      "body": {
+        "question": "example",
+        "options": [
+          "Sáng",
+          "Chiều"
+        ],
+        "clientMessageId": "11111111-1111-4111-8111-111111111111"
+      }
+    },
+    "contractSuccess": {
+      "status": 201,
+      "body": {
+        "data": {
+          "poll": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "conversationId": "11111111-1111-4111-8111-111111111111",
+            "creatorId": "11111111-1111-4111-8111-111111111111",
+            "question": "example",
+            "options": [
+              {
+                "id": "88888888-8888-4888-8888-888888888888",
+                "text": "example",
+                "voteCount": 0
+              },
+              {
+                "id": "99999999-9999-4999-8999-999999999999",
+                "text": "example",
+                "voteCount": 0
+              }
+            ],
+            "myOptionId": null,
+            "totalVoters": 0,
+            "closed": false,
+            "version": 1,
+            "createdAt": "2026-12-07T08:30:00Z"
+          },
+          "message": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "clientMessageId": "11111111-1111-4111-8111-111111111111",
+            "conversationId": "11111111-1111-4111-8111-111111111111",
+            "senderId": "11111111-1111-4111-8111-111111111111",
+            "seq": 1,
+            "type": "POLL",
+            "text": null,
+            "attachments": [],
+            "pollId": "11111111-1111-4111-8111-111111111111",
+            "replyTo": null,
+            "forwarded": false,
+            "recalled": false,
+            "reactions": [],
+            "pinned": false,
+            "receiptCounts": {
+              "recipientCount": 0,
+              "deliveredCount": 0,
+              "readCount": 0
+            },
+            "createdAt": "2026-12-07T08:30:00Z",
+            "revision": 1
+          }
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "polls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "polls_get__polls_pollId_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/polls/11111111-1111-4111-8111-111111111111"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "creatorId": "11111111-1111-4111-8111-111111111111",
+          "question": "example",
+          "options": [
+            {
+              "id": "88888888-8888-4888-8888-888888888888",
+              "text": "example",
+              "voteCount": 0
+            },
+            {
+              "id": "99999999-9999-4999-8999-999999999999",
+              "text": "example",
+              "voteCount": 0
+            }
+          ],
+          "myOptionId": null,
+          "totalVoters": 0,
+          "closed": false,
+          "version": 1,
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "polls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "polls_put__polls_pollId_vote",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "PUT",
+      "path": "/polls/11111111-1111-4111-8111-111111111111/vote",
+      "body": {
+        "optionId": "88888888-8888-4888-8888-888888888888"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "creatorId": "11111111-1111-4111-8111-111111111111",
+          "question": "example",
+          "options": [
+            {
+              "id": "88888888-8888-4888-8888-888888888888",
+              "text": "example",
+              "voteCount": 1
+            },
+            {
+              "id": "99999999-9999-4999-8999-999999999999",
+              "text": "example",
+              "voteCount": 0
+            }
+          ],
+          "myOptionId": "88888888-8888-4888-8888-888888888888",
+          "totalVoters": 1,
+          "closed": false,
+          "version": 2,
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "polls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "polls_post__polls_pollId_close",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/polls/11111111-1111-4111-8111-111111111111/close",
+      "body": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "creatorId": "11111111-1111-4111-8111-111111111111",
+          "question": "example",
+          "options": [
+            {
+              "id": "88888888-8888-4888-8888-888888888888",
+              "text": "example",
+              "voteCount": 0
+            },
+            {
+              "id": "99999999-9999-4999-8999-999999999999",
+              "text": "example",
+              "voteCount": 0
+            }
+          ],
+          "myOptionId": null,
+          "totalVoters": 0,
+          "closed": true,
+          "version": 2,
+          "createdAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "polls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "calls_post__calls",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/calls",
+      "body": {
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "mode": "AUDIO",
+        "clientRequestId": "11111111-1111-4111-8111-111111111111"
+      }
+    },
+    "contractSuccess": {
+      "status": 201,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "callerId": "11111111-1111-4111-8111-111111111111",
+          "calleeId": "22222222-2222-4222-8222-222222222222",
+          "mode": "AUDIO",
+          "state": "RINGING",
+          "version": 1,
+          "createdAt": "2026-12-07T08:30:00Z",
+          "answeredAt": null,
+          "connectedAt": null,
+          "endedAt": null,
+          "expiresAt": "2026-12-07T08:30:45Z",
+          "endReason": null,
+          "endedBy": null,
+          "canControl": true
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "calls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "calls_get__calls",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/calls",
+      "query": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "items": [],
+          "nextCursor": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "calls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "calls_get__calls_callId_",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/calls/11111111-1111-4111-8111-111111111111"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "callerId": "11111111-1111-4111-8111-111111111111",
+          "calleeId": "22222222-2222-4222-8222-222222222222",
+          "mode": "AUDIO",
+          "state": "RINGING",
+          "version": 1,
+          "createdAt": "2026-12-07T08:30:00Z",
+          "answeredAt": null,
+          "connectedAt": null,
+          "endedAt": null,
+          "expiresAt": "2026-12-07T08:30:45Z",
+          "endReason": null,
+          "endedBy": null,
+          "canControl": true
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "calls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "calls_post__calls_callId_accept",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/calls/11111111-1111-4111-8111-111111111111/accept",
+      "body": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "callerId": "11111111-1111-4111-8111-111111111111",
+          "calleeId": "22222222-2222-4222-8222-222222222222",
+          "mode": "AUDIO",
+          "state": "CONNECTING",
+          "version": 2,
+          "createdAt": "2026-12-07T08:30:00Z",
+          "answeredAt": "2026-12-07T08:30:10Z",
+          "connectedAt": null,
+          "endedAt": null,
+          "expiresAt": "2026-12-07T08:30:40Z",
+          "endReason": null,
+          "endedBy": null,
+          "canControl": true
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "calls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "calls_post__calls_callId_cancel",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/calls/11111111-1111-4111-8111-111111111111/cancel",
+      "body": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "callerId": "11111111-1111-4111-8111-111111111111",
+          "calleeId": "22222222-2222-4222-8222-222222222222",
+          "mode": "AUDIO",
+          "state": "ENDED",
+          "version": 3,
+          "createdAt": "2026-12-07T08:30:00Z",
+          "answeredAt": null,
+          "connectedAt": null,
+          "endedAt": "2026-12-07T08:30:20Z",
+          "expiresAt": null,
+          "endReason": "CANCELLED",
+          "endedBy": "11111111-1111-4111-8111-111111111111",
+          "canControl": false
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "calls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "calls_post__calls_callId_connected",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/calls/11111111-1111-4111-8111-111111111111/connected",
+      "body": {}
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "callerId": "11111111-1111-4111-8111-111111111111",
+          "calleeId": "22222222-2222-4222-8222-222222222222",
+          "mode": "AUDIO",
+          "state": "CONNECTING",
+          "version": 2,
+          "createdAt": "2026-12-07T08:30:00Z",
+          "answeredAt": "2026-12-07T08:30:10Z",
+          "connectedAt": null,
+          "endedAt": null,
+          "expiresAt": "2026-12-07T08:30:40Z",
+          "endReason": null,
+          "endedBy": null,
+          "canControl": true
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "calls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "calls_post__calls_callId_reject",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/calls/11111111-1111-4111-8111-111111111111/reject",
+      "body": {
+        "reason": "DECLINED"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "callerId": "11111111-1111-4111-8111-111111111111",
+          "calleeId": "22222222-2222-4222-8222-222222222222",
+          "mode": "AUDIO",
+          "state": "ENDED",
+          "version": 3,
+          "createdAt": "2026-12-07T08:30:00Z",
+          "answeredAt": null,
+          "connectedAt": null,
+          "endedAt": "2026-12-07T08:30:20Z",
+          "expiresAt": null,
+          "endReason": "DECLINED",
+          "endedBy": "22222222-2222-4222-8222-222222222222",
+          "canControl": false
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "calls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "calls_post__calls_callId_end",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "POST",
+      "path": "/calls/11111111-1111-4111-8111-111111111111/end",
+      "body": {
+        "reason": "HANGUP"
+      }
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "conversationId": "11111111-1111-4111-8111-111111111111",
+          "callerId": "11111111-1111-4111-8111-111111111111",
+          "calleeId": "22222222-2222-4222-8222-222222222222",
+          "mode": "AUDIO",
+          "state": "ENDED",
+          "version": 3,
+          "createdAt": "2026-12-07T08:30:00Z",
+          "answeredAt": "2026-12-07T08:30:10Z",
+          "connectedAt": null,
+          "endedAt": "2026-12-07T08:30:20Z",
+          "expiresAt": null,
+          "endReason": "HANGUP",
+          "endedBy": "11111111-1111-4111-8111-111111111111",
+          "canControl": false
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "calls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  },
+  {
+    "operationId": "calls_get__calls_callId_ice_config",
+    "implementation": "STUB_MILESTONE_0",
+    "request": {
+      "method": "GET",
+      "path": "/calls/11111111-1111-4111-8111-111111111111/ice-config"
+    },
+    "contractSuccess": {
+      "status": 200,
+      "body": {
+        "data": {
+          "iceServers": [
+            {
+              "urls": [
+                "example"
+              ]
+            }
+          ],
+          "expiresAt": "2026-12-07T08:30:00Z"
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "baselineError": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "calls chưa được bật ở baseline N1",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    },
+    "authorizationError": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "AUTH_REQUIRED",
+          "message": "Cần đăng nhập",
+          "fields": null
+        },
+        "requestId": "req-demo-001"
+      }
+    }
+  }
+]
