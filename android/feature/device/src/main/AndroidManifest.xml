@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <application><activity android:name="com.example.member3.device.DeviceChatActivity" android:exported="false" android:resizeableActivity="true" android:allowEmbedded="true" android:documentLaunchMode="always" android:windowSoftInputMode="adjustResize"/></application>
+</manifest>

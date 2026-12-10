@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="identity_name">Tài khoản</string>
+    <string name="identity_configuration">Chưa kết nối máy chủ. Hãy kiểm tra cấu hình dịch vụ.</string>
+    <item name="identity_content" type="id"/>
+    <style name="IdentityTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#346B55</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+    </style>
+    <string name="identity_chat_unavailable">Không mở được cuộc trò chuyện. Hãy quay lại danh sách hội thoại trong ứng dụng.</string>
+</resources>

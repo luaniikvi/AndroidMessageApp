@@ -1,0 +1,9 @@
+com.example.member3.network-pngs-0 C:\LTMobile\AndroidMessageApp\android\foundation\network\build\generated\res\pngs\debug
+com.example.member3.network-updated_navigation_xml-1 C:\LTMobile\AndroidMessageApp\android\foundation\network\build\generated\updated_navigation_xml\debug
+com.example.member3.network-mergeDebugResources-2 C:\LTMobile\AndroidMessageApp\android\foundation\network\build\intermediates\incremental\debug\mergeDebugResources\merged.dir
+com.example.member3.network-mergeDebugResources-3 C:\LTMobile\AndroidMessageApp\android\foundation\network\build\intermediates\incremental\debug\mergeDebugResources\stripped.dir
+com.example.member3.network-debug-4 C:\LTMobile\AndroidMessageApp\android\foundation\network\build\intermediates\merged_res\debug\mergeDebugResources
+com.example.member3.network-debug-5 C:\LTMobile\AndroidMessageApp\android\foundation\network\build\intermediates\packaged_res\debug\packageDebugResources
+com.example.member3.network-debug-6 C:\LTMobile\AndroidMessageApp\android\foundation\network\src\debug\res
+com.example.member3.network-main-7 C:\LTMobile\AndroidMessageApp\android\foundation\network\src\main\res
+gradleHome-0 C:\Users\Huu Chi\.gradle

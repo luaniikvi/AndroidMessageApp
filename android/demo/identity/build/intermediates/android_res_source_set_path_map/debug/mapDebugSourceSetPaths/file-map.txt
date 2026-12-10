@@ -1,0 +1,8 @@
+com.example.member3.demo.identity-pngs-0 C:\LTMobile\AndroidMessageApp\android\demo\identity\build\generated\res\pngs\debug
+com.example.member3.demo.identity-updated_navigation_xml-1 C:\LTMobile\AndroidMessageApp\android\demo\identity\build\generated\updated_navigation_xml\debug
+com.example.member3.demo.identity-packageDebugResources-2 C:\LTMobile\AndroidMessageApp\android\demo\identity\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.example.member3.demo.identity-packageDebugResources-3 C:\LTMobile\AndroidMessageApp\android\demo\identity\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.example.member3.demo.identity-debug-4 C:\LTMobile\AndroidMessageApp\android\demo\identity\build\intermediates\merged_res\debug\mergeDebugResources
+com.example.member3.demo.identity-debug-5 C:\LTMobile\AndroidMessageApp\android\demo\identity\src\debug\res
+com.example.member3.demo.identity-main-6 C:\LTMobile\AndroidMessageApp\android\demo\identity\src\main\res
+gradleHome-0 C:\Users\Huu Chi\.gradle

@@ -1,0 +1,37 @@
+12-07 13:24:29.951  7149  7167 I TestRunner: started: malformedPageIsAnErrorAndDoesNotInventPeople(com.example.member3.demo.identity.IdentitySmokeTest)
+12-07 13:24:29.963  1381  2066 I AbstractContentDataManager: AbstractContentDataManager.importRecords():348 importRecords() : Success : Count = 0
+12-07 13:24:29.965   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.965   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.966   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.966   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.966   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.966   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.966   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.966   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.967  1381  2066 I AbstractContentDataManager: AbstractContentDataManager.importContentData():297 importContentData() : Ending import process
+12-07 13:24:29.970  1381  2064 I Delight5Decoder: Delight5DecoderWrapper.unloadLanguageModel():1310 unloadLanguageModel() : 4, version [n/a]
+12-07 13:24:29.976   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.976   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.976   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.976   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.983   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.983   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.983   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.983   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.983   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.983   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.983   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.983   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:29.987  7149  7149 D ViewRootImpl: Skipping stats log for color mode
+12-07 13:24:30.000   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.001   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.001   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.001   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.001   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.001   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.001   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.001   530   566 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-07 13:24:30.004  1381  2066 I PersonalLanguageModelUpdater: PersonalLanguageModelUpdater$UpdateOperation.performInternal():165 run() : Added 0 words and 0 shortcuts
+12-07 13:24:30.004  1381  2066 I DynamicLanguageModelOperation: DynamicLanguageModelOperation.perform():43 perform() : 4 : jmq : Completed
+12-07 13:24:30.004  1381  2066 I Delight5Decoder: Delight5DecoderWrapper.asyncLoadLanguageModel():928 asyncLoadLanguageModel() : vi
+12-07 13:24:30.007  7149  7167 I TestRunner: finished: malformedPageIsAnErrorAndDoesNotInventPeople(com.example.member3.demo.identity.IdentitySmokeTest)
