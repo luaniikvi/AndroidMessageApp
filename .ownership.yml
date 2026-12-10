@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "note": "N1 branch feat/server-domain; producer/consumer review required for shared ports and contracts.",
+  "rules": [
+    {"branches":["feat/server-domain"],"paths":["server/src/bootstrap/**","server/src/foundation/**","server/src/domain/**","server/migrations/domain/**","server/tests/domain/**","server/tests/server/**","server/package.json","server/package-lock.json","server/tsconfig.json","server/Dockerfile","contracts/common/**","contracts/domain/**","contracts/fixtures/domain/**",".github/workflows/server.yml",".github/CODEOWNERS",".ownership.yml","infra/**","scripts/db/**","docs/n1/**"]},
+    {"branches":["feat/server-messaging"],"paths":["server/src/messaging/**","server/src/realtime/**","server/src/push/**","server/migrations/messaging/**","server/tests/messaging/**","contracts/messaging/**","contracts/fixtures/messaging/**","contracts/mock-server/**","scripts/contracts/**",".github/workflows/contracts.yml","docs/n2/**"]},
+    {"branches":["feat/android-identity-device"],"paths":["android/foundation/network/**","android/feature/identity/**","android/feature/device/**","android/demo/identity/**","docs/n3/**"]},
+    {"branches":["feat/android-conversations"],"paths":["android/app/**","android/foundation/contracts/**","android/foundation/ui/**","android/feature/conversations/**","android/feature/calls/**","android/demo/conversations/**","android/settings.gradle","android/build.gradle","android/gradle.properties","android/gradle/**","android/gradlew*","contracts/android/**",".github/workflows/android.yml",".gitignore","docs/n4/**"]},
+    {"branches":["feat/android-chat"],"paths":["android/foundation/realtime/**","android/feature/chat/**","android/demo/chat/**","docs/n5/**"]}
+  ]
+}

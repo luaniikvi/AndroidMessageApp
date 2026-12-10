@@ -1,0 +1,4 @@
+# Mốc 0: chưa có danh sách GitHub username/team N1–N5 được nhóm xác nhận.
+# Không đoán username hoặc chỉ định sai người review. Xem docs/n1/INTEGRATION_REQUESTS.md.
+# Ownership thực thi bằng server.yml + scripts/db/ownership.ts với rules từ base PR.
+# Nhóm cần thêm owner từng pattern và bật required review/checks trước baseline-v1.

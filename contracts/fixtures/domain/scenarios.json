@@ -1,0 +1,633 @@
+[
+  {
+    "schema": "UserPublic",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "displayName": "example",
+      "avatarAttachmentId": null,
+      "bio": null
+    }
+  },
+  {
+    "schema": "UserPublic",
+    "value": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "displayName": "Bob",
+      "avatarAttachmentId": null,
+      "bio": null
+    }
+  },
+  {
+    "schema": "UserPublic",
+    "value": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "displayName": "Charlie",
+      "avatarAttachmentId": null,
+      "bio": null
+    }
+  },
+  {
+    "schema": "UserPublic",
+    "value": {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "displayName": "Outsider",
+      "avatarAttachmentId": null,
+      "bio": null
+    }
+  },
+  {
+    "schema": "Conversation",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "type": "DIRECT",
+      "title": "example",
+      "avatarAttachmentId": null,
+      "peer": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "displayName": "Bob",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "myRole": null,
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "lastMessageId": null,
+        "lastSeq": 0,
+        "lastMessagePreview": null,
+        "lastMessageAt": null,
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    }
+  },
+  {
+    "schema": "Conversation",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "type": "GROUP",
+      "title": "example",
+      "avatarAttachmentId": null,
+      "peer": null,
+      "myRole": "OWNER",
+      "preferences": {
+        "pinned": false,
+        "hidden": false,
+        "muted": false
+      },
+      "summary": {
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "lastMessageId": null,
+        "lastSeq": 0,
+        "lastMessagePreview": null,
+        "lastMessageAt": null,
+        "unreadCount": 0
+      },
+      "createdAt": "2026-12-07T08:30:00Z"
+    }
+  },
+  {
+    "schema": "Member",
+    "value": {
+      "user": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "displayName": "example",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "role": "OWNER",
+      "joinedAt": "2026-12-07T08:30:00Z"
+    }
+  },
+  {
+    "schema": "Member",
+    "value": {
+      "user": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "displayName": "Bob",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "role": "ADMIN",
+      "joinedAt": "2026-12-07T08:30:00Z"
+    }
+  },
+  {
+    "schema": "Member",
+    "value": {
+      "user": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "displayName": "Charlie",
+        "avatarAttachmentId": null,
+        "bio": null
+      },
+      "role": "MEMBER",
+      "joinedAt": "2026-12-07T08:30:00Z"
+    }
+  },
+  {
+    "schema": "Activity",
+    "value": {
+      "userId": "22222222-2222-4222-8222-222222222222",
+      "state": "UNKNOWN",
+      "lastSeenAt": null
+    }
+  },
+  {
+    "schema": "Poll",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "creatorId": "11111111-1111-4111-8111-111111111111",
+      "question": "example",
+      "options": [
+        {
+          "id": "88888888-8888-4888-8888-888888888888",
+          "text": "example",
+          "voteCount": 0
+        },
+        {
+          "id": "99999999-9999-4999-8999-999999999999",
+          "text": "example",
+          "voteCount": 0
+        }
+      ],
+      "myOptionId": null,
+      "totalVoters": 0,
+      "closed": false,
+      "version": 1,
+      "createdAt": "2026-12-07T08:30:00Z"
+    }
+  },
+  {
+    "schema": "Poll",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "creatorId": "11111111-1111-4111-8111-111111111111",
+      "question": "example",
+      "options": [
+        {
+          "id": "88888888-8888-4888-8888-888888888888",
+          "text": "example",
+          "voteCount": 0
+        },
+        {
+          "id": "99999999-9999-4999-8999-999999999999",
+          "text": "example",
+          "voteCount": 0
+        }
+      ],
+      "myOptionId": null,
+      "totalVoters": 0,
+      "closed": true,
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z"
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "RINGING",
+      "version": 1,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:45Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "CONNECTING",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:10Z",
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:45Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ACTIVE",
+      "version": 3,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:10Z",
+      "connectedAt": "2026-12-07T08:30:15Z",
+      "endedAt": null,
+      "expiresAt": null,
+      "endReason": null,
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:10Z",
+      "connectedAt": "2026-12-07T08:30:15Z",
+      "endedAt": "2026-12-07T08:31:00Z",
+      "expiresAt": null,
+      "endReason": "HANGUP",
+      "endedBy": "11111111-1111-4111-8111-111111111111",
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "VIDEO",
+      "state": "RINGING",
+      "version": 1,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:45Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "VIDEO",
+      "state": "CONNECTING",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:10Z",
+      "connectedAt": null,
+      "endedAt": null,
+      "expiresAt": "2026-12-07T08:30:45Z",
+      "endReason": null,
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "VIDEO",
+      "state": "ACTIVE",
+      "version": 3,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:10Z",
+      "connectedAt": "2026-12-07T08:30:15Z",
+      "endedAt": null,
+      "expiresAt": null,
+      "endReason": null,
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "VIDEO",
+      "state": "ENDED",
+      "version": 4,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": "2026-12-07T08:30:10Z",
+      "connectedAt": "2026-12-07T08:30:15Z",
+      "endedAt": "2026-12-07T08:31:00Z",
+      "expiresAt": null,
+      "endReason": "HANGUP",
+      "endedBy": "11111111-1111-4111-8111-111111111111",
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:45Z",
+      "expiresAt": null,
+      "endReason": "DECLINED",
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:45Z",
+      "expiresAt": null,
+      "endReason": "MISSED",
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:45Z",
+      "expiresAt": null,
+      "endReason": "CANCELLED",
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:45Z",
+      "expiresAt": null,
+      "endReason": "HANGUP",
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:45Z",
+      "expiresAt": null,
+      "endReason": "CONNECTION_FAILED",
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:45Z",
+      "expiresAt": null,
+      "endReason": "DISCONNECTED",
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:45Z",
+      "expiresAt": null,
+      "endReason": "SESSION_REVOKED",
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:45Z",
+      "expiresAt": null,
+      "endReason": "ACCESS_REVOKED",
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "Call",
+    "value": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "conversationId": "11111111-1111-4111-8111-111111111111",
+      "callerId": "11111111-1111-4111-8111-111111111111",
+      "calleeId": "22222222-2222-4222-8222-222222222222",
+      "mode": "AUDIO",
+      "state": "ENDED",
+      "version": 2,
+      "createdAt": "2026-12-07T08:30:00Z",
+      "answeredAt": null,
+      "connectedAt": null,
+      "endedAt": "2026-12-07T08:30:45Z",
+      "expiresAt": null,
+      "endReason": "PERMISSION_DENIED",
+      "endedBy": null,
+      "canControl": false
+    }
+  },
+  {
+    "schema": "DomainEvent",
+    "value": {
+      "eventId": "11111111-1111-4111-8111-111111111111",
+      "version": 1,
+      "type": "conversation.updated",
+      "occurredAt": "2026-12-07T08:30:00Z",
+      "conversationId": null,
+      "data": {
+        "conversationId": "11111111-1111-4111-8111-111111111111"
+      }
+    }
+  },
+  {
+    "schema": "DomainEvent",
+    "value": {
+      "eventId": "11111111-1111-4111-8111-111111111111",
+      "version": 1,
+      "type": "membership.changed",
+      "occurredAt": "2026-12-07T08:30:00Z",
+      "conversationId": null,
+      "data": {
+        "conversationId": "11111111-1111-4111-8111-111111111111",
+        "userId": "11111111-1111-4111-8111-111111111111",
+        "action": "ADDED"
+      }
+    }
+  },
+  {
+    "schema": "DomainEvent",
+    "value": {
+      "eventId": "11111111-1111-4111-8111-111111111111",
+      "version": 1,
+      "type": "poll.updated",
+      "occurredAt": "2026-12-07T08:30:00Z",
+      "conversationId": null,
+      "data": {
+        "pollId": "11111111-1111-4111-8111-111111111111",
+        "version": 1
+      }
+    }
+  },
+  {
+    "schema": "DomainEvent",
+    "value": {
+      "eventId": "11111111-1111-4111-8111-111111111111",
+      "version": 1,
+      "type": "session.revoked",
+      "occurredAt": "2026-12-07T08:30:00Z",
+      "conversationId": null,
+      "data": {
+        "sessionId": "11111111-1111-4111-8111-111111111111"
+      }
+    }
+  },
+  {
+    "schema": "DomainEvent",
+    "value": {
+      "eventId": "11111111-1111-4111-8111-111111111111",
+      "version": 1,
+      "type": "call.invited",
+      "occurredAt": "2026-12-07T08:30:00Z",
+      "conversationId": null,
+      "data": {
+        "callId": "11111111-1111-4111-8111-111111111111",
+        "version": 1
+      }
+    }
+  },
+  {
+    "schema": "DomainEvent",
+    "value": {
+      "eventId": "11111111-1111-4111-8111-111111111111",
+      "version": 1,
+      "type": "call.updated",
+      "occurredAt": "2026-12-07T08:30:00Z",
+      "conversationId": null,
+      "data": {
+        "callId": "11111111-1111-4111-8111-111111111111",
+        "version": 1
+      }
+    }
+  },
+  {
+    "schema": "DomainEvent",
+    "value": {
+      "eventId": "11111111-1111-4111-8111-111111111111",
+      "version": 1,
+      "type": "call.signal",
+      "occurredAt": "2026-12-07T08:30:00Z",
+      "conversationId": null,
+      "data": {
+        "signalId": "11111111-1111-4111-8111-111111111111",
+        "callId": "11111111-1111-4111-8111-111111111111",
+        "negotiationId": "11111111-1111-4111-8111-111111111111",
+        "type": "OFFER",
+        "sdp": "example",
+        "fromUserId": "11111111-1111-4111-8111-111111111111"
+      }
+    }
+  }
+]

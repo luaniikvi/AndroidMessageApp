@@ -1,0 +1,17 @@
+# Dùng trên Linux host/VPS có public IP. Không commit turnserver.local.conf.
+listening-port=3478
+fingerprint
+use-auth-secret
+static-auth-secret=REPLACE_WITH_LOCAL_RANDOM_SECRET
+realm=turn.example.invalid
+server-name=turn.example.invalid
+external-ip=REPLACE_WITH_PUBLIC_IP
+min-port=49160
+max-port=49200
+no-cli
+no-multicast-peers
+no-loopback-peers
+stale-nonce=600
+user-quota=12
+total-quota=1200
+# Không log SDP/ICE/credential; cấu hình TLS/cert/5349 trên host triển khai ở Mốc 4.
