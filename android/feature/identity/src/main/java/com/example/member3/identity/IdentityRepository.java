@@ -7,6 +7,8 @@ import com.example.member3.network.ApiFailure;
 import com.example.member3.network.SessionStore;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -14,12 +16,20 @@ import org.json.JSONObject;
 public final class IdentityRepository {
     private final Api api;
     private final SessionStore sessions;
-    private final ExecutorService storage = Executors.newSingleThreadExecutor();
-    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService storage;
+    private final Executor main;
+    private final AtomicBoolean closed = new AtomicBoolean();
 
     public IdentityRepository(Api api, SessionStore sessions) {
+        this(api, sessions, Executors.newSingleThreadExecutor(),
+                command -> new Handler(Looper.getMainLooper()).post(command));
+    }
+
+    IdentityRepository(Api api, SessionStore sessions, ExecutorService storage, Executor main) {
         this.api = api;
         this.sessions = sessions;
+        this.storage = storage;
+        this.main = main;
     }
 
     public Api.Task call(String method, String path, JSONObject body, boolean auth, Api.Callback callback) {
@@ -33,33 +43,39 @@ public final class IdentityRepository {
     }
 
     public Api.Task authenticate(String path, JSONObject body, Api.Callback callback) {
-        long generation = this.sessions.generation();
+        final long generation;
+        final long startingIdentity;
+        synchronized (sessions) {
+            generation = sessions.generation();
+            startingIdentity = sessions.identityEpoch();
+        }
         AtomicBoolean cancelled = new AtomicBoolean();
         Api.Task task = this.api.request("POST", path, body, false, (data, error) -> {
-            if (cancelled.get() || storage.isShutdown()) return;
+            if (cancelled.get() || closed.get()) return;
             if (error != null) {
-                callback.complete(null, error);
+                deliver(null, error, startingIdentity, cancelled, callback);
                 return;
             }
-            this.storage.execute(() -> {
+            try { this.storage.execute(() -> {
                 ApiFailure issue = null;
+                long identity = startingIdentity;
                 try {
-                    if (cancelled.get()) return;
+                    if (cancelled.get() || closed.get()) return;
                     validate("GET", "me", ((JSONObject)data).getJSONObject("user"));
-                    if (!this.sessions.replace(generation, (JSONObject)data)) {
-                        throw new Exception();
+                    synchronized (sessions) {
+                        if (!sessions.replace(generation, (JSONObject)data)) {
+                            throw new ApiFailure("SESSION_REVOKED");
+                        }
+                        identity = sessions.identityEpoch();
                     }
                 }
                 catch (Exception e) {
-                    issue = new ApiFailure("INVALID_RESPONSE");
+                    issue = e instanceof ApiFailure ? (ApiFailure)e : new ApiFailure("INVALID_RESPONSE");
                 }
-                ApiFailure failure = issue;
-                this.main.post(() -> {
-                    if (!cancelled.get()) {
-                        callback.complete(data, failure);
-                    }
-                });
-            });
+                deliver(data, issue, identity, cancelled, callback);
+            }); } catch (RejectedExecutionException rejected) {
+                if (!closed.get()) throw rejected;
+            }
         });
         return () -> {
             cancelled.set(true);
@@ -68,7 +84,18 @@ public final class IdentityRepository {
     }
 
     public void close() {
+        closed.set(true);
         this.storage.shutdownNow();
+    }
+
+    private void deliver(Object data, ApiFailure error, long identity, AtomicBoolean cancelled, Api.Callback callback) {
+        main.execute(() -> {
+            if (cancelled.get() || closed.get()) return;
+            synchronized (sessions) {
+                ApiFailure failure = identity == sessions.identityEpoch() ? error : new ApiFailure("SESSION_REVOKED");
+                callback.complete(failure == null ? data : null, failure);
+            }
+        });
     }
 
     private static void validate(String method, String path, Object data) throws Exception {
