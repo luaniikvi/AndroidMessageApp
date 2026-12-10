@@ -14,6 +14,7 @@ android {
 
 dependencies {
     api(project(":foundation:contracts"))
+    implementation(project(":foundation:network"))
     api(libs.appcompat)
     api(libs.lifecycle.viewmodel)
     implementation(libs.recyclerview)
