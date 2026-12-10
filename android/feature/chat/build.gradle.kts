@@ -16,6 +16,7 @@ android {
 dependencies {
     api(project(":foundation:contracts"))
     implementation(project(":foundation:network"))
+    implementation(project(":foundation:realtime"))
     implementation(project(":foundation:n4"))
     api(libs.appcompat)
     api(libs.lifecycle.viewmodel)
