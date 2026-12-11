@@ -170,7 +170,7 @@ implements AutoCloseable {
             c.setSound(null, null);
         }
         manager.createNotificationChannel(c);
-        Intent intent = new Intent(this.context, DeviceChatActivity.class).setAction("member3.chat." + id).putExtra("conversationId", id);
+        Intent intent = ChatRoute.intent(this.context, id);
         PendingIntent open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Icon icon = Icon.createWithResource((Context)this.context, (int)R.drawable.device_chat);
         Person person = new Person.Builder().setName((CharSequence)title).setKey(id).setIcon(icon).build();

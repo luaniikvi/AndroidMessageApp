@@ -31,7 +31,7 @@ extends AppCompatActivity {
         this.host = (DeviceHost)this.getApplication();
         this.host.sessionStore().addCleanup(this.logout);
         try {
-            this.conversation = this.getIntent().getStringExtra("conversationId");
+            this.conversation = this.getIntent().getStringExtra(ChatRoute.CONVERSATION_ID);
             if (!UUID.fromString(this.conversation).toString().equalsIgnoreCase(this.conversation) || this.host.sessionStore().token() == null) {
                 this.finish();
                 return;
