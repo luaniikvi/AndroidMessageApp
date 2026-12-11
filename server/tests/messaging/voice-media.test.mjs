@@ -1,6 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { demoHost, fixture as f } from "./demo-host.mjs";
 
 let h, base;
@@ -52,7 +53,7 @@ after(async () => {
 });
 
 test("ADTS AAC voice upload is sniffed as canonical audio/aac for CHAT", async () => {
-  const bytes = adts(Buffer.alloc(24, 0x21), Buffer.alloc(16, 0x22));
+  const bytes = readFileSync(new URL("./fixtures/voice-100ms.aac", import.meta.url));
   const [status, body] = await upload(
     bytes,
     "voice.m4a",
