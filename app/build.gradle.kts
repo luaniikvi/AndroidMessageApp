@@ -16,7 +16,8 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = providers.gradleProperty("chatHostRunner").orElse(
+            "androidx.test.runner.AndroidJUnitRunner").get()
         javaCompileOptions {
             annotationProcessorOptions {
                 arguments += mapOf("room.schemaLocation" to "$projectDir/schemas")
@@ -44,6 +45,10 @@ android {
         buildConfig = true
     }
     sourceSets.getByName("test").resources.srcDir("src/debug/assets")
+    // Isolated Application fixture; opt in without replacing the production app in normal tests.
+    if (providers.gradleProperty("chatHostRunner").isPresent) {
+        sourceSets.getByName("androidTest").java.srcDir("src/chatHostTest/java")
+    }
     testOptions { animationsDisabled = true }
 
 }
@@ -69,6 +74,7 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(project(":feature:device"))
     annotationProcessor(libs.org.projectlombok.lombok)
     annotationProcessor(libs.room.compiler)
     compileOnly(libs.lombok)
