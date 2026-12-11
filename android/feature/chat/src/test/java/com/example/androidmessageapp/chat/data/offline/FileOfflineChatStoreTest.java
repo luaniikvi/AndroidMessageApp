@@ -1,5 +1,6 @@
 package com.example.androidmessageapp.chat.data.offline;
 
+import com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Attachment;
 import com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Callback;
 import com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Command;
 import com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Failure;
@@ -81,7 +82,11 @@ public class FileOfflineChatStoreTest {
         assertEquals(1L, snapshot.history.get(0).sequence);
         assertEquals(2L, snapshot.history.get(1).sequence);
         assertEquals(Kind.FILE, snapshot.history.get(1).kind);
-        assertEquals(Collections.singletonList(uuid(3000 + 2)), snapshot.history.get(1).attachmentIds);
+        assertEquals(Collections.singletonList(uuid(3000 + 2)),
+                ids(snapshot.history.get(1).attachments));
+        assertEquals("voice-2.aac", snapshot.history.get(1).attachments.get(0).fileName);
+        assertEquals("audio/aac", snapshot.history.get(1).attachments.get(0).mimeType);
+        assertEquals(2048L, snapshot.history.get(1).attachments.get(0).sizeBytes);
     }
 
     @Test
@@ -300,12 +305,20 @@ public class FileOfflineChatStoreTest {
     }
 
     private static Message message(long sequence, Kind kind) {
-        List<String> attachments = kind == Kind.FILE
-                ? Collections.singletonList(uuid(3000 + sequence)) : Collections.emptyList();
+        List<Attachment> attachments = kind == Kind.FILE
+                ? Collections.singletonList(new Attachment(uuid(3000 + sequence), "voice-"
+                        + sequence + ".aac", "audio/aac", 2048, Instant.ofEpochMilli(sequence)))
+                : Collections.emptyList();
         return Message.restore(uuid(4000 + sequence), uuid(10_000 + sequence), USER, kind,
                 kind == Kind.TEXT ? "message " + sequence : "file " + sequence,
                 sequence > 1 ? uuid(4000 + sequence - 1) : null, attachments, false, sequence,
                 Instant.ofEpochMilli(sequence));
+    }
+
+    private static List<String> ids(List<Attachment> attachments) {
+        List<String> values = new ArrayList<>();
+        for (Attachment attachment : attachments) values.add(attachment.id);
+        return values;
     }
 
     private static String uuid(long value) {

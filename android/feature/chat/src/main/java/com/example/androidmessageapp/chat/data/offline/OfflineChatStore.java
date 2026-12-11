@@ -189,14 +189,14 @@ public interface OfflineChatStore extends AutoCloseable {
         public final Kind kind;
         public final String text;
         public final String replyToMessageId;
-        public final List<String> attachmentIds;
+        public final List<Attachment> attachments;
         public final boolean recalled;
         public final long sequence;
         public final Instant createdAt;
 
         private Message(String id, String clientMessageId, String senderId, Kind kind, String text,
-                String replyToMessageId, List<String> attachmentIds, boolean recalled, long sequence,
-                Instant createdAt) {
+                String replyToMessageId, List<Attachment> attachments, boolean recalled,
+                long sequence, Instant createdAt) {
             this.id = ChatValues.id(id);
             this.clientMessageId = ChatValues.id(clientMessageId);
             this.senderId = ChatValues.id(senderId);
@@ -206,24 +206,25 @@ public interface OfflineChatStore extends AutoCloseable {
             if (sequence < 1) throw new IllegalArgumentException("Invalid sequence");
             this.recalled = recalled;
             if (recalled) {
-                if (text != null || replyToMessageId != null || !attachmentIds.isEmpty()) {
+                if (text != null || replyToMessageId != null || !attachments.isEmpty()) {
                     throw new IllegalArgumentException("Recalled payload must be cleared");
                 }
                 this.text = null;
                 this.replyToMessageId = null;
-                this.attachmentIds = Collections.emptyList();
+                this.attachments = Collections.emptyList();
             } else {
                 this.text = ChatValues.text(text, MAX_TEXT, kind == Kind.TEXT);
                 this.replyToMessageId = replyToMessageId == null ? null : ChatValues.id(replyToMessageId);
-                ArrayList<String> validated = new ArrayList<>();
-                for (String attachmentId : attachmentIds) {
-                    String value = ChatValues.id(attachmentId);
-                    if (validated.contains(value)) throw new IllegalArgumentException("Duplicate attachment");
-                    validated.add(value);
+                ArrayList<Attachment> validated = new ArrayList<>();
+                for (Attachment attachment : attachments) {
+                    if (validated.contains(attachment)) {
+                        throw new IllegalArgumentException("Duplicate attachment");
+                    }
+                    validated.add(attachment);
                 }
                 if (kind == Kind.TEXT && !validated.isEmpty()) throw new IllegalArgumentException("Text has attachments");
                 if (kind == Kind.FILE && validated.isEmpty()) throw new IllegalArgumentException("Missing attachments");
-                this.attachmentIds = Collections.unmodifiableList(validated);
+                this.attachments = Collections.unmodifiableList(validated);
             }
         }
 
@@ -234,8 +235,11 @@ public interface OfflineChatStore extends AutoCloseable {
             if (message.type == ChatMessage.Type.TEXT) kind = Kind.TEXT;
             else if (message.type == ChatMessage.Type.FILE) kind = Kind.FILE;
             else return null;
-            ArrayList<String> attachments = new ArrayList<>();
-            for (ChatMessage.Attachment attachment : message.attachments) attachments.add(attachment.id);
+            ArrayList<Attachment> attachments = new ArrayList<>();
+            for (ChatMessage.Attachment attachment : message.attachments) {
+                attachments.add(new Attachment(attachment.id, attachment.fileName, attachment.mimeType,
+                        attachment.sizeBytes, attachment.createdAt));
+            }
             String replyTo = message.replyTo == null ? null : message.replyTo.messageId;
             return new Message(message.id, message.clientMessageId, message.senderId, kind,
                     message.recalled ? null : message.text,
@@ -245,11 +249,57 @@ public interface OfflineChatStore extends AutoCloseable {
         }
 
         public static Message restore(String id, String clientMessageId, String senderId, Kind kind,
-                String text, String replyToMessageId, List<String> attachmentIds, boolean recalled,
+                String text, String replyToMessageId, List<Attachment> attachments, boolean recalled,
                 long sequence, Instant createdAt) {
-            Objects.requireNonNull(attachmentIds);
+            Objects.requireNonNull(attachments);
             return new Message(id, clientMessageId, senderId, kind, text, replyToMessageId,
-                    attachmentIds, recalled, sequence, createdAt);
+                    attachments, recalled, sequence, createdAt);
+        }
+    }
+
+    /** Cached attachment metadata; no bytes, URL or grant is ever persisted. */
+    final class Attachment {
+        public final String id;
+        public final String fileName;
+        public final String mimeType;
+        public final long sizeBytes;
+        public final Instant createdAt;
+
+        public Attachment(String id, String fileName, String mimeType, long sizeBytes,
+                Instant createdAt) {
+            this.id = ChatValues.id(id);
+            this.fileName = checked(fileName);
+            this.mimeType = checked(mimeType);
+            if (sizeBytes < 0) throw new IllegalArgumentException("Invalid attachment size");
+            this.sizeBytes = sizeBytes;
+            this.createdAt = Objects.requireNonNull(createdAt);
+        }
+
+        private static String checked(String value) {
+            if (value == null || value.isEmpty() || value.length() > 300) {
+                throw new IllegalArgumentException("Invalid attachment metadata");
+            }
+            for (int index = 0; index < value.length(); index++) {
+                if (Character.isISOControl(value.charAt(index))) {
+                    throw new IllegalArgumentException("Invalid attachment metadata");
+                }
+            }
+            return value;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof Attachment)) return false;
+            Attachment that = (Attachment) other;
+            return id.equals(that.id) && fileName.equals(that.fileName)
+                    && mimeType.equals(that.mimeType) && sizeBytes == that.sizeBytes
+                    && createdAt.equals(that.createdAt);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(id, fileName, mimeType, sizeBytes, createdAt);
         }
     }
 

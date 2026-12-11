@@ -343,11 +343,19 @@ public final class FileOfflineChatStore implements OfflineChatStore {
         object.put("kind", message.kind.name());
         if (message.text != null) object.put("text", message.text);
         if (message.replyToMessageId != null) object.put("replyTo", message.replyToMessageId);
-        object.put("attachments", new JSONArray(message.attachmentIds));
+        JSONArray attachments = new JSONArray();
+        for (Attachment attachment : message.attachments) attachments.put(encode(attachment));
+        object.put("attachments", attachments);
         object.put("recalled", message.recalled);
         object.put("sequence", message.sequence);
         object.put("createdAt", message.createdAt.toEpochMilli());
         return object;
+    }
+
+    private static JSONObject encode(Attachment attachment) throws JSONException {
+        return new JSONObject().put("id", attachment.id).put("fileName", attachment.fileName)
+                .put("mimeType", attachment.mimeType).put("sizeBytes", attachment.sizeBytes)
+                .put("createdAt", attachment.createdAt.toEpochMilli());
     }
 
     private static Command decodeCommand(JSONObject object) throws JSONException {
@@ -355,7 +363,7 @@ public final class FileOfflineChatStore implements OfflineChatStore {
                 Kind.valueOf(object.getString("kind")),
                 object.isNull("text") ? null : object.getString("text"),
                 object.isNull("replyTo") ? null : object.getString("replyTo"),
-                attachments(object), Instant.ofEpochMilli(object.getLong("createdAt")));
+                attachmentIds(object), Instant.ofEpochMilli(object.getLong("createdAt")));
     }
 
     private static Message decodeMessage(JSONObject object) throws JSONException {
@@ -367,13 +375,32 @@ public final class FileOfflineChatStore implements OfflineChatStore {
                 Instant.ofEpochMilli(object.getLong("createdAt")));
     }
 
-    private static List<String> attachments(JSONObject object) throws JSONException {
+    private static List<String> attachmentIds(JSONObject object) throws JSONException {
         JSONArray array = object.optJSONArray("attachments");
         List<String> values = new ArrayList<>();
         if (array != null) {
-            for (int index = 0; index < array.length(); index++) values.add(array.getString(index));
+            for (int index = 0; index < array.length(); index++) {
+                values.add(array.getString(index));
+            }
         }
         return values;
+    }
+
+    private static List<Attachment> attachments(JSONObject object) throws JSONException {
+        JSONArray array = object.optJSONArray("attachments");
+        List<Attachment> values = new ArrayList<>();
+        if (array != null) {
+            for (int index = 0; index < array.length(); index++) {
+                values.add(attachment(array.getJSONObject(index)));
+            }
+        }
+        return values;
+    }
+
+    private static Attachment attachment(JSONObject object) throws JSONException {
+        return new Attachment(object.getString("id"), object.getString("fileName"),
+                object.getString("mimeType"), object.getLong("sizeBytes"),
+                Instant.ofEpochMilli(object.getLong("createdAt")));
     }
 
     private static void quarantine(File file) {
