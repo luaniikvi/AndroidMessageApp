@@ -352,31 +352,39 @@ export function messages({ access, emit, push }) {
     updated(t, c);
     return cursor;
   }
-  async function summary(t, u, c) {
-    await auth(t, u, c, "READ");
-    const x = await one(
-      t,
-      "SELECT x.* FROM messaging.conversation_summaries s JOIN messaging.messages x ON x.id=s.last_message_id WHERE s.conversation_id=$1",
-      [c],
-    );
-    const n = await one(
-      t,
-      "SELECT count(*)::int AS n FROM messaging.messages WHERE conversation_id=$1 AND sender_id<>$2 AND NOT recalled AND seq>coalesce((SELECT seq FROM messaging.read_cursors WHERE conversation_id=$1 AND user_id=$2),0)",
-      [c, u],
-    );
-    return {
-      conversationId: c,
-      lastMessageId: x?.id ?? null,
-      lastSeq: Number(x?.seq ?? 0),
-      lastMessagePreview: x
-        ? x.recalled
-          ? "Tin nhắn đã thu hồi"
-          : (x.body ?? x.type)
+  async function summaries(t, u, ids) {
+    const unique = [...new Set(ids)];
+    // Keep the access port's locks and policy checks for every requested ID.
+    for (const c of unique) await auth(t, u, c, "READ");
+    if (!unique.length) return new Map();
+    const values = await rows(t, `
+      SELECT requested.conversation_id, x.id, x.seq, x.recalled, x.body,
+        x.type, x.created_at, unread.n
+      FROM unnest($1::uuid[]) WITH ORDINALITY AS requested(conversation_id, position)
+      LEFT JOIN messaging.conversation_summaries s USING (conversation_id)
+      LEFT JOIN messaging.messages x ON x.id=s.last_message_id
+      LEFT JOIN messaging.read_cursors r
+        ON r.conversation_id=requested.conversation_id AND r.user_id=$2
+      CROSS JOIN LATERAL (
+        SELECT count(*)::int AS n FROM messaging.messages m
+        WHERE m.conversation_id=requested.conversation_id AND m.sender_id<>$2
+          AND NOT m.recalled AND m.seq>coalesce(r.seq,0)
+      ) unread ORDER BY requested.position`, [unique, u]);
+    return new Map(values.map(x => [x.conversation_id, {
+      conversationId: x.conversation_id,
+      lastMessageId: x.id ?? null,
+      lastSeq: Number(x.seq ?? 0),
+      lastMessagePreview: x.id
+        ? x.recalled ? "Tin nhắn đã thu hồi" : (x.body ?? x.type)
         : null,
-      lastMessageAt: x ? date(x.created_at) : null,
-      unreadCount: n.n,
-    };
+      lastMessageAt: x.id ? date(x.created_at) : null,
+      unreadCount: x.n,
+    }]));
   }
+  async function summary(t, u, c) {
+    return (await summaries(t, u, [c])).get(c);
+  }
+
   return {
     create,
     get: async (t, u, id) => view(t, await locked(t, id, u), u),
@@ -384,6 +392,7 @@ export function messages({ access, emit, push }) {
     mutate,
     receipts,
     summary,
+    summaries,
     forward: async (t, u, id, b) =>
       create(
         t,
