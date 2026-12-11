@@ -1,8 +1,10 @@
 package com.example.androidmessageapp.shell;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.widget.Toast;
 import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -11,7 +13,9 @@ import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import com.example.androidmessageapp.chat.data.AttachmentModels;
 import com.example.androidmessageapp.chat.data.Subscription;
+import com.example.androidmessageapp.chat.view.AttachmentOpenRules;
 import com.example.androidmessageapp.chat.view.ChatNavigation;
+import com.example.androidmessageapp.feature.chat.R;
 import com.example.androidmessageapp.foundation.contracts.Route;
 import com.example.member3.network.SessionStore;
 import java.io.File;
@@ -90,22 +94,45 @@ final class ProductionChatNavigation implements ChatNavigation, DefaultLifecycle
                     if (active()) result.accept(uri);
                 }));
         pending.add(cancel);
-        try { launcher.get().launch(new String[] {"image/*", "video/*", "application/pdf", "text/plain"}); }
+        try { launcher.get().launch(AttachmentOpenRules.pickerMimeTypes()); }
         catch (RuntimeException failure) { pending.remove(cancel); cancel.run(); throw failure; }
         return () -> activity.runOnUiThread(() -> { pending.remove(cancel); cancel.run(); });
     }
 
     @Override public void openAttachment(File file, AttachmentModels.Metadata metadata) {
-        if (!active()) return;
+        if (!active() || file == null || metadata == null) return;
+        AttachmentOpenRules.Target target;
         try {
-            File canonical = file.getCanonicalFile();
-            if (!canonical.getParentFile().equals(activity.getCacheDir().getCanonicalFile())
-                    || !canonical.getName().startsWith(".attachment-") || !canonical.isFile())
-                throw new IllegalArgumentException("Private completed attachment required");
-            Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".attachments", canonical);
-            activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, metadata.mimeType)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-        } catch (IOException error) { throw new IllegalArgumentException("Attachment unavailable", error); }
+            target = AttachmentOpenRules.inspect(file, activity.getCacheDir());
+        } catch (IOException error) {
+            notice(R.string.chat_attachment_unavailable);
+            return;
+        }
+        if (target.status == AttachmentOpenRules.Status.MISSING) {
+            notice(R.string.chat_attachment_missing);
+            return;
+        }
+        File canonical = target.file;
+        Uri uri;
+        try {
+            uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".attachments", canonical);
+        } catch (IllegalArgumentException error) {
+            notice(R.string.chat_attachment_unavailable);
+            return;
+        }
+        Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, metadata.mimeType)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            activity.startActivity(view);
+        } catch (ActivityNotFoundException error) {
+            notice(R.string.chat_attachment_no_viewer);
+        } catch (SecurityException error) {
+            notice(R.string.chat_attachment_unavailable);
+        }
+    }
+
+    private void notice(int message) {
+        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
     }
 
     private void close() {

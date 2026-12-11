@@ -43,4 +43,26 @@
     <string name="chat_downloading">Downloading attachment? %1$d%%</string>
     <string name="chat_downloaded">Attachment saved in private cache</string>
     <string name="chat_open_download">Open downloaded attachment</string>
+    <string name="chat_sender_self">Bạn</string>
+    <string name="chat_message_sending">Đang gửi…</string>
+    <string name="chat_message_not_sent">Chưa gửi được</string>
+    <string name="chat_message_delivered">Đã nhận</string>
+    <string name="chat_message_recalled">Tin nhắn đã được thu hồi</string>
+    <string name="chat_message_forwarded">Chuyển tiếp</string>
+    <string name="chat_message_pinned">Đã ghim</string>
+    <string name="chat_message_poll">Bình chọn</string>
+    <string name="chat_message_reply_line">Trả lời %1$s</string>
+    <string name="chat_message_reply_recalled">tin nhắn đã thu hồi</string>
+    <string name="chat_message_reply_file">tệp đính kèm</string>
+    <string name="chat_message_reply_poll">bình chọn</string>
+    <string name="chat_message_reply_message">tin nhắn</string>
+    <string name="chat_reaction_part">%1$s %2$d</string>
+    <string name="chat_reaction_part_mine">%1$s %2$d (bạn)</string>
+    <plurals name="chat_message_seen_by">
+        <item quantity="one">Đã xem bởi %1$d</item>
+        <item quantity="other">Đã xem bởi %1$d</item>
+    </plurals>
+    <string name="chat_attachment_unavailable">Không mở được tệp đính kèm.</string>
+    <string name="chat_attachment_missing">Tệp đính kèm không còn trong bộ nhớ tạm. Hãy tải lại.</string>
+    <string name="chat_attachment_no_viewer">Không có ứng dụng phù hợp để mở tệp này.</string>
 </resources>

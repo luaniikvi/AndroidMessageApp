@@ -1,5 +1,7 @@
 package com.example.androidmessageapp.chat.view;
 
+import android.content.Context;
+import android.content.res.Resources;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,7 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.androidmessageapp.feature.chat.R;
 import com.example.androidmessageapp.chat.models.ChatMessage;
 import com.example.androidmessageapp.chat.models.MessageRow;
-import java.util.ArrayList;
+import java.time.ZoneId;
 import java.util.List;
 
 /** Stable identity and item-level updates; message text is never written to logs. */
@@ -25,6 +27,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         void messageMenu(View anchor, ChatMessage message);
     }
     private Actions actions;
+    private String selfUserId = "";
     ChatMessageAdapter() {
         super(new DiffUtil.ItemCallback<MessageRow>() {
             @Override public boolean areItemsTheSame(@NonNull MessageRow a, @NonNull MessageRow b) {
@@ -36,6 +39,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         });
     }
     void setActions(Actions actions) { this.actions = actions; }
+    void setSelfUserId(String selfUserId) { this.selfUserId = selfUserId == null ? "" : selfUserId; }
     int positionOf(String key) {
         List<MessageRow> rows = getCurrentList();
         for (int i = 0; i < rows.size(); i++) if (rows.get(i).stableKey.equals(key)) return i;
@@ -47,7 +51,11 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     }
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
         MessageRow row = getItem(position);
-        holder.message.setText(label(row));
+        holder.message.setText(label(holder.message.getContext(), row));
+        boolean mine = row.message != null
+                ? ChatMessageFormat.isMine(row.message.senderId, selfUserId) : true;
+        holder.message.setTextAlignment(mine
+                ? View.TEXT_ALIGNMENT_VIEW_END : View.TEXT_ALIGNMENT_VIEW_START);
         holder.retry.setVisibility(row.sendState == MessageRow.SendState.FAILED ? View.VISIBLE : View.GONE);
         holder.retry.setOnClickListener(v -> { if (actions != null) actions.retry(row); });
         ChatMessage message = row.message;
@@ -62,27 +70,94 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             return true;
         });
     }
-    private static String label(MessageRow row) {
+
+    private String label(Context context, MessageRow row) {
+        String selfLabel = context.getString(R.string.chat_sender_self);
         if (row.message == null) {
             String body = row.pendingRequest != null ? row.pendingRequest.text
                     : row.pendingFileRequest == null ? "" : row.pendingFileRequest.text;
-            if (row.sendState == MessageRow.SendState.FAILED) return body + "\n" + "Not sent";
-            return body + "\n" + "Sending…";
+            String state = context.getString(row.sendState == MessageRow.SendState.FAILED
+                    ? R.string.chat_message_not_sent : R.string.chat_message_sending);
+            return selfLabel + "\n" + (body == null ? "" : body) + "\n" + state;
         }
         ChatMessage message = row.message;
-        if (message.recalled) return "Message recalled";
-        String body = message.type == ChatMessage.Type.FILE ? message.attachments.get(0).fileName
-                : message.type == ChatMessage.Type.POLL ? "Poll" : message.text;
-        if (message.forwarded) body = "Forwarded · " + body;
-        if (message.replyTo != null) body = "Reply · " + body;
-        if (message.pinned) body = "Pinned · " + body;
-        if (message.receiptCounts.recipientCount > 0) {
-            if (message.receiptCounts.readCount > 0) body += "\nSeen by " + message.receiptCounts.readCount;
-            else if (message.receiptCounts.deliveredCount > 0) body += "\nDelivered";
+        StringBuilder text = new StringBuilder();
+        text.append(ChatMessageFormat.senderTag(message.senderId, selfUserId, selfLabel))
+                .append(" \u00B7 ")
+                .append(ChatMessageFormat.time(message.createdAt, ZoneId.systemDefault()));
+        if (message.recalled) {
+            return text.append('\n').append(context.getString(R.string.chat_message_recalled)).toString();
         }
-        if (!message.reactions.isEmpty()) body += "\nReactions: " + message.reactions.size();
-        return body;
+        if (message.forwarded) {
+            text.append('\n').append(context.getString(R.string.chat_message_forwarded));
+        }
+        if (message.pinned) {
+            text.append('\n').append(context.getString(R.string.chat_message_pinned));
+        }
+        if (message.replyTo != null) {
+            text.append('\n').append(replyLine(context, message.replyTo));
+        }
+        String body = body(context, message);
+        if (!body.isEmpty()) text.append('\n').append(body);
+        appendReceipts(context.getResources(), message, text);
+        appendReactions(context.getResources(), message, text);
+        return text.toString();
     }
+
+    private static String body(Context context, ChatMessage message) {
+        if (message.type == ChatMessage.Type.POLL) {
+            return context.getString(R.string.chat_message_poll);
+        }
+        if (message.type == ChatMessage.Type.FILE) {
+            StringBuilder body = new StringBuilder();
+            if (message.text != null && !message.text.isEmpty()) body.append(message.text);
+            for (ChatMessage.Attachment attachment : message.attachments) {
+                if (body.length() > 0) body.append('\n');
+                body.append(attachment.fileName);
+            }
+            return body.toString();
+        }
+        return message.text == null ? "" : message.text;
+    }
+
+    private static String replyLine(Context context, ChatMessage.ReplyPreview reply) {
+        String preview;
+        if (reply.recalled) {
+            preview = context.getString(R.string.chat_message_reply_recalled);
+        } else if (reply.type == ChatMessage.Type.FILE) {
+            preview = context.getString(R.string.chat_message_reply_file);
+        } else if (reply.type == ChatMessage.Type.POLL) {
+            preview = context.getString(R.string.chat_message_reply_poll);
+        } else {
+            String text = ChatMessageFormat.preview(reply.textPreview);
+            preview = text.isEmpty() ? context.getString(R.string.chat_message_reply_message) : text;
+        }
+        return context.getString(R.string.chat_message_reply_line, preview);
+    }
+
+    private static void appendReceipts(Resources resources, ChatMessage message, StringBuilder text) {
+        if (message.receiptCounts.recipientCount <= 0) return;
+        if (message.receiptCounts.readCount > 0) {
+            text.append('\n').append(resources.getQuantityString(R.plurals.chat_message_seen_by,
+                    message.receiptCounts.readCount, message.receiptCounts.readCount));
+        } else if (message.receiptCounts.deliveredCount > 0) {
+            text.append('\n').append(resources.getString(R.string.chat_message_delivered));
+        }
+    }
+
+    private static void appendReactions(Resources resources, ChatMessage message, StringBuilder text) {
+        if (message.reactions.isEmpty()) return;
+        List<ChatMessageFormat.ReactionPart> parts = ChatMessageFormat.reactionParts(message.reactions);
+        text.append('\n');
+        for (int i = 0; i < parts.size(); i++) {
+            ChatMessageFormat.ReactionPart part = parts.get(i);
+            if (i > 0) text.append("  ");
+            text.append(resources.getString(part.mine
+                    ? R.string.chat_reaction_part_mine : R.string.chat_reaction_part,
+                    part.emoji, part.count));
+        }
+    }
+
     private static boolean same(MessageRow a, MessageRow b) {
         return a.sendState == b.sendState && a.failure == b.failure && a.message == b.message
                 && a.pendingRequest == b.pendingRequest && a.pendingFileRequest == b.pendingFileRequest;

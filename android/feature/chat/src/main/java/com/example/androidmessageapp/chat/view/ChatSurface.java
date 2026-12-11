@@ -89,6 +89,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         layoutManager.setStackFromEnd(true);
         list.setLayoutManager(layoutManager);
         list.setAdapter(adapter);
+        adapter.setSelfUserId(model.conversationScope().userId);
         bindActions();
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -388,10 +389,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                             return true;
                         });
             }
-            menu.getMenu().add(R.string.chat_recall).setOnMenuItemClickListener(item -> {
-                runAction(ChatActions.command(ChatActions.Kind.RECALL, message, null, null));
-                return true;
-            });
+            if (model.conversationScope().userId.equals(message.senderId)) {
+                menu.getMenu().add(R.string.chat_recall).setOnMenuItemClickListener(item -> {
+                    runAction(ChatActions.command(ChatActions.Kind.RECALL, message, null, null));
+                    return true;
+                });
+            }
             menu.getMenu().add(message.pinned ? R.string.chat_unpin : R.string.chat_pin)
                     .setOnMenuItemClickListener(item -> {
                         ChatActions.Kind kind = message.pinned ? ChatActions.Kind.UNPIN : ChatActions.Kind.PIN;
