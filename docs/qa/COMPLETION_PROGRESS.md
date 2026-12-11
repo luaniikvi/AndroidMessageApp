@@ -8,6 +8,33 @@ Cập nhật: **12/12/2026**, Asia/Bangkok. Snapshot mã nguồn: `0879328` cộ
 - Không khôi phục `README_N4.md`. Không sửa root README/ARCHITECTURE/checklist/contracts. Không chạy Gradle, không test DB/provider thật, không commit/push.
 - Các kết quả local trong tài liệu cũ chỉ là **bằng chứng sẵn có**, không tự động trở thành acceptance hiện tại.
 
+## Kết quả đã kiểm và push trên integration
+
+Các commit dưới đây đã được review và push riêng từng bước. Đây là tiến độ triển khai, chưa phải acceptance của toàn bộ checklist.
+
+| Commit | Thay đổi | Bằng chứng đã chạy |
+|---|---|---|
+| `1e64ba1` | Baseline môi trường test riêng | [Báo cáo baseline](LOCAL_BASELINE_2026-12-12.md): offline/PostgreSQL, 354 JVM tests, APK main qua HTTPS local và process-death restore |
+| `e350a05` | Tài liệu lịch sử và liên kết | Quét relative Markdown links pass |
+| `33e8d8b` | Fence session dù persistence/cleanup lỗi | Network/identity/device JVM pass; disk logout ngoài main còn phải hoàn thiện |
+| `4389f65` | Lỗi action không tự xóa room hợp lệ | Chat JVM pass; giữ fence room bị revoke, chưa tự mở lại trước reauthorization |
+| `6585b85` | Picker đúng MIME, xử lý viewer/file thiếu, sender/time/reaction | Chat/app JVM pass; viewer thật và tên người gửi group còn giới hạn |
+| `2e96828` | Relay-only debug và selected-pair stats | Calls JVM 6 tests pass; candidate nominated đơn lẻ không chứng minh relay; chưa test TURN Internet |
+| `3527ab0` | Proxy trust hẹp, DB/shutdown deadline | Offline và PostgreSQL gates pass, gồm 21 server tests; DB timeout thực tế tiếp tục được kiểm riêng |
+| `56bd2f0` | Chặn release endpoint sai | Default domain pass; rỗng/localhost release fail đúng gate; debug localhost pass |
+| `f70cefc` | Session check trong transaction messaging, chuẩn hóa 429 | Offline/PostgreSQL messaging regressions pass; race với auth thật tiếp tục được kiểm riêng |
+| `01f4f02`, `ad9de0c` | Backend nhận CHAT FILE AAC theo content | 3 voice tests pass, có AAC tone giải mã được; Android record/playback đang triển khai |
+| `d4c9f83` | Log messaging/realtime/after-commit chỉ mã cố định | 5 focused tests pass; chưa phải audit toàn bộ secret/history |
+| `75fd326` | Receipt chỉ announce khi cursor thực sự tăng | 5 tests pass trên PostgreSQL, gồm lặp/đi lùi/read và tách user; phần coalescing Android đang làm |
+
+Image `android-message-runtime:completion-20261212` được build từ source đến `d4c9f83`. Test Docker default CMD pass: auth, gửi tin, nhận Socket.IO và SIGTERM exit 0. Image cần build lại nếu source runtime thay đổi.
+
+Release build tại source Android `2e96828` + endpoint gate `56bd2f0`: assembleRelease, bundleRelease và lintRelease pass (0 error, 29 warning, 3 hint). APK ký bằng khóa TEST RSA 3072 ngoài Git đã verify v3, cài sạch và mở launcher trên AVD riêng. SHA-256 APK TEST: `B851BB2E7C51D1FC6601302155E5EF114B3B15D2FB662705D584C128CF445B8B`. Chưa test nâng cấp hoặc luồng login release qua domain. AVD từng hiện ANR của System UI; sau chọn Wait launcher hiển thị, crash buffer app rỗng. Kết quả này không chứng minh app không ANR trên phần cứng thật. Cần build và kiểm lại sau các thay đổi Android tiếp theo.
+
+Môi trường được tạo riêng: PostgreSQL 17, AVD API 37 `emulator-5580`, keystore TEST ngoài tracked source. Không dùng dữ liệu thật để seed/reset. Kiểm HTTPS public trả **502** ở health/ready/me; baseline domain cũ không chứng minh deployment đang hoạt động. Chưa có credential provider thật hoặc hai điện thoại thật.
+
+Các phiên tiếp theo đang xử lý socket expiry/retry, logout/reset token, receipt monotonic/coalescing, push failure isolation, reauthorization room, voice Android, race PostgreSQL và backup/restore local. Không suy ra pass từ việc phiên đã khởi chạy.
+
 ## Tổng hợp 169 mục checklist
 
 | Nhóm | Số mục | Trạng thái trong wave | Bằng chứng local sẵn có | Còn thiếu để đóng |
