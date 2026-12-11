@@ -1,0 +1,76 @@
+package com.example.androidmessageapp.shell;
+
+import android.content.Context;
+import android.os.Looper;
+import com.example.androidmessageapp.chat.data.ChatSession;
+import com.example.androidmessageapp.feature.groups.data.HttpPeopleSource;
+import com.example.androidmessageapp.feature.n4.data.N4Api;
+import com.example.androidmessageapp.foundation.contracts.*;
+import com.example.member3.network.*;
+import java.time.Clock;
+import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** One authenticated application's feature binding. Close before retry or replacement.
+ * The Application owns the HTTP client/executors and installs a new shell for each binding.
+ */
+public final class ProductionSession implements AutoCloseable {
+    private static final java.util.concurrent.ConcurrentHashMap<SessionStore, ProductionSession> ACTIVE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private final SessionStore sessions;
+    private final long identity;
+    private final AtomicBoolean closed = new AtomicBoolean();
+    private final Runnable cleanup = this::close;
+    private final HttpTransportAdapter transport;
+    private final N4Api peopleApi;
+    private final HttpPeopleSource people;
+    public final ChatSession chat;
+    public final AvatarGateway avatars;
+
+    public ProductionSession(Context context, SessionStore sessions, HttpApi api,
+            Executor io, Executor main) {
+        if (Looper.myLooper() != Looper.getMainLooper())
+            throw new IllegalStateException("Feature binding requires main thread");
+        this.sessions = sessions;
+        api.sessionOrigin(sessions);
+        synchronized (sessions) {
+            if (!sessions.snapshot().authenticated) throw new IllegalStateException("No session");
+            if (ACTIVE.containsKey(sessions)) throw new IllegalStateException("Feature binding already open");
+            identity = sessions.identityEpoch();
+            transport = new HttpTransportAdapter(api).forCurrentSession();
+            peopleApi = new N4Api(transport, io, main);
+            people = new HttpPeopleSource(peopleApi);
+            avatars = new AvatarGateway(context, api, sessions);
+            try { chat = ChatSession.open(sessions, api, io, main, Clock.systemUTC()); }
+            catch (RuntimeException failure) {
+                peopleApi.close(); avatars.close(); throw failure;
+            }
+            sessions.addCleanup(cleanup);
+            ACTIVE.put(sessions, this);
+        }
+    }
+
+    public boolean isActive() {
+        return !closed.get() && sessions.identityEpoch() == identity && chat.isActive();
+    }
+
+    public ShellBootstrap.Dependencies dependencies(SessionProvider provider,
+            Map<Route.Name, RouteRegistry.Entry> entries) {
+        requireActive();
+        return new ShellBootstrap.Dependencies(provider, transport, chat.client, avatars, people, entries);
+    }
+
+    private void requireActive() {
+        if (!isActive()) throw new IllegalStateException("Feature binding closed");
+    }
+
+    @Override public void close() {
+        if (!closed.compareAndSet(false, true)) return;
+        sessions.removeCleanup(cleanup);
+        ACTIVE.remove(sessions, this);
+        // Fence people callbacks and view work as well as the shared socket/repository.
+        try { peopleApi.close(); }
+        finally { try { avatars.close(); } finally { chat.close(); } }
+    }
+}
