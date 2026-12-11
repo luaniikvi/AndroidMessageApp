@@ -49,5 +49,7 @@ test). Set `RUNTIME_DOCKER_IMAGE` to test a different prebuilt tag. It starts th
 image's actual default CMD, verifies auth/messages/Socket.IO, sends SIGTERM and
 requires exit 0. It removes only its own container and generated database.
 
-Push and password-reset delivery still require their provider adapters; these
+Push defaults to disabled. Configure the production FCM token-provider module
+as described in [PUSH.md](PUSH.md); it is mounted separately from the runtime
+artifact. Password-reset delivery also requires its own provider adapter. These
 runtime checks do not establish delivery through real FCM or email providers.
