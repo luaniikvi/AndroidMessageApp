@@ -11,7 +11,9 @@ See [CHECKS.md](CHECKS.md) for database setup and individual checks.
 `npm run dev:n1` and `npm run start:n1` explicitly select domain-only mode;
 messaging-dependent writes then fail visibly without a configured N2 factory.
 All process entrypoints share database readiness, call timeout sweep and
-SIGINT/SIGTERM cleanup. Shutdown drains the active sweep before closing resources.
+SIGINT/SIGTERM cleanup. Shutdown drains the active sweep before closing resources;
+if resource close does not finish within 10 seconds, the process exits with code 1.
+Run it under a supervisor that restarts failed processes.
 
 Provide `DATABASE_URL` and an `ACCESS_TOKEN_SECRET` of at least 32 bytes through
 the environment. Apply migrations first (`npm run db:migrate`). Local commands
@@ -22,6 +24,19 @@ node --env-file=../infra/n1.local.env --import tsx src/bootstrap/main.ts
 npm run build
 node --env-file=../infra/n1.local.env dist/server/src/bootstrap/main.js
 ```
+
+Proxy trust defaults to loopback (`127.0.0.1/32,::1/128`) for a local tunnel
+connector. For a remote connector, set `TRUSTED_PROXY_CIDRS` to its exact addresses
+or narrow subnets; `none` disables forwarding-header trust. Bind the backend to
+loopback when using the default. The trusted connector must append the real client
+address as the rightmost `X-Forwarded-For` hop; it must not forward an unverified
+client-supplied chain unchanged. Rate limiting uses the resolved client address.
+
+Database connections apply `DB_STATEMENT_TIMEOUT_MS=15000`,
+`DB_LOCK_TIMEOUT_MS=5000` and `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS=15000` by default.
+Overrides must be positive integers in milliseconds. Tune them against measured
+request latency; a timeout rolls the transaction back and currently returns the
+generic server error rather than promising that a write succeeded.
 
 The build preserves MJS, Node type-stripped messaging TS, contracts and their
 relative imports under `dist/`. A standalone runtime needs `dist/server/src`,

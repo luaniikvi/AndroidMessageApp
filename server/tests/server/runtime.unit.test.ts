@@ -76,3 +76,17 @@ test('a failed periodic sweep can retry', async () => {
   finally { await app.close(); }
   assert.ok(sweeps >= 3);
 });
+
+test('shutdown forces exit when resource close never settles', async () => {
+  const app = Fastify({ logger: false });
+  app.listen = (async () => '127.0.0.1:0') as typeof app.listen;
+  app.close = (() => new Promise<void>(() => {})) as typeof app.close;
+  const before = process.listenerCount('SIGTERM');
+  let exitCode: number | undefined;
+  await startRuntime({ app, db: { query: async () => undefined }, calls: { sweep: async () => undefined } },
+    address, 10, 5, code => { exitCode = code; });
+  process.emit('SIGTERM');
+  await delay(30);
+  assert.equal(exitCode, 1);
+  assert.equal(process.listenerCount('SIGTERM'), before);
+});

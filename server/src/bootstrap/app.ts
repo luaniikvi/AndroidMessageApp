@@ -28,9 +28,9 @@ export interface AppOptions { config: Config; database?: Database; sessionLookup
 export async function createApp(options: AppOptions) {
   const app = Fastify({
     logger: options.logger === false ? false : { redact: ['req.headers.authorization', 'req.body', 'res.headers["set-cookie"]'] },
-    logController: new LogController({ disableRequestLogging: true }), bodyLimit: 1024 * 1024,
+    logController: new LogController({ disableRequestLogging: true }), bodyLimit: 1024 * 1024, trustProxy: options.config.trustedProxies.length ? options.config.trustedProxies : undefined,
   });
-  const db = options.database ?? new Database(createPool(options.config.databaseUrl), () => {
+  const db = options.database ?? new Database(createPool(options.config.databaseUrl, { statementTimeoutMs: options.config.dbStatementTimeoutMs, lockTimeoutMs: options.config.dbLockTimeoutMs, idleInTransactionTimeoutMs: options.config.dbIdleInTransactionTimeoutMs }), () => {
     app.log.error({ code: 'AFTER_COMMIT_FAILED' }, 'Event delivery failed after commit');
   });
   let poolClosed: Promise<void> | undefined;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PoolClient } from 'pg';
-import { runTransaction } from '../../src/foundation/db.js';
+import { createPool, runTransaction } from '../../src/foundation/db.js';
 import { loadConfig } from '../../src/foundation/config.js';
 import { hashPassword, verifyPassword, hashToken, newOpaqueToken } from '../../src/foundation/security.js';
 import { Authenticator } from '../../src/foundation/auth.js';
@@ -67,4 +67,28 @@ test('ownership rejects edits outside owner and unknown branch (including rename
   assertOwnership(rules, 'akhoa', ['server/src/domain/identity/index.ts']);
   assert.throws(() => assertOwnership(rules, 'akhoa', ['app/src/Main.java']), /denied/);
   assert.throws(() => assertOwnership(rules, 'unknown', ['server/src/domain/test.ts']), /denied/);
+});
+
+test('config defaults proxy trust to loopback only and parses explicit narrow ranges', () => {
+  const base = { DATABASE_URL: 'postgres://localhost/db', ACCESS_TOKEN_SECRET: testConfig.accessSecret };
+  const defaults = loadConfig(base);
+  assert.deepEqual(defaults.trustedProxies, ['127.0.0.1/32', '::1/128']);
+  assert.equal(defaults.dbStatementTimeoutMs, 15000);
+  assert.equal(defaults.dbLockTimeoutMs, 5000);
+  assert.equal(defaults.dbIdleInTransactionTimeoutMs, 15000);
+  const narrow = loadConfig({ ...base, TRUSTED_PROXY_CIDRS: '10.0.0.0/8, 192.168.0.0/16', DB_STATEMENT_TIMEOUT_MS: '9000' });
+  assert.deepEqual(narrow.trustedProxies, ['10.0.0.0/8', '192.168.0.0/16']);
+  assert.equal(narrow.dbStatementTimeoutMs, 9000);
+  assert.deepEqual(loadConfig({ ...base, TRUSTED_PROXY_CIDRS: 'none' }).trustedProxies, []);
+  assert.throws(() => loadConfig({ ...base, TRUSTED_PROXY_CIDRS: ' , ' }), /TRUSTED_PROXY_CIDRS/);
+  assert.throws(() => loadConfig({ ...base, DB_LOCK_TIMEOUT_MS: '0' }), /millisecond/);
+});
+test('pool applies statement, lock and idle-in-transaction budgets', async () => {
+  const pool = createPool('postgres://unused:unused@127.0.0.1:1/chianv_n1_test', {
+    statementTimeoutMs: 15000, lockTimeoutMs: 5000, idleInTransactionTimeoutMs: 15000,
+  });
+  assert.equal(pool.options.statement_timeout, 15000);
+  assert.equal(pool.options.lock_timeout, 5000);
+  assert.equal(pool.options.idle_in_transaction_session_timeout, 15000);
+  await pool.end();
 });

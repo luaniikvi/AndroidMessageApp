@@ -7,8 +7,19 @@ export interface Tx extends Sql {
   afterCommit(callback: () => void | Promise<void>): void;
 }
 
-export function createPool(connectionString: string): pg.Pool {
-  return new pg.Pool({ connectionString, max: 10, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000 });
+export interface PoolTimeouts {
+  statementTimeoutMs?: number;
+  lockTimeoutMs?: number;
+  idleInTransactionTimeoutMs?: number;
+}
+
+export function createPool(connectionString: string, timeouts: PoolTimeouts = {}): pg.Pool {
+  const options: pg.PoolConfig = { connectionString, max: 10, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000 };
+  // PostgreSQL startup GUCs bound a stuck statement, lock wait and leaked open transaction.
+  if (timeouts.statementTimeoutMs !== undefined) options.statement_timeout = timeouts.statementTimeoutMs;
+  if (timeouts.lockTimeoutMs !== undefined) options.lock_timeout = timeouts.lockTimeoutMs;
+  if (timeouts.idleInTransactionTimeoutMs !== undefined) options.idle_in_transaction_session_timeout = timeouts.idleInTransactionTimeoutMs;
+  return new pg.Pool(options);
 }
 
 export class Database implements Sql {

@@ -12,12 +12,32 @@ export interface Config {
   turnUrls?: string[];
   turnSecret?: string;
   turnTtlSeconds?: number;
+  trustedProxies: string[];
+  dbStatementTimeoutMs: number;
+  dbLockTimeoutMs: number;
+  dbIdleInTransactionTimeoutMs: number;
 }
+
+const DEFAULT_TRUSTED_PROXIES = '127.0.0.1/32,::1/128';
 
 function seconds(value: string | undefined, fallback: number): number {
   const result = Number(value ?? fallback);
   if (!Number.isSafeInteger(result) || result < 1) throw new Error('Invalid positive integer config');
   return result;
+}
+
+function milliseconds(value: string | undefined, fallback: number): number {
+  const result = Number(value ?? fallback);
+  if (!Number.isSafeInteger(result) || result < 1) throw new Error('Invalid positive millisecond config');
+  return result;
+}
+
+function proxyList(value: string | undefined): string[] {
+  const raw = value ?? DEFAULT_TRUSTED_PROXIES;
+  if (raw.trim().toLowerCase() === 'none') return [];
+  const entries = raw.split(',').map(entry => entry.trim()).filter(Boolean);
+  if (!entries.length) throw new Error('TRUSTED_PROXY_CIDRS must list at least one address or subnet');
+  return entries;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -50,5 +70,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     turnUrls: env.TURN_URLS?.split(',').map(value=>value.trim()).filter(Boolean),
     turnSecret: env.TURN_SECRET,
     turnTtlSeconds: Math.min(seconds(env.TURN_TTL_SECONDS,300),600),
+    trustedProxies: proxyList(env.TRUSTED_PROXY_CIDRS),
+    dbStatementTimeoutMs: milliseconds(env.DB_STATEMENT_TIMEOUT_MS, 15000),
+    dbLockTimeoutMs: milliseconds(env.DB_LOCK_TIMEOUT_MS, 5000),
+    dbIdleInTransactionTimeoutMs: milliseconds(env.DB_IDLE_IN_TRANSACTION_TIMEOUT_MS, 15000),
   };
 }

@@ -5,6 +5,8 @@ import { loadConfig } from '../foundation/config.js';
 import type { Config } from '../foundation/config.js';
 import { loadPushSender } from '../push/provider.js';
 
+export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 10_000;
+
 export async function productionMessaging(config: Config) {
   return integratedMessaging({ sendPush: await loadPushSender(config.push) });
 }
@@ -17,9 +19,11 @@ interface RuntimeHost {
 
 /** One lifecycle for integrated and explicitly domain-only processes. */
 export async function startRuntime({ app, db, calls }: RuntimeHost,
-  address: { host: string; port: number }, intervalMs = 1000) {
+  address: { host: string; port: number }, intervalMs = 1000, shutdownTimeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS,
+  forceExit: (code: number) => void = code => process.exit(code)) {
   let worker: NodeJS.Timeout | undefined;
   let pending: Promise<unknown> | undefined;
+  let shutdownTimer: NodeJS.Timeout | undefined;
   const stop = () => {
     if (worker) clearInterval(worker);
     process.off('SIGINT', shutdown);
@@ -28,7 +32,15 @@ export async function startRuntime({ app, db, calls }: RuntimeHost,
   const shutdown = () => {
     app.log.info('Server shutdown requested');
     stop();
-    void app.close().then(() => app.log.info('Server shutdown completed')).catch(() => {
+    shutdownTimer = setTimeout(() => {
+      app.log.error({ code: 'SHUTDOWN_TIMEOUT' }, 'Server shutdown timed out');
+      forceExit(1);
+    }, shutdownTimeoutMs);
+    void app.close().then(() => {
+      if (shutdownTimer) clearTimeout(shutdownTimer);
+      app.log.info('Server shutdown completed');
+    }).catch(() => {
+      if (shutdownTimer) clearTimeout(shutdownTimer);
       app.log.error({ code: 'SHUTDOWN_FAILED' }, 'Server shutdown failed');
       process.exitCode = 1;
     });
@@ -51,6 +63,7 @@ export async function startRuntime({ app, db, calls }: RuntimeHost,
     return app;
   } catch (error) {
     stop();
+    if (shutdownTimer) clearTimeout(shutdownTimer);
     await app.close();
     throw error;
   }
