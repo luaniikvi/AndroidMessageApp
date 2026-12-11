@@ -27,7 +27,7 @@ import com.example.androidmessageapp.data.entities.UserEntity;
                 FriendEntity.class,
                 FriendRequestEntity.class
         },
-        version = 1
+        version = 2
 )
 public abstract class AppDatabase extends RoomDatabase {
     private static final String DATABASE_NAME = "app.db";
@@ -39,9 +39,17 @@ public abstract class AppDatabase extends RoomDatabase {
                     context.getApplicationContext(),
                     AppDatabase.class,
                     DATABASE_NAME
-            ).allowMainThreadQueries().build();
+            ).addMigrations(LegacyCredentialMigration.FROM_1_TO_2).allowMainThreadQueries().build();
         }
         return instance;
+    }
+
+    /** Runs before session restore, including upgrades that never open a legacy screen. */
+    public static void retireCredentials(Context context) {
+        if (context.getDatabasePath(DATABASE_NAME).exists()) {
+            LegacyCredentialMigration.truncateJournal(
+                    getInstance(context).getOpenHelper().getWritableDatabase());
+        }
     }
 
     public abstract MessageDao messageDao();

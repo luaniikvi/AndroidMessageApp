@@ -15,8 +15,24 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        val endpoint = providers.gradleProperty("appApiBaseUrl").orElse("").get()
+        require(endpoint.none { it == '"' || it == '\\' || it.isISOControl() })
+        buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
+        val pushMode = providers.gradleProperty("appPushProvider").orElse("disabled").get()
+        require(pushMode in listOf("disabled", "fcm")) { "Invalid appPushProvider" }
+        buildConfigField("boolean", "FCM_ENABLED", (pushMode == "fcm").toString())
+        listOf("appFcmApplicationId" to "FCM_APPLICATION_ID", "appFcmApiKey" to "FCM_API_KEY",
+            "appFcmProjectId" to "FCM_PROJECT_ID", "appFcmSenderId" to "FCM_SENDER_ID").forEach { (property, field) ->
+            val value = providers.gradleProperty(property).orElse("").get()
+            require(value.none { it == '"' || it == '\\' || it.isISOControl() })
+            require(pushMode != "fcm" || value.isNotBlank()) { "FCM requires $property" }
+            require(pushMode != "disabled" || value.isEmpty()) { "FCM configuration requires appPushProvider=fcm" }
+            buildConfigField("String", field, "\"$value\"")
+        }
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunnerArguments["notAnnotation"] = "com.example.androidmessageapp.shell.LiveMainOnly"
+        testInstrumentationRunner = providers.gradleProperty("chatHostRunner").orElse(
+            "androidx.test.runner.AndroidJUnitRunner").get()
         javaCompileOptions {
             annotationProcessorOptions {
                 arguments += mapOf("room.schemaLocation" to "$projectDir/schemas")
@@ -44,18 +60,30 @@ android {
         buildConfig = true
     }
     sourceSets.getByName("test").resources.srcDir("src/debug/assets")
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
+    // Isolated Application fixture; opt in without replacing the production app in normal tests.
+    if (providers.gradleProperty("chatHostRunner").isPresent) {
+        sourceSets.getByName("androidTest").java.srcDir("src/chatHostTest/java")
+    }
+    testOptions { animationsDisabled = true }
 
 }
 
 dependencies {
+    // Receiver/token lifecycle requires the provider SDK; no Google Services config file is packaged.
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     implementation(project(":app-shell"))
+    implementation(project(":feature:chat"))
+    implementation(project(":feature:identity"))
+    implementation(project(":feature:device"))
+    implementation(project(":foundation:network"))
     // N4: declared directly; SDK, Java and existing dependencies are unchanged.
-    implementation("androidx.lifecycle:lifecycle-livedata:2.10.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel:2.10.0")
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
-    implementation("io.github.webrtc-sdk:android:150.7871.09")
-    testImplementation("org.json:json:20250517")
-    debugImplementation("io.socket:socket.io-client:2.1.2") {
+    implementation(libs.lifecycle.livedata)
+    implementation(libs.lifecycle.viewmodel)
+    implementation(libs.swiperefreshlayout)
+    implementation(libs.webrtc)
+    testImplementation(libs.json)
+    debugImplementation(libs.socket.io) {
         exclude(group = "org.json", module = "json")
     }
     implementation(libs.activity.ktx)
@@ -67,6 +95,8 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(project(":feature:device"))
+    androidTestImplementation(project(":feature:identity"))
     annotationProcessor(libs.org.projectlombok.lombok)
     annotationProcessor(libs.room.compiler)
     compileOnly(libs.lombok)

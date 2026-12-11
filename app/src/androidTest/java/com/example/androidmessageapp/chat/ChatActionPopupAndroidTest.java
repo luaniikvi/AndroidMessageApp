@@ -5,7 +5,7 @@ import android.widget.FrameLayout;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
-import com.example.androidmessageapp.R;
+import com.example.androidmessageapp.feature.chat.R;
 import com.example.androidmessageapp.chat.data.*;
 import com.example.androidmessageapp.chat.demo.ChatDemo;
 import com.example.androidmessageapp.chat.view.*;

@@ -33,7 +33,10 @@ export async function createApp(options: AppOptions) {
   const db = options.database ?? new Database(createPool(options.config.databaseUrl), () => {
     app.log.error({ code: 'AFTER_COMMIT_FAILED' }, 'Event delivery failed after commit');
   });
-  if (!options.database) app.addHook('onClose', () => db.pool.end());
+  let poolClosed: Promise<void> | undefined;
+  const closePool = () => poolClosed ??= db.pool.end();
+  if (!options.database) app.addHook('onClose', closePool);
+  try {
   const auth = new Authenticator(options.config.accessSecret, options.sessionLookup ?? new PgSessionLookup(db));
   const access = new AccessService(new AccessRepository(db));
   const dependencies:DomainDependencies = { db, auth, access, config: options.config, pagination: new Pagination(options.config.accessSecret,options.clock),
@@ -75,4 +78,9 @@ export async function createApp(options: AppOptions) {
   if (messaging) await messaging.register(app);
   else app.log.warn('N1 domain active; N2 factory absent, dependent APIs return SERVICE_UNAVAILABLE; no fake fallback');
   return { app, db, auth, access, callSignaling, calls, modules };
+  } catch (error) {
+    try { await app.close(); }
+    finally { if (!options.database) await closePool(); }
+    throw error;
+  }
 }

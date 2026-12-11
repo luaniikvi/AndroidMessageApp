@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="n4_shell_restoring">Đang khôi phục phiên đăng nhập…</string>
+    <string name="n4_shell_startup_failed">Không thể khởi động phiên đăng nhập. Vui lòng thử lại.</string>
     <string name="n4_shell_title">Tin nhắn</string>
     <string name="n4_shell_welcome">Cuộc trò chuyện của bạn</string>
     <string name="n4_shell_ready">Chọn một mục để bắt đầu.</string>

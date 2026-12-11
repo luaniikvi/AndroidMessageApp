@@ -31,7 +31,5 @@ public class UserRepository {
         return UserMapper.toModel(userDao.getByEmail(email));
     }
 
-    public UserModel getByEmailAndPass(String email, String pass) {
-        return UserMapper.toModel(userDao.getByEmailAndPass(email, pass));
-    }
+
 }

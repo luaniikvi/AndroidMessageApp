@@ -17,6 +17,6 @@ dependencies {
     api("androidx.activity:activity-ktx:1.13.0")
     api("com.google.android.material:material:1.14.0")
     api("androidx.recyclerview:recyclerview:1.4.0")
-    api("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
-    api("io.github.webrtc-sdk:android:150.7871.09")
+    api(libs.swiperefreshlayout)
+    api(libs.webrtc)
 }

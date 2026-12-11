@@ -16,6 +16,7 @@ export const api = JSON.parse(
 export async function createMessagingHost(
   deps,
   app = Fastify({ ajv: { customOptions: { removeAdditional: false } } }),
+  { integrated = false } = {},
 ) {
   const tx = transactionRunner(deps.db),
     io = new Server(app.server, { maxHttpBufferSize: 100000 });
@@ -26,16 +27,7 @@ export async function createMessagingHost(
   const run = (t, fn) => (t ? fn(t) : tx(fn));
   const ports = {
     ChatSummaryPort: {
-      getMany: (u, ids, t) =>
-        run(
-          t,
-          async (t) =>
-            new Map(
-              await Promise.all(
-                ids.map(async (c) => [c, await msg.summary(t, u, c)]),
-              ),
-            ),
-        ),
+      getMany: (u, ids, t) => run(t, (t) => msg.summaries(t, u, ids)),
     },
     MessageCommands: {
       createPollAnnouncement: async (
@@ -244,9 +236,11 @@ export async function createMessagingHost(
     { prefix: "/api/v1" },
   );
   app.addHook("preClose", async () => {
-    io.disconnectSockets(true);
-    io.engine?.close();
+    await gw.close();
+    // Server.close visits every namespace, including /v1, and clears socket timers.
+    await new Promise((resolve) => io.close(resolve));
   });
-  await app.ready();
+  // The integrated host still needs to install its lifecycle hooks.
+  if (!integrated) await app.ready();
   return { app, ports, io, tx };
 }

@@ -1,0 +1,71 @@
+import type { FastifyInstance } from 'fastify';
+import { createApp } from './app.js';
+import { integratedMessaging } from './integrated.js';
+import { loadConfig } from '../foundation/config.js';
+import type { Config } from '../foundation/config.js';
+import { loadPushSender } from '../push/provider.js';
+
+export async function productionMessaging(config: Config) {
+  return integratedMessaging({ sendPush: await loadPushSender(config.push) });
+}
+
+interface RuntimeHost {
+  app: FastifyInstance;
+  db: { query(sql: string): Promise<unknown> };
+  calls: { sweep(): Promise<unknown> };
+}
+
+/** One lifecycle for integrated and explicitly domain-only processes. */
+export async function startRuntime({ app, db, calls }: RuntimeHost,
+  address: { host: string; port: number }, intervalMs = 1000) {
+  let worker: NodeJS.Timeout | undefined;
+  let pending: Promise<unknown> | undefined;
+  const stop = () => {
+    if (worker) clearInterval(worker);
+    process.off('SIGINT', shutdown);
+    process.off('SIGTERM', shutdown);
+  };
+  const shutdown = () => {
+    app.log.info('Server shutdown requested');
+    stop();
+    void app.close().then(() => app.log.info('Server shutdown completed')).catch(() => {
+      app.log.error({ code: 'SHUTDOWN_FAILED' }, 'Server shutdown failed');
+      process.exitCode = 1;
+    });
+  };
+  // Drain an in-flight sweep before onClose releases messaging/database resources.
+  app.addHook('preClose', async () => { stop(); await pending; });
+  try {
+    await db.query('SELECT 1');
+    await calls.sweep();
+    worker = setInterval(() => {
+      if (pending) return;
+      pending = calls.sweep()
+        .catch(() => app.log.error({ code: 'CALL_SWEEP_FAILED' }, 'Call sweep failed'))
+        .finally(() => { pending = undefined; });
+    }, intervalMs);
+    worker.unref();
+    await app.listen(address);
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+    return app;
+  } catch (error) {
+    stop();
+    await app.close();
+    throw error;
+  }
+}
+
+export async function runBackend(n1Only = false) {
+  try {
+    const config = loadConfig();
+    const host = await createApp({ config,
+      messagingFactory: n1Only ? undefined : await productionMessaging(config) });
+    if (!n1Only) host.app.log.info({ pushProvider: config.push?.mode ?? 'disabled' }, 'Push provider state');
+    await startRuntime(host, { host: config.host, port: config.port });
+  } catch {
+    // Never expose database URLs, credentials or provider errors.
+    console.error('Server startup failed. Verify environment, PostgreSQL and migrations.');
+    process.exitCode = 1;
+  }
+}

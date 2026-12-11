@@ -1,0 +1,173 @@
+package com.example.androidmessageapp.realtime;
+
+import com.example.androidmessageapp.chat.data.*;
+import com.example.androidmessageapp.foundation.realtime.SocketIoConnection;
+import java.util.*;
+import org.json.*;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class SessionChatSocketTest {
+    static final String USER = "00000000-0000-4000-8000-000000000001";
+    static final String ROOM = "00000000-0000-4000-8000-000000000010";
+    static final String SID = "00000000-0000-4000-8000-000000000099";
+    final SessionScope scope = new SessionScope(USER, 1);
+    final Credentials credentials = new Credentials();
+    final List<Wire> wires = new ArrayList<>();
+    final Listener listener = new Listener();
+    final SessionChatSocket socket = new SessionChatSocket(credentials, scope, (token, events) -> {
+        Wire wire = new Wire(token, events); wires.add(wire); return wire;
+    });
+    static class Credentials implements SessionChatSocket.Credentials {
+        boolean active = true; String token = "first"; Runnable cleanup;
+        int refreshes, revoked, removed, cancelled;
+        ChatApi.Callback<Boolean> completion;
+        public String sessionId() { return SID; }
+        public boolean active() { return active; }
+        public String token() { return token; }
+        public Subscription cleanup(Runnable close) { cleanup = close; return () -> removed++; }
+        public Subscription refresh(ChatApi.Callback<Boolean> callback) {
+            refreshes++; completion = callback; return () -> cancelled++;
+        }
+        public void revoke() { revoked++; logout(); }
+        void logout() { active = false; cleanup.run(); }
+        void refreshed() { token = "second"; completion.onSuccess(true); }
+    }
+    static class Listener implements RealtimePorts.Listener {
+        int connected, events; List<String> failures = new ArrayList<>();
+        public void connected() { connected++; }
+        public void disconnected(ChatFailure failure) { failures.add(failure.code); }
+        public void event(RealtimePorts.Event event) { events++; }
+    }
+    static class Wire implements SessionChatSocket.Wire {
+        final String token; final SocketIoConnection.Listener events;
+        boolean closed; int commands, cancels; JSONObject body; SocketIoConnection.Reply reply;
+        Wire(String token, SocketIoConnection.Listener events) { this.token = token; this.events = events; }
+        public Subscription command(String name, JSONObject body, SocketIoConnection.Reply reply) {
+            this.body = body; this.reply = reply; commands++; return () -> cancels++;
+        }
+        public void close() { closed = true; }
+        void ack() throws Exception { reply.complete(new JSONObject().put("conversationId", ROOM), null); }
+    }
+    static class Result implements ChatApi.Callback<Boolean> {
+        int calls; String error; Boolean value;
+        public void onSuccess(Boolean value) { calls++; this.value = value; }
+        public void onFailure(ChatFailure failure) { calls++; error = failure.code; }
+    }
+    Wire connect() { socket.connect(scope, listener); Wire wire = wires.get(0); wire.events.connected(); return wire; }
+    Subscription subscribe(Result result) { return socket.command("conversation.subscribe", "request", ROOM, null, null, result); }
+    JSONObject revoked(String sid) throws Exception {
+        return new JSONObject().put("version", 1).put("eventId", ROOM).put("type", "session.revoked")
+                .put("conversationId", JSONObject.NULL).put("occurredAt", "2026-12-11T00:00:00Z")
+                .put("data", new JSONObject().put("sessionId", sid));
+    }
+
+    @Test public void oneCoordinatorOwnsSingleConnectionAndScope() {
+        Wire wire = connect();
+        assertEquals("first", wire.token); assertEquals(1, listener.connected);
+        assertThrows(IllegalStateException.class, () -> socket.connect(scope, listener));
+        assertThrows(IllegalStateException.class, () -> socket.connect(new SessionScope(USER, 1), listener));
+        assertEquals(1, wires.size());
+        socket.close(); socket.close(); assertTrue(wire.closed); assertEquals(1, credentials.removed);
+    }
+    @Test public void logoutClosesConnectionAndRejectsLateCallbacks() throws Exception {
+        Wire wire = connect(); Result result = new Result(); subscribe(result);
+        credentials.logout(); wire.ack(); wire.events.connected(); wire.events.event(revoked(SID));
+        assertTrue(wire.closed); assertEquals(0, result.calls); assertEquals(1, listener.connected);
+        assertEquals(0, listener.events); assertEquals(0, credentials.revoked);
+        Result denied = new Result(); subscribe(denied); assertEquals("SESSION_REVOKED", denied.error);
+        assertEquals(1, wire.commands);
+    }
+    @Test public void refreshReplacesWireWithoutReplayingCommandsOrChangingScope() throws Exception {
+        Wire first = connect(); Result pending = new Result(); subscribe(pending);
+        first.events.disconnected("TOKEN_EXPIRED"); first.events.disconnected("TOKEN_EXPIRED");
+        assertEquals(1, credentials.refreshes); assertTrue(first.closed);
+        first.ack(); first.events.connected(); assertEquals(0, pending.calls); assertEquals(1, listener.connected);
+        Result blocked = new Result(); subscribe(blocked); assertEquals("DISCONNECTED", blocked.error);
+        credentials.refreshed(); assertEquals(2, wires.size()); Wire second = wires.get(1);
+        assertEquals("second", second.token); assertEquals(0, second.commands);
+        second.events.connected(); assertEquals(2, listener.connected);
+        first.events.disconnected("SESSION_REVOKED"); assertEquals(0, credentials.revoked);
+        Result result = new Result(); subscribe(result); second.ack(); assertEquals(Boolean.TRUE, result.value);
+        socket.close();
+    }
+    @Test public void lateRefreshAfterAccountReplacementCannotConnect() {
+        Wire wire = connect(); wire.events.disconnected("TOKEN_EXPIRED");
+        credentials.logout(); credentials.refreshed(); assertEquals(1, wires.size());
+        assertEquals(1, credentials.cancelled);
+    }
+    @Test public void onlyExpiryRefreshesAndFailedRefreshIsExplicit() {
+        Wire wire = connect(); wire.events.disconnected("TRANSPORT_FAILURE");
+        assertEquals(0, credentials.refreshes); assertFalse(wire.closed);
+        wire.events.connected(); assertEquals(2, listener.connected);
+        wire.events.disconnected("TOKEN_EXPIRED");
+        credentials.completion.onFailure(new ChatFailure("AUTH_REQUIRED"));
+        assertEquals(1, credentials.revoked); assertTrue(wire.closed);
+        assertTrue(listener.failures.contains("AUTH_REQUIRED"));
+    }
+    @Test public void consecutiveExpiredHandshakeStopsRefreshLoop() {
+        connect().events.disconnected("TOKEN_EXPIRED"); credentials.refreshed();
+        wires.get(1).events.disconnected("TOKEN_EXPIRED");
+        assertEquals(1, credentials.refreshes); assertEquals(1, credentials.revoked);
+        assertTrue(wires.get(1).closed);
+    }
+    @Test public void ackCorrelationCancellationAndDuplicateDelivery() throws Exception {
+        Wire wire = connect(); Result cancelled = new Result(); Subscription handle = subscribe(cancelled);
+        handle.close(); wire.ack(); assertEquals(0, cancelled.calls); assertEquals(1, wire.cancels);
+        Result invalid = new Result(); subscribe(invalid);
+        wire.reply.complete(new JSONObject().put("conversationId", USER), null);
+        wire.ack(); assertEquals("INVALID_RESPONSE", invalid.error); assertEquals(1, invalid.calls);
+        Result good = new Result(); subscribe(good); wire.ack(); wire.ack();
+        assertEquals(1, good.calls); assertEquals(Boolean.TRUE, good.value); socket.close();
+    }
+    @Test public void commandExpiryIsNotReplayed() {
+        Wire wire = connect(); Result result = new Result(); subscribe(result);
+        wire.reply.complete(null, "TOKEN_EXPIRED"); assertEquals("TOKEN_EXPIRED", result.error);
+        assertEquals(1, credentials.refreshes); credentials.refreshed();
+        assertEquals(0, wires.get(1).commands); socket.close();
+    }
+    @Test public void closeDuringExpiryNotificationDoesNotStartRefresh() {
+        RealtimePorts.Listener closing = new Listener() {
+            public void disconnected(ChatFailure failure) { socket.close(); }
+        };
+        socket.connect(scope, closing);
+        wires.get(0).events.disconnected("TOKEN_EXPIRED");
+        assertEquals(0, credentials.refreshes); assertTrue(wires.get(0).closed);
+    }
+    @Test public void malformedCandidateSizeIncludesEncodedMetadata() {
+        CallSignal ice = new CallSignal(USER, ROOM, SID, CallSignal.Type.ICE, null,
+                new CallSignal.Candidate("a".repeat(4096), null, null));
+        assertThrows(IllegalArgumentException.class, () -> SessionChatSocket.body("call.signal", "r", null, null, ice));
+        socket.close();
+    }
+    @Test public void commandRevokesStoreEvenWhenConsumerClosesAdapter() {
+        Wire wire = connect();
+        subscribe(new Result() { public void onFailure(ChatFailure failure) { super.onFailure(failure); socket.close(); } });
+        wire.reply.complete(null, "SESSION_REVOKED"); assertEquals(1, credentials.revoked);
+    }
+    @Test public void revocationEventClearsSessionAndForeignSidFailsClosed() throws Exception {
+        Wire wire = connect(); wire.events.event(revoked(USER));
+        assertEquals(0, listener.events); assertEquals(0, credentials.revoked);
+        assertTrue(wire.closed); assertEquals("INVALID_RESPONSE", listener.failures.get(0));
+    }
+    @Test public void matchingRevocationClearsStoreWithoutSurface() throws Exception {
+        Wire wire = connect(); wire.events.event(revoked(SID));
+        assertEquals(1, listener.events); assertEquals(1, credentials.revoked); assertTrue(wire.closed);
+    }
+    @Test public void serializesStrictRoomAndSignalCommands() throws Exception {
+        JSONObject typing = SessionChatSocket.body("typing.set", "r", ROOM, false, null);
+        assertFalse(typing.getBoolean("isTyping")); assertEquals(ROOM, typing.getString("conversationId"));
+        assertThrows(IllegalArgumentException.class, () -> SessionChatSocket.body("typing.set", "r", ROOM, null, null));
+        assertThrows(IllegalArgumentException.class, () -> SessionChatSocket.body("conversation.subscribe", "r", ROOM, true, null));
+        CallSignal offer = new CallSignal(USER, ROOM, SID, CallSignal.Type.OFFER, "sdp", null);
+        JSONObject signal = SessionChatSocket.body("call.signal", "r", null, null, offer);
+        assertEquals("sdp", signal.getString("sdp")); assertEquals(USER, signal.getString("signalId"));
+        assertFalse(signal.has("conversationId"));
+        CallSignal ice = new CallSignal(USER, ROOM, SID, CallSignal.Type.ICE, null, new CallSignal.Candidate("ice", null, 0));
+        assertTrue(SessionChatSocket.body("call.signal", "r", null, null, ice).getJSONObject("candidate").isNull("sdpMid"));
+        assertThrows(IllegalArgumentException.class, () -> SessionChatSocket.body("call.signal", "r", ROOM, null, offer));
+        assertThrows(IllegalArgumentException.class, () -> SessionChatSocket.body("unknown", "r", ROOM, null, null));
+        assertThrows(IllegalArgumentException.class, () -> SessionChatSocket.body("typing.set", "", ROOM, true, null));
+        socket.close();
+    }
+}

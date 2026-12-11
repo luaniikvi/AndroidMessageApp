@@ -9,5 +9,8 @@
         </activity>
         <activity android:name=".demo.ServerChatActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".view.activities.main.MainActivity" android:exported="false" />
+        <activity android:name=".view.activities.addfriend.AddFriendActivity" android:exported="false" />
+        <activity android:name=".view.activities.message.MessageActivity" android:exported="false" />
     </application>
 </manifest>

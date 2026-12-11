@@ -10,7 +10,7 @@ import androidx.lifecycle.LifecycleRegistry;
 import androidx.lifecycle.ViewModelStore;
 import androidx.lifecycle.ViewModelStoreOwner;
 import androidx.test.platform.app.InstrumentationRegistry;
-import com.example.androidmessageapp.R;
+import com.example.androidmessageapp.feature.chat.R;
 import com.example.androidmessageapp.chat.data.*;
 import com.example.androidmessageapp.chat.demo.ChatDemo;
 import com.example.androidmessageapp.chat.demo.ChatDemoNavigation;

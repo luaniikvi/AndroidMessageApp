@@ -22,6 +22,10 @@ public final class N4Feature implements CallEntry, IncomingCallHandler {
                 Route.Name.CreatePoll, Route.Name.PollDetails, Route.Name.PickConversation,
                 Route.Name.StartCall, Route.Name.Call, Route.Name.CallHistory)) {
             registry.register(name, route -> {
+                // Cancellation can remove the callback after routing was queued.
+                if (route.name == Route.Name.PickConversation) synchronized (N4Feature.class) {
+                    if (!pickers.containsKey(route.id)) return;
+                }
                 try { app.startActivity(N4Activity.intent(app, route).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
                 catch (RuntimeException navigationFailure) {
                     if (route.name == Route.Name.PickConversation) deliverPicker(route.id, null);

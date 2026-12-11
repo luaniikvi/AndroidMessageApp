@@ -1,0 +1,150 @@
+package com.example.androidmessageapp.chat.data;
+
+import com.example.androidmessageapp.chat.models.ChatMessage;
+import com.example.androidmessageapp.chat.models.SendFileRequest;
+import com.example.androidmessageapp.realtime.ChatRealtime;
+import com.example.androidmessageapp.realtime.ChatRealtimeClient;
+import com.example.androidmessageapp.realtime.SessionChatSocket;
+import com.example.member3.network.HttpApi;
+import com.example.member3.network.HttpTransportAdapter;
+import com.example.member3.network.SessionStore;
+import java.time.Clock;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** Application-owned chat graph, shared by all surfaces of one backend session.
+ * open() reuses the current graph for the same store; surfaces must not close it.
+ * Logout/replacement/revocation disposes it through SessionStore cleanup. Refresh retains it.
+ * After a terminal socket/refresh failure the owner explicitly closes and opens a new graph,
+ * displaying the failure before retry; no command or outbox is silently replayed.
+ * Executors and HttpApi remain application-owned. The notification executor must be main.
+ */
+public final class ChatSession implements ChatFeatureApi, AutoCloseable {
+    private static final ConcurrentHashMap<SessionStore, ChatSession> ACTIVE = new ConcurrentHashMap<>();
+    private final SessionStore store;
+    private final HttpApi network;
+    private final long identity;
+    private final AtomicBoolean closed = new AtomicBoolean();
+    private final CompletableFuture<Void> disposal = new CompletableFuture<>();
+    private final Runnable cleanup = this::close;
+    private final HttpChatApi http;
+    private final HttpAttachmentApi attachments;
+    private final SessionChatSocket socket;
+    public final ChatRepository repository;
+    public final SessionScope scope;
+    public final ChatRealtime realtime;
+    public final ChatRealtimeClient client;
+    public final AttachmentCoordinator transfers;
+
+    /** Call after restore/login. Repeated calls share the first graph and its executors. */
+    public static ChatSession open(SessionStore store, HttpApi api, Executor io,
+            Executor main, Clock clock) {
+        Objects.requireNonNull(store); Objects.requireNonNull(api);
+        Objects.requireNonNull(io); Objects.requireNonNull(main); Objects.requireNonNull(clock);
+        api.sessionOrigin(store); // Reject mismatched HTTP/socket identities even on reuse.
+        ChatSession value;
+        synchronized (store) {
+            if (!store.snapshot().authenticated) throw new IllegalStateException("Authentication required");
+            value = ACTIVE.get(store);
+            if (value != null) {
+                if (value.closed.get() || value.identity != store.identityEpoch() || value.network != api)
+                    throw new IllegalStateException("Chat session disposal required");
+                return value;
+            }
+            value = new ChatSession(store, api, io, main, clock);
+            ACTIVE.put(store, value);
+            store.addCleanup(value.cleanup);
+        }
+        try {
+            value.realtime.start();
+            if (!value.isActive()) throw new IllegalStateException("Session ended");
+            return value;
+        } catch (RuntimeException failure) {
+            value.close();
+            throw failure;
+        }
+    }
+
+    private ChatSession(SessionStore store, HttpApi api, Executor io, Executor main, Clock clock) {
+        this.store = store; this.network = api; identity = store.identityEpoch();
+        http = new HttpChatApi(new HttpTransportAdapter(api).forCurrentSession(), clock);
+        repository = new ChatRepository(http, io, main, clock);
+        scope = repository.activateSession(store.userId());
+        http.bindSession(scope);
+        attachments = new HttpAttachmentApi(api, repository, scope, io);
+        socket = new SessionChatSocket(api.sessionOrigin(store), store, api, scope);
+        realtime = new ChatRealtime(repository, scope, http, http, socket, io, clock);
+        // Register all ownership/cleanup before scheduling the first connection.
+        try {
+            client = new ChatRealtimeClient(realtime,
+                    action -> main.execute(() -> { if (!closed.get()) action.run(); }), false);
+            transfers = new AttachmentCoordinator(attachments, scope, io, this::isActive);
+        } catch (RuntimeException failure) {
+            realtime.close(); socket.close(); repository.close(); attachments.close(); http.close();
+            throw failure;
+        }
+    }
+
+    public boolean isActive() { return !closed.get() && repository.isActive(scope); }
+    public ChatActions.Api actions() { return http; }
+    public ChatFileApi files() { return http; }
+    public CompletionStage<Void> disposal() { return disposal; }
+
+    /** The surface uses the same session-bound transports as repository and realtime. */
+    @Override public Subscription execute(SessionScope session, ChatActions.Command command,
+            ChatApi.Callback<ChatMessage> callback) {
+        return http.execute(session, command, callback);
+    }
+
+    @Override public Subscription sendFile(SessionScope session, String conversationId,
+            SendFileRequest request,
+            ChatApi.Callback<ChatMessage> callback) {
+        return http.sendFile(session, conversationId, request, callback);
+    }
+
+    @Override public Subscription upload(SessionScope session, AttachmentModels.UploadRequest request,
+            AttachmentTransfer.Source source, AttachmentApi.ProgressCallback progress,
+            ChatApi.Callback<AttachmentModels.Metadata> callback) {
+        return attachments.upload(session, request, source, progress, callback);
+    }
+
+    @Override public Subscription download(SessionScope session, String attachmentId,
+            AttachmentTransfer.Destination destination, AttachmentApi.ProgressCallback progress,
+            ChatApi.Callback<AttachmentModels.DownloadResult> callback) {
+        return attachments.download(session, attachmentId, destination, progress, callback);
+    }
+
+    @Override public void close() {
+        if (!closed.compareAndSet(false, true)) return;
+        // SessionStore invokes cleanup under its monitor. Fence rows/deliveries immediately,
+        // but never wait for feature locks there: connect/refresh may be waiting on the store.
+        scope.invalidate();
+        socket.close();
+        store.removeCleanup(cleanup);
+        ACTIVE.remove(store, this);
+        if (Thread.holdsLock(store)) CompletableFuture.runAsync(this::dispose);
+        else dispose();
+    }
+
+    private void dispose() {
+        try {
+            // Stop leases/events first, then invalidate rows and cancel HTTP/binary work.
+            try { client.close(); }
+            finally {
+                try { socket.close(); }
+                finally {
+                    try { repository.close(); }
+                    finally { try { attachments.close(); } finally { http.close(); } }
+                }
+            }
+            disposal.complete(null);
+        } catch (RuntimeException failure) {
+            disposal.completeExceptionally(failure);
+            throw failure;
+        }
+    }
+}

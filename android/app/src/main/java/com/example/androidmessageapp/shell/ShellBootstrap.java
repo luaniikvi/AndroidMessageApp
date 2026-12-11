@@ -80,6 +80,10 @@ public final class ShellBootstrap implements AutoCloseable {
         if (current != null && !current.closed) throw new IllegalStateException("Shell already installed");
         ShellBootstrap value = new ShellBootstrap(Objects.requireNonNull(context, "context"), Objects.requireNonNull(dependencies, "dependencies"));
         current = value;
+        // Installation can run inside this LiveData's login notification. An observer added
+        // during dispatch receives its baseline only after this call returns, so initialize
+        // from the current snapshot before the caller checks READY. sessionKey deduplicates it.
+        value.sessionChanged(value.dependencies.session.observeSession().getValue());
         value.dependencies.session.observeSession().observeForever(value.sessionObserver);
         return value;
     }

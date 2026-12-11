@@ -23,6 +23,5 @@ public interface UserDao {
     @Query("SELECT * FROM users WHERE email=:email")
     public UserEntity getByEmail(String email);
 
-    @Query("SELECT * FROM users WHERE email=:email AND password=:pass")
-    public UserEntity getByEmailAndPass(String email, String pass);
+
 }

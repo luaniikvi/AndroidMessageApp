@@ -7,7 +7,9 @@ android {
  buildFeatures { viewBinding = true }
 }
 dependencies {
+    implementation(project(":feature:chat"))
     api(project(":foundation:network"))
+    api(project(":foundation:contracts"))
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
@@ -16,4 +18,4 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 }
 
-layout.buildDirectory.set(file(System.getProperty("java.io.tmpdir") + "/member3-verified-build/feature-device"))
+layout.buildDirectory.set(layout.projectDirectory.dir("build"))

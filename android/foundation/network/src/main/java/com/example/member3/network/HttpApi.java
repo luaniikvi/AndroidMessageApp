@@ -23,6 +23,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.Executor;
+import com.example.androidmessageapp.foundation.contracts.HttpTransport;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 
@@ -33,24 +35,73 @@ AutoCloseable {
     private final SessionStore sessions;
     private final ExecutorService io = Executors.newFixedThreadPool(4);
     private final ExecutorService refreshIo = Executors.newSingleThreadExecutor();
-    private final Handler main = new Handler(Looper.getMainLooper());
-    private final SingleFlight<String> refresh = new SingleFlight<>();
+    private final Executor delivery;
+    interface Connections { HttpsURLConnection open(URI target) throws IOException; }
+    private final Connections connections;
+    private SingleFlight<String> refresh = new SingleFlight<>();
+    private long refreshIdentity = -1;
+    private final AtomicBoolean closed = new AtomicBoolean();
+    private final AvatarUploads avatars = new AvatarUploads();
 
     public HttpApi(String baseUrl, SessionStore sessions) {
+        this(baseUrl, sessions, command -> new Handler(Looper.getMainLooper()).post(command),
+                target -> (HttpsURLConnection) target.toURL().openConnection());
+    }
+
+    HttpApi(String baseUrl, SessionStore sessions, Executor delivery, Connections connections) {
         this.base = URI.create(baseUrl);
         if (!"https".equals(this.base.getScheme()) || this.base.getHost() == null || this.base.getUserInfo() != null || this.base.getQuery() != null || this.base.getFragment() != null || !this.base.getPath().endsWith("/api/v1/")) {
             throw new IllegalArgumentException("HTTPS base URL must end in /api/v1/");
         }
         this.sessions = sessions;
+        this.delivery = delivery;
+        this.connections = connections;
     }
 
     @Override
     public Api.Task request(String method, String path, JSONObject body, boolean authenticated, Api.Callback callback) {
+        return requestInternal(method, path, body, authenticated, false, callback);
+    }
+
+    Api.Task requestResponse(String method, String path, JSONObject body, Api.Callback callback) {
+        return requestInternal(method, path, body, true, true, callback);
+    }
+
+    long sessionIdentity() {
+        synchronized (sessions) { return sessions.identityEpoch(); }
+    }
+
+    /** Bind session-scoped realtime to this HTTP client's store and HTTPS origin. */
+    public URI sessionOrigin(SessionStore expected) {
+        if (sessions != expected) throw new IllegalArgumentException("Different session store");
+        return URI.create(base.getScheme() + "://" + base.getRawAuthority());
+    }
+
+    Api.Task requestResponse(long identity, String method, String path, JSONObject body, Api.Callback callback) {
+        synchronized (sessions) {
+            if (identity == sessions.identityEpoch() && sessions.token() != null) {
+                // Capture credentials under the same monitor as the identity check.
+                return requestInternal(method, path, body, true, true, callback);
+            }
+        }
+        callback.complete(null, new ApiFailure("SESSION_REVOKED"));
+        return () -> { };
+    }
+
+    private interface Exchange { Object run(String token) throws Exception; }
+
+    private Api.Task requestInternal(String method, String path, JSONObject body, boolean authenticated, boolean raw, Api.Callback callback) {
+        return requestInternal(authenticated, callback, token -> exchange(method, path, body, token, raw));
+    }
+
+    private Api.Task requestInternal(boolean authenticated, Api.Callback callback, Exchange exchange) {
         AtomicBoolean cancelled = new AtomicBoolean();
-        long generation = this.sessions.generation();
-        long identityEpoch = this.sessions.identityEpoch();
-        String token = authenticated ? this.sessions.token() : null;
-        String actor = this.sessions.userId();
+        final long generation, identityEpoch;
+        final String token, actor;
+        synchronized (sessions) {
+            generation = sessions.generation(); identityEpoch = sessions.identityEpoch();
+            token = authenticated ? sessions.token() : null; actor = sessions.userId();
+        }
         Future<?> future = this.io.submit(() -> {
             Object data = null;
             ApiFailure error = null;
@@ -59,7 +110,7 @@ AutoCloseable {
                     throw new ApiFailure("AUTH_REQUIRED");
                 }
                 try {
-                    data = this.exchange(method, path, body, token);
+                    data = exchange.run(token);
                 }
                 catch (ApiFailure failure) {
                     if (authenticated && failure.status == 401 && failure.code.equals("TOKEN_EXPIRED")) {
@@ -67,19 +118,32 @@ AutoCloseable {
                             throw new ApiFailure("SESSION_REVOKED");
                         }
                         String renewed;
-                        if (this.sessions.generation() != generation) {
-                            renewed = this.sessions.token();
-                            if (Objects.equals(renewed, token) || renewed == null) {
-                                throw new ApiFailure("SESSION_REVOKED");
+                        CompletableFuture<String> pending = null;
+                        synchronized (sessions) {
+                            if (identityEpoch != sessions.identityEpoch()) throw new ApiFailure("SESSION_REVOKED");
+                            if (sessions.generation() != generation) {
+                                renewed = sessions.token();
+                                if (Objects.equals(renewed, token) || renewed == null) throw new ApiFailure("SESSION_REVOKED");
+                            } else {
+                                renewed = null;
                             }
-                        } else {
-                            renewed = this.refreshToken(generation, identityEpoch).get();
                         }
+                        if (renewed == null) pending = refreshToken(generation, identityEpoch);
+                        if (pending != null) renewed = pending.get();
                         if (identityEpoch != sessions.identityEpoch()) throw new ApiFailure("SESSION_REVOKED");
-                        data = this.exchange(method, path, body, renewed);
+                        try { data = exchange.run(renewed); }
+                        catch (ApiFailure retryFailure) {
+                            synchronized (sessions) {
+                                if (retryFailure.status == 401 && identityEpoch == sessions.identityEpoch()
+                                        && Objects.equals(renewed, sessions.token())) sessions.clear();
+                            }
+                            throw retryFailure;
+                        }
                     } else {
                         if (!authenticated || failure.status != 401 || this.sessions.generation() != generation) throw failure;
-                        this.sessions.clear();
+                        synchronized (sessions) {
+                            if (sessions.generation() == generation) sessions.clear();
+                        }
                         throw failure;
                     }
                 }
@@ -93,8 +157,8 @@ AutoCloseable {
             }
             Object result = data;
             ApiFailure apiFailure = error;
-            this.main.post(() -> {
-                if (!cancelled.get()) {
+            this.delivery.execute(() -> {
+                if (!cancelled.get() && !closed.get()) {
                     if (authenticated && identityEpoch != sessions.identityEpoch()) {
                         callback.complete(null, new ApiFailure("SESSION_REVOKED"));
                     } else {
@@ -109,28 +173,39 @@ AutoCloseable {
         };
     }
 
-    private CompletableFuture<String> refreshToken(long expectedGeneration, long expectedIdentity) {
+    private synchronized CompletableFuture<String> refreshToken(long expectedGeneration, long expectedIdentity) {
+        if (sessions.identityEpoch() != expectedIdentity) {
+            CompletableFuture<String> stale = new CompletableFuture<>();
+            stale.completeExceptionally(new ApiFailure("SESSION_REVOKED")); return stale;
+        }
+        if (refreshIdentity != expectedIdentity) {
+            refresh = new SingleFlight<>(); refreshIdentity = expectedIdentity;
+        }
         return this.refresh.run(this.refreshIo, () -> {
-            if (sessions.identityEpoch() != expectedIdentity) throw new ApiFailure("SESSION_REVOKED");
-            long epoch = this.sessions.generation();
-            if (epoch != expectedGeneration) {
-                if (sessions.token() == null) throw new ApiFailure("SESSION_REVOKED");
-                return sessions.token();
-            }
-            String token = this.sessions.refreshToken();
-            if (token == null) {
-                throw new ApiFailure("AUTH_REQUIRED");
+            final long epoch;
+            final String token;
+            synchronized (sessions) {
+                if (sessions.identityEpoch() != expectedIdentity) throw new ApiFailure("SESSION_REVOKED");
+                epoch = sessions.generation();
+                if (epoch != expectedGeneration) {
+                    if (sessions.token() == null) throw new ApiFailure("SESSION_REVOKED");
+                    return sessions.token();
+                }
+                token = sessions.refreshToken();
+                if (token == null) throw new ApiFailure("AUTH_REQUIRED");
             }
             try {
-                JSONObject result = (JSONObject)this.exchange("POST", "auth/refresh", new JSONObject().put("refreshToken", (Object)token), null);
-                if (!this.sessions.replace(epoch, result)) {
+                JSONObject result = (JSONObject)this.exchange("POST", "auth/refresh", new JSONObject().put("refreshToken", (Object)token), null, false);
+                if (!this.sessions.replaceRefresh(epoch, expectedIdentity, result)) {
                     throw new ApiFailure("SESSION_REVOKED");
                 }
                 return this.sessions.token();
             }
             catch (ApiFailure error) {
                 if (error.status == 401 && this.sessions.generation() == epoch) {
-                    this.sessions.clear();
+                    synchronized (sessions) {
+                        if (sessions.generation() == epoch) sessions.clear();
+                    }
                 }
                 throw error;
             }
@@ -139,25 +214,28 @@ AutoCloseable {
 
     public Api.Task refreshOnce(Api.Callback callback) {
         AtomicBoolean cancelled = new AtomicBoolean();
-        this.refreshToken(sessions.generation(), sessions.identityEpoch()).whenComplete((token, error) -> this.main.post(() -> {
-            if (cancelled.get()) {
+        final long generation, identity;
+        synchronized (sessions) { generation = sessions.generation(); identity = sessions.identityEpoch(); }
+        this.refreshToken(generation, identity).whenComplete((token, error) -> this.delivery.execute(() -> {
+            if (cancelled.get() || closed.get()) {
                 return;
             }
             Throwable cause = error instanceof CompletionException ? error.getCause() : error;
+            if (identity != sessions.identityEpoch()) { callback.complete(null, new ApiFailure("SESSION_REVOKED")); return; }
             callback.complete(error == null ? token : null, cause == null ? null : (cause instanceof ApiFailure ? (ApiFailure)cause : new ApiFailure("OFFLINE")));
         }));
         return () -> cancelled.set(true);
     }
 
-    private Object exchange(String method, String path, JSONObject body, String token) throws Exception {
-        URI target = this.base.resolve(path);
-        if (!target.getScheme().equals(this.base.getScheme()) || !target.getAuthority().equals(this.base.getAuthority()) || !target.getPath().startsWith(this.base.getPath()) || path.startsWith("/") || target.getPath().contains("..") || target.getFragment() != null) {
+    private Object exchange(String method, String path, JSONObject body, String token, boolean raw) throws Exception {
+        URI target;
+        try { target = this.base.resolve(path); }
+        catch (IllegalArgumentException invalid) { throw new ApiFailure("INVALID_REQUEST"); }
+        if (!target.getScheme().equals(this.base.getScheme()) || !target.getAuthority().equals(this.base.getAuthority()) || !target.getPath().startsWith(this.base.getPath()) || path.startsWith("/") || target.getPath().contains("..") || target.getPath().contains("\\") || target.getRawPath().matches("(?i).*(%2e|%2f|%5c).*") || target.getFragment() != null) {
             throw new ApiFailure("INVALID_REQUEST");
         }
-        HttpsURLConnection connection = (HttpsURLConnection)target.toURL().openConnection();
+        HttpsURLConnection connection = connections.open(target);
         try {
-            int status;
-            InputStream stream;
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(12000);
             connection.setReadTimeout(15000);
@@ -175,226 +253,286 @@ AutoCloseable {
                     out.write(bytes);
                 }
             }
-            stream = (status = connection.getResponseCode()) >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            if (stream == null) {
-                throw new ApiFailure("INVALID_RESPONSE", status, null, null);
-            }
-            String content = connection.getContentType();
-            if (content == null || !content.toLowerCase(Locale.ROOT).contains("application/json")) {
-                throw new ApiFailure("INVALID_RESPONSE");
-            }
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            try (InputStream in = stream;){
-                int n;
-                byte[] chunk = new byte[8192];
-                while ((n = in.read(chunk)) != -1) {
-                    if (buffer.size() + n > 0x200000) {
-                        throw new ApiFailure("INVALID_RESPONSE");
-                    }
-                    buffer.write(chunk, 0, n);
-                }
-            }
-            JSONObject envelope = new JSONObject(buffer.toString("UTF-8"));
-            envelope.getString("requestId");
-            if (status < 200 || status >= 300) {
-                JSONObject error = envelope.getJSONObject("error");
-                throw new ApiFailure(error.getString("code"), status, error.optJSONObject("fields") == null ? null : error.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
-            }
-            if (!envelope.has("data")) {
-                throw new ApiFailure("INVALID_RESPONSE");
-            }
-            Object object = envelope.isNull("data") ? null : envelope.get("data");
-            return object;
+            return readJson(connection, raw);
+
         }
         finally {
             connection.disconnect();
         }
     }
 
-    public Api.Task uploadAvatar(Context context, Uri uri, Api.Callback callback) {
-        AtomicBoolean cancelled = new AtomicBoolean();
-        String actor = this.sessions.userId();
-        long transferEpoch = sessions.identityEpoch();
-        String token = this.sessions.token();
-        Future<?> future = this.io.submit(() -> {
-            JSONObject data = null;
-            ApiFailure error = null;
-            try {
-                boolean jpeg;
-                if (token == null) {
-                    throw new ApiFailure("AUTH_REQUIRED");
+    private Object readJson(HttpsURLConnection connection, boolean raw) throws Exception {
+        int status;
+        InputStream stream;
+        stream = (status = connection.getResponseCode()) >= 400 ? connection.getErrorStream() : connection.getInputStream();
+        if (stream == null) {
+            throw new ApiFailure("INVALID_RESPONSE", status, null, null);
+        }
+        String content = connection.getContentType();
+        if (content == null || !content.toLowerCase(Locale.ROOT).contains("application/json")) {
+            throw new ApiFailure("INVALID_RESPONSE");
+        }
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try (InputStream in = stream;){
+            int n;
+            byte[] chunk = new byte[8192];
+            while ((n = in.read(chunk)) != -1) {
+                if (buffer.size() + n > 0x200000) {
+                    throw new ApiFailure("INVALID_RESPONSE");
                 }
-                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                try (InputStream in = context.getContentResolver().openInputStream(uri);){
-                    int n;
-                    if (in == null) {
-                        throw new ApiFailure("INVALID_REQUEST");
-                    }
-                    byte[] chunk = new byte[8192];
-                    while ((n = in.read(chunk)) != -1) {
-                        if (buffer.size() + n > 0xA00000) {
-                            throw new ApiFailure("FILE_TOO_LARGE");
+                buffer.write(chunk, 0, n);
+            }
+        }
+        JSONObject envelope = new JSONObject(buffer.toString("UTF-8"));
+        envelope.getString("requestId");
+        if (raw && (status < 200 || status >= 300)) {
+            JSONObject issue = envelope.getJSONObject("error");
+            if (status == 401) throw new ApiFailure(issue.getString("code"), status, issue.optJSONObject("fields") == null ? null : issue.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
+            return response(connection, status, envelope);
+        }
+        if (status < 200 || status >= 300) {
+            JSONObject error = envelope.getJSONObject("error");
+            throw new ApiFailure(error.getString("code"), status, error.optJSONObject("fields") == null ? null : error.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
+        }
+        if (!envelope.has("data")) {
+            throw new ApiFailure("INVALID_RESPONSE");
+        }
+        Object object = envelope.isNull("data") ? null : envelope.get("data");
+        return raw ? response(connection, status, envelope) : object;
+    }
+
+    /** A captured identity; this object never rebinds itself after logout or account switch. */
+    public AttachmentUploadClient attachmentUploads() {
+        return new AttachmentUploadClient(this, sessionIdentity());
+    }
+
+    public AttachmentDownloadClient attachmentDownloads() {
+        return new AttachmentDownloadClient(this, sessionIdentity());
+    }
+
+    Api.Task downloadAttachment(long identity, AttachmentDownloadClient.Request request,
+            java.util.function.LongConsumer progress, Api.Callback callback) {
+        return downloadAttachment(identity, request, progress, callback, null);
+    }
+
+    private Api.Task downloadAttachment(long identity, AttachmentDownloadClient.Request request,
+            java.util.function.LongConsumer progress, Api.Callback callback, AvatarDecoder avatar) {
+        AttachmentUploadClient.Attempt attempt = new AttachmentUploadClient.Attempt(
+                () -> !closed.get() && identity == sessions.identityEpoch() && sessions.token() != null);
+        attempt.onFinish = () -> { sessions.removeCleanup(attempt); transfers.remove(attempt); };
+        Api.Task task;
+        synchronized (sessions) {
+            if (closed.get() || identity != sessions.identityEpoch() || sessions.token() == null) {
+                task = null;
+            } else {
+                task = requestInternal(true, (data, failure) -> {
+                    attempt.finish();
+                    callback.complete(data, failure);
+                }, token -> {
+                    attempt.check();
+                    HttpsURLConnection connection = connections.open(
+                            base.resolve("attachments/" + request.attachmentId + "/content"));
+                    try {
+                        attempt.install(connection);
+                        connection.setInstanceFollowRedirects(false);
+                        connection.setConnectTimeout(12000);
+                        connection.setReadTimeout(15000);
+                        connection.setRequestMethod("GET");
+                        connection.setRequestProperty("Authorization", "Bearer " + token);
+                        connection.setRequestProperty("Accept", avatar == null ? request.mimeType : "image/png, image/jpeg");
+                        connection.setRequestProperty("Accept-Encoding", "identity");
+                        int status = connection.getResponseCode();
+                        if (status >= 400) return readJson(connection, false);
+                        if (status != 200) throw new ApiFailure("INVALID_RESPONSE", status, null, null);
+                        String mime = connection.getContentType();
+                        String encoding = connection.getHeaderField("Content-Encoding");
+                        String actualMime = mime == null ? "" : mime.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+                        boolean allowedMime = avatar == null ? request.mimeType.equalsIgnoreCase(actualMime)
+                                : "image/png".equals(actualMime) || "image/jpeg".equals(actualMime);
+                        if (!allowedMime || (encoding != null && !"identity".equalsIgnoreCase(encoding))) {
+                            throw new ApiFailure("INVALID_RESPONSE");
                         }
-                        buffer.write(chunk, 0, n);
-                    }
-                }
-                byte[] bytes = buffer.toByteArray();
-                boolean png = bytes.length > 8 && (bytes[0] & 0xFF) == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71 && bytes[4] == 13 && bytes[5] == 10 && bytes[6] == 26 && bytes[7] == 10;
-                jpeg = bytes.length > 3 && (bytes[0] & 0xFF) == 255 && (bytes[1] & 0xFF) == 216 && (bytes[2] & 0xFF) == 255;
-                if (!png && !jpeg) {
-                    throw new ApiFailure("UNSUPPORTED_FILE_TYPE");
-                }
-                String boundary = "member3" + UUID.randomUUID();
-                HttpsURLConnection connection = (HttpsURLConnection)this.base.resolve("attachments").toURL().openConnection();
-                try {
-                    InputStream stream;
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setConnectTimeout(12000);
-                    connection.setReadTimeout(15000);
-                    connection.setRequestMethod("POST");
-                    connection.setDoOutput(true);
-                    connection.setChunkedStreamingMode(8192);
-                    connection.setRequestProperty("Authorization", "Bearer " + token);
-                    connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
-                    connection.setRequestProperty("Accept", "application/json");
-                    try (OutputStream out = connection.getOutputStream();){
-                        String head = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"purpose\"\r\n\r\nAVATAR\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"avatar." + (png ? "png" : "jpg") + "\"\r\nContent-Type: " + (png ? "image/png" : "image/jpeg") + "\r\n\r\n";
-                        out.write(head.getBytes(StandardCharsets.UTF_8));
-                        out.write(bytes);
-                        out.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
-                    }
-                    int status = connection.getResponseCode();
-                    stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-                    if (stream == null) {
-                        throw new ApiFailure("INVALID_RESPONSE");
-                    }
-                    ByteArrayOutputStream response = new ByteArrayOutputStream();
-                    try (InputStream in = stream;){
-                        int n;
-                        byte[] chunk = new byte[4096];
-                        while ((n = in.read(chunk)) != -1) {
-                            if (response.size() + n > 65536) {
-                                throw new ApiFailure("INVALID_RESPONSE");
+                        String length = connection.getHeaderField("Content-Length");
+                        if (length != null && (!length.matches("[0-9]+")
+                                || (avatar == null ? Long.parseLong(length) != request.sizeBytes
+                                        : Long.parseLong(length) > request.sizeBytes))) {
+                            throw new ApiFailure("INVALID_RESPONSE");
+                        }
+                        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                        try (InputStream in = connection.getInputStream()) {
+                            attempt.install(in);
+                            byte[] buffer = new byte[8192];
+                            while (true) {
+                                attempt.check();
+                                int count = in.read(buffer);
+                                if (count == -1) break;
+                                attempt.check();
+                                if ((long) bytes.size() + count > request.sizeBytes) throw new ApiFailure("INVALID_RESPONSE");
+                                bytes.write(buffer, 0, count);
+                                progress.accept(bytes.size());
                             }
-                            response.write(chunk, 0, n);
                         }
+                        attempt.check();
+                        if ((avatar == null && bytes.size() != request.sizeBytes)
+                                || (length != null && bytes.size() != Long.parseLong(length)))
+                            throw new ApiFailure("INVALID_RESPONSE");
+                        Object result = avatar == null ? bytes.toByteArray() : avatar.decode(bytes.toByteArray());
+                        attempt.check();
+                        return result;
+                    } finally {
+                        attempt.release();
+                        connection.disconnect();
                     }
-                    JSONObject envelope = new JSONObject(response.toString("UTF-8"));
-                    envelope.getString("requestId");
-                    if (status != 201) {
-                        JSONObject issue = envelope.getJSONObject("error");
-                        throw new ApiFailure(issue.getString("code"), status, null, connection.getHeaderField("Retry-After"));
+                });
+                sessions.addCleanup(attempt);
+                transfers.add(attempt);
+            }
+        }
+        if (task == null) {
+            callback.complete(null, new ApiFailure("SESSION_REVOKED"));
+            return () -> { };
+        }
+        attempt.afterRegistration();
+        Api.Task pending = task;
+        return () -> { pending.cancel(); attempt.run(); };
+    }
+
+    Api.Task uploadAttachment(long identity, AttachmentUploadClient.Request request,
+            AttachmentUploadClient.Source source, java.util.function.LongConsumer progress, Api.Callback callback) {
+        AttachmentUploadClient.Attempt attempt = new AttachmentUploadClient.Attempt(
+                () -> !closed.get() && identity == sessions.identityEpoch() && sessions.token() != null);
+        attempt.onFinish = () -> { sessions.removeCleanup(attempt); transfers.remove(attempt); };
+        Api.Task task;
+        synchronized (sessions) {
+            if (closed.get() || identity != sessions.identityEpoch() || sessions.token() == null) {
+                task = null;
+            } else {
+                task = requestInternal(true, (data, failure) -> {
+                    attempt.finish();
+                    callback.complete(data, failure);
+                }, token -> {
+                    attempt.check();
+                    HttpsURLConnection connection = connections.open(base.resolve("attachments"));
+                    try {
+                        attempt.install(connection);
+                        connection.setInstanceFollowRedirects(false);
+                        connection.setConnectTimeout(12000);
+                        connection.setReadTimeout(15000);
+                        connection.setRequestMethod("POST");
+                        connection.setDoOutput(true);
+                        connection.setRequestProperty("Authorization", "Bearer " + token);
+                        connection.setRequestProperty("Accept", "application/json");
+                        String boundary = "attachment" + UUID.randomUUID();
+                        connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+                        byte[] head = request.head(boundary);
+                        byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8);
+                        connection.setFixedLengthStreamingMode(head.length + request.sizeBytes + tail.length);
+                        try (OutputStream out = connection.getOutputStream()) {
+                            attempt.install(out);
+                            out.write(head);
+                            try (InputStream in = source.open()) {
+                                attempt.install(in);
+                                byte[] buffer = new byte[8192];
+                                long sent = 0;
+                                while (true) {
+                                    attempt.check();
+                                    int count = in.read(buffer);
+                                    if (count == -1) break;
+                                    attempt.check();
+                                    if (sent + count > request.sizeBytes) throw new ApiFailure("INVALID_REQUEST");
+                                    out.write(buffer, 0, count);
+                                    sent += count;
+                                    progress.accept(sent);
+                                }
+                                if (sent != request.sizeBytes) throw new ApiFailure("INVALID_REQUEST");
+                            }
+                            attempt.check();
+                            out.write(tail);
+                        }
+                        attempt.check();
+                        return readJson(connection, false);
+                    } finally {
+                        attempt.release();
+                        connection.disconnect();
                     }
-                    data = envelope.getJSONObject("data");
-                }
-                finally {
-                    connection.disconnect();
-                }
-                if (!Objects.equals(actor, this.sessions.userId()) || transferEpoch != sessions.identityEpoch()) {
-                    throw new ApiFailure("SESSION_REVOKED");
-                }
+                });
+                sessions.addCleanup(attempt);
+                transfers.add(attempt);
             }
-            catch (Exception e) {
-                error = e instanceof ApiFailure ? (ApiFailure)e : new ApiFailure(e instanceof IOException ? "OFFLINE" : "INVALID_RESPONSE");
-            }
-            JSONObject result = data;
-            ApiFailure issue = error;
-            this.main.post(() -> {
-                if (!cancelled.get()) {
-                    callback.complete(transferEpoch == sessions.identityEpoch() ? result : null,
-                            transferEpoch == sessions.identityEpoch() ? issue : new ApiFailure("SESSION_REVOKED"));
-                }
-            });
+        }
+        if (task == null) {
+            callback.complete(null, new ApiFailure("SESSION_REVOKED"));
+            return () -> { };
+        }
+        attempt.afterRegistration();
+        Api.Task pending = task;
+        return () -> { pending.cancel(); attempt.run(); };
+    }
+
+    private final java.util.Set<AttachmentUploadClient.Attempt> transfers = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static HttpTransport.Response response(HttpsURLConnection connection, int status, JSONObject envelope) {
+        java.util.Map<String, String> headers = new java.util.HashMap<>();
+        connection.getHeaderFields().forEach((name, values) -> {
+            if (name != null && values != null) headers.put(name, String.join(", ", values));
         });
-        return () -> {
-            cancelled.set(true);
-            future.cancel(true);
-        };
+        return new HttpTransport.Response(status, envelope.toString(), headers);
+    }
+
+    public Api.Task uploadAvatar(Context context, Uri uri, Api.Callback callback) {
+        return uploadImage(context, uri, null, callback);
+    }
+
+    /** The server checks MANAGE permission before accepting a group avatar. */
+    public Api.Task uploadGroupAvatar(Context context, Uri uri, String conversationId, Api.Callback callback) {
+        if (conversationId == null || !UUID.fromString(conversationId).toString().equalsIgnoreCase(conversationId))
+            throw new IllegalArgumentException("Conversation id");
+        return uploadImage(context, uri, conversationId, callback);
+    }
+
+    private Api.Task uploadImage(Context context, Uri uri, String conversationId, Api.Callback callback) {
+        Context application = context.getApplicationContext();
+        synchronized (sessions) {
+            return avatars.start(sessions, attachmentUploads(), conversationId,
+                    () -> application.getContentResolver().openInputStream(uri), io, delivery, callback);
+        }
     }
 
     public Api.Task loadAvatar(String attachmentId, Api.Callback callback) {
-        if (!UUID.fromString(attachmentId).toString().equalsIgnoreCase(attachmentId)) {
-            throw new IllegalArgumentException();
-        }
-        AtomicBoolean cancelled = new AtomicBoolean();
-        String actor = this.sessions.userId();
-        long transferEpoch = sessions.identityEpoch();
-        String token = this.sessions.token();
-        Future<?> future = this.io.submit(() -> {
-            Bitmap data = null;
-            ApiFailure failure = null;
-            try {
-                if (token == null) {
-                    throw new ApiFailure("AUTH_REQUIRED");
-                }
-                HttpsURLConnection connection = (HttpsURLConnection)this.base.resolve("attachments/" + attachmentId + "/content").toURL().openConnection();
-                try {
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setConnectTimeout(12000);
-                    connection.setReadTimeout(15000);
-                    connection.setRequestProperty("Authorization", "Bearer " + token);
-                    if (connection.getResponseCode() != 200) {
-                        throw new ApiFailure("ACCESS_DENIED");
-                    }
-                    String mime = connection.getContentType();
-                    if (mime == null || !mime.startsWith("image/png") && !mime.startsWith("image/jpeg")) {
-                        throw new ApiFailure("UNSUPPORTED_FILE_TYPE");
-                    }
-                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                    try (InputStream in = connection.getInputStream();){
-                        int n;
-                        byte[] chunk = new byte[8192];
-                        while ((n = in.read(chunk)) != -1) {
-                            if (bytes.size() + n > 0xA00000) {
-                                throw new ApiFailure("FILE_TOO_LARGE");
-                            }
-                            bytes.write(chunk, 0, n);
-                        }
-                    }
-                    byte[] encoded = bytes.toByteArray();
-                    BitmapFactory.Options options = new BitmapFactory.Options();
-                    options.inJustDecodeBounds = true;
-                    BitmapFactory.decodeByteArray((byte[])encoded, (int)0, (int)encoded.length, (BitmapFactory.Options)options);
-                    if (options.outWidth < 1 || options.outHeight < 1) {
-                        throw new ApiFailure("INVALID_RESPONSE");
-                    }
-                    options.inSampleSize = 1;
-                    while (options.outWidth / options.inSampleSize > 256 || options.outHeight / options.inSampleSize > 256) {
-                        options.inSampleSize *= 2;
-                    }
-                    options.inJustDecodeBounds = false;
-                    data = BitmapFactory.decodeByteArray((byte[])encoded, (int)0, (int)encoded.length, (BitmapFactory.Options)options);
-                    if (data == null) {
-                        throw new ApiFailure("INVALID_RESPONSE");
-                    }
-                }
-                finally {
-                    connection.disconnect();
-                }
-                if (!Objects.equals(actor, this.sessions.userId()) || transferEpoch != sessions.identityEpoch()) {
-                    throw new ApiFailure("SESSION_REVOKED");
-                }
-            }
-            catch (Exception e) {
-                failure = e instanceof ApiFailure ? (ApiFailure)e : new ApiFailure("OFFLINE");
-            }
-            Bitmap result = data;
-            ApiFailure error = failure;
-            this.main.post(() -> {
-                if (!cancelled.get()) {
-                    callback.complete(transferEpoch == sessions.identityEpoch() ? result : null,
-                            transferEpoch == sessions.identityEpoch() ? error : new ApiFailure("SESSION_REVOKED"));
-                }
-            });
-        });
-        return () -> {
-            cancelled.set(true);
-            future.cancel(true);
-        };
+        return loadAvatar(attachmentId, HttpApi::decodeAvatar, callback);
+    }
+
+    interface AvatarDecoder { Object decode(byte[] bytes) throws ApiFailure; }
+
+    // Package seam keeps real HTTP/refresh/cancellation testable without Android bitmap stubs.
+    Api.Task loadAvatar(String attachmentId, AvatarDecoder decoder, Api.Callback callback) {
+        // Avatars have no caller-supplied metadata: this is a ceiling, not an exact body size.
+        // The private download mode accepts only PNG/JPEG and validates any declared length.
+        return downloadAttachment(sessionIdentity(),
+                new AttachmentDownloadClient.Request(attachmentId, "image/png", 10L * 1024 * 1024),
+                ignored -> { }, callback, decoder);
+    }
+
+    private static Bitmap decodeAvatar(byte[] encoded) throws ApiFailure {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(encoded, 0, encoded.length, options);
+        if (options.outWidth < 1 || options.outHeight < 1) throw new ApiFailure("INVALID_RESPONSE");
+        options.inSampleSize = 1;
+        while (options.outWidth / options.inSampleSize > 256 || options.outHeight / options.inSampleSize > 256)
+            options.inSampleSize *= 2;
+        options.inJustDecodeBounds = false;
+        Bitmap bitmap = BitmapFactory.decodeByteArray(encoded, 0, encoded.length, options);
+        if (bitmap == null) throw new ApiFailure("INVALID_RESPONSE");
+        return bitmap;
     }
 
     @Override
     public void close() {
+        synchronized (sessions) { closed.set(true); }
+        avatars.close();
+        transfers.forEach(AttachmentUploadClient.Attempt::run);
+        transfers.forEach(AttachmentUploadClient.Attempt::finish);
         this.io.shutdownNow();
         this.refreshIo.shutdownNow();
     }

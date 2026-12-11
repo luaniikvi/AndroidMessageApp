@@ -25,8 +25,7 @@ dependencyResolutionManagement {
 rootProject.name = "AndroidMessageApp"
 include(":app")
 
-// N4 owns module registration. Existing N3/N5 source stays in the legacy app
-// until its owner supplies the corresponding feature implementation.
+// All production features and published demos require their tracked implementation.
 val androidModules = listOf(
     "foundation:contracts", "foundation:ui", "foundation:n4",
     "foundation:network", "foundation:realtime",
@@ -36,11 +35,16 @@ val androidModules = listOf(
 androidModules.forEach { module ->
     include(":$module")
     project(":$module").projectDir = file("android/${module.replace(':', '/')}")
-    // Empty external module directories contain no implementation and are not tracked by Git.
-    project(":$module").projectDir.mkdirs()
+    require(project(":$module").projectDir.resolve("build.gradle.kts").isFile) {
+        "Required Android module :$module is missing build.gradle.kts"
+    }
 }
 listOf("foundation", "feature", "demo").forEach { group ->
     project(":$group").projectDir = file("android/$group")
 }
 include(":app-shell")
 project(":app-shell").projectDir = file("android/app")
+
+require(project(":app-shell").projectDir.resolve("build.gradle.kts").isFile) {
+    "Required Android module :app-shell is missing build.gradle.kts"
+}

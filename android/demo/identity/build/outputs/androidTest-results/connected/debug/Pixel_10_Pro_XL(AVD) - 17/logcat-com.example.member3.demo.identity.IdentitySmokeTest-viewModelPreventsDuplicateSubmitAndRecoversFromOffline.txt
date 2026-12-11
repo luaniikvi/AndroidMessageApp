@@ -1,2 +1,0 @@
-12-07 13:24:24.639  7149  7167 I TestRunner: started: viewModelPreventsDuplicateSubmitAndRecoversFromOffline(com.example.member3.demo.identity.IdentitySmokeTest)
-12-07 13:24:24.649  7149  7167 I TestRunner: finished: viewModelPreventsDuplicateSubmitAndRecoversFromOffline(com.example.member3.demo.identity.IdentitySmokeTest)

@@ -19,6 +19,7 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import com.example.member3.network.Api;
 import com.example.member3.network.ApiFailure;
+import com.example.androidmessageapp.chat.view.ChatSurfaceSession;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -40,6 +41,9 @@ implements AutoCloseable {
     private final SharedPreferences ledger;
     private final NotificationPolicy dedup = new NotificationPolicy();
     private final Set<String> visible = new HashSet<String>();
+    private final Set<String> legacyVisible = new HashSet<String>();
+    private final Set<String> surfaceVisible = new HashSet<String>();
+    private final DeviceChatVisibility chatVisibility = new DeviceChatVisibility(this::setSurfaceConversations);
     private final Runnable cleanup;
     private final Map<String, Api.Task> pending = new HashMap<String, Api.Task>();
     private int epoch;
@@ -54,8 +58,24 @@ implements AutoCloseable {
     }
 
     public synchronized void setVisibleConversations(Collection<String> ids) {
-        this.visible.clear();
-        this.visible.addAll(ids);
+        this.legacyVisible.clear();
+        this.legacyVisible.addAll(ids);
+        updateVisible();
+    }
+
+    /** Shared chat-surface visibility feed; retains conversation ids, never host Activities. */
+    public ChatSurfaceSession.Visibility chatVisibility() { return chatVisibility; }
+
+    private synchronized void setSurfaceConversations(Collection<String> ids) {
+        surfaceVisible.clear();
+        surfaceVisible.addAll(ids);
+        updateVisible();
+    }
+
+    private void updateVisible() {
+        visible.clear();
+        visible.addAll(legacyVisible);
+        visible.addAll(surfaceVisible);
     }
 
     public boolean permission() {
@@ -94,7 +114,10 @@ implements AutoCloseable {
         if (payload == null) return;
         if (Looper.myLooper() != Looper.getMainLooper()) {
             HashMap<String, String> copy = new HashMap<String, String>(payload);
-            new Handler(Looper.getMainLooper()).post(() -> this.dispatch(copy));
+            long identity = host.sessionStore().identityEpoch();
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (identity == host.sessionStore().identityEpoch()) this.dispatch(copy);
+            });
             return;
         }
         if (!"1".equals(payload.get("version")) || this.host.sessionStore().userId() == null) {
@@ -115,6 +138,7 @@ implements AutoCloseable {
             String conversation = DeviceCoordinator.uuid(payload.get("conversationId"));
             DeviceCoordinator.uuid(payload.get("senderId"));
             String actor = this.host.sessionStore().userId();
+            long identity = this.host.sessionStore().identityEpoch();
             this.dedup.restore(this.ledger.getStringSet(actor, Collections.emptySet()));
             if (actor.equals(payload.get("senderId"))) {
                 return;
@@ -124,8 +148,9 @@ implements AutoCloseable {
                 return;
             }
             Api.Task task = this.host.deviceApi().request("GET", "conversations/" + conversation, null, true, (data, error) -> new Handler(Looper.getMainLooper()).post(() -> {
+                if (expected != this.epoch || identity != this.host.sessionStore().identityEpoch()) return;
                 this.pending.remove(message);
-                if (error != null || !Objects.equals(actor, this.host.sessionStore().userId()) || expected != this.epoch || !(data instanceof JSONObject)) {
+                if (error != null || !Objects.equals(actor, this.host.sessionStore().userId()) || !(data instanceof JSONObject)) {
                     return;
                 }
                 JSONObject conv = (JSONObject)data;
@@ -170,7 +195,7 @@ implements AutoCloseable {
             c.setSound(null, null);
         }
         manager.createNotificationChannel(c);
-        Intent intent = new Intent(this.context, DeviceChatActivity.class).setAction("member3.chat." + id).putExtra("conversationId", id);
+        Intent intent = ChatRoute.intent(this.context, id);
         PendingIntent open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Icon icon = Icon.createWithResource((Context)this.context, (int)R.drawable.device_chat);
         Person person = new Person.Builder().setName((CharSequence)title).setKey(id).setIcon(icon).build();
@@ -211,6 +236,8 @@ implements AutoCloseable {
         this.pending.clear();
         this.dedup.clear();
         this.ledger.edit().clear().apply();
+        this.legacyVisible.clear();
+        this.chatVisibility.clear();
         this.visible.clear();
         this.settings.clearAccount();
         this.dismissNotifications();

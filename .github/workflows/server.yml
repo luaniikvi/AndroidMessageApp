@@ -66,6 +66,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      - run: npm run test:scripts
       - run: npm run test:domain
       - run: npm run test:integration
       - run: npm run test:smoke:n1
@@ -98,8 +99,9 @@ jobs:
       - run: npm run test:migrations
 
   detect-integration-inputs:
-    if: github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    env:
+      REQUIRE_N2: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main' }}
     outputs:
       has_n2: ${{ steps.detect.outputs.has_n2 }}
     steps:
@@ -110,15 +112,19 @@ jobs:
           if test -f server/src/messaging/package.json && test -f server/src/messaging/index.mjs; then
             echo 'has_n2=true' >> "$GITHUB_OUTPUT"
           else
+            if test "$REQUIRE_N2" = true; then
+              echo 'N2 is required in this PR/main/merge-group checkout.'
+              exit 1
+            fi
             echo 'has_n2=false' >> "$GITHUB_OUTPUT"
             echo 'N2 is not present in this merge candidate; standalone N1 checks remain required.'
           fi
 
   backend-integration:
-    # Chạy trên merge-group/main checkout, nơi N1 và N2 phải cùng hiện diện.
-    # Branch N1 vẫn có bộ kiểm tra độc lập ở job server/migrations.
+    # Default checkout tests the PR merge commit, main push or merge-group candidate.
+    # The standalone N1 push may omit N2; required integration candidates must have it.
     needs: [server, migrations, detect-integration-inputs]
-    if: (github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && needs.detect-integration-inputs.outputs.has_n2 == 'true'
+    if: needs.detect-integration-inputs.outputs.has_n2 == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -152,8 +158,27 @@ jobs:
       - name: Run N2 messaging and realtime tests
         run: npm --prefix src/messaging test
       - name: Run N2 tests with PostgreSQL
-        run: npm --prefix src/messaging test
-        env:
-          N2_TEST_POSTGRES: '1'
+        run: npm --prefix src/messaging run test:postgres
       - name: Run N1 + N2 PostgreSQL HTTP and Socket.IO smoke
         run: npm run test:server
+
+  backend-required:
+    if: always()
+    needs: [ownership, server, migrations, detect-integration-inputs, backend-integration]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require integrated candidate checks
+        env:
+          EVENT: ${{ github.event_name }}
+          OWNERSHIP: ${{ needs.ownership.result }}
+          SERVER: ${{ needs.server.result }}
+          MIGRATIONS: ${{ needs.migrations.result }}
+          DETECTOR: ${{ needs.detect-integration-inputs.result }}
+          INTEGRATION: ${{ needs.backend-integration.result }}
+          REQUIRE_N2: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main' }}
+        run: |
+          test "$SERVER" = success
+          test "$MIGRATIONS" = success
+          test "$DETECTOR" = success
+          if test "$EVENT" = pull_request; then test "$OWNERSHIP" = success; fi
+          if test "$REQUIRE_N2" = true; then test "$INTEGRATION" = success; fi
