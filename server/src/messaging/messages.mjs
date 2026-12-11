@@ -322,34 +322,46 @@ export function messages({ access, emit, push }) {
           )),
       );
     }
-    const advance = async (table, n) =>
-      Number(
-        (
-          await one(
-            t,
-            "INSERT INTO messaging." +
-              table +
-              " VALUES($1,$2,$3) ON CONFLICT(conversation_id,user_id) DO UPDATE SET seq=greatest(messaging." +
-              table +
-              ".seq,excluded.seq) RETURNING seq",
-            [c, u, n],
-          )
-        ).seq,
+    const advance = async (table, n) => {
+      const changed = await one(
+        t,
+        "INSERT INTO messaging." +
+          table +
+          " VALUES($1,$2,$3) ON CONFLICT(conversation_id,user_id) DO UPDATE SET seq=greatest(messaging." +
+          table +
+          ".seq,excluded.seq) WHERE messaging." +
+          table +
+          ".seq<excluded.seq RETURNING seq",
+        [c, u, n],
       );
-    const deliveredUpToSeq = await advance(
+      const current = await one(
+        t,
+        "SELECT seq FROM messaging." +
+          table +
+          " WHERE conversation_id=$1 AND user_id=$2",
+        [c, u],
+      );
+      return {
+        seq: Number(current.seq),
+        advanced: changed !== undefined && Number(changed.seq) > 0,
+      };
+    };
+    const delivered = await advance(
         "delivery_cursors",
         Math.max(d ?? 0, r ?? 0),
       ),
-      readUpToSeq = await advance("read_cursors", r ?? 0);
+      read = await advance("read_cursors", r ?? 0);
     const cursor = {
       conversationId: c,
       userId: u,
-      deliveredUpToSeq,
-      readUpToSeq,
+      deliveredUpToSeq: delivered.seq,
+      readUpToSeq: read.seq,
       updatedAt: new Date().toISOString(),
     };
-    announce(t, "receipt.updated", c, { cursor });
-    updated(t, c);
+    if (delivered.advanced || read.advanced) {
+      announce(t, "receipt.updated", c, { cursor });
+      updated(t, c);
+    }
     return cursor;
   }
   async function summaries(t, u, ids) {
