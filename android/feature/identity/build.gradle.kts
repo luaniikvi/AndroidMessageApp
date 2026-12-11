@@ -19,4 +19,4 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 }
 
-layout.buildDirectory.set(file(System.getProperty("java.io.tmpdir") + "/member3-verified-build/feature-identity"))
+layout.buildDirectory.set(layout.projectDirectory.dir("build"))
