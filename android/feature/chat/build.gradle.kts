@@ -4,7 +4,11 @@ android {
     namespace = "com.example.androidmessageapp.feature.chat"
     compileSdk = 37
     buildToolsVersion = "36.0.0"
-    defaultConfig { minSdk = 30 }
+    defaultConfig {
+        minSdk = 30
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunnerArguments["notAnnotation"] = "com.example.member3.network.LiveChatOnly"
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -23,4 +27,7 @@ dependencies {
     implementation(libs.recyclerview)
     testImplementation(libs.junit)
     testImplementation("org.json:json:20250517")
+    androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.socket.io) { exclude(group = "org.json", module = "json") }
 }

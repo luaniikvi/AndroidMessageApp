@@ -22,6 +22,7 @@
     "test:server": "node scripts/run-tests.mjs tests/server/*.test.ts",
     "test:artifact": "npm run build && node scripts/run-tests.mjs tests/server/runtime-artifact.test.ts",
     "test:docker": "npm run build && node scripts/run-tests.mjs tests/runtime/docker.test.ts",
+    "test:android:chat": "tsx tests/android/chat-live.ts",
     "test:android:session": "tsx tests/android/session-live.ts",
     "test:messaging": "npm --prefix src/messaging test",
     "test:smoke": "npm run test:server",
