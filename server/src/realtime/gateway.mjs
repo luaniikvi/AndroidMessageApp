@@ -8,10 +8,24 @@ export function gateway(
     seen = new Map(),
     until = new Map();
   const room = (c) => "chat:" + c;
-  ns.use(async (s, next) => {
+  const pending = new Set();
+  let closing = false;
+  // Socket.IO does not await asynchronous event listeners on close. Keep their DB work
+  // alive until the host can safely release its pool.
+  function track(work) {
+    const task = Promise.resolve().then(work);
+    pending.add(task);
+    task.then(() => pending.delete(task), (error) => {
+      pending.delete(task);
+      console.error(error);
+    });
+    return task;
+  }
+  ns.use((s, next) => track(async () => {
     try {
       const a = await authenticate(s.handshake.auth.accessToken);
-      if (!a || !(await sessionLive(a))) throw { code: "AUTH_REQUIRED" };
+      if (closing || !a || !(await sessionLive(a))) throw { code: "AUTH_REQUIRED" };
+      if (closing) throw { code: "AUTH_REQUIRED" };
       s.data.actor = a;
       next();
     } catch (e) {
@@ -21,7 +35,7 @@ export function gateway(
         }),
       );
     }
-  });
+  }));
   const pack = (type, conversationId, data) => ({
     eventId: randomUUID(),
     version: 1,
@@ -53,6 +67,7 @@ export function gateway(
   }
   async function sendPresence(u) {
     for (const s of ns.sockets.values()) {
+      if (closing) return;
       const a = s.data.actor;
       if (
         (await sessionLive(a)) &&
@@ -73,6 +88,7 @@ export function gateway(
     if (e.type.startsWith("call.") && !targets?.length)
       throw new TypeError("Call lifecycle events require recipient user IDs");
     for (const s of ns.sockets.values()) {
+      if (closing) return;
       const a = s.data.actor;
       if (!(await sessionLive(a))) {
         s.disconnect(true);
@@ -105,21 +121,23 @@ export function gateway(
     }
   }
   ns.on("connection", (s) => {
+    if (closing) { s.disconnect(true); return; }
     const a = s.data.actor;
     const heartbeat = signalingActivity
       ? setInterval(() => {
-          void (async () => {
+          if (closing) return;
+          void track(async () => {
             if (!(await sessionLive(a))) {
               s.disconnect(true);
               return;
             }
             await signalingActivity(a);
-          })().catch(console.error);
+          });
         }, 10000)
       : null;
     s.join("user:" + a.userId);
     s.join("session:" + a.sessionId);
-    void sendPresence(a.userId).catch(console.error);
+    if (!closing) void track(() => sendPresence(a.userId));
     const handlers = {
       "conversation.subscribe": async (b) => {
         await access.authorize(a.userId, b.conversationId, "READ");
@@ -174,9 +192,10 @@ export function gateway(
       },
     };
     for (const [name, fn] of Object.entries(handlers))
-      s.on(name, async (b, ack) => {
+      s.on(name, (b, ack) => track(async () => {
         if (typeof ack !== "function") return;
         try {
+          if (closing) throw { code: "SESSION_REVOKED" };
           if (typeof b?.requestId !== "string")
             throw { code: "INVALID_REQUEST" };
           if (!(await sessionLive(a))) throw { code: "SESSION_REVOKED" };
@@ -191,7 +210,7 @@ export function gateway(
             },
           });
         }
-      });
+      }));
     const timer = a.expiresAt
       ? setTimeout(
           () => s.disconnect(true),
@@ -202,10 +221,15 @@ export function gateway(
       clearInterval(heartbeat);
       clearTimeout(timer);
       seen.set(a.userId, new Date().toISOString());
-      void sendPresence(a.userId).catch(console.error);
+      if (!closing) void track(() => sendPresence(a.userId));
     });
   });
   return {
+    async close() {
+      closing = true;
+      ns.disconnectSockets(true);
+      while (pending.size) await Promise.allSettled([...pending]);
+    },
     publish,
     emit: (type, c, data) => publish(pack(type, c, data)),
     getVisibleActivity: visible,

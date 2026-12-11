@@ -245,6 +245,7 @@ export async function createMessagingHost(
     { prefix: "/api/v1" },
   );
   app.addHook("preClose", async () => {
+    await gw.close();
     // Server.close visits every namespace, including /v1, and clears socket timers.
     await new Promise((resolve) => io.close(resolve));
   });
