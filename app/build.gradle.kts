@@ -75,6 +75,7 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(project(":feature:device"))
+    androidTestImplementation(project(":feature:identity"))
     annotationProcessor(libs.org.projectlombok.lombok)
     annotationProcessor(libs.room.compiler)
     compileOnly(libs.lombok)

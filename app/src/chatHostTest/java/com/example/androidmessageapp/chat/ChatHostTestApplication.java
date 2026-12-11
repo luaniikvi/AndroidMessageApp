@@ -13,12 +13,38 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public final class ChatHostTestApplication extends Application implements DeviceHost {
+public final class ChatHostTestApplication extends Application implements DeviceHost,
+        com.example.member3.identity.IdentityHost, com.example.member3.identity.AvatarHost {
     ChatDemo.Harness demo;
     final Map<String, String> visible = new HashMap<>();
     final java.util.List<ChatSurfaceFactory.Host> created = new java.util.ArrayList<>();
     private SessionStore store;
     private ChatSurfaceFactory factory;
+    final java.util.List<String> identityRequests = new java.util.ArrayList<>();
+    int authenticatedCount;
+
+    void prepareIdentity(boolean authenticated) throws Exception {
+        store = HostTestSession.create(UUID.randomUUID().toString());
+        if (!authenticated) store.clear();
+        identityRequests.clear(); authenticatedCount = 0;
+    }
+
+    @Override public Api identityApi() {
+        return (method, path, body, authenticated, callback) -> {
+            identityRequests.add(method + " " + path);
+            java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean();
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (!cancelled.get()) callback.complete(null, new com.example.member3.network.ApiFailure("NETWORK"));
+            });
+            return () -> cancelled.set(true);
+        };
+    }
+    @Override public void authenticated() { authenticatedCount++; }
+    @Override public void openChat(String id) { throw new AssertionError("Unexpected navigation"); }
+    @Override public void openSettings() { throw new AssertionError("Unexpected navigation"); }
+    @Override public void logout() { store.clear(); }
+    @Override public Api.Task loadAvatar(String id, Api.Callback callback) { throw new AssertionError("Unexpected avatar"); }
+    @Override public Api.Task uploadAvatar(android.net.Uri uri, Api.Callback callback) { throw new AssertionError("Unexpected avatar"); }
 
     void prepare() throws Exception {
         String user = UUID.randomUUID().toString();
