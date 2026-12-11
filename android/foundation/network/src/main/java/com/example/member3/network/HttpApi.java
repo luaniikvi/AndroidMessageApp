@@ -41,6 +41,7 @@ AutoCloseable {
     private SingleFlight<String> refresh = new SingleFlight<>();
     private long refreshIdentity = -1;
     private final AtomicBoolean closed = new AtomicBoolean();
+    private final AvatarUploads avatars = new AvatarUploads();
 
     public HttpApi(String baseUrl, SessionStore sessions) {
         this(baseUrl, sessions, command -> new Handler(Looper.getMainLooper()).post(command),
@@ -467,104 +468,22 @@ AutoCloseable {
     }
 
     public Api.Task uploadAvatar(Context context, Uri uri, Api.Callback callback) {
-        AtomicBoolean cancelled = new AtomicBoolean();
-        String actor = this.sessions.userId();
-        long transferEpoch = sessions.identityEpoch();
-        String token = this.sessions.token();
-        Future<?> future = this.io.submit(() -> {
-            JSONObject data = null;
-            ApiFailure error = null;
-            try {
-                boolean jpeg;
-                if (token == null) {
-                    throw new ApiFailure("AUTH_REQUIRED");
-                }
-                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                try (InputStream in = context.getContentResolver().openInputStream(uri);){
-                    int n;
-                    if (in == null) {
-                        throw new ApiFailure("INVALID_REQUEST");
-                    }
-                    byte[] chunk = new byte[8192];
-                    while ((n = in.read(chunk)) != -1) {
-                        if (buffer.size() + n > 0xA00000) {
-                            throw new ApiFailure("FILE_TOO_LARGE");
-                        }
-                        buffer.write(chunk, 0, n);
-                    }
-                }
-                byte[] bytes = buffer.toByteArray();
-                boolean png = bytes.length > 8 && (bytes[0] & 0xFF) == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71 && bytes[4] == 13 && bytes[5] == 10 && bytes[6] == 26 && bytes[7] == 10;
-                jpeg = bytes.length > 3 && (bytes[0] & 0xFF) == 255 && (bytes[1] & 0xFF) == 216 && (bytes[2] & 0xFF) == 255;
-                if (!png && !jpeg) {
-                    throw new ApiFailure("UNSUPPORTED_FILE_TYPE");
-                }
-                String boundary = "member3" + UUID.randomUUID();
-                HttpsURLConnection connection = (HttpsURLConnection)this.base.resolve("attachments").toURL().openConnection();
-                try {
-                    InputStream stream;
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setConnectTimeout(12000);
-                    connection.setReadTimeout(15000);
-                    connection.setRequestMethod("POST");
-                    connection.setDoOutput(true);
-                    connection.setChunkedStreamingMode(8192);
-                    connection.setRequestProperty("Authorization", "Bearer " + token);
-                    connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
-                    connection.setRequestProperty("Accept", "application/json");
-                    try (OutputStream out = connection.getOutputStream();){
-                        String head = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"purpose\"\r\n\r\nAVATAR\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"avatar." + (png ? "png" : "jpg") + "\"\r\nContent-Type: " + (png ? "image/png" : "image/jpeg") + "\r\n\r\n";
-                        out.write(head.getBytes(StandardCharsets.UTF_8));
-                        out.write(bytes);
-                        out.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
-                    }
-                    int status = connection.getResponseCode();
-                    stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-                    if (stream == null) {
-                        throw new ApiFailure("INVALID_RESPONSE");
-                    }
-                    ByteArrayOutputStream response = new ByteArrayOutputStream();
-                    try (InputStream in = stream;){
-                        int n;
-                        byte[] chunk = new byte[4096];
-                        while ((n = in.read(chunk)) != -1) {
-                            if (response.size() + n > 65536) {
-                                throw new ApiFailure("INVALID_RESPONSE");
-                            }
-                            response.write(chunk, 0, n);
-                        }
-                    }
-                    JSONObject envelope = new JSONObject(response.toString("UTF-8"));
-                    envelope.getString("requestId");
-                    if (status != 201) {
-                        JSONObject issue = envelope.getJSONObject("error");
-                        throw new ApiFailure(issue.getString("code"), status, null, connection.getHeaderField("Retry-After"));
-                    }
-                    data = envelope.getJSONObject("data");
-                }
-                finally {
-                    connection.disconnect();
-                }
-                if (!Objects.equals(actor, this.sessions.userId()) || transferEpoch != sessions.identityEpoch()) {
-                    throw new ApiFailure("SESSION_REVOKED");
-                }
-            }
-            catch (Exception e) {
-                error = e instanceof ApiFailure ? (ApiFailure)e : new ApiFailure(e instanceof IOException ? "OFFLINE" : "INVALID_RESPONSE");
-            }
-            JSONObject result = data;
-            ApiFailure issue = error;
-            this.delivery.execute(() -> {
-                if (!cancelled.get() && !closed.get()) {
-                    callback.complete(transferEpoch == sessions.identityEpoch() ? result : null,
-                            transferEpoch == sessions.identityEpoch() ? issue : new ApiFailure("SESSION_REVOKED"));
-                }
-            });
-        });
-        return () -> {
-            cancelled.set(true);
-            future.cancel(true);
-        };
+        return uploadImage(context, uri, null, callback);
+    }
+
+    /** The server checks MANAGE permission before accepting a group avatar. */
+    public Api.Task uploadGroupAvatar(Context context, Uri uri, String conversationId, Api.Callback callback) {
+        if (conversationId == null || !UUID.fromString(conversationId).toString().equalsIgnoreCase(conversationId))
+            throw new IllegalArgumentException("Conversation id");
+        return uploadImage(context, uri, conversationId, callback);
+    }
+
+    private Api.Task uploadImage(Context context, Uri uri, String conversationId, Api.Callback callback) {
+        Context application = context.getApplicationContext();
+        synchronized (sessions) {
+            return avatars.start(sessions, attachmentUploads(), conversationId,
+                    () -> application.getContentResolver().openInputStream(uri), io, delivery, callback);
+        }
     }
 
     public Api.Task loadAvatar(String attachmentId, Api.Callback callback) {
@@ -651,6 +570,7 @@ AutoCloseable {
     @Override
     public void close() {
         synchronized (sessions) { closed.set(true); }
+        avatars.close();
         transfers.forEach(AttachmentUploadClient.Attempt::run);
         transfers.forEach(AttachmentUploadClient.Attempt::finish);
         this.io.shutdownNow();
