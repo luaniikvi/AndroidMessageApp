@@ -4,6 +4,7 @@ import { integratedMessaging } from './integrated.js';
 import { loadConfig } from '../foundation/config.js';
 import type { Config } from '../foundation/config.js';
 import { loadPushSender } from '../push/provider.js';
+import { RetentionWorker } from '../maintenance/retention.js';
 
 export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -11,21 +12,31 @@ export async function productionMessaging(config: Config) {
   return integratedMessaging({ sendPush: await loadPushSender(config.push) });
 }
 
+export interface RuntimeRetention {
+  readonly intervalMs: number;
+  sweep(): Promise<unknown>;
+  close(): Promise<void>;
+}
+
 interface RuntimeHost {
   app: FastifyInstance;
   db: { query(sql: string): Promise<unknown> };
   calls: { sweep(): Promise<unknown> };
+  retention?: RuntimeRetention;
 }
 
 /** One lifecycle for integrated and explicitly domain-only processes. */
-export async function startRuntime({ app, db, calls }: RuntimeHost,
+export async function startRuntime({ app, db, calls, retention }: RuntimeHost,
   address: { host: string; port: number }, intervalMs = 1000, shutdownTimeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS,
   forceExit: (code: number) => void = code => process.exit(code)) {
   let worker: NodeJS.Timeout | undefined;
+  let retentionWorker: NodeJS.Timeout | undefined;
   let pending: Promise<unknown> | undefined;
+  let retentionPending: Promise<unknown> | undefined;
   let shutdownTimer: NodeJS.Timeout | undefined;
   const stop = () => {
     if (worker) clearInterval(worker);
+    if (retentionWorker) clearInterval(retentionWorker);
     process.off('SIGINT', shutdown);
     process.off('SIGTERM', shutdown);
   };
@@ -45,8 +56,13 @@ export async function startRuntime({ app, db, calls }: RuntimeHost,
       process.exitCode = 1;
     });
   };
-  // Drain an in-flight sweep before onClose releases messaging/database resources.
-  app.addHook('preClose', async () => { stop(); await pending; });
+  // Drain in-flight sweeps before onClose releases messaging/database resources.
+  app.addHook('preClose', async () => {
+    stop();
+    if (retention) await retention.close();
+    await pending;
+    await retentionPending;
+  });
   try {
     await db.query('SELECT 1');
     await calls.sweep();
@@ -57,6 +73,16 @@ export async function startRuntime({ app, db, calls }: RuntimeHost,
         .finally(() => { pending = undefined; });
     }, intervalMs);
     worker.unref();
+    if (retention) {
+      // First run waits for the interval, so nothing is deleted before the schema is known ready.
+      retentionWorker = setInterval(() => {
+        if (retentionPending) return;
+        retentionPending = retention.sweep()
+          .catch(() => app.log.error({ code: 'RETENTION_SWEEP_FAILED' }, 'Retention sweep failed'))
+          .finally(() => { retentionPending = undefined; });
+      }, retention.intervalMs);
+      retentionWorker.unref();
+    }
     await app.listen(address);
     process.once('SIGINT', shutdown);
     process.once('SIGTERM', shutdown);
@@ -75,7 +101,7 @@ export async function runBackend(n1Only = false) {
     const host = await createApp({ config,
       messagingFactory: n1Only ? undefined : await productionMessaging(config) });
     if (!n1Only) host.app.log.info({ pushProvider: config.push?.mode ?? 'disabled' }, 'Push provider state');
-    await startRuntime(host, { host: config.host, port: config.port });
+    await startRuntime({ ...host, retention: new RetentionWorker(host.db) }, { host: config.host, port: config.port });
   } catch {
     // Never expose database URLs, credentials or provider errors.
     console.error('Server startup failed. Verify environment, PostgreSQL and migrations.');
