@@ -20,6 +20,8 @@ import java.util.Base64;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.net.ssl.*;
 import org.junit.Test;
+import org.junit.Before;
+import org.junit.After;
 import static org.junit.Assert.*;
 
 /** Manifest Application and real HTTP; no replacement Application, API or session store. */
@@ -38,7 +40,11 @@ public class LiveMainApplicationTest {
         long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
         do {
             Activity activity = foreground();
-            if (type.isInstance(activity)) return activity;
+            if (type.isInstance(activity)) {
+                instrumentation.waitForIdleSync();
+                Thread.sleep(250); // Let resumed activities finish their window-focus transition.
+                return activity;
+            }
             Thread.sleep(100);
         } while (System.nanoTime() < deadline);
         throw new AssertionError("Missing screen: " + type.getSimpleName());
@@ -75,7 +81,9 @@ public class LiveMainApplicationTest {
         click(auth, com.example.member3.identity.R.id.primary);
         click(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.n4_shell_conversations);
     }
-    @Test public void launcherLoginChatIdentitySettingsAndRelogin() throws Exception {
+    private SSLSocketFactory previous;
+    private SSLContext previousContext;
+    @Before public void trustHarnessCertificate() throws Exception {
         String cert = InstrumentationRegistry.getArguments().getString("sessionTestCertificate");
         assertNotNull("Use npm run test:android:main", cert);
         KeyStore trust = KeyStore.getInstance(KeyStore.getDefaultType()); trust.load(null);
@@ -84,12 +92,21 @@ public class LiveMainApplicationTest {
         TrustManagerFactory managers = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         managers.init(trust);
         SSLContext tls = SSLContext.getInstance("TLS"); tls.init(null, managers.getTrustManagers(), null);
-        SSLSocketFactory previous = HttpsURLConnection.getDefaultSSLSocketFactory();
-        SSLContext previousContext = SSLContext.getDefault();
+        previous = HttpsURLConnection.getDefaultSSLSocketFactory();
+        previousContext = SSLContext.getDefault();
         // Only this instrumentation process trusts the ephemeral cert; hostname checks stay enabled.
         SSLContext.setDefault(tls);
         HttpsURLConnection.setDefaultSSLSocketFactory(tls.getSocketFactory());
-        ProductionApplication app = (ProductionApplication) instrumentation.getTargetContext().getApplicationContext();
+    }
+    @After public void restoreTlsDefaults() {
+        if (previous != null) HttpsURLConnection.setDefaultSSLSocketFactory(previous);
+        if (previousContext != null) SSLContext.setDefault(previousContext);
+    }
+    private ProductionApplication app() {
+        return (ProductionApplication) instrumentation.getTargetContext().getApplicationContext();
+    }
+    @Test public void launcherLoginChatIdentitySettingsAndRelogin() throws Exception {
+        ProductionApplication app = app();
         assertFalse("Harness requires clean install", app.sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
             login();
@@ -147,9 +164,78 @@ public class LiveMainApplicationTest {
             assertFalse(app.sessionStore().snapshot().authenticated);
             login(); screen(com.example.androidmessageapp.feature.n4.ui.N4Activity.class);
         } finally {
-            HttpsURLConnection.setDefaultSSLSocketFactory(previous);
-            SSLContext.setDefault(previousContext);
             app.sessionStore().clear();
         }
     }
+    private android.content.SharedPreferences marker() {
+        // Test metadata only: no tokens or passwords. Keystore/session persistence stays production.
+        return instrumentation.getTargetContext().getSharedPreferences("live_main_marker", 0);
+    }
+    private void ready() throws Exception {
+        view(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.n4_shell_conversations);
+        assertEquals(ProductionBootstrap.State.READY, app().startup().state().getValue());
+        assertTrue(app().sessionStore().snapshot().authenticated);
+    }
+    @Test public void persistSessionBeforeProcessDeath() throws Exception {
+        assertFalse(app().sessionStore().snapshot().authenticated);
+        try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
+            login();
+            back(screen(com.example.androidmessageapp.feature.n4.ui.N4Activity.class));
+            ready();
+            assertTrue(marker().edit().putInt("pid", android.os.Process.myPid())
+                    .putString("sid", app().sessionStore().sessionId())
+                    .putString("user", app().sessionStore().snapshot().userId).commit());
+        }
+        // Deliberately retain only this synthetic login for the host-controlled force-stop phase.
+    }
+    @Test public void restoreSessionAfterProcessDeath() throws Exception {
+        assertTrue("Missing persisted phase", marker().contains("pid"));
+        assertNotEquals("Must be a new OS process", marker().getInt("pid", -1), android.os.Process.myPid());
+        try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
+            ready();
+            assertEquals(marker().getString("sid", null), app().sessionStore().sessionId());
+            assertEquals(marker().getString("user", null), app().sessionStore().snapshot().userId);
+            Activity shell = screen(ShellActivity.class);
+            click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_profile);
+            Activity profile = screen(IdentityRouteActivity.class);
+            TextView name = (TextView) view(profile, com.example.member3.identity.R.id.input0);
+            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+            AtomicReference<String> loaded = new AtomicReference<>("");
+            do {
+                instrumentation.runOnMainSync(() -> loaded.set(name.getText().toString()));
+                if ("Launcher account".equals(loaded.get())) break;
+                Thread.sleep(100);
+            } while (System.nanoTime() < deadline);
+            assertEquals("Restored credentials must reach real backend", "Launcher account", loaded.get());
+            back(profile);
+            click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_logout);
+            view(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth);
+            assertFalse(app().sessionStore().snapshot().authenticated);
+        } finally {
+            app().sessionStore().clear();
+            marker().edit().clear().commit();
+        }
+    }
+    @Test public void connectionFailureThenRetryLogin() throws Exception {
+        assertFalse(app().sessionStore().snapshot().authenticated);
+        try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
+            click(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth);
+            Activity auth = screen(IdentityRouteActivity.class);
+            text(auth, com.example.member3.identity.R.id.input0, "launcher@example.invalid");
+            text(auth, com.example.member3.identity.R.id.input1, "Integration-test-only");
+            click(auth, com.example.member3.identity.R.id.primary);
+            view(auth, com.example.member3.identity.R.id.retry);
+            TextView status = (TextView) view(auth, com.example.member3.identity.R.id.status);
+            instrumentation.runOnMainSync(() -> assertEquals(auth.getString(com.example.member3.identity.R.string.id_offline),
+                    status.getText().toString()));
+            assertFalse("Network failure cannot authenticate", app().sessionStore().snapshot().authenticated);
+            HttpsURLConnection recovery = (HttpsURLConnection) new java.net.URL("https://localhost:31443/__test/recover").openConnection();
+            recovery.setConnectTimeout(10000); recovery.setReadTimeout(10000);
+            try { assertEquals(204, recovery.getResponseCode()); }
+            finally { recovery.disconnect(); }
+            click(auth, com.example.member3.identity.R.id.retry);
+            ready();
+        } finally { app().sessionStore().clear(); }
+    }
+
 }

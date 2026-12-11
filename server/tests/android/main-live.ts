@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir, homedir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { createServer } from 'node:https';
@@ -27,6 +27,8 @@ await withTestDatabase(async database => {
   let reversed = false;
   const responses = new Map<string, number>();
   const proxy = createServer();
+  let rejectLogin = false;
+  let rejectedLogins = 0;
   try {
     execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
       '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost',
@@ -34,6 +36,13 @@ await withTestDatabase(async database => {
     proxy.setSecureContext({ key: await readFile(join(directory, 'key.pem')), cert: await readFile(join(directory, 'cert.pem')) });
     const base = await host.app.listen({ host: '127.0.0.1', port: 0 });
     proxy.on('request', (incoming, outgoing) => {
+      if (incoming.method === 'GET' && incoming.url === '/__test/recover') {
+        assert.ok(rejectLogin && rejectedLogins > 0, 'Recovery must follow a failed login');
+        rejectLogin = false; outgoing.writeHead(204); outgoing.end(); return;
+      }
+      if (rejectLogin && incoming.method === 'POST' && incoming.url === '/api/v1/auth/login') {
+        rejectedLogins++; incoming.socket.destroy(); return;
+      }
       const upstream = request(new URL(incoming.url!, base), { method: incoming.method, headers: incoming.headers }, response => {
         const key = `${incoming.method} ${incoming.url} ${response.statusCode}`;
         responses.set(key, (responses.get(key) ?? 0) + 1);
@@ -58,18 +67,57 @@ await withTestDatabase(async database => {
       headers: { authorization: `Bearer ${owner.accessToken}` }, payload: { peerId: peer.user.id } });
     assert.equal(direct.statusCode, 201);
     const cert = (await readFile(join(directory, 'cert.pem'))).toString('base64');
-    const args = [':app:connectedDebugAndroidTest',
+    const args = [':app:assembleDebug', ':app:assembleDebugAndroidTest',
       '-PappApiBaseUrl=https://localhost:31443/api/v1/',
-      '-Pandroid.testInstrumentationRunnerArguments.class=com.example.androidmessageapp.shell.LiveMainApplicationTest',
-      '-Pandroid.testInstrumentationRunnerArguments.notAnnotation=org.junit.Ignore',
-      `-Pandroid.testInstrumentationRunnerArguments.sessionTestCertificate=${cert}`,
       '--max-workers=2', '--console=plain'];
-    // Only fixed Gradle arguments and a base64 public certificate enter the Windows command line.
     const child = process.platform === 'win32'
       ? spawn('cmd.exe', ['/d', '/s', '/c', `gradlew.bat ${args.join(' ')}`], { cwd: resolve('..'), stdio: 'inherit', timeout: 300000 })
       : spawn('./gradlew', args, { cwd: resolve('..'), stdio: 'inherit', timeout: 300000 });
     const [exit] = await once(child, 'exit');
     if (exit !== 0) throw new Error(`Main APK acceptance failed (${exit})`);
+    const root = resolve('..');
+    const packageName = 'com.example.androidmessageapp';
+    const reports = resolve(root, 'app/build/reports/live-main');
+    await mkdir(reports, { recursive: true });
+    // This harness explicitly requires a disposable emulator; isolate and clean only its app data.
+    assert.match(execFileSync(adb, [...adbArgs, 'shell', 'pm', 'clear', packageName], { encoding: 'utf8' }), /Success/);
+    execFileSync(adb, [...adbArgs, 'install', '-r', resolve(root, 'app/build/outputs/apk/debug/app-debug.apk')], { stdio: 'inherit' });
+    execFileSync(adb, [...adbArgs, 'install', '-r', resolve(root, 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk')], { stdio: 'inherit' });
+    // Keep the installed package and its encrypted session across host-controlled phases.
+    const phase = async (method: string) => {
+      const runner = spawn(adb, [...adbArgs, 'shell', 'am', 'instrument', '-w', '-r',
+        '-e', 'class', `com.example.androidmessageapp.shell.LiveMainApplicationTest#${method}`,
+        '-e', 'notAnnotation', 'org.junit.Ignore', '-e', 'sessionTestCertificate', cert,
+        `${packageName}.test/androidx.test.runner.AndroidJUnitRunner`], { timeout: 120000 });
+      let output = '';
+      runner.stdout.on('data', chunk => { output += chunk.toString(); });
+      runner.stderr.on('data', chunk => { output += chunk.toString(); });
+      const [code] = await once(runner, 'exit');
+      await writeFile(join(reports, `${method}.txt`), output);
+      assert.equal(code, 0, `Instrumentation process failed: ${method}`);
+      assert.match(output, /OK \(1 test\)/, `Expected one passing test: ${method}\n${output}`);
+      assert.doesNotMatch(output, /FAILURES|INSTRUMENTATION_FAILED|Process crashed/);
+      console.log(`PASS main APK phase: ${method}`);
+    };
+    try {
+      await phase('launcherLoginChatIdentitySettingsAndRelogin');
+      await phase('persistSessionBeforeProcessDeath');
+      execFileSync(adb, [...adbArgs, 'shell', 'am', 'force-stop', packageName]);
+      const stopped = execFileSync(adb, [...adbArgs, 'shell', `pidof ${packageName} || true`], { encoding: 'utf8' });
+      assert.equal(stopped.trim(), '', 'OS process must be gone before restore');
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 750));
+      const profileCount = responses.get('GET /api/v1/me 200') ?? 0;
+      const loginCount = responses.get('POST /api/v1/auth/login 200') ?? 0;
+      await phase('restoreSessionAfterProcessDeath');
+      assert.equal(responses.get('POST /api/v1/auth/login 200'), loginCount, 'Restore must not log in again');
+      assert.ok((responses.get('GET /api/v1/me 200') ?? 0) > profileCount, 'Restored session must reach backend');
+      rejectLogin = true;
+      await phase('connectionFailureThenRetryLogin');
+      assert.ok(rejectedLogins > 0 && !rejectLogin, 'Connection error and explicit recovery must run');
+    } finally {
+      execFileSync(adb, [...adbArgs, 'shell', 'am', 'force-stop', packageName]);
+      execFileSync(adb, [...adbArgs, 'shell', 'pm', 'clear', packageName], { stdio: 'ignore' });
+    }
     // A successful Gradle invocation with an empty/misconfigured test filter is not acceptance.
     for (const [key, count] of [
       ['POST /api/v1/auth/login 200', 2], ['GET /api/v1/me 200', 1],
@@ -77,7 +125,7 @@ await withTestDatabase(async database => {
     assert.ok([...responses].some(([key]) => key.startsWith('GET /api/v1/conversations?') && key.endsWith(' 200')));
     assert.ok([...responses].some(([key]) => key.startsWith('POST /api/v1/conversations/') && key.endsWith('/messages 201')));
     assert.ok([...responses].some(([key]) => key.startsWith('GET /api/v1/users?') && key.endsWith(' 200')));
-    console.log('PASS main APK HTTPS: manifest Application/login/list/chat/back/people/profile/settings/logout/relogin');
+    console.log('PASS main APK HTTPS: launcher journey/process-death restore/connection failure retry');
   } finally {
     if (reversed) execFileSync(adb, [...adbArgs, 'reverse', '--remove', 'tcp:31443']);
     proxy.closeAllConnections();

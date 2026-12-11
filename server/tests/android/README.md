@@ -28,20 +28,24 @@ Required backend HTTP counts also reject empty test selections. Reports are in
 
 These are production adapter/graph acceptance tests, not launcher navigation or
 main APK UI smoke tests. Application bootstrap, shared bubble/full-screen hosts,
-main APK journeys, FCM and WebSocket transport acceptance are separate checks.
+FCM and WebSocket transport acceptance are separate checks.
 
 ## Main APK journey
 
 `npm run test:android:main` uses the same prerequisites and isolated database/TLS
 harness. It builds the main APK with `-PappApiBaseUrl=https://localhost:31443/api/v1/`
 and uses the manifest `ProductionApplication` and standard instrumentation runner.
-It seeds two synthetic accounts and one direct conversation, then drives launcher,
-login, conversation list, chat send/back, profile, People, settings, logout and
-login again. Successful backend HTTP counts reject empty test selections. Reports
-are under `app/build/reports/androidTests/connected/debug/`.
+On the explicitly selected disposable emulator, it installs the main and test APK,
+clears only this app's data, then drives launcher/login/list/chat/back/profile/People/
+settings/logout/relogin. It next saves the encrypted synthetic session, terminates
+the OS process, and verifies a new process restores the same session and authenticates
+to the backend without another login. A final phase drops one login connection,
+checks the offline error and retry affordance, restores the test proxy and retries.
+Successful backend HTTP counts and per-phase instrumentation reports reject empty
+test selections. Phase reports are under `app/build/reports/live-main/`.
 
 The ephemeral certificate is trusted only inside that instrumentation process;
 platform hostname verification stays enabled. The opt-in `LiveMainOnly` annotation
-excludes this test from normal offline instrumentation. This check does not yet
-cover process death, restored authentication or connection-error recovery. It
-sends no real push notifications and does not verify FCM or TURN.
+excludes this test from normal offline instrumentation. The harness clears app data
+on its selected disposable emulator before and after phases. It sends no real push
+notifications and does not verify FCM or TURN.
