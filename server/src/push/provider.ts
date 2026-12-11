@@ -18,7 +18,16 @@ export async function loadPushSender(config: Config['push'],
     const send = firebaseSender(config.projectId, getAccessToken as () => Promise<string>);
     return async (token, data) => {
       try { await send(token, data); }
-      catch { throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Push delivery failed'); }
+      catch (error) {
+        // Keep the outward contract redacted, but carry the failure class so the
+        // delivery loop can isolate unregistered/transient devices without logging tokens.
+        const failure = new AppError(503, 'SERVICE_UNAVAILABLE', 'Push delivery failed') as
+          AppError & { pushKind?: string; retryAfterMs?: number };
+        const detail = error as { kind?: unknown; retryAfterMs?: unknown } | null;
+        if (typeof detail?.kind === 'string') failure.pushKind = detail.kind;
+        if (typeof detail?.retryAfterMs === 'number') failure.retryAfterMs = detail.retryAfterMs;
+        throw failure;
+      }
     };
   } catch {
     throw new Error('FCM token provider could not be initialized');

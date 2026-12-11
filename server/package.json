@@ -36,7 +36,7 @@
     "test": "npm run check:offline",
     "typecheck:messaging": "npm --prefix src/messaging run typecheck",
     "test:messaging:postgres": "npm --prefix src/messaging run test:postgres",
-    "test:runtime": "node scripts/run-tests.mjs tests/server/*.unit.test.ts",
+    "test:runtime": "node scripts/run-tests.mjs tests/server/*.unit.test.ts tests/push/*.unit.test.ts",
     "test:scripts": "node scripts/run-tests.mjs tests/scripts/*.test.mjs",
     "check:offline": "npm run lint && npm run typecheck && npm run typecheck:messaging && npm run contracts:check && npm run test:scripts && npm run test:domain && npm run test:runtime && npm run test:messaging && npm run build",
     "check:postgres": "npm run test:smoke:n1 && npm run test:migrations && npm run test:messaging:postgres && npm run build && npm run test:server",

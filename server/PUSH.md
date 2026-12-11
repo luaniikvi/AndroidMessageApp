@@ -10,9 +10,11 @@ Backend provider and main Android receiver use the shared session/access boundar
 
 `FCM_TOKEN_PROVIDER_MODULE` is a deployment-controlled ES module specifier. Prefer an absolute `file:///.../provider.mjs` URL mounted separately from the artifact. It must export `async createAccessTokenProvider()` returning `async () => string`. The returned function obtains a current short-lived OAuth access token with `https://www.googleapis.com/auth/firebase.messaging` scope and send permission for the target project. It runs per delivery; the provider owns caching, refresh and credential acquisition through deployment identity/credential storage. Never commit credentials, keys or tokens.
 
-The implementation reuses `firebaseSender` and `IntegratedOptions.sendPush`, without new dependencies. Missing modules/exports or invalid factory results fail startup with a generic error. Token acquisition and HTTP share a 10-second budget. Empty token results, authorization/network errors, HTTP non-2xx and timeouts reject with generic `503 SERVICE_UNAVAILABLE`. Response bodies and credentials are not logged. No automatic retry or invalid-device pruning is added.
+The implementation reuses `firebaseSender` and `IntegratedOptions.sendPush`, without new dependencies. Missing modules/exports or invalid factory results fail startup with a generic error. Token acquisition and HTTP share a 10-second budget. Empty token results, authorization/network errors, HTTP non-2xx and timeouts reject with generic `503 SERVICE_UNAVAILABLE`. Response bodies and credentials are not logged.
 
-Push runs in the existing after-commit delivery paths. Failure cannot roll back an already committed write. Existing after-commit handling reports delivery failure; push is not a durable queue.
+Delivery isolates provider failures per device so later devices and recipients are still attempted. A confirmed FCM `UNREGISTERED` response removes only the matching installation/token row; a bare 404 does not prove that a token is invalid. Auth/permanent errors are not retried. Transient errors allow at most two inline attempts, only when the provider delay fits a one-second inline wait. Longer `Retry-After` values and the quota minimum are never shortened: delivery logs `PUSH_RETRY_REQUIRED` and stops that device's attempt. See [FCM error guidance](https://firebase.google.com/docs/cloud-messaging/error-codes).
+
+Push runs in the existing after-commit delivery paths. Failure cannot roll back an already committed write. Failures emit fixed, sanitized codes. This is not a durable queue: attempts requiring later retry or interrupted by process exit are not persisted. HTTP still waits for after-commit work, so group fan-out latency and durable retries remain open acceptance items.
 
 ## Existing Android contract
 
@@ -33,6 +35,7 @@ From `server/`, after installing both packages:
 
 ```powershell
 node scripts/run-tests.mjs 'tests/server/parallel-remaining*.test.ts'
+node scripts/run-tests.mjs 'tests/push/*.unit.test.ts'
 ```
 
 The unit tests cover config/loading, authorization/HTTP/network errors and timeouts. The PostgreSQL case uses production composition and a stub HTTP boundary for the existing call payload; it requires guarded `TEST_DATABASE_URL` from [CHECKS.md](CHECKS.md). The unit file is included in `test:runtime`. No test sends real FCM traffic or certifies Android notifications.
