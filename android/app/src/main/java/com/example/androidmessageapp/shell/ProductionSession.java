@@ -43,7 +43,8 @@ public final class ProductionSession implements AutoCloseable {
             peopleApi = new N4Api(transport, io, main);
             people = new HttpPeopleSource(peopleApi);
             avatars = new AvatarGateway(context, api, sessions);
-            try { chat = ChatSession.open(sessions, api, io, main, Clock.systemUTC()); }
+            try { chat = ChatSession.open(sessions, api, io, main, Clock.systemUTC(),
+                    new java.io.File(context.getApplicationContext().getNoBackupFilesDir(), "chat-offline")); }
             catch (RuntimeException failure) {
                 peopleApi.close(); avatars.close(); throw failure;
             }

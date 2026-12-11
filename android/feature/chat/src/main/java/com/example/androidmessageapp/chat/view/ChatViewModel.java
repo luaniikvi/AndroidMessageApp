@@ -237,6 +237,11 @@ public final class ChatViewModel extends ViewModel {
     public void retry(String clientMessageId) {
         if (snapshot().active) conversation.retry(clientMessageId);
     }
+
+    /** Explicit user discard of a permanently failed row; never available while uncertain. */
+    public void discard(String clientMessageId) {
+        if (snapshot().active) conversation.discard(clientMessageId);
+    }
     public static final class ActionFailure {
         public final com.example.androidmessageapp.chat.data.ChatFailure failure;
         private final ChatActions.Api api;

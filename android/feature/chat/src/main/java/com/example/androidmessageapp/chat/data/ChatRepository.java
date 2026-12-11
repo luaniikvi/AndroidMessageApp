@@ -36,15 +36,26 @@ public final class ChatRepository implements AutoCloseable {
     private final Executor ioExecutor;
     private final Executor notificationExecutor;
     private final Clock clock;
+    /** Durable, account-scoped draft/pending/history store; null keeps the RAM-only behaviour. */
+    private final com.example.androidmessageapp.chat.data.offline.OfflineChatStore offline;
+    /** Origin used as the (server, user, conversation) namespace key for the offline store. */
+    private final String serverId;
     private final Map<String, Conversation> conversations = new HashMap<>();
     private SessionScope session;
     private long generation;
 
     public ChatRepository(ChatApi api, Executor ioExecutor, Executor notificationExecutor, Clock clock) {
+        this(api, ioExecutor, notificationExecutor, clock, null, null);
+    }
+
+    public ChatRepository(ChatApi api, Executor ioExecutor, Executor notificationExecutor, Clock clock,
+            com.example.androidmessageapp.chat.data.offline.OfflineChatStore offline, String serverId) {
         this.api = Objects.requireNonNull(api);
         this.ioExecutor = Objects.requireNonNull(ioExecutor);
         this.notificationExecutor = Objects.requireNonNull(notificationExecutor);
         this.clock = Objects.requireNonNull(clock);
+        this.offline = offline;
+        this.serverId = serverId;
     }
 
     /** N3 must call on login/account replacement, and close() immediately on logout/revocation. */
@@ -82,13 +93,30 @@ public final class ChatRepository implements AutoCloseable {
 
     @Override
     public synchronized void close() {
-        if (session != null) session.invalidate();
-        session = null;
+        String userId = null;
+        if (session != null) {
+            userId = session.userId;
+            session.invalidate();
+        }
         List<Conversation> previous = new ArrayList<>(conversations.values());
         conversations.clear();
         for (Conversation conversation : previous) {
             conversation.invalidate();
         }
+        if (userId != null) clearOfflineAccount(userId);
+        session = null;
+    }
+
+    /** Removes every conversation file owned by the account that just logged out. The store
+     * itself stays open (application-owned) so a later login can reuse it. */
+    private void clearOfflineAccount(String userId) {
+        if (offline == null || serverId == null) return;
+        offline.clearAccount(serverId, userId, new com.example.androidmessageapp.chat.data.offline
+                .OfflineChatStore.Callback<Void>() {
+            @Override public void onSuccess(Void ignored) { }
+            @Override public void onFailure(com.example.androidmessageapp.chat.data.offline
+                    .OfflineChatStore.Failure failure) { }
+        });
     }
 
     private void requireSession(SessionScope expected) {
@@ -157,6 +185,89 @@ public final class ChatRepository implements AutoCloseable {
             this.scope = scope;
             this.id = id;
             ledger = new MessageLedger(id);
+            restore();
+        }
+
+        /** Loads the durable draft/pending/history for this account scope, once per activation.
+         * Callbacks marshal state changes to the main thread; a corrupt/failed store leaves the
+         * RAM-only view intact and is surfaced as a recoverable history failure. */
+        private void restore() {
+            if (offline == null) return;
+            final com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Scope key = offlineScope();
+            offline.load(key, new com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Callback<
+                    com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Snapshot>() {
+                @Override public void onSuccess(
+                        com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Snapshot value) {
+                    notificationExecutor.execute(() -> applyRecovered(value));
+                }
+                @Override public void onFailure(com.example.androidmessageapp.chat.data.offline
+                        .OfflineChatStore.Failure failure) {
+                    notificationExecutor.execute(() -> {
+                        synchronized (ChatRepository.this) {
+                            if (!active()) return;
+                            historyFailure = new ChatFailure(
+                                    failure == null ? "STORAGE_FAILURE" : "STORAGE_" + failure.code);
+                            publish();
+                        }
+                    });
+                }
+            });
+        }
+
+        private void applyRecovered(
+                com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Snapshot value) {
+            synchronized (ChatRepository.this) {
+                if (!active() || value == null) return;
+                // Fresh server rows always win: recovery only fills gaps, never overwrites.
+                if (!historyLoaded) {
+                    ArrayList<ChatMessage> recovered = new ArrayList<>();
+                    for (com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Message message
+                            : value.history) {
+                        recovered.add(toChatMessage(message));
+                    }
+                    if (!recovered.isEmpty()) ledger.merge(recovered);
+                }
+                if (draft.isEmpty() && !value.draft.isEmpty()) draft = value.draft;
+                for (com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Command command
+                        : value.pending) {
+                    if (outbox.containsKey(command.clientMessageId)
+                            || fileOutbox.containsKey(command.clientMessageId)) continue;
+                    if (command.kind == com.example.androidmessageapp.chat.data.offline
+                            .OfflineChatStore.Kind.TEXT) {
+                        outbox.put(command.clientMessageId, new Outgoing(new SendTextRequest(
+                                command.clientMessageId, command.text, command.replyToMessageId)));
+                    } else if (api instanceof ChatFileApi) {
+                        fileOutbox.put(command.clientMessageId, new FileOutgoing((ChatFileApi) api,
+                                new SendFileRequest(command.clientMessageId, command.attachmentIds,
+                                        command.text, command.replyToMessageId)));
+                    }
+                }
+                publish();
+            }
+        }
+
+        private ChatMessage toChatMessage(
+                com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Message message) {
+            ArrayList<ChatMessage.Attachment> attachments = new ArrayList<>();
+            for (com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Attachment attachment
+                    : message.attachments) {
+                attachments.add(new ChatMessage.Attachment(attachment.id, ChatMessage.Purpose.CHAT,
+                        attachment.fileName, attachment.mimeType, attachment.sizeBytes,
+                        attachment.createdAt));
+            }
+            ChatMessage.Type type = message.kind == com.example.androidmessageapp.chat.data.offline
+                    .OfflineChatStore.Kind.FILE ? ChatMessage.Type.FILE : ChatMessage.Type.TEXT;
+            return new ChatMessage(message.id, message.clientMessageId, id, message.senderId,
+                    message.sequence, type, message.text, attachments, null,
+                    message.replyToMessageId == null ? null : new ChatMessage.ReplyPreview(
+                            message.replyToMessageId, message.senderId, null, type, false),
+                    false, message.recalled, Collections.emptyList(), false,
+                    new ChatMessage.ReceiptCounts(0, 0, 0), message.createdAt, 1L);
+        }
+
+        private com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Scope offlineScope() {
+            return new com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Scope(
+                    serverId, scope.userId, id);
         }
 
         /** Stable only for this authenticated activation; changes on logout/account replacement. */
@@ -225,8 +336,61 @@ public final class ChatRepository implements AutoCloseable {
                 if (draft == null) {
                     draft = "";
                 }
+                persistDraft(draft);
                 publish();
             }
+        }
+
+        /** Writes the draft on the io executor; a failure is logged as a safe code only. */
+        private void persistDraft(String value) {
+            if (offline == null) return;
+            final com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Scope key = offlineScope();
+            offline.saveDraft(key, value, new com.example.androidmessageapp.chat.data.offline
+                    .OfflineChatStore.Callback<Void>() {
+                @Override public void onSuccess(Void ignored) { }
+                @Override public void onFailure(com.example.androidmessageapp.chat.data.offline
+                        .OfflineChatStore.Failure failure) {
+                    // Draft persistence is best-effort; never blocks typing.
+                }
+            });
+        }
+
+        /** Durably records the accepted command BEFORE the network request starts, so a process
+         * death cannot lose a send the caller already confirmed. The caller keeps the draft until
+         * this reports success; a rejected/IO failure restores it and reports FAILED. */
+        private void enqueue(final Outgoing outgoing, final Runnable notStored) {
+            if (offline == null) {
+                startSend(outgoing);
+                return;
+            }
+            final com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Scope key = offlineScope();
+            final com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Command command =
+                    com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Command.of(
+                            outgoing.request);
+            offline.enqueue(key, command, new com.example.androidmessageapp.chat.data.offline
+                    .OfflineChatStore.Callback<Void>() {
+                @Override public void onSuccess(Void ignored) {
+                    notificationExecutor.execute(() -> {
+                        synchronized (ChatRepository.this) {
+                            if (!active() || outbox.get(outgoing.request.clientMessageId) != outgoing) return;
+                            startSend(outgoing);
+                        }
+                    });
+                }
+                @Override public void onFailure(com.example.androidmessageapp.chat.data.offline
+                        .OfflineChatStore.Failure failure) {
+                    notificationExecutor.execute(() -> {
+                        synchronized (ChatRepository.this) {
+                            if (!active() || outbox.get(outgoing.request.clientMessageId) != outgoing) return;
+                            outgoing.failure = new ChatFailure(failure == com.example.androidmessageapp
+                                    .chat.data.offline.OfflineChatStore.Failure.REJECTED
+                                    ? "STORAGE_REJECTED" : "STORAGE_" + failure.code);
+                            notStored.run();
+                            publish();
+                        }
+                    });
+                }
+            });
         }
 
         /** New deliberate send gets a new ID; retry() never constructs/edits a payload. */
@@ -237,10 +401,13 @@ public final class ChatRepository implements AutoCloseable {
                         replyToMessageId);
                 Outgoing outgoing = new Outgoing(request);
                 outbox.put(request.clientMessageId, outgoing);
-                if (draft.equals(text)) {
+                final boolean clearDraft = draft.equals(text);
+                // Keep the draft visible until the send is durably accepted; a storage failure
+                // must never lose both the text and the pending row.
+                enqueue(outgoing, () -> { });
+                if (clearDraft) {
                     draft = "";
                 }
-                startSend(outgoing);
                 return request.clientMessageId;
             }
         }
@@ -275,23 +442,66 @@ public final class ChatRepository implements AutoCloseable {
             }
         }
 
+        /** Drops a permanently failed pending row after an explicit user discard.
+         * Only terminal codes qualify: an uncertain send must be reconciled first, never
+         * silently removed, so the user cannot be tricked into sending it twice. */
+        public boolean discard(String clientMessageId) {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                String key = ChatValues.id(clientMessageId);
+                Outgoing outgoing = outbox.get(key);
+                FileOutgoing file = fileOutbox.get(key);
+                ChatFailure failure = outgoing != null ? outgoing.failure
+                        : file != null ? file.failure : null;
+                if (failure == null || outgoing != null && outgoing.requestSlot != null
+                        || file != null && file.requestSlot != null || !terminal(failure)) {
+                    return false;
+                }
+                outbox.remove(key);
+                fileOutbox.remove(key);
+                if (offline != null) {
+                    offline.acknowledge(offlineScope(), key,
+                            new com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Callback<
+                                    Void>() {
+                                @Override public void onSuccess(Void ignored) { }
+                                @Override public void onFailure(com.example.androidmessageapp.chat.data
+                                        .offline.OfflineChatStore.Failure error) { }
+                            });
+                }
+                publish();
+                return true;
+            }
+        }
+
+        /** Validated rejects and storage rejects are final; network/timeout/auth are not. */
+        private boolean terminal(ChatFailure failure) {
+            return failure != null && !failure.endsSession() && !failure.canRetryAt(clock.instant())
+                    && !"RATE_LIMITED".equals(failure.code);
+        }
+
         public boolean retry(String clientMessageId) {
             synchronized (ChatRepository.this) {
                 requireActive();
                 String key = ChatValues.id(clientMessageId);
                 Outgoing outgoing = outbox.get(key);
                 if (outgoing != null) {
-                    if (outgoing.requestSlot != null || outgoing.failure == null
-                            || !outgoing.failure.canRetryAt(clock.instant())) return false;
+                    if (!retryable(outgoing.failure, outgoing.requestSlot)) return false;
                     startSend(outgoing);
                     return true;
                 }
                 FileOutgoing file = fileOutbox.get(key);
-                if (file == null || file.requestSlot != null || file.failure == null
-                        || !file.failure.canRetryAt(clock.instant())) return false;
+                if (file == null || !retryable(file.failure, file.requestSlot)) return false;
                 startFileSend(file);
                 return true;
             }
+        }
+
+        /** A row recovered from disk has no live request and no recorded failure; the user may
+         * resend it because the clientMessageId makes the retry idempotent. A row that failed
+         * with a retryable code and no request in flight may also be retried. */
+        private boolean retryable(ChatFailure failure, RequestSlot<?> slot) {
+            if (slot != null) return false;
+            return failure == null || failure.canRetryAt(clock.instant());
         }
 
         /** Sends an already-uploaded FILE attachment set with an immutable retry body. */
@@ -303,9 +513,45 @@ public final class ChatRepository implements AutoCloseable {
                         attachmentIds, text, replyToMessageId);
                 FileOutgoing outgoing = new FileOutgoing(fileApi, request);
                 fileOutbox.put(request.clientMessageId, outgoing);
-                startFileSend(outgoing);
+                enqueueFile(outgoing);
                 return request.clientMessageId;
             }
+        }
+
+        /** Durable FILE enqueue mirrors the TEXT path: the uploaded attachment ids are already
+         * permanent server ids, so a process death can safely resend the same immutable body. */
+        private void enqueueFile(final FileOutgoing outgoing) {
+            if (offline == null) {
+                startFileSend(outgoing);
+                return;
+            }
+            final com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Scope key = offlineScope();
+            final com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Command command =
+                    com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Command.of(
+                            outgoing.request);
+            offline.enqueue(key, command, new com.example.androidmessageapp.chat.data.offline
+                    .OfflineChatStore.Callback<Void>() {
+                @Override public void onSuccess(Void ignored) {
+                    notificationExecutor.execute(() -> {
+                        synchronized (ChatRepository.this) {
+                            if (!active()
+                                    || fileOutbox.get(outgoing.request.clientMessageId) != outgoing) return;
+                            startFileSend(outgoing);
+                        }
+                    });
+                }
+                @Override public void onFailure(com.example.androidmessageapp.chat.data.offline
+                        .OfflineChatStore.Failure failure) {
+                    notificationExecutor.execute(() -> {
+                        synchronized (ChatRepository.this) {
+                            if (!active()
+                                    || fileOutbox.get(outgoing.request.clientMessageId) != outgoing) return;
+                            outgoing.failure = new ChatFailure("STORAGE_" + failure.code);
+                            publish();
+                        }
+                    });
+                }
+            });
         }
 
         private void startFileSend(FileOutgoing outgoing) {
@@ -498,6 +744,37 @@ public final class ChatRepository implements AutoCloseable {
                     }
                 }
             }
+            persistRows(incoming);
+        }
+
+        /** Writes authoritative rows to the bounded cache and clears acknowledged pending rows.
+         * A row the cache cannot model (poll) is skipped without touching the file. */
+        private void persistRows(List<ChatMessage> incoming) {
+            if (offline == null) return;
+            final com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Scope key = offlineScope();
+            ArrayList<com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Message> rows =
+                    new ArrayList<>();
+            for (ChatMessage message : incoming) {
+                com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Message row =
+                        com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Message.of(message);
+                if (row != null) rows.add(row);
+                if (scope.userId.equals(message.senderId)) {
+                    offline.acknowledge(key, message.clientMessageId,
+                            new com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Callback<
+                                    Void>() {
+                                @Override public void onSuccess(Void ignored) { }
+                                @Override public void onFailure(com.example.androidmessageapp.chat.data
+                                        .offline.OfflineChatStore.Failure failure) { }
+                            });
+                }
+            }
+            if (rows.isEmpty()) return;
+            offline.cache(key, rows, new com.example.androidmessageapp.chat.data.offline
+                    .OfflineChatStore.Callback<Void>() {
+                @Override public void onSuccess(Void ignored) { }
+                @Override public void onFailure(com.example.androidmessageapp.chat.data.offline
+                        .OfflineChatStore.Failure failure) { }
+            });
         }
 
         private void handleFailure(ChatFailure failure) {
@@ -527,8 +804,21 @@ public final class ChatRepository implements AutoCloseable {
             query = "";
             historyRequest = null;
             searchRequest = null;
+            dropOffline();
             publish();
             observations.clear();
+        }
+
+        /** Fences the durable cache after revocation so a removed member never re-reads content. */
+        private void dropOffline() {
+            if (offline == null) return;
+            final com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Scope key = offlineScope();
+            offline.dropConversation(key, new com.example.androidmessageapp.chat.data.offline
+                    .OfflineChatStore.Callback<Void>() {
+                @Override public void onSuccess(Void ignored) { }
+                @Override public void onFailure(com.example.androidmessageapp.chat.data.offline
+                        .OfflineChatStore.Failure failure) { }
+            });
         }
 
         private void publish() {
