@@ -16,8 +16,18 @@
 local.properties
 UTEx/
 /Nhiem-vu
+!/README.md
+/infra/n1.local.env
+!README.md
 .ralph
 .ralph.bak
+.freebuff
+
+# Local Ralph prompts, launch commands and coordination artifacts
+/.ralph*/
+/PROMPT_*RALPH*.md
+/RUN_RALPH*.md
+/run-command.*
 
 # Generated dependency and bundler outputs at any depth
 node_modules/
@@ -34,5 +44,3 @@ dist/
 /PROMPT_*RALPH*.md
 /RUN_RALPH*
 /run-ralph*
-/run-command.*
-/.ralph*/

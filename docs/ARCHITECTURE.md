@@ -27,7 +27,7 @@ Manifest `app/src/main/AndroidManifest.xml` đăng ký `com.example.androidmessa
 
 `ProductionApplication` sở hữu `SessionStore`, `HttpApi`, executors, `DeviceCoordinator` và chat surface factory. `ProductionBootstrap` restore session trên storage executor, rồi bind/dispose shell trên main thread. Trạng thái startup gồm `RESTORING`, `ANONYMOUS`, `READY`, `FAILED`, `CLOSED`. Endpoint thiếu/sai đi vào lỗi cấu hình có thể thấy được.
 
-Endpoint lấy từ Gradle property `appApiBaseUrl` vào `BuildConfig.API_BASE_URL`; `HttpApi` yêu cầu HTTPS và đường dẫn kết thúc bằng `/api/v1/`. Cấu hình build từ root:
+Endpoint lấy từ Gradle property `appApiBaseUrl` vào `BuildConfig.API_BASE_URL`; mặc định trong `gradle.properties` là `https://luaniikvi.online/api/v1/`. `HttpApi` yêu cầu HTTPS và đường dẫn kết thúc bằng `/api/v1/`. Có thể ghi đè endpoint khi build từ root:
 
 ```powershell
 .\gradlew.bat :app:assembleDebug -PappApiBaseUrl=https://your-test-host.example/api/v1/
