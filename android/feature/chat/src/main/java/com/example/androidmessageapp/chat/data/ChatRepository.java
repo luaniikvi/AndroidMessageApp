@@ -81,6 +81,30 @@ public final class ChatRepository implements AutoCloseable {
         return session != null && session == expected;
     }
 
+    /** Metadata for HttpAttachmentApi from authoritative rows in this activation only.
+     * No outbox/upload cache or caller-provided URL is trusted. The download endpoint still
+     * rechecks server membership; this lookup supplies bounded size/MIME, not authorization.
+     * Resolve on each download so recall, room revocation and account replacement take effect.
+     */
+    public synchronized AttachmentModels.Metadata attachmentMetadata(SessionScope expected, String attachmentId) {
+        String id = ChatValues.id(attachmentId);
+        if (!isActive(expected)) return null;
+        for (Conversation conversation : conversations.values()) {
+            if (!conversation.active()) continue;
+            for (ChatMessage message : conversation.ledger.ordered()) {
+                if (message.recalled || message.type != ChatMessage.Type.FILE) continue;
+                for (ChatMessage.Attachment attachment : message.attachments) {
+                    if (id.equals(attachment.id)) {
+                        return new AttachmentModels.Metadata(attachment.id, attachment.purpose,
+                                attachment.fileName, attachment.mimeType, attachment.sizeBytes,
+                                attachment.createdAt);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     /** Used by the authenticated realtime coordinator after server revocation. */
     public synchronized void revokeConversation(SessionScope expected, String id) {
         if (isActive(expected)) {

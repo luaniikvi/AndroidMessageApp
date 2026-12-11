@@ -51,6 +51,43 @@ public class HttpAttachmentApiTest {
     static Subscription upload(Harness h, Result<AttachmentModels.Metadata> result) {
         return h.api.upload(SCOPE, request(), () -> new ByteArrayInputStream(new byte[5]), p -> {}, result);
     }
+    @Test public void repositoryResolverDownloadsThenRejectsRecalledMetadata() {
+        HttpChatApi messages = new HttpChatApi((request, policy, callback) ->
+                com.example.androidmessageapp.foundation.contracts.Subscription.NONE, java.time.Clock.systemUTC());
+        ChatRepository repository = new ChatRepository(messages, Runnable::run, Runnable::run,
+                java.time.Clock.systemUTC());
+        SessionScope scope = repository.activateSession(ROOM);
+        messages.bindSession(scope);
+        ChatRepository.Conversation conversation = repository.conversation(scope, ROOM);
+        String messageId = "00000000-0000-4000-8000-000000000023";
+        String clientId = "00000000-0000-4000-8000-000000000024";
+        AttachmentModels.Metadata metadata = metadata();
+        conversation.acceptRemote(new ChatMessage(messageId, clientId, ROOM, ROOM, 1,
+                ChatMessage.Type.FILE, null, Collections.singletonList(new ChatMessage.Attachment(ID,
+                        metadata.purpose, metadata.fileName, metadata.mimeType, metadata.sizeBytes, metadata.createdAt)),
+                null, null, false, false, Collections.emptyList(), false,
+                new ChatMessage.ReceiptCounts(1, 0, 0), metadata.createdAt, 1));
+        int[] starts = {0};
+        HttpAttachmentApi attachments = new HttpAttachmentApi((r, s, p, c) -> { throw new AssertionError(); },
+                (r, p, c) -> {
+                    starts[0]++;
+                    assertEquals(ID, r.attachmentId); assertEquals(5, r.sizeBytes);
+                    assertEquals("text/plain", r.mimeType);
+                    c.complete(new byte[5], null); return () -> {};
+                }, scope, () -> repository.isActive(scope), Runnable::run,
+                id -> repository.attachmentMetadata(scope, id));
+        Destination destination = new Destination(); Result<AttachmentModels.DownloadResult> result = new Result<>();
+        attachments.download(scope, ID, destination, p -> {}, result);
+        assertEquals(1, starts[0]); assertEquals(5, destination.bytes.size()); assertNotNull(result.value);
+        conversation.acceptRemote(new ChatMessage(messageId, clientId, ROOM, ROOM, 1,
+                ChatMessage.Type.FILE, null, Collections.emptyList(), null, null, false, true,
+                Collections.emptyList(), false, new ChatMessage.ReceiptCounts(1, 0, 0), metadata.createdAt, 2));
+        Destination rejected = new Destination(); Result<AttachmentModels.DownloadResult> recalled = new Result<>();
+        attachments.download(scope, ID, rejected, p -> {}, recalled);
+        assertEquals(1, starts[0]); assertEquals("INVALID_RESPONSE", recalled.error);
+        assertEquals(0, rejected.opened); assertEquals(1, rejected.discarded);
+        attachments.close(); messages.close(); repository.close();
+    }
     @Test public void uploadBindsFieldsAndReopensSources() throws Exception {
         Harness h = new Harness(); Result<AttachmentModels.Metadata> r = new Result<>(); upload(h, r);
         assertEquals(ROOM, h.upload.conversationId); assertEquals("CHAT", h.upload.purpose);

@@ -30,6 +30,12 @@ public final class HttpAttachmentApi implements AttachmentApi, AutoCloseable {
     private final Set<Pending<?>> pending = new HashSet<>();
     private boolean closed;
 
+    /** Production repository resolver; only server-projected messages supply download metadata. */
+    public HttpAttachmentApi(HttpApi api, ChatRepository repository, SessionScope scope, Executor worker) {
+        this(api, scope, () -> repository.isActive(scope), worker,
+                id -> repository.attachmentMetadata(scope, id));
+    }
+
     /** Construct while the supplied scope is active; captured clients never change account. */
     public HttpAttachmentApi(HttpApi api, SessionScope scope, BooleanSupplier active, Executor worker,
             Function<String, AttachmentModels.Metadata> metadata) {
