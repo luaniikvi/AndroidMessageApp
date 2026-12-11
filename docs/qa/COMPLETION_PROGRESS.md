@@ -1,11 +1,11 @@
 # Tiến độ hoàn thiện — ledger bằng chứng
 
-Cập nhật: **12/12/2026**, Asia/Bangkok. Snapshot mã nguồn: `0879328` cộng thay đổi local hiện có. Đây là ledger minh bạch cho [checklist](../PROJECT_COMPLETION_CHECKLIST.md), **không** thay đổi checkbox gốc và **không** phải hồ sơ nghiệm thu release.
+Cập nhật: **12/12/2026**, Asia/Bangkok. Snapshot mã nguồn: `0879328` cộng thay đổi local hiện có. Đây là ledger minh bạch cho [checklist](../PROJECT_COMPLETION_CHECKLIST.md), trạng thái đã được đồng bộ trực tiếp vào checklist bằng `[ ]` / `[/]` / `[X]`; ledger này **không** phải hồ sơ nghiệm thu release.
 
 ## Phạm vi wave này
 
 - Đã xử lý tài liệu QA-07/QA-08 trong các path được sở hữu: đánh dấu snapshot lịch sử/demo, sửa mô tả N2 còn nói Room chưa ghép và token `alice`/`bob`, thay link `README_N4.md` bằng tài liệu hiện có, cập nhật ghi chú heartbeat cũ ở tài liệu N1.
-- Không khôi phục `README_N4.md`. Không sửa root README/ARCHITECTURE/checklist/contracts. Không chạy Gradle, không test DB/provider thật, không commit/push.
+- Không khôi phục `README_N4.md`. Trong wave tài liệu ban đầu không sửa root README/ARCHITECTURE/checklist/contracts; checklist đã được cập nhật trạng thái riêng theo yêu cầu sau đó. Không chạy Gradle, không test DB/provider thật, không commit/push.
 - Các kết quả local trong tài liệu cũ chỉ là **bằng chứng sẵn có**, không tự động trở thành acceptance hiện tại.
 
 ## Kết quả đã kiểm và push trên integration
