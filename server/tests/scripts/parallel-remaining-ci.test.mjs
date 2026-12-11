@@ -44,6 +44,11 @@ test('PR merge, main and queue reach integration without a skipped ownership dep
   assert.match(job('ownership'), /git archive "\$BASE_SHA"/);
   assert.match(job('ownership'), /trusted-base\/scripts\/db\/ownership.ts/);
   assert.match(job('server'), /run: npm run test:scripts/);
+  const server = job('server');
+  assert.ok(server.indexOf('run: npm ci --prefix src/messaging') >= 0);
+  assert.ok(server.indexOf('run: npm ci --prefix src/messaging') < server.indexOf('run: npm run test:integration'));
+  assert.ok(integration.indexOf('run: npm run build') >= 0);
+  assert.ok(integration.indexOf('run: npm run build') < integration.indexOf('run: npm run test:server'));
   for (const command of ['npm ci', 'npm ci --prefix src/messaging',
     'npm --prefix src/messaging run typecheck', 'npm --prefix src/messaging run contracts:check',
     'npm --prefix src/messaging test', 'npm --prefix src/messaging run test:postgres', 'npm run test:server']) {

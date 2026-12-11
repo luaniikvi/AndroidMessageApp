@@ -162,6 +162,8 @@ jobs:
         run: npm --prefix src/messaging test
       - name: Run N2 tests with PostgreSQL
         run: npm --prefix src/messaging run test:postgres
+      - name: Build production runtime artifact
+        run: npm run build
       - name: Run N1 + N2 PostgreSQL HTTP and Socket.IO smoke
         run: npm run test:server
 
