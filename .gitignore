@@ -16,7 +16,20 @@
 local.properties
 UTEx/
 /Nhiem-vu
-/docs
-*.md
 .ralph
 .ralph.bak
+
+# Generated dependency and bundler outputs at any depth
+node_modules/
+dist/
+
+# Local environment files; keep sanitized examples visible
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local Ralph prompts and launch commands may contain credentials
+/PROMPT_RALPH_*.md
+/RUN_RALPH*
+/run-ralph*

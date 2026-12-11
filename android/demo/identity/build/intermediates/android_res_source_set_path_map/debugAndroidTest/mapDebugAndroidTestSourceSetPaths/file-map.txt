@@ -1,5 +1,0 @@
-com.example.member3.demo.identity.test.identity-updated_navigation_xml-0 C:\LTMobile\AndroidMessageApp\android\demo\identity\build\generated\updated_navigation_xml\debugAndroidTest
-com.example.member3.demo.identity.test.identity-packageDebugAndroidTestResources-1 C:\LTMobile\AndroidMessageApp\android\demo\identity\build\intermediates\incremental\debugAndroidTest\packageDebugAndroidTestResources\merged.dir
-com.example.member3.demo.identity.test.identity-packageDebugAndroidTestResources-2 C:\LTMobile\AndroidMessageApp\android\demo\identity\build\intermediates\incremental\debugAndroidTest\packageDebugAndroidTestResources\stripped.dir
-com.example.member3.demo.identity.test.identity-debugAndroidTest-3 C:\LTMobile\AndroidMessageApp\android\demo\identity\build\intermediates\merged_res\debugAndroidTest\mergeDebugAndroidTestResources
-gradleHome-0 C:\Users\Huu Chi\.gradle
