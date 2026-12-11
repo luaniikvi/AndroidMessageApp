@@ -44,6 +44,9 @@ public class NetworkAdaptersTest {
     }
     static String envelope(Object data) throws Exception { return new JSONObject().put("requestId", "test-request").put("data", data).toString(); }
     static Wire ok(Object data) throws Exception { return new Wire(200, envelope(data)); }
+    /** `Connections.open` declares only IOException, so an empty 200 envelope needs its own
+     * helper instead of the general-purpose `ok(null)`. */
+    static Wire okEmpty() { return new Wire(200, "{\"requestId\":\"test-request\",\"data\":null}"); }
     static Wire expired() { return new Wire(401, "{\"requestId\":\"expired\",\"error\":{\"code\":\"TOKEN_EXPIRED\"}}"); }
     static class Result<T> implements Callback<T> {
         T value; ApiError error; int calls;
@@ -236,6 +239,88 @@ public class NetworkAdaptersTest {
         sessions.observeState().observeForever(observer);
         try { sessions.save(SessionStoreTest.session(user, UUID.randomUUID().toString(), "next")); }
         finally { sessions.observeState().removeObserver(observer); }
+    }
+    @Test public void queuedLogoutClearsOffMainAndReportsPersistenceFailure() throws Exception {
+        AtomicInteger clears = new AtomicInteger();
+        SessionStore failing = new SessionStore(new SessionStoreTest.Memory() {
+            @Override public void clear() throws Exception { clears.incrementAndGet(); throw new java.io.IOException("disk full"); }
+        });
+        failing.save(SessionStoreTest.session(user, sid, "old"));
+        Wire wire = ok(null);
+        HttpApi api = client(failing, uri -> wire);
+        BlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
+        SessionProviderAdapter provider = new SessionProviderAdapter(failing, api, queue::add, () -> true);
+        AtomicReference<RuntimeException> outcome = new AtomicReference<>();
+        provider.logout(outcome::set);
+        assertEquals(0, clears.get());
+        queue.poll(5, TimeUnit.SECONDS).run();
+        assertFalse(failing.snapshot().authenticated);
+        assertNull(failing.token());
+        assertNotNull(outcome.get());
+        assertTrue(outcome.get().getCause() instanceof java.io.IOException);
+    }
+    @Test public void queuedLogoutNeverWipesNewerLogin() throws Exception {
+        BlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
+        Wire wire = ok(null);
+        HttpApi api = client(uri -> wire);
+        SessionProviderAdapter provider = new SessionProviderAdapter(store, api, queue::add, () -> true);
+        provider.logout();
+        String nextSid = UUID.randomUUID().toString();
+        store.save(SessionStoreTest.session(user, nextSid, "next"));
+        queue.poll(5, TimeUnit.SECONDS).run();
+        assertEquals(nextSid, store.sessionId());
+        assertNotNull(store.token());
+        assertTrue(store.snapshot().authenticated);
+    }
+    @Test public void logoutFencesSynchronouslyWhileDurableClearIsQueued() throws Exception {
+        AtomicInteger cleaned = new AtomicInteger();
+        store.addCleanup(cleaned::incrementAndGet);
+        HttpApi api = client(uri -> okEmpty());
+        BlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
+        SessionProviderAdapter provider = new SessionProviderAdapter(store, api, queue::add, () -> true);
+        AtomicReference<RuntimeException> outcome = new AtomicReference<>();
+        AtomicInteger completed = new AtomicInteger();
+        provider.logout(failure -> { completed.incrementAndGet(); outcome.set(failure); });
+        assertNull(store.token());
+        assertFalse(store.snapshot().authenticated);
+        assertEquals(1, cleaned.get());
+        assertEquals(0, completed.get());
+        queue.poll(5, TimeUnit.SECONDS).run();
+        assertEquals(1, completed.get());
+        assertNull(outcome.get());
+    }
+    @Test public void logoutExecutorRejectionKeepsFenceAndNeverClearsOnCaller() throws Exception {
+        AtomicInteger clears = new AtomicInteger();
+        SessionStore sessions = new SessionStore(new SessionStoreTest.Memory() {
+            @Override public void clear() { clears.incrementAndGet(); stored = null; }
+        });
+        sessions.save(SessionStoreTest.session(user, sid, "old"));
+        HttpApi api = client(sessions, uri -> okEmpty());
+        Executor rejecting = command -> { throw new RejectedExecutionException("busy"); };
+        SessionProviderAdapter provider = new SessionProviderAdapter(sessions, api, rejecting, () -> true);
+        AtomicReference<RuntimeException> outcome = new AtomicReference<>();
+        AtomicInteger completed = new AtomicInteger();
+        provider.logout(failure -> { completed.incrementAndGet(); outcome.set(failure); });
+        assertNull(sessions.token());
+        assertFalse(sessions.snapshot().authenticated);
+        assertEquals(1, completed.get());
+        assertNotNull(outcome.get());
+        assertEquals(0, clears.get());
+    }
+    @Test public void logoutFailureListenerReceivesPersistenceFailureWithoutCompletion() throws Exception {
+        SessionStore sessions = new SessionStore(new SessionStoreTest.Memory() {
+            @Override public void clear() throws Exception { throw new java.io.IOException("disk full"); }
+        });
+        sessions.save(SessionStoreTest.session(user, sid, "old"));
+        HttpApi api = client(sessions, uri -> okEmpty());
+        BlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
+        SessionProviderAdapter provider = new SessionProviderAdapter(sessions, api, queue::add, () -> true);
+        AtomicReference<RuntimeException> reported = new AtomicReference<>();
+        provider.onLogoutFailure(reported::set);
+        provider.logout();
+        queue.poll(5, TimeUnit.SECONDS).run();
+        assertNotNull(reported.get());
+        assertTrue(reported.get().getCause() instanceof java.io.IOException);
     }
     static class Wire extends HttpsURLConnection {
         final int status; final byte[] bytes; boolean disconnected;
