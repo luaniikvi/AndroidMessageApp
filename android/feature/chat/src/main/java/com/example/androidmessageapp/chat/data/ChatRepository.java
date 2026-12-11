@@ -249,7 +249,8 @@ public final class ChatRepository implements AutoCloseable {
                         acceptRemote(message);
                     }
                 }, error -> {
-                    handleFailure(error);
+                    // Action denial alone does not establish loss of room membership.
+                    handleFailure(error, false);
                     failure.accept(error);
                 });
             }
@@ -481,9 +482,14 @@ public final class ChatRepository implements AutoCloseable {
         }
 
         private void handleFailure(ChatFailure failure) {
+            handleFailure(failure, true);
+        }
+
+        private void handleFailure(ChatFailure failure, boolean conversationScoped) {
             if (failure.endsSession()) {
                 ChatRepository.this.close();
-            } else if ("ACCESS_DENIED".equals(failure.code) || "NOT_FOUND".equals(failure.code)) {
+            } else if (conversationScoped
+                    && ("ACCESS_DENIED".equals(failure.code) || "NOT_FOUND".equals(failure.code))) {
                 // Conservative: stop exposing cached conversation after authorization fails.
                 invalidate();
             }

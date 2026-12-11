@@ -1,6 +1,7 @@
 package com.example.androidmessageapp.chat;
 
 import com.example.androidmessageapp.chat.data.ChatFailure;
+import com.example.androidmessageapp.chat.data.ChatActions;
 import com.example.androidmessageapp.chat.data.ChatRepository;
 import com.example.androidmessageapp.chat.data.SessionScope;
 import com.example.androidmessageapp.chat.data.Subscription;
@@ -296,6 +297,32 @@ public class ChatRepositoryTest {
         api.sends.get(0).fail("SESSION_REVOKED");
         assertFalse(otherChat.snapshot().active);
         assertThrows(IllegalStateException.class, () -> repository.conversation(session, CHAT_TWO));
+    }
+
+    @Test
+    public void actionFailureStaysWithActionAndDoesNotPurgeRoom() {
+        ChatMessage message = message(1);
+        conversation.acceptRemote(message);
+        conversation.saveDraft("keep");
+        ChatActions.Command recall = ChatActions.command(ChatActions.Kind.RECALL, message, null, null);
+        List<ChatFailure> failures = new ArrayList<>();
+        conversation.perform((apiSession, command, callback) -> {
+            callback.onFailure(new ChatFailure("ACCESS_DENIED"));
+            return Subscription.NONE;
+        }, recall, failures::add);
+        assertEquals(1, failures.size());
+        assertEquals("ACCESS_DENIED", failures.get(0).code);
+        assertTrue(conversation.snapshot().active);
+        assertEquals("keep", conversation.snapshot().draft);
+        assertEquals(Collections.singletonList(1L), sequences());
+
+        conversation.perform((apiSession, command, callback) -> {
+            callback.onFailure(new ChatFailure("SESSION_REVOKED"));
+            return Subscription.NONE;
+        }, recall, failures::add);
+        assertEquals(2, failures.size());
+        assertFalse(conversation.snapshot().active);
+        assertThrows(IllegalStateException.class, () -> repository.conversation(session, CHAT));
     }
 
     @Test
