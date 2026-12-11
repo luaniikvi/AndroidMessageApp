@@ -26,6 +26,15 @@ Các commit dưới đây đã được review và push riêng từng bước. �
 | `01f4f02`, `ad9de0c` | Backend nhận CHAT FILE AAC theo content | 3 voice tests pass, có AAC tone giải mã được; Android record/playback đang triển khai |
 | `d4c9f83` | Log messaging/realtime/after-commit chỉ mã cố định | 5 focused tests pass; chưa phải audit toàn bộ secret/history |
 | `75fd326` | Receipt chỉ announce khi cursor thực sự tăng | 5 tests pass trên PostgreSQL, gồm lặp/đi lùi/read và tách user; phần coalescing Android đang làm |
+| `cd3717d` | Sửa compile `FileOfflineChatStore`, lint/typecheck load harness | `check:offline` PASS sau khi sửa (`npm run lint`, `typecheck`, `build`) |
+| `f1a2ddc` | Push outbox bền vững trong transaction + worker lease/retry/dead-letter | `durable-push.test.mjs` 8 test pass (rollback, restart, lease reclaim, exhaustion/expiry, revoked, enqueue không chờ provider, HTTP qua worker) |
+| `fbf5d4b` | `RetentionWorker` + hook `startRuntime` | `retention.unit.test.ts` 2 pass; integration test có trong repo, sweep trên DB staging còn mở |
+| `4f8fa1e` | Hợp nhất logout fencing + reset-token privacy | `NetworkAdaptersTest` 19, `SessionStoreTest` 12, identity/device JVM pass; `ResetTokenPrivacyAndroidTest` chưa chạy trên AVD |
+| `5d98684` | Socket reauth backoff, rejoin sau remove→add, store abstraction | `SessionChatSocketTest` 18, `SocketIoConnectionTest` 14, `ChatRealtimeTest` 53, `FileOfflineChatStoreTest` 13 pass |
+| `5c7d207` | Nối voice UI + `rejoin` vào surface, chuỗi chat | `VoiceRecordingRulesTest` 3, `ChatRepositoryTest` 29 pass |
+| `450c280`, `add34ca` | Voice MIME allowlist, cache attachment metadata | `AttachmentSecurityTest` 8, `FileOfflineChatStoreTest` 13 pass |
+| `84dd6a0` | Persist draft/pending/history vào production chart + `discard()` | `ChatOfflinePersistenceTest` 4 test pass (process death, retry identity, account isolation, revoke drop); `:app:compileDebugJavaWithJavac` PASS |
+| `5570662` | Test integration chờ push outbox thay vì inline | `check:postgres` PASS: 8 smoke + 3 migration + 31 messaging-PG + 26 server |
 
 Image `android-message-runtime:completion-20261212` được build từ source đến `d4c9f83`. Test Docker default CMD pass: auth, gửi tin, nhận Socket.IO và SIGTERM exit 0. Image cần build lại nếu source runtime thay đổi.
 
