@@ -55,20 +55,18 @@ final class ProductionChatNavigation implements ChatNavigation, DefaultLifecycle
 
     @Override public Subscription pickConversation(String requestId, Consumer<String> result) {
         if (!active()) { result.accept(null); return Subscription.NONE; }
-        boolean[] finished = {false};
+        java.util.concurrent.atomic.AtomicBoolean finished = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable cancel = () -> {
-            if (finished[0]) return;
-            finished[0] = true;
+            if (!finished.compareAndSet(false, true)) return;
             com.example.androidmessageapp.feature.n4.N4Feature.deliverPicker(requestId, null);
         };
         pending.add(cancel);
         shell.navigator().pickConversation(requestId, id -> {
             pending.remove(cancel);
-            if (finished[0]) return;
-            finished[0] = true;
+            if (!finished.compareAndSet(false, true)) return;
             if (active()) result.accept(id);
-        });
-        return () -> { pending.remove(cancel); cancel.run(); };
+        }, finished::get);
+        return () -> activity.runOnUiThread(() -> { pending.remove(cancel); cancel.run(); });
     }
 
     @Override public Subscription pickAttachment(String requestId, Consumer<Uri> result) {
@@ -94,7 +92,7 @@ final class ProductionChatNavigation implements ChatNavigation, DefaultLifecycle
         pending.add(cancel);
         try { launcher.get().launch(new String[] {"image/*", "video/*", "application/pdf", "text/plain"}); }
         catch (RuntimeException failure) { pending.remove(cancel); cancel.run(); throw failure; }
-        return () -> { pending.remove(cancel); cancel.run(); };
+        return () -> activity.runOnUiThread(() -> { pending.remove(cancel); cancel.run(); });
     }
 
     @Override public void openAttachment(File file, AttachmentModels.Metadata metadata) {

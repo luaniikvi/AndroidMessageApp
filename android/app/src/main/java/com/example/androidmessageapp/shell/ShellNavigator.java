@@ -59,11 +59,19 @@ public final class ShellNavigator implements Navigator, RouteRegistry, AutoClose
     }
 
     @Override public void pickConversation(String requestId, PickResult callback) {
+        pickConversation(requestId, callback, () -> false);
+    }
+
+    /** Check cancellation before the queued picker registers its result callback. */
+    public void pickConversation(String requestId, PickResult callback,
+                                 java.util.function.BooleanSupplier cancelled) {
         Route request = Route.of(Route.Name.PickConversation, requestId);
         Objects.requireNonNull(callback, "callback");
+        Objects.requireNonNull(cancelled, "cancelled");
         final long expected;
         synchronized (this) { expected = scope; }
         delivery.execute(() -> {
+            if (cancelled.getAsBoolean()) return;
             Picker value;
             synchronized (ShellNavigator.this) {
                 value = !closed && authenticated && scope == expected ? picker : null;
