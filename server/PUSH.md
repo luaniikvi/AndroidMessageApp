@@ -1,6 +1,6 @@
 # Push provider contract
 
-Checked from base `40076fd91151dfbf89b890c20fc63d5b018cf974` plus this lane's provider change. Android wiring remains primary-owned.
+Backend provider and main Android receiver use the shared session/access boundaries described below.
 
 ## Configuration
 
@@ -36,3 +36,28 @@ node scripts/run-tests.mjs 'tests/server/parallel-remaining*.test.ts'
 ```
 
 The unit tests cover config/loading, authorization/HTTP/network errors and timeouts. The PostgreSQL case uses production composition and a stub HTTP boundary for the existing call payload; it requires guarded `TEST_DATABASE_URL` from [CHECKS.md](CHECKS.md). The unit file is included in `test:runtime`. No test sends real FCM traffic or certifies Android notifications.
+
+## Android receiver
+
+The main APK uses `ProductionMessagingService` for data messages and token rotation.
+The Firebase Messaging SDK is required for this provider boundary. Google Services
+JSON and real credentials are not included. Builds default to `appPushProvider=disabled`.
+Enable with `appPushProvider=fcm` and all four Gradle properties:
+`appFcmApplicationId`, `appFcmApiKey`, `appFcmProjectId`, `appFcmSenderId`.
+Partial or ambiguous configuration fails Gradle configuration. Supply values outside
+the repository; never pass service-account private keys to an APK.
+
+`ProductionApplication.pushState()` and the sanitized startup log distinguish disabled,
+configured and unavailable. Configured means the SDK initialized, not proven delivery.
+Token retrieval/rotation reuses the current SessionStore and DeviceCoordinator;
+registration writes are serialized, account changes invalidate acknowledgements, and
+logout requests unregister before clearing the shared session. Offline logout cannot
+guarantee server-side revocation until connectivity returns; receiver dispatch still
+requires a current session and server authorization. Notification permission/preferences
+are sent when registering and refreshed from device settings.
+
+Messages pass conversation authorization, mute, visibility and NotificationPolicy.
+Call payloads pass the existing VerifiedIncomingCalls fresh repository checks before
+notifications. A cold-start receiver waits for production session restoration.
+FCM auto-init and analytics collection default off; explicit enabled composition obtains
+tokens. Live FCM delivery is NOT_RUN without provider credentials and an enrolled device.

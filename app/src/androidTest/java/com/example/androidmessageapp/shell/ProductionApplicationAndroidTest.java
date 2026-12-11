@@ -17,6 +17,8 @@ public class ProductionApplicationAndroidTest {
         Object application = instrumentation.getTargetContext().getApplicationContext();
         assertTrue(application instanceof ProductionApplication);
         ProductionApplication app = (ProductionApplication) application;
+        if (!BuildConfig.FCM_ENABLED && !BuildConfig.API_BASE_URL.isEmpty())
+            assertEquals("disabled", app.pushState());
         assertSame(((IdentityHost) app).sessionStore(), ((DeviceHost) app).sessionStore());
         assertTrue(app instanceof AvatarHost);
         java.util.concurrent.CountDownLatch settled = new java.util.concurrent.CountDownLatch(1);

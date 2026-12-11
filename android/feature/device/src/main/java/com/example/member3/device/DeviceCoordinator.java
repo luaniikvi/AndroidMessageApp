@@ -114,7 +114,10 @@ implements AutoCloseable {
         if (payload == null) return;
         if (Looper.myLooper() != Looper.getMainLooper()) {
             HashMap<String, String> copy = new HashMap<String, String>(payload);
-            new Handler(Looper.getMainLooper()).post(() -> this.dispatch(copy));
+            long identity = host.sessionStore().identityEpoch();
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (identity == host.sessionStore().identityEpoch()) this.dispatch(copy);
+            });
             return;
         }
         if (!"1".equals(payload.get("version")) || this.host.sessionStore().userId() == null) {
@@ -135,6 +138,7 @@ implements AutoCloseable {
             String conversation = DeviceCoordinator.uuid(payload.get("conversationId"));
             DeviceCoordinator.uuid(payload.get("senderId"));
             String actor = this.host.sessionStore().userId();
+            long identity = this.host.sessionStore().identityEpoch();
             this.dedup.restore(this.ledger.getStringSet(actor, Collections.emptySet()));
             if (actor.equals(payload.get("senderId"))) {
                 return;
@@ -144,8 +148,9 @@ implements AutoCloseable {
                 return;
             }
             Api.Task task = this.host.deviceApi().request("GET", "conversations/" + conversation, null, true, (data, error) -> new Handler(Looper.getMainLooper()).post(() -> {
+                if (expected != this.epoch || identity != this.host.sessionStore().identityEpoch()) return;
                 this.pending.remove(message);
-                if (error != null || !Objects.equals(actor, this.host.sessionStore().userId()) || expected != this.epoch || !(data instanceof JSONObject)) {
+                if (error != null || !Objects.equals(actor, this.host.sessionStore().userId()) || !(data instanceof JSONObject)) {
                     return;
                 }
                 JSONObject conv = (JSONObject)data;

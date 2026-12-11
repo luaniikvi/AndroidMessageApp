@@ -25,6 +25,7 @@ public final class ProductionApplication extends Application implements StartupH
     private HttpApi api;
     private ProductionBootstrap startup;
     private DeviceCoordinator device;
+    private ProductionPush push;
     private ChatSurfaceFactory surfaces;
     private final ExecutorService storage = Executors.newSingleThreadExecutor();
     private final ExecutorService io = Executors.newFixedThreadPool(2);
@@ -50,11 +51,13 @@ public final class ProductionApplication extends Application implements StartupH
             return;
         }
         device = new DeviceCoordinator(this, this);
+        push = new ProductionPush(this, sessions, device);
         surfaces = new HostedChatSurfaceFactory(id -> ProductionSession.current(sessions).chatBinding(id),
                 device.chatVisibility(), context -> new ProductionChatNavigation(context, sessions));
         startup = new ProductionBootstrap(this, sessions, api, storage, io, handler::post, entries,
                 () -> AppDatabase.retireCredentials(this));
         startup.start();
+        android.util.Log.i("ProductionPush", "Push provider: " + push.state());
     }
 
     @Override public ProductionBootstrap startup() { return startup; }
@@ -87,11 +90,33 @@ public final class ProductionApplication extends Application implements StartupH
     @Override public Api.Task uploadAvatar(Uri uri, Api.Callback callback) { return api.uploadAvatar(this, uri, callback); }
     @Override public void themeChanged(int mode) { AppCompatDelegate.setDefaultNightMode(mode); }
     @Override public void devicePreferencesChanged() {
+        if (push != null) push.refresh();
         if (!new DeviceSettings(this).enabled() || !new DeviceSettings(this).bubbles()) closeBubbles();
     }
     @Override public void closeBubbles() { if (device != null) device.dismissNotifications(); }
     @Override public void incomingCall(Map<String, String> payload) {
         ShellBootstrap shell = ShellBootstrap.current();
         if (shell != null) shell.incoming(payload);
+    }
+    public String pushState() { return push == null ? "unavailable" : push.state(); }
+    void pushToken(String token) { if (push != null) push.token(token); }
+    void pushPayload(Map<String, String> payload) {
+        Map<String, String> copy = new java.util.HashMap<>(payload);
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (push == null) return;
+            if (startup.state().getValue() != ProductionBootstrap.State.RESTORING) {
+                push.payload(copy); return;
+            }
+            // A cold-start data message must wait for encrypted session restoration and shell wiring.
+            androidx.lifecycle.Observer<ProductionBootstrap.State> observer = new androidx.lifecycle.Observer<ProductionBootstrap.State>() {
+                @Override public void onChanged(ProductionBootstrap.State state) {
+                    if (state == ProductionBootstrap.State.RESTORING) return;
+                    startup.state().removeObserver(this);
+                    if (state == ProductionBootstrap.State.READY) push.payload(copy);
+                }
+            };
+            startup.state().observeForever(observer);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> startup.state().removeObserver(observer), 10000);
+        });
     }
 }

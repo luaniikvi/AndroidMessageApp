@@ -18,6 +18,17 @@ android {
         val endpoint = providers.gradleProperty("appApiBaseUrl").orElse("").get()
         require(endpoint.none { it == '"' || it == '\\' || it.isISOControl() })
         buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
+        val pushMode = providers.gradleProperty("appPushProvider").orElse("disabled").get()
+        require(pushMode in listOf("disabled", "fcm")) { "Invalid appPushProvider" }
+        buildConfigField("boolean", "FCM_ENABLED", (pushMode == "fcm").toString())
+        listOf("appFcmApplicationId" to "FCM_APPLICATION_ID", "appFcmApiKey" to "FCM_API_KEY",
+            "appFcmProjectId" to "FCM_PROJECT_ID", "appFcmSenderId" to "FCM_SENDER_ID").forEach { (property, field) ->
+            val value = providers.gradleProperty(property).orElse("").get()
+            require(value.none { it == '"' || it == '\\' || it.isISOControl() })
+            require(pushMode != "fcm" || value.isNotBlank()) { "FCM requires $property" }
+            require(pushMode != "disabled" || value.isEmpty()) { "FCM configuration requires appPushProvider=fcm" }
+            buildConfigField("String", field, "\"$value\"")
+        }
 
         testInstrumentationRunnerArguments["notAnnotation"] = "com.example.androidmessageapp.shell.LiveMainOnly"
         testInstrumentationRunner = providers.gradleProperty("chatHostRunner").orElse(
@@ -59,6 +70,8 @@ android {
 }
 
 dependencies {
+    // Receiver/token lifecycle requires the provider SDK; no Google Services config file is packaged.
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     implementation(project(":app-shell"))
     implementation(project(":feature:chat"))
     implementation(project(":feature:identity"))
