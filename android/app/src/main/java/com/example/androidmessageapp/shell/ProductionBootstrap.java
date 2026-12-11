@@ -36,7 +36,13 @@ public final class ProductionBootstrap implements AutoCloseable {
     public ProductionBootstrap(Context context, SessionStore sessions, HttpApi api,
             Executor storage, Executor io, Executor main,
             Map<Route.Name, RouteRegistry.Entry> entries) {
-        this(sessions, storage, main, sessions::restore, () -> {
+        this(context, sessions, api, storage, io, main, entries, () -> { });
+    }
+
+    public ProductionBootstrap(Context context, SessionStore sessions, HttpApi api,
+            Executor storage, Executor io, Executor main,
+            Map<Route.Name, RouteRegistry.Entry> entries, Runnable beforeRestore) {
+        this(sessions, storage, main, () -> { beforeRestore.run(); sessions.restore(); }, () -> {
             ProductionSession scope = new ProductionSession(context.getApplicationContext(), sessions, api, io, main);
             try {
                 ShellBootstrap shell = ShellBootstrap.install(context,

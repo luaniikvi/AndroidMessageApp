@@ -49,6 +49,7 @@ android {
         buildConfig = true
     }
     sourceSets.getByName("test").resources.srcDir("src/debug/assets")
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
     // Isolated Application fixture; opt in without replacing the production app in normal tests.
     if (providers.gradleProperty("chatHostRunner").isPresent) {
         sourceSets.getByName("androidTest").java.srcDir("src/chatHostTest/java")

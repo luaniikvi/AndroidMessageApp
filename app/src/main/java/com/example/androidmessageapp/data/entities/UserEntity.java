@@ -26,15 +26,12 @@ public class UserEntity {
     @NonNull
     private String email;
     @NonNull
-    private String password;
-    @NonNull
     private String name;
 
     @Ignore
-    public UserEntity(@NonNull String email, @NonNull String password, @NonNull String name) {
+    public UserEntity(@NonNull String email, @NonNull String name) {
         this.id = UUID.randomUUID().toString();
         this.email = email;
-        this.password = password;
         this.name = name.trim();
     }
 }

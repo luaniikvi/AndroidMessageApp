@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.appcompat.app.AppCompatDelegate;
 import com.example.androidmessageapp.BuildConfig;
+import com.example.androidmessageapp.data.AppDatabase;
 import com.example.androidmessageapp.chat.view.HostedChatSurfaceFactory;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.member3.device.*;
@@ -43,7 +44,7 @@ public final class ProductionApplication extends Application implements StartupH
         catch (IllegalArgumentException invalidEndpoint) {
             // Missing/invalid production configuration is visible and never selects a fake API.
             startup = new ProductionBootstrap(sessions, storage, handler::post,
-                    () -> { throw new IllegalStateException("Configure HTTPS appApiBaseUrl"); },
+                    () -> { AppDatabase.retireCredentials(this); throw new IllegalStateException("Configure HTTPS appApiBaseUrl"); },
                     () -> { throw new IllegalStateException("HTTP unavailable"); });
             startup.start();
             return;
@@ -51,7 +52,8 @@ public final class ProductionApplication extends Application implements StartupH
         device = new DeviceCoordinator(this, this);
         surfaces = new HostedChatSurfaceFactory(id -> ProductionSession.current(sessions).chatBinding(id),
                 device.chatVisibility(), context -> new ProductionChatNavigation(context, sessions));
-        startup = new ProductionBootstrap(this, sessions, api, storage, io, handler::post, entries);
+        startup = new ProductionBootstrap(this, sessions, api, storage, io, handler::post, entries,
+                () -> AppDatabase.retireCredentials(this));
         startup.start();
     }
 
