@@ -655,6 +655,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (pinsList.getVisibility() == View.VISIBLE) renderPins(state);
     }
 
+    /** Offline is always retryable; a denied/failed room is retried only when transient. */
+    private static boolean retryableSync(com.example.androidmessageapp.chat.data.ChatFailure failure) {
+        if (failure == null) return false;
+        return "OFFLINE".equals(failure.code) || failure.canRetryAt(java.time.Instant.now());
+    }
+
     private List<MessageRow> searchRows(ChatSnapshot state) {
         List<MessageRow> rows = new ArrayList<>();
         for (ChatMessage message : state.searchResults) rows.add(MessageRow.sent(message));
@@ -666,6 +672,15 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         cancelTransfer.setVisibility(state.active && upload != null ? View.VISIBLE : View.GONE);
         setPlaybackVisible(false);
         if (!state.active) return;
+        // Offline/subscribe failure outranks transfer notices: the room may be silently stale.
+        com.example.androidmessageapp.chat.data.ChatFailure sync = session.syncFailure();
+        if (sync != null && upload == null) {
+            boolean retry = retryableSync(sync);
+            status.setText(retry ? R.string.chat_sync_failed_retry : R.string.chat_sync_failed);
+            status.setVisibility(View.VISIBLE);
+            status.setOnClickListener(retry ? ignored -> { if (!closed) session.retrySync(); } : null);
+            return;
+        }
         if (upload != null) {
             boolean retry = upload.failure != null
                     && upload.failure.canRetryAt(java.time.Instant.now());

@@ -18,6 +18,10 @@ public final class ChatSurfaceSession implements Subscription {
     public interface Lease extends Subscription {
         void visibleMessages(Collection<String> ids);
         void typing(boolean value);
+        /** Offline/subscribe failure to surface, or null when synced. */
+        default com.example.androidmessageapp.chat.data.ChatFailure syncFailure() { return null; }
+        /** Explicit user retry of subscribe/catch-up; never retries a denied room. */
+        default void retrySync() { }
     }
     public interface Leases { Lease open(String conversationId); }
 
@@ -54,6 +58,18 @@ public final class ChatSurfaceSession implements Subscription {
     public void typing(boolean value) {
         if (!active.getAsBoolean()) { stop(); return; }
         if (lease != null) lease.typing(value);
+    }
+
+    /** Sync failure for the visible offline/retry affordance, or null when healthy. */
+    public com.example.androidmessageapp.chat.data.ChatFailure syncFailure() {
+        if (!active.getAsBoolean() || lease == null) return null;
+        return lease.syncFailure();
+    }
+
+    /** Explicit retry; the coordinator reconciles the lease instead of stacking a new one. */
+    public void retrySync() {
+        if (!active.getAsBoolean() || lease == null) return;
+        lease.retrySync();
     }
 
     public void stop() {

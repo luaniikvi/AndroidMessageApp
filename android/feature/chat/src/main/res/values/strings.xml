@@ -84,4 +84,6 @@
 <string name="chat_pins_failed">Không tải được tin ghim</string>
 <string name="chat_pin_jump">Mở tin ghim</string>
 <string name="chat_discard_hint">Nhấn giữ để bỏ lượt gửi lỗi</string>
+<string name="chat_sync_failed">Mất kết nối · đang chờ đồng bộ</string>
+<string name="chat_sync_failed_retry">Mất kết nối · chạm để thử lại</string>
 </resources>

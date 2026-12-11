@@ -412,6 +412,17 @@ public final class ChatRealtime implements AutoCloseable {
             } catch (RuntimeException ignored) { } // One consumer cannot prevent other leases completing.
         }
         private boolean valid() { return !closed && active() && room.chat.snapshot().active; }
+        /** True when the socket is offline or this room's subscribe/catch-up failed. Drives the
+         * visible "offline / retry" affordance; a denied room stays failed and is not retried. */
+        public ChatFailure syncFailure() {
+            synchronized (ChatRealtime.this) {
+                if (!valid()) return new ChatFailure("OFFLINE");
+                if (!online) return new ChatFailure("OFFLINE");
+                return failure;
+            }
+        }
+        /** Explicit user retry; never retries a denied room and never overlaps a live subscribe. */
+        public void retrySync() { ChatRealtime.this.retrySync(); }
         /** Host calls with actual visible server IDs; empty on hidden/paused, close on destroy. */
         public void visibleMessages(Collection<String> ids) {
             synchronized (ChatRealtime.this) {
