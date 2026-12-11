@@ -1,5 +1,7 @@
 name: contracts
-on: [push, pull_request]
+on: [push, pull_request, merge_group]
+permissions:
+  contents: read
 jobs:
   contracts:
     runs-on: ubuntu-latest
