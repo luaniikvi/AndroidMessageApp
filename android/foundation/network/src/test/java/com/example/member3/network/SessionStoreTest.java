@@ -23,7 +23,7 @@ public class SessionStoreTest {
         JSONObject stored;
         public JSONObject read() { return stored; }
         public void write(JSONObject value) throws Exception { stored = new JSONObject(value.toString()); }
-        public void clear() { stored = null; }
+        public void clear() throws Exception { stored = null; }
     }
     private final Memory memory = new Memory();
     private final SessionStore store = new SessionStore(memory);
@@ -94,5 +94,29 @@ public class SessionStoreTest {
         });
         try { failing.save(session(USER, SID, "one")); fail(); } catch (java.io.IOException expected) { }
         assertFalse(failing.snapshot().authenticated); assertEquals(0, failing.generation());
+    }
+    @Test public void clearFailureIsReportedWhileScopesStillCloseAndStateIsFenced() throws Exception {
+        SessionStore failingClear = new SessionStore(new Memory() {
+            @Override public void clear() throws Exception { throw new java.io.IOException("disk full"); }
+        });
+        failingClear.save(session(USER, SID, "one"));
+        long generation = failingClear.generation();
+        AtomicInteger closed = new AtomicInteger();
+        failingClear.addCleanup(() -> { throw new IllegalStateException("listener failed"); });
+        failingClear.addCleanup(closed::incrementAndGet);
+        try { failingClear.clear(); fail(); }
+        catch (IllegalStateException expected) { assertTrue(expected.getCause() instanceof java.io.IOException); }
+        assertEquals(1, closed.get());
+        assertNull(failingClear.token()); assertFalse(failingClear.snapshot().authenticated);
+        assertFalse(failingClear.replace(generation, session(USER, SID, "late")));
+    }
+    @Test public void throwingCleanupListenerDoesNotBlockRemainingScopes() throws Exception {
+        store.save(session(USER, SID, "one"));
+        AtomicInteger closed = new AtomicInteger();
+        store.addCleanup(() -> { throw new IllegalStateException("listener failed"); });
+        store.addCleanup(closed::incrementAndGet);
+        store.clear();
+        assertEquals(1, closed.get());
+        assertFalse(store.snapshot().authenticated);
     }
 }

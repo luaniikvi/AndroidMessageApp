@@ -135,14 +135,18 @@ AutoCloseable {
                         catch (ApiFailure retryFailure) {
                             synchronized (sessions) {
                                 if (retryFailure.status == 401 && identityEpoch == sessions.identityEpoch()
-                                        && Objects.equals(renewed, sessions.token())) sessions.clear();
+                                        && Objects.equals(renewed, sessions.token())) {
+                                    try { sessions.clear(); } catch (RuntimeException ignored) { }
+                                }
                             }
                             throw retryFailure;
                         }
                     } else {
                         if (!authenticated || failure.status != 401 || this.sessions.generation() != generation) throw failure;
                         synchronized (sessions) {
-                            if (sessions.generation() == generation) sessions.clear();
+                            if (sessions.generation() == generation) {
+                                try { sessions.clear(); } catch (RuntimeException ignored) { }
+                            }
                         }
                         throw failure;
                     }

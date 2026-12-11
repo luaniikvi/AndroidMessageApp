@@ -23,7 +23,7 @@ public final class SessionStore {
     interface Persistence {
         JSONObject read() throws Exception;
         void write(JSONObject value) throws Exception;
-        void clear();
+        void clear() throws Exception;
     }
     private final Persistence persistence;
     private final java.util.function.BooleanSupplier isMainThread;
@@ -69,7 +69,7 @@ public final class SessionStore {
             if (!Instant.parse(restored.getString("refreshExpiresAt")).isAfter(Instant.now())) { clear(); return; }
             install(restored);
         } catch (Exception error) {
-            clear();
+            try { clear(); } catch (RuntimeException cleanupFailure) { error.addSuppressed(cleanupFailure); }
             throw error;
         }
     }
@@ -147,7 +147,18 @@ public final class SessionStore {
             if (!prefs.edit().putString("cipher", data).putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP)).commit())
                 throw new IOException("Session persistence");
         }
-        public void clear() { prefs.edit().clear().commit(); }
+        public void clear() throws Exception {
+            // Delete the wrapping key first: even if the preference wipe below fails, retained
+            // ciphertext can no longer be decrypted after process restart.
+            try {
+                KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+                store.load(null);
+                if (store.containsAlias("member3_session")) store.deleteEntry("member3_session");
+            } catch (Exception ignored) {
+                // Preference removal below remains the durable path; surface its failure instead.
+            }
+            if (!prefs.edit().clear().commit()) throw new IOException("Session persistence");
+        }
     }
 
     public synchronized boolean replace(long expected, JSONObject value) throws Exception {
@@ -202,9 +213,15 @@ public final class SessionStore {
         this.session = null;
         this.sessionId = null;
         ++this.generation;
-        this.persistence.clear();
+        Exception failure = null;
+        try {
+            this.persistence.clear();
+        } catch (Exception error) {
+            failure = error;
+        }
         cleanScopes();
         publish();
+        if (failure != null) throw new IllegalStateException("Session persistence", failure);
     }
 
     private void publish() {
@@ -220,7 +237,11 @@ public final class SessionStore {
 
     private void cleanScopes() {
         for (Runnable action : this.cleanup) {
-            action.run();
+            try {
+                action.run();
+            } catch (RuntimeException ignored) {
+                // A failing scope must not prevent later scopes from closing.
+            }
         }
     }
 }
