@@ -73,7 +73,12 @@ test('real N1+N2 PostgreSQL HTTP/socket integration: auth, messages, files, poli
    assert.equal((await incoming)[0].data.message.id,message.id);
    assert.equal((await req<Message>('POST',`/conversations/${direct.id}/messages`,body,a)).id,message.id);
    await req('POST',`/conversations/${direct.id}/messages`,{...body,text:'changed'},a,409);
-   assert.ok(push.some(x=>x.messageId===message.id));
+   // Push is durable now: the message write only enqueues an outbox job and the worker
+   // delivers it asynchronously, so wait for the provider call instead of assuming inline.
+   for (let attempt = 0; attempt < 100 && !push.some(x => x.messageId === message.id); attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+   }
+   assert.ok(push.some(x=>x.messageId===message.id), 'durable outbox worker did not deliver the message push');
    assert.equal((await req<Conversation>('GET','/conversations/'+direct.id,undefined,b)).summary.unreadCount,1);
    const receipt=once(aSocket,'receipt.updated',{signal:AbortSignal.timeout(5000)});
    await req('PUT',`/conversations/${direct.id}/receipts`,{readUpToSeq:message.seq},b);
