@@ -43,6 +43,28 @@ messaging `smoke.test.ts` file. Offline messaging ignores inherited
 
 These checks do not establish Android APK behavior or real push/email delivery.
 
+## Main APK acceptance
+
+`npm run test:android:main` uses the manifest's real `ProductionApplication`,
+session/network/realtime composition and standard AndroidJUnitRunner. Set the
+guarded `TEST_DATABASE_URL` above and `ANDROID_SERIAL` to a disposable running
+emulator. Install both Node packages, a working JDK/Android SDK and OpenSSL on
+PATH. Port 31443 and its adb reverse mapping must be unused. The harness installs
+the APK and clears its package data; do not use a personal device.
+
+It creates a private migrated database and temporary HTTPS certificate/proxy,
+then checks launcher login/list/chat send and peer receive, polling outage and
+catch-up, profile/People/settings/logout/relogin, encrypted session persistence,
+host-controlled force-stop/restore and connection failure/retry. The test trusts
+only its ephemeral CA on test connections and retains hostname verification;
+production TLS policy is unchanged. Proxy transport uses Socket.IO polling;
+WebSocket upgrade and live FCM delivery are not covered. Cleanup removes only
+its generated database, proxy, temporary TLS files and adb reverse mapping.
+
+`npm run test:android:chat` is a focused host fixture check, and the session check
+below covers adapters. Neither substitutes for main APK acceptance. Ordinary
+instrumentation excludes `LiveMainOnly`; the main harness explicitly selects it.
+
 `npm run test:android:session` is an additional opt-in Android adapter check.
 Set the guarded `TEST_DATABASE_URL` described above and `ANDROID_SERIAL` to a
 disposable emulator (for example `emulator-5554`). It requires the Android SDK,

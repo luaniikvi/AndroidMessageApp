@@ -6,7 +6,7 @@ Backend gồm API domain (N1), messaging và Socket.IO (N2). Hướng dẫn này
 
 Android gồm APK `:app`, thư viện điều phối `:app-shell`, các module foundation/feature và APK demo riêng. Backend tích hợp N1 + N2 trong một tiến trình; `contracts/` giữ hợp đồng dùng chung. Xem [ranh giới module và entrypoint](docs/ARCHITECTURE.md).
 
-Backend/CI được đối chiếu tại `ab97382` (gồm provider `0e9c1cf`); Application Android tại commit primary `4197077`, chưa có trong nhánh này. Primary đang hoàn thiện T06/T07 và phải kiểm tra lại tài liệu sau tích hợp. Chưa xác nhận hành trình đăng nhập trên APK chính, FCM thật hay toàn bộ ứng dụng.
+APK chính dùng `ProductionApplication`, session mã hóa và backend tích hợp. Các bước T01–T13 đã có kiểm tra local; xem [phạm vi xác minh](docs/ARCHITECTURE.md). Kiểm tra candidate merge cuối và GitHub Actions là các bước riêng. Live FCM chưa chạy.
 
 ## Yêu cầu chạy backend
 
@@ -140,4 +140,21 @@ Xem [các lệnh và yêu cầu kiểm tra](server/CHECKS.md) cùng [cách chạ
 
 [Server workflow](.github/workflows/server.yml) chạy domain/migration và tích hợp PostgreSQL N1 + N2 HTTP/Socket.IO trên PR vào `main`, push `main` và `merge_group`. Checkout tích hợp dùng merge commit mặc định của PR; ownership kiểm tra head bằng code/rules từ base tin cậy. Tích hợp không phụ thuộc job ownership vốn chỉ chạy trên PR. N2 bắt buộc ở PR/main/queue; chỉ push nhánh N1 độc lập mới được thiếu N2.
 
-[Contracts workflow](.github/workflows/contracts.yml) chạy trên push, PR và merge queue; so breaking OpenAPI với base chỉ trên PR. Lệnh tương đương local nằm trong [CHECKS.md](server/CHECKS.md); kết quả local không chứng minh GitHub Actions đã chạy. Primary phải nhận các commit/handoff T10/T11/T12/T13/standalone đã có, tích hợp hai lane và xác minh clean checkout, Gradle/config, APK chính, provider và required checks trước khi đánh dấu toàn bộ T14 VERIFIED.
+[Contracts workflow](.github/workflows/contracts.yml) chạy trên push, PR và merge queue; so breaking OpenAPI với base chỉ trên PR. [Android workflow](.github/workflows/android.yml) build debug/release, lint/unit, demo device smoke và hành trình APK chính. Các job tổng hợp bắt buộc dependency thành công, kể cả khi dependency bị skip. Lệnh tương đương local nằm trong [CHECKS.md](server/CHECKS.md); kết quả local không chứng minh GitHub Actions hoặc branch protection đã chạy.
+
+## Build Android từ clean checkout
+
+Local đã kiểm tra bằng JDK 21; CI dùng JDK 25. Cần SDK platform 37.0 (API 37), Build Tools 36.0.0 và platform-tools. Đặt `JAVA_HOME` và `ANDROID_HOME` trong môi trường, hoặc tự cấu hình SDK trong `local.properties` không commit. Giữ wrapper, version catalog và Room schemas trong Git; không cần output build có sẵn.
+
+Từ root repository:
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:assembleRelease :demo:identity:assembleDebug :demo:conversations:assembleDebug :demo:chat:assembleDebug lint testDebugUnitTest --max-workers=2 --console=plain
+.\gradlew.bat -p android/demo/identity/standalone help :demo:identity:assembleDebug :demo:identity:testDebugUnitTest :demo:identity:lintDebug --max-workers=1 --console=plain
+```
+
+Trên Linux dùng `bash gradlew` thay `.\gradlew.bat`. Release artifact chưa ký không phải bản phát hành. Output nằm trong `build/` của mỗi module trong checkout. Standalone dùng chung output với root khi chạy cùng checkout, nên chạy tuần tự.
+
+Thêm `-PappApiBaseUrl=https://your-test-host.example/api/v1/` khi build để app kết nối. Thiết bị phải tới được host và tin cậy chứng chỉ đúng hostname. Backend Node mặc định là HTTP, cần TLS reverse proxy phía trước. `10.0.2.2` chỉ giải quyết địa chỉ host, không thay HTTPS hay chứng chỉ. Thiếu/sai endpoint làm app hiển thị lỗi cấu hình.
+
+Để kiểm tra APK chính với HTTPS test tự tạo, từ `server/` đặt `TEST_DATABASE_URL` tới PostgreSQL test riêng theo CHECKS.md, đặt `ANDROID_SERIAL` tới emulator dùng riêng rồi chạy `npm run test:android:main`. Cần dependencies của cả hai package, JDK/SDK, OpenSSL trên PATH và cổng 31443/adb reverse chưa dùng. Harness cài APK, xóa dữ liệu package test và chạy login/chat gửi-nhận/logout/restore/retry với Application thật. Harness dọn DB/proxy/reverse do nó tạo. Không dùng thiết bị, config hoặc dữ liệu thật. Xem [CHECKS.md](server/CHECKS.md).

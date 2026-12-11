@@ -25,7 +25,7 @@ FCM HTTP v1 uses `{ message: { token, data } }`, with string-valued data:
 | `message` | `version="1"`, `type`, `eventId`, `messageId`, `conversationId`, `senderId` |
 | `call.incoming`, `call.ended` | `version="1"`, `type`, `eventId`, `callId`, `conversationId` |
 
-Primary must connect the production Firebase receiver and token refresh, register refreshed tokens for the active session, revoke on logout/account changes, deduplicate `eventId`, validate version/type/IDs and route through authenticated navigation. Fetch authorized content/call state from the server. Delivery order and exactly-once behavior are not guaranteed. Permissions/channels, background behavior and main-APK receiver/navigation require primary verification.
+The production receiver registers refreshed tokens for the active session, invalidates stale callbacks on account changes and requests unregister on logout. It deduplicates `eventId`, validates version/type/IDs and fetches authorized conversation/call state before routing. Delivery order and exactly-once behavior are not guaranteed. See the Android receiver section for configuration and offline logout limits.
 
 ## Tests
 

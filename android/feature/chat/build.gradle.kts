@@ -26,7 +26,7 @@ dependencies {
     api(libs.lifecycle.viewmodel)
     implementation(libs.recyclerview)
     testImplementation(libs.junit)
-    testImplementation("org.json:json:20250517")
+    testImplementation(libs.json)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.socket.io) { exclude(group = "org.json", module = "json") }

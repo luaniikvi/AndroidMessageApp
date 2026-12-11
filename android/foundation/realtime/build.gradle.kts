@@ -14,5 +14,5 @@ dependencies {
     api(project(":foundation:contracts"))
     implementation(libs.socket.io) { exclude(group = "org.json", module = "json") }
     testImplementation(libs.junit)
-    testImplementation("org.json:json:20250517")
+    testImplementation(libs.json)
 }

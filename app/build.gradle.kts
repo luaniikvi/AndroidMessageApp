@@ -80,9 +80,9 @@ dependencies {
     // N4: declared directly; SDK, Java and existing dependencies are unchanged.
     implementation(libs.lifecycle.livedata)
     implementation(libs.lifecycle.viewmodel)
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
-    implementation("io.github.webrtc-sdk:android:150.7871.09")
-    testImplementation("org.json:json:20250517")
+    implementation(libs.swiperefreshlayout)
+    implementation(libs.webrtc)
+    testImplementation(libs.json)
     debugImplementation(libs.socket.io) {
         exclude(group = "org.json", module = "json")
     }

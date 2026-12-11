@@ -1,10 +1,8 @@
 # Kiến trúc và điểm khởi động
 
-## Mốc mã nguồn
+## Phạm vi
 
-Backend/CI: `ab97382` sau `0e9c1cf`, trên base `40076fd91151dfbf89b890c20fc63d5b018cf974`. Module Android và startup được đọc từ base; Application, manifest, endpoint, session graph và chat navigation được đọc bằng `git show` tại commit primary `4197077`. Không dùng source chưa commit của worktree khác.
-
-Đây là mô tả mã đã đọc, chưa chứng nhận tích hợp toàn ứng dụng. Primary phải cập nhật mốc này sau T06 và sau khi nhận nhánh `refactor/parallel-remaining-tasks`.
+Mô tả cây tích hợp sau T01–T13 và cấu hình T14. Các kết quả bên dưới là local; candidate merge cuối và GitHub Actions cần xác minh riêng. Tài liệu lịch sử không thay thế hướng dẫn này.
 
 ## Ranh giới Android
 
@@ -12,7 +10,7 @@ Backend/CI: `ab97382` sau `0e9c1cf`, trên base `40076fd91151dfbf89b890c20fc63d5
 
 | Module | Vị trí | Trách nhiệm |
 | --- | --- | --- |
-| `:app` | `app/` | APK chính, manifest/launcher, composition Application; còn chứa Java/Room và Activity legacy. |
+| `:app` | `app/` | APK chính, manifest/launcher, composition Application, Java/Room v2 và receiver Firebase. |
 | `:app-shell` | `android/app/` | Thư viện shell, startup/session binding và điều phối route; không phải APK độc lập. |
 | `:foundation:contracts` | `android/foundation/contracts/` | Hợp đồng host, session, route và cổng tích hợp feature. |
 | `:foundation:ui`, `:foundation:n4` | `android/foundation/` | UI và nền tảng dùng chung cho feature N4. |
@@ -21,23 +19,27 @@ Backend/CI: `ab97382` sau `0e9c1cf`, trên base `40076fd91151dfbf89b890c20fc63d5
 | `:feature:conversations`, `:feature:calls`, `:feature:chat` | `android/feature/` | Conversation/group/poll, call và chat qua các cổng dùng chung. |
 | `:demo:identity`, `:demo:conversations`, `:demo:chat` | `android/demo/` | APK demo riêng; chạy demo không nghiệm thu APK chính. |
 
+`:demo:chat` hiện là shell preview với manifest stub, chưa phải demo chat độc lập. Build file được khai báo rõ trong Git; không sinh module fallback khi thiếu source. Nghiệm thu chat chạy trên `:app`.
+
 ### Android Application và route
 
-Tại `4197077`, manifest `app/src/main/AndroidManifest.xml` đăng ký `com.example.androidmessageapp.shell.ProductionApplication`; launcher là `ShellActivity`. Các Activity legacy vẫn được khai báo, nhưng không mang intent-filter launcher.
+Manifest `app/src/main/AndroidManifest.xml` đăng ký `com.example.androidmessageapp.shell.ProductionApplication`; launcher là `ShellActivity`. Đăng nhập local đã bỏ; màn demo cũ chỉ còn trong debug, không export. Room v2 giữ profile và quan hệ, bỏ credential qua migration, không reset DB. Backup/cloud/device transfer chỉ cho phép file appearance dự phòng; session, device, ledger và DB không được backup.
 
 `ProductionApplication` sở hữu `SessionStore`, `HttpApi`, executors, `DeviceCoordinator` và chat surface factory. `ProductionBootstrap` restore session trên storage executor, rồi bind/dispose shell trên main thread. Trạng thái startup gồm `RESTORING`, `ANONYMOUS`, `READY`, `FAILED`, `CLOSED`. Endpoint thiếu/sai đi vào lỗi cấu hình có thể thấy được.
 
-Endpoint lấy từ Gradle property `appApiBaseUrl` vào `BuildConfig.API_BASE_URL`; `HttpApi` yêu cầu HTTPS và đường dẫn kết thúc bằng `/api/v1/`. Sau khi tích hợp commit này, cấu hình build từ root có dạng:
+Endpoint lấy từ Gradle property `appApiBaseUrl` vào `BuildConfig.API_BASE_URL`; `HttpApi` yêu cầu HTTPS và đường dẫn kết thúc bằng `/api/v1/`. Cấu hình build từ root:
 
 ```powershell
 .\gradlew.bat :app:assembleDebug -PappApiBaseUrl=https://your-test-host.example/api/v1/
 ```
 
-Thay host ví dụ bằng endpoint HTTPS thực tế có chứng chỉ được thiết bị tin cậy. Lệnh được đối chiếu với source tại `4197077`, chưa chạy trong lane backend/docs. Harness kiểm tra adapter HTTPS riêng được mô tả ở [CHECKS.md](../server/CHECKS.md), không chứng minh navigation APK chính.
+Thay host ví dụ bằng endpoint HTTPS thực tế có chứng chỉ được thiết bị tin cậy. Backend HTTP cần TLS reverse proxy. Với emulator và PostgreSQL dùng riêng, `npm run test:android:main` tạo proxy/certificate tạm và chạy APK chính; xem [CHECKS.md](../server/CHECKS.md). Production giữ TLS và hostname verification.
 
 Application đăng ký entry `Auth`, `Profile`, `People`, `Settings`, `Chat`; shell điều phối các route feature còn lại qua registry. `ProductionSession` gắn HTTP/people/avatar/chat vào một identity epoch, đóng tài nguyên khi thay session. Chat surface dùng cùng session graph; navigation tới group/poll/call và callback picker được chặn theo session/lifecycle.
 
-Primary báo test manifest Application thiếu config và anonymous/recreation đã qua tại `4197077`; lane này chỉ đọc source, không chạy lại Android. Primary còn phải kiểm tra hành trình authenticated trên APK chính, restore/logout/account switch, route mandatory, receiver/token refresh và cập nhật tài liệu theo commit cuối. Không suy ra các phần đó đã hoàn tất từ demo hoặc test adapter.
+HTTP, realtime và chat dùng cùng `SessionStore`/identity epoch. Adapter HTTP lấy bearer/refresh qua session hiện tại; logout hoặc thay tài khoản vô hiệu callback cũ và đóng surface/socket cũ. Activity và bubble dùng chung chat host/session, kiểm tra lifecycle trước navigation. Socket.IO kiểm tra session và quyền hiện hành trên các socket ứng viên, không cache quyền xuyên request.
+
+`ProductionMessagingService` nhận data message/token refresh, đăng ký qua `DeviceCoordinator`. Receiver chờ restore, dedup event, kiểm tra quyền/mute/foreground; cuộc gọi qua `VerifiedIncomingCalls`. Xem [PUSH.md](../server/PUSH.md) cho disabled/fcm, rotation và giới hạn logout offline.
 
 ## Backend và hợp đồng
 
@@ -56,8 +58,12 @@ Production phục vụ REST dưới `/api/v1`, Socket.IO namespace `/v1`, cùng 
 
 Xem [README](../README.md) để chạy local, [RUNTIME.md](../server/RUNTIME.md) để build/stage/Docker, [CHECKS.md](../server/CHECKS.md) để cài cả hai package và chạy offline/PostgreSQL, [PUSH.md](../server/PUSH.md) để cấu hình provider và payload Android. Credentials chỉ đến từ runtime/provider; tài liệu không chứa giá trị thật.
 
-## Điều kiện bàn giao
+## Xác minh local và giới hạn
 
-Primary nhận lần lượt `0e9c1cf` (provider), `ab97382` (CI) rồi commit tài liệu của lane này tại boundary đã commit. Chạy lại backend gate với test DB riêng và quan sát PR/merge queue thật. Nhận và test các handoff T10/T11/T12/T13/standalone đã đẩy trước đó; không làm lại chúng trong lane này.
+T09 đã chạy bốn pha APK chính với Application thật: login/list/chat gửi-nhận, gián đoạn polling/catch-up, profile/People/settings/logout/relogin; lưu session; force-stop/restore identity; lỗi transport rồi retry. T07 kiểm tra migration giữ dữ liệu, manifest và backup allowlist trên emulator. T08 dùng provider stub và kiểm tra receiver/call; FCM thật chưa chạy vì thiếu credentials và thiết bị đăng ký.
 
-Sau T06 và merge hai lane, primary cập nhật Application/route/endpoint theo SHA cuối, kiểm tra clean checkout Gradle/config và toàn app, rồi mới đánh dấu T14 VERIFIED. Mock FCM, local CI checks và tài liệu không thay cho nghiệm thu đó.
+T13 chạy offline gate, PostgreSQL migration/integration, packaged runtime và HTTP/Socket.IO tích hợp (46/46 N1 routes). T11 chạy root/standalone build, unit/lint và clean checkout; clean chỉ xóa output checkout của nó. Demo identity không có unit source, không tính là test đã chạy.
+
+T12 giảm tổng query N=2 từ 32 xuống 27, N=100 từ 914 xuống 713; summary còn 2 query/page, vẫn có việc O(N) cho membership/projection. T13 với 104 sockets giảm session/auth checks của subscriber event từ 104/104 còn 2/2, user event còn 3/3 kèm một membership query, targeted call còn 2/2. Presence giữ nguyên; socket không liên quan có thể chờ heartbeat/revoke/expiry để dọn.
+
+Các kết quả trên không xác nhận GitHub Actions/branch protection, live FCM, email/TURN hay WebSocket upgrade qua proxy HTTPS test. Candidate sau merge phải chạy gate cuối trước push main. Lệnh tái lập nằm trong README, CHECKS và RUNTIME; không cần commit generated output. Thiếu implementation module bắt buộc làm cấu hình root thất bại rõ. Dependency trùng dùng version catalog, giữ nguyên version.
