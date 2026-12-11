@@ -1,19 +1,25 @@
 import { randomUUID } from "node:crypto";
 // getAccessToken supplies a short-lived OAuth token with Firebase Messaging scope.
-export function firebaseSender(projectId, getAccessToken) {
+export function firebaseSender(projectId, getAccessToken, { http = fetch, timeoutMs = 10000 } = {}) {
   return async (token, data) => {
-    const result = await fetch(
+    const signal = AbortSignal.timeout(timeoutMs);
+    const accessToken = await Promise.race([
+      Promise.resolve().then(getAccessToken),
+      new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('FCM authorization timed out')), { once: true })),
+    ]);
+    if (typeof accessToken !== 'string' || !accessToken.trim()) throw new Error('FCM authorization unavailable');
+    const result = await http(
       "https://fcm.googleapis.com/v1/projects/" +
         encodeURIComponent(projectId) +
         "/messages:send",
       {
         method: "POST",
         headers: {
-          Authorization: "Bearer " + (await getAccessToken()),
+          Authorization: "Bearer " + accessToken,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ message: { token, data } }),
-        signal: AbortSignal.timeout(10000),
+        signal,
       },
     );
     if (!result.ok) throw new Error("FCM returned " + result.status);

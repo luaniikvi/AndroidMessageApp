@@ -2,6 +2,12 @@ import type { FastifyInstance } from 'fastify';
 import { createApp } from './app.js';
 import { integratedMessaging } from './integrated.js';
 import { loadConfig } from '../foundation/config.js';
+import type { Config } from '../foundation/config.js';
+import { loadPushSender } from '../push/provider.js';
+
+export async function productionMessaging(config: Config) {
+  return integratedMessaging({ sendPush: await loadPushSender(config.push) });
+}
 
 interface RuntimeHost {
   app: FastifyInstance;
@@ -54,7 +60,8 @@ export async function runBackend(n1Only = false) {
   try {
     const config = loadConfig();
     const host = await createApp({ config,
-      messagingFactory: n1Only ? undefined : integratedMessaging() });
+      messagingFactory: n1Only ? undefined : await productionMessaging(config) });
+    if (!n1Only) host.app.log.info({ pushProvider: config.push?.mode ?? 'disabled' }, 'Push provider state');
     await startRuntime(host, { host: config.host, port: config.port });
   } catch {
     // Never expose database URLs, credentials or provider errors.

@@ -8,6 +8,7 @@ export interface Config {
   resetLifetimeSeconds: number;
   messagingFactoryModule?: string;
   resetDeliveryModule?: string;
+  push?: { mode: 'disabled' } | { mode: 'fcm'; projectId: string; tokenProviderModule: string };
   turnUrls?: string[];
   turnSecret?: string;
   turnTtlSeconds?: number;
@@ -20,6 +21,14 @@ function seconds(value: string | undefined, fallback: number): number {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const pushMode = env.PUSH_PROVIDER ?? 'disabled';
+  if (!['disabled', 'fcm'].includes(pushMode)) throw new Error('Invalid PUSH_PROVIDER');
+  if (pushMode === 'fcm' && (!env.FCM_PROJECT_ID?.trim() || !env.FCM_TOKEN_PROVIDER_MODULE?.trim())) {
+    throw new Error('FCM requires FCM_PROJECT_ID and FCM_TOKEN_PROVIDER_MODULE');
+  }
+  if (pushMode === 'disabled' && (env.FCM_PROJECT_ID || env.FCM_TOKEN_PROVIDER_MODULE)) {
+    throw new Error('FCM configuration requires PUSH_PROVIDER=fcm');
+  }
   if (!env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   const url = new URL(env.DATABASE_URL);
   if (!['postgres:', 'postgresql:'].includes(url.protocol)) throw new Error('PostgreSQL URL required');
@@ -36,6 +45,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     resetLifetimeSeconds: seconds(env.RESET_LIFETIME_SECONDS, 900),
     messagingFactoryModule: env.MESSAGING_FACTORY_MODULE,
     resetDeliveryModule: env.RESET_DELIVERY_MODULE,
+    push: pushMode === 'fcm' ? { mode: 'fcm', projectId: env.FCM_PROJECT_ID!.trim(),
+      tokenProviderModule: env.FCM_TOKEN_PROVIDER_MODULE!.trim() } : { mode: 'disabled' },
     turnUrls: env.TURN_URLS?.split(',').map(value=>value.trim()).filter(Boolean),
     turnSecret: env.TURN_SECRET,
     turnTtlSeconds: Math.min(seconds(env.TURN_TTL_SECONDS,300),600),
