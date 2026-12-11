@@ -2,7 +2,7 @@ import { validSignal } from "../messaging/signal.ts";
 import { randomUUID } from "node:crypto";
 export function gateway(
   io,
-  { authenticate, access, callPolicy, sessionLive, signalingActivity },
+  { authenticate, access, callPolicy, sessionLive, signalingActivity, conversationUsers },
 ) {
   const ns = io.of("/v1"),
     seen = new Map(),
@@ -64,6 +64,39 @@ export function gateway(
         );
     }
   }
+  async function eventCandidates(e, targets) {
+    const c = e.conversationId;
+    if (!c) {
+      if (targets) {
+        const selected = new Set();
+        for (const userId of targets)
+          for (const id of ns.adapter.rooms.get("user:" + userId) ?? [])
+            selected.add(id);
+        return [...selected].map((id) => ns.sockets.get(id)).filter(Boolean);
+      }
+      return [...ns.sockets.values()];
+    }
+    const userEvents = [
+      "conversation.updated",
+      "poll.updated",
+      "membership.changed",
+      "call.invited",
+      "call.updated",
+    ];
+    if (!userEvents.includes(e.type))
+      return [...(ns.adapter.rooms.get(room(c)) ?? [])]
+        .map((id) => ns.sockets.get(id))
+        .filter(Boolean);
+
+    const recipients = new Set(targets ?? (await conversationUsers(c)));
+    if (e.type === "membership.changed" && e.data.action === "REMOVED")
+      recipients.add(e.data.userId);
+    const selected = new Set();
+    for (const userId of recipients)
+      for (const id of ns.adapter.rooms.get("user:" + userId) ?? [])
+        selected.add(id);
+    return [...selected].map((id) => ns.sockets.get(id)).filter(Boolean);
+  }
   async function publish(e, targets) {
     const c = e.conversationId;
     if (e.type === "session.revoked") {
@@ -72,7 +105,8 @@ export function gateway(
     }
     if (e.type.startsWith("call.") && !targets?.length)
       throw new TypeError("Call lifecycle events require recipient user IDs");
-    for (const s of ns.sockets.values()) {
+    const candidates = await eventCandidates(e, targets);
+    for (const s of candidates) {
       const a = s.data.actor;
       if (!(await sessionLive(a))) {
         s.disconnect(true);
@@ -96,10 +130,8 @@ export function gateway(
             "membership.changed",
             "call.invited",
             "call.updated",
-          ].includes(e.type) &&
-          !s.rooms.has(room(c))
-        )
-          continue;
+          ].includes(e.type) && !s.rooms.has(room(c))
+        ) continue;
       }
       s.emit(e.type, e);
     }
