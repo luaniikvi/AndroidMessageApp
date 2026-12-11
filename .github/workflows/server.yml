@@ -63,6 +63,9 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      - name: Install messaging dependencies for integrated domain tests
+        if: hashFiles('server/src/messaging/package-lock.json') != ''
+        run: npm ci --prefix src/messaging
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
