@@ -1,8 +1,14 @@
-# AndroidMessageApp — chạy backend
+# AndroidMessageApp
 
 Backend gồm API domain (N1), messaging và Socket.IO (N2). Hướng dẫn này chạy Node.js trên máy và PostgreSQL trong Docker. Các lệnh dùng PowerShell, bắt đầu từ thư mục gốc repository.
 
-## Yêu cầu
+## Kiến trúc và trạng thái tích hợp
+
+Android gồm APK `:app`, thư viện điều phối `:app-shell`, các module foundation/feature và APK demo riêng. Backend tích hợp N1 + N2 trong một tiến trình; `contracts/` giữ hợp đồng dùng chung. Xem [ranh giới module và entrypoint](docs/ARCHITECTURE.md).
+
+Backend/CI được đối chiếu tại `ab97382` (gồm provider `0e9c1cf`); Application Android tại commit primary `4197077`, chưa có trong nhánh này. Primary đang hoàn thiện T06/T07 và phải kiểm tra lại tài liệu sau tích hợp. Chưa xác nhận hành trình đăng nhập trên APK chính, FCM thật hay toàn bộ ứng dụng.
+
+## Yêu cầu chạy backend
 
 - Node.js 24.x và npm.
 - Docker Desktop đang chạy với Linux containers.
@@ -16,7 +22,7 @@ npm run deps:ci
 cd ..
 ```
 
-Cần cài cả hai bộ dependencies vì N2 có `package.json` riêng.
+`deps:ci` chạy `npm ci` trong `server/`, rồi `npm ci --prefix src/messaging`. Đây là hai package có lockfile riêng, không phải npm workspace.
 
 ## 2. Tạo cấu hình local
 
@@ -80,7 +86,7 @@ Invoke-RestMethod http://127.0.0.1:3101/ready
 - API: `http://127.0.0.1:3101/api/v1`
 - Socket.IO namespace: `http://127.0.0.1:3101/v1`
 
-Nếu gọi từ Android Emulator, dùng host `10.0.2.2` thay cho `127.0.0.1`.
+Android Emulator truy cập host qua `10.0.2.2`. Endpoint HTTP trên dùng kiểm tra backend; `HttpApi` production trên Android yêu cầu HTTPS và đường dẫn kết thúc bằng `/api/v1/`. Xem [cấu hình Application](docs/ARCHITECTURE.md#android-application-và-route).
 
 ## Chạy lại và dừng
 
@@ -102,7 +108,25 @@ docker compose --env-file infra/n1.local.env -f infra/compose.yml stop postgres
 | `EADDRINUSE` hoặc cổng đã được dùng | Dừng server cũ hoặc đổi `PORT` trong file local. |
 | Quên mật khẩu database đã tạo | Dùng lại cấu hình cũ hoặc đổi mật khẩu trong PostgreSQL; không xóa volume nếu cần giữ dữ liệu. |
 
-Email đặt lại mật khẩu, FCM push và TURN cần cấu hình provider riêng. Khởi động theo hướng dẫn này chưa bật các dịch vụ đó.
+Email đặt lại mật khẩu và TURN cần provider riêng. Push mặc định tắt; cấu hình FCM theo phần dưới.
+
+## Cấu hình push
+
+`PUSH_PROVIDER=disabled` là mặc định: không tải provider, không gọi FCM; yêu cầu gửi push thất bại với `503 SERVICE_UNAVAILABLE`, không được tính là đã giao thông báo. Khi tắt, bỏ cả `FCM_PROJECT_ID` và `FCM_TOKEN_PROVIDER_MODULE`.
+
+Để bật, triển khai module cấp OAuth token ngoài artifact rồi đặt ba biến môi trường:
+
+```dotenv
+PUSH_PROVIDER=fcm
+FCM_PROJECT_ID=<firebase_project_id>
+FCM_TOKEN_PROVIDER_MODULE=file:///absolute/path/to/provider.mjs
+```
+
+Module ES phải export `async createAccessTokenProvider()` trả về hàm async lấy access token hiện hành. Module triển khai chịu trách nhiệm lấy credentials và refresh token; không ghi khóa/token vào repo. Thay đường dẫn ví dụ bằng file URL tuyệt đối trên máy triển khai.
+
+Thiếu/sai cấu hình hoặc không nạp được module làm startup thất bại. Lỗi cấp token, HTTP/authorization/network và timeout khi gửi trả lỗi chung `503 SERVICE_UNAVAILABLE`; cấp token và HTTP dùng chung giới hạn 10 giây. Push chạy sau commit dữ liệu, không có hàng đợi bền vững. N1-only không nạp push provider.
+
+Xem [hợp đồng provider và Android](server/PUSH.md) để biết quyền OAuth, token thiết bị, payload và trách nhiệm receiver/token refresh. Test dùng stub HTTP, không gửi FCM thật.
 
 ## Kiểm tra backend
 
@@ -111,3 +135,9 @@ Trong `server/`, chạy `npm run check:backend` để kiểm tra tổng. Lệnh 
 Trước nhóm PostgreSQL, đặt `TEST_DATABASE_URL` trỏ tới database test có tên `chianv_n1_test` hoặc `chianv_server_test`; không dùng database dev hay file env local của app. Harness tạo database riêng cho từng test. Test messaging PostgreSQL tự tạo instance tạm.
 
 Xem [các lệnh và yêu cầu kiểm tra](server/CHECKS.md) cùng [cách chạy artifact và Docker](server/RUNTIME.md).
+
+## Kiểm tra CI và bàn giao
+
+[Server workflow](.github/workflows/server.yml) chạy domain/migration và tích hợp PostgreSQL N1 + N2 HTTP/Socket.IO trên PR vào `main`, push `main` và `merge_group`. Checkout tích hợp dùng merge commit mặc định của PR; ownership kiểm tra head bằng code/rules từ base tin cậy. Tích hợp không phụ thuộc job ownership vốn chỉ chạy trên PR. N2 bắt buộc ở PR/main/queue; chỉ push nhánh N1 độc lập mới được thiếu N2.
+
+[Contracts workflow](.github/workflows/contracts.yml) chạy trên push, PR và merge queue; so breaking OpenAPI với base chỉ trên PR. Lệnh tương đương local nằm trong [CHECKS.md](server/CHECKS.md); kết quả local không chứng minh GitHub Actions đã chạy. Primary phải nhận các commit/handoff T10/T11/T12/T13/standalone đã có, tích hợp hai lane và xác minh clean checkout, Gradle/config, APK chính, provider và required checks trước khi đánh dấu toàn bộ T14 VERIFIED.
