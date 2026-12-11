@@ -312,6 +312,11 @@ AutoCloseable {
 
     Api.Task downloadAttachment(long identity, AttachmentDownloadClient.Request request,
             java.util.function.LongConsumer progress, Api.Callback callback) {
+        return downloadAttachment(identity, request, progress, callback, null);
+    }
+
+    private Api.Task downloadAttachment(long identity, AttachmentDownloadClient.Request request,
+            java.util.function.LongConsumer progress, Api.Callback callback, AvatarDecoder avatar) {
         AttachmentUploadClient.Attempt attempt = new AttachmentUploadClient.Attempt(
                 () -> !closed.get() && identity == sessions.identityEpoch() && sessions.token() != null);
         attempt.onFinish = () -> { sessions.removeCleanup(attempt); transfers.remove(attempt); };
@@ -334,20 +339,23 @@ AutoCloseable {
                         connection.setReadTimeout(15000);
                         connection.setRequestMethod("GET");
                         connection.setRequestProperty("Authorization", "Bearer " + token);
-                        connection.setRequestProperty("Accept", request.mimeType);
+                        connection.setRequestProperty("Accept", avatar == null ? request.mimeType : "image/png, image/jpeg");
                         connection.setRequestProperty("Accept-Encoding", "identity");
                         int status = connection.getResponseCode();
                         if (status >= 400) return readJson(connection, false);
                         if (status != 200) throw new ApiFailure("INVALID_RESPONSE", status, null, null);
                         String mime = connection.getContentType();
                         String encoding = connection.getHeaderField("Content-Encoding");
-                        if (mime == null || !request.mimeType.equalsIgnoreCase(mime.split(";", 2)[0].trim())
-                                || (encoding != null && !"identity".equalsIgnoreCase(encoding))) {
+                        String actualMime = mime == null ? "" : mime.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+                        boolean allowedMime = avatar == null ? request.mimeType.equalsIgnoreCase(actualMime)
+                                : "image/png".equals(actualMime) || "image/jpeg".equals(actualMime);
+                        if (!allowedMime || (encoding != null && !"identity".equalsIgnoreCase(encoding))) {
                             throw new ApiFailure("INVALID_RESPONSE");
                         }
                         String length = connection.getHeaderField("Content-Length");
                         if (length != null && (!length.matches("[0-9]+")
-                                || Long.parseLong(length) != request.sizeBytes)) {
+                                || (avatar == null ? Long.parseLong(length) != request.sizeBytes
+                                        : Long.parseLong(length) > request.sizeBytes))) {
                             throw new ApiFailure("INVALID_RESPONSE");
                         }
                         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -365,8 +373,12 @@ AutoCloseable {
                             }
                         }
                         attempt.check();
-                        if (bytes.size() != request.sizeBytes) throw new ApiFailure("INVALID_RESPONSE");
-                        return bytes.toByteArray();
+                        if ((avatar == null && bytes.size() != request.sizeBytes)
+                                || (length != null && bytes.size() != Long.parseLong(length)))
+                            throw new ApiFailure("INVALID_RESPONSE");
+                        Object result = avatar == null ? bytes.toByteArray() : avatar.decode(bytes.toByteArray());
+                        attempt.check();
+                        return result;
                     } finally {
                         attempt.release();
                         connection.disconnect();
@@ -487,84 +499,32 @@ AutoCloseable {
     }
 
     public Api.Task loadAvatar(String attachmentId, Api.Callback callback) {
-        if (!UUID.fromString(attachmentId).toString().equalsIgnoreCase(attachmentId)) {
-            throw new IllegalArgumentException();
-        }
-        AtomicBoolean cancelled = new AtomicBoolean();
-        String actor = this.sessions.userId();
-        long transferEpoch = sessions.identityEpoch();
-        String token = this.sessions.token();
-        Future<?> future = this.io.submit(() -> {
-            Bitmap data = null;
-            ApiFailure failure = null;
-            try {
-                if (token == null) {
-                    throw new ApiFailure("AUTH_REQUIRED");
-                }
-                HttpsURLConnection connection = (HttpsURLConnection)this.base.resolve("attachments/" + attachmentId + "/content").toURL().openConnection();
-                try {
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setConnectTimeout(12000);
-                    connection.setReadTimeout(15000);
-                    connection.setRequestProperty("Authorization", "Bearer " + token);
-                    if (connection.getResponseCode() != 200) {
-                        throw new ApiFailure("ACCESS_DENIED");
-                    }
-                    String mime = connection.getContentType();
-                    if (mime == null || !mime.startsWith("image/png") && !mime.startsWith("image/jpeg")) {
-                        throw new ApiFailure("UNSUPPORTED_FILE_TYPE");
-                    }
-                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                    try (InputStream in = connection.getInputStream();){
-                        int n;
-                        byte[] chunk = new byte[8192];
-                        while ((n = in.read(chunk)) != -1) {
-                            if (bytes.size() + n > 0xA00000) {
-                                throw new ApiFailure("FILE_TOO_LARGE");
-                            }
-                            bytes.write(chunk, 0, n);
-                        }
-                    }
-                    byte[] encoded = bytes.toByteArray();
-                    BitmapFactory.Options options = new BitmapFactory.Options();
-                    options.inJustDecodeBounds = true;
-                    BitmapFactory.decodeByteArray((byte[])encoded, (int)0, (int)encoded.length, (BitmapFactory.Options)options);
-                    if (options.outWidth < 1 || options.outHeight < 1) {
-                        throw new ApiFailure("INVALID_RESPONSE");
-                    }
-                    options.inSampleSize = 1;
-                    while (options.outWidth / options.inSampleSize > 256 || options.outHeight / options.inSampleSize > 256) {
-                        options.inSampleSize *= 2;
-                    }
-                    options.inJustDecodeBounds = false;
-                    data = BitmapFactory.decodeByteArray((byte[])encoded, (int)0, (int)encoded.length, (BitmapFactory.Options)options);
-                    if (data == null) {
-                        throw new ApiFailure("INVALID_RESPONSE");
-                    }
-                }
-                finally {
-                    connection.disconnect();
-                }
-                if (!Objects.equals(actor, this.sessions.userId()) || transferEpoch != sessions.identityEpoch()) {
-                    throw new ApiFailure("SESSION_REVOKED");
-                }
-            }
-            catch (Exception e) {
-                failure = e instanceof ApiFailure ? (ApiFailure)e : new ApiFailure("OFFLINE");
-            }
-            Bitmap result = data;
-            ApiFailure error = failure;
-            this.delivery.execute(() -> {
-                if (!cancelled.get() && !closed.get()) {
-                    callback.complete(transferEpoch == sessions.identityEpoch() ? result : null,
-                            transferEpoch == sessions.identityEpoch() ? error : new ApiFailure("SESSION_REVOKED"));
-                }
-            });
-        });
-        return () -> {
-            cancelled.set(true);
-            future.cancel(true);
-        };
+        return loadAvatar(attachmentId, HttpApi::decodeAvatar, callback);
+    }
+
+    interface AvatarDecoder { Object decode(byte[] bytes) throws ApiFailure; }
+
+    // Package seam keeps real HTTP/refresh/cancellation testable without Android bitmap stubs.
+    Api.Task loadAvatar(String attachmentId, AvatarDecoder decoder, Api.Callback callback) {
+        // Avatars have no caller-supplied metadata: this is a ceiling, not an exact body size.
+        // The private download mode accepts only PNG/JPEG and validates any declared length.
+        return downloadAttachment(sessionIdentity(),
+                new AttachmentDownloadClient.Request(attachmentId, "image/png", 10L * 1024 * 1024),
+                ignored -> { }, callback, decoder);
+    }
+
+    private static Bitmap decodeAvatar(byte[] encoded) throws ApiFailure {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(encoded, 0, encoded.length, options);
+        if (options.outWidth < 1 || options.outHeight < 1) throw new ApiFailure("INVALID_RESPONSE");
+        options.inSampleSize = 1;
+        while (options.outWidth / options.inSampleSize > 256 || options.outHeight / options.inSampleSize > 256)
+            options.inSampleSize *= 2;
+        options.inJustDecodeBounds = false;
+        Bitmap bitmap = BitmapFactory.decodeByteArray(encoded, 0, encoded.length, options);
+        if (bitmap == null) throw new ApiFailure("INVALID_RESPONSE");
+        return bitmap;
     }
 
     @Override
