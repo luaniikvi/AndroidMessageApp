@@ -1,5 +1,7 @@
 package com.example.androidmessageapp.chat.data;
 
+import com.example.androidmessageapp.chat.models.ChatMessage;
+import com.example.androidmessageapp.chat.models.SendFileRequest;
 import com.example.androidmessageapp.realtime.ChatRealtime;
 import com.example.androidmessageapp.realtime.ChatRealtimeClient;
 import com.example.androidmessageapp.realtime.SessionChatSocket;
@@ -21,7 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * displaying the failure before retry; no command or outbox is silently replayed.
  * Executors and HttpApi remain application-owned. The notification executor must be main.
  */
-public final class ChatSession implements AutoCloseable {
+public final class ChatSession implements ChatFeatureApi, AutoCloseable {
     private static final ConcurrentHashMap<SessionStore, ChatSession> ACTIVE = new ConcurrentHashMap<>();
     private final SessionStore store;
     private final HttpApi network;
@@ -91,6 +93,30 @@ public final class ChatSession implements AutoCloseable {
     public ChatActions.Api actions() { return http; }
     public ChatFileApi files() { return http; }
     public CompletionStage<Void> disposal() { return disposal; }
+
+    /** The surface uses the same session-bound transports as repository and realtime. */
+    @Override public Subscription execute(SessionScope session, ChatActions.Command command,
+            ChatApi.Callback<ChatMessage> callback) {
+        return http.execute(session, command, callback);
+    }
+
+    @Override public Subscription sendFile(SessionScope session, String conversationId,
+            SendFileRequest request,
+            ChatApi.Callback<ChatMessage> callback) {
+        return http.sendFile(session, conversationId, request, callback);
+    }
+
+    @Override public Subscription upload(SessionScope session, AttachmentModels.UploadRequest request,
+            AttachmentTransfer.Source source, AttachmentApi.ProgressCallback progress,
+            ChatApi.Callback<AttachmentModels.Metadata> callback) {
+        return attachments.upload(session, request, source, progress, callback);
+    }
+
+    @Override public Subscription download(SessionScope session, String attachmentId,
+            AttachmentTransfer.Destination destination, AttachmentApi.ProgressCallback progress,
+            ChatApi.Callback<AttachmentModels.DownloadResult> callback) {
+        return attachments.download(session, attachmentId, destination, progress, callback);
+    }
 
     @Override public void close() {
         if (!closed.compareAndSet(false, true)) return;

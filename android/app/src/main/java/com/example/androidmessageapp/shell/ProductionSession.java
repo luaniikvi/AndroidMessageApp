@@ -3,6 +3,7 @@ package com.example.androidmessageapp.shell;
 import android.content.Context;
 import android.os.Looper;
 import com.example.androidmessageapp.chat.data.ChatSession;
+import com.example.androidmessageapp.chat.view.HostedChatSurfaceFactory;
 import com.example.androidmessageapp.feature.groups.data.HttpPeopleSource;
 import com.example.androidmessageapp.feature.n4.data.N4Api;
 import com.example.androidmessageapp.foundation.contracts.*;
@@ -59,6 +60,13 @@ public final class ProductionSession implements AutoCloseable {
             Map<Route.Name, RouteRegistry.Entry> entries) {
         requireActive();
         return new ShellBootstrap.Dependencies(provider, transport, chat.client, avatars, people, entries);
+    }
+
+    /** Resolve per surface; never keep an Activity or reuse an earlier account's binding. */
+    public HostedChatSurfaceFactory.Binding chatBinding(String conversationId) {
+        requireActive();
+        return new HostedChatSurfaceFactory.Binding(
+                chat.repository.conversation(chat.scope, conversationId), chat.realtime, chat);
     }
 
     private void requireActive() {

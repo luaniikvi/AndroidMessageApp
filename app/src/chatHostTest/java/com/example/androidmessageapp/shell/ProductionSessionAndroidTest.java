@@ -2,6 +2,8 @@ package com.example.androidmessageapp.shell;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.androidmessageapp.foundation.contracts.*;
+import com.example.androidmessageapp.chat.data.*;
+import com.example.androidmessageapp.chat.models.*;
 import com.example.member3.network.*;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -90,6 +92,60 @@ public class ProductionSessionAndroidTest {
         });
     }
 
+    private <T> ChatApi.Callback<T> rejected(List<String> errors) {
+        return new ChatApi.Callback<T>() {
+            public void onSuccess(T value) { fail("stale capability succeeded"); }
+            public void onFailure(ChatFailure error) { errors.add(error.code); }
+        };
+    }
+
+    private void rejectCapabilities(ChatSession chat,
+            SessionScope scope) {
+        String room = UUID.randomUUID().toString(), attachment = UUID.randomUUID().toString();
+        List<String> errors = new ArrayList<>();
+        ChatMessage message = new ChatMessage(
+                UUID.randomUUID().toString(), UUID.randomUUID().toString(), room, scope.userId, 1,
+                ChatMessage.Type.TEXT, "fixture", java.util.Collections.emptyList(),
+                null, null, false, false, java.util.Collections.emptyList(), false,
+                new ChatMessage.ReceiptCounts(0, 0, 0), java.time.Instant.now(), 1);
+        chat.execute(scope, ChatActions.command(
+                ChatActions.Kind.RECALL, message, null, null), rejected(errors));
+        chat.sendFile(scope, room, new SendFileRequest(
+                UUID.randomUUID().toString(), java.util.Collections.singletonList(attachment), null, null), rejected(errors));
+        chat.upload(scope, new AttachmentModels.UploadRequest(
+                ChatMessage.Purpose.CHAT, room, "fixture.txt", "text/plain", 1),
+                () -> { throw new AssertionError("stale source opened"); },
+                progress -> fail("stale progress"), rejected(errors));
+        int[] discards = { 0 };
+        chat.download(scope, attachment, new AttachmentTransfer.Destination() {
+            public java.io.OutputStream open() { throw new AssertionError("stale destination opened"); }
+            public void discard() { discards[0]++; }
+        }, progress -> fail("stale progress"), rejected(errors));
+        assertEquals(java.util.Collections.nCopies(4, "SESSION_REVOKED"), errors);
+        assertEquals(1, discards[0]);
+    }
+
+    @Test public void surfaceCapabilitiesRejectForeignAndDisposedScopes() {
+        instrumentation.runOnMainSync(() -> {
+            SessionStore store = store(); List<Runnable> work = new ArrayList<>();
+            try (HttpApi api = new HttpApi("https://fixture.invalid/api/v1/", store);
+                 ProductionSession scope = new ProductionSession(instrumentation.getTargetContext(),
+                         store, api, work::add, Runnable::run)) {
+                String room = UUID.randomUUID().toString();
+                assertNotNull(scope.chatBinding(room));
+                assertTrue(scope.isActive());
+                rejectCapabilities(scope.chat, new SessionScope(store.userId(), 99));
+                assertEquals("Only initial socket start queued", 1, work.size());
+                store.clear();
+                rejectCapabilities(scope.chat, scope.chat.scope);
+                try { scope.chatBinding(room); fail("stale surface binding"); }
+                catch (IllegalStateException expected) { }
+                for (Runnable action : new ArrayList<>(work)) action.run();
+                assertFalse(scope.chat.realtime.isOnline());
+            }
+        });
+    }
+
     private org.json.JSONObject credential(String user, String sid) throws Exception {
         String claims = new org.json.JSONObject().put("sub", user).put("sid", sid).toString();
         return new org.json.JSONObject().put("user", new org.json.JSONObject().put("id", user))
@@ -110,10 +166,13 @@ public class ProductionSessionAndroidTest {
                 assertTrue(old.isActive()); assertEquals(1, work.size());
                 store.save(credential(UUID.randomUUID().toString(), UUID.randomUUID().toString()));
                 assertFalse(old.isActive()); assertFalse(old.chat.isActive());
+                rejectCapabilities(old.chat, old.chat.scope);
                 try (ProductionSession current = new ProductionSession(instrumentation.getTargetContext(),
                         store, api, work::add, Runnable::run)) {
                     assertNotSame(old.chat, current.chat); assertNotSame(old.avatars, current.avatars);
                     assertEquals(store.userId(), current.chat.scope.userId);
+                    assertNotNull(current.chatBinding(UUID.randomUUID().toString()));
+                    rejectCapabilities(current.chat, old.chat.scope);
                     old.close(); assertTrue(current.isActive());
                 }
             } catch (Exception failure) { throw new AssertionError(failure); }
