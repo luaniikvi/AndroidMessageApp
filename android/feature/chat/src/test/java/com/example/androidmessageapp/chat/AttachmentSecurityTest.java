@@ -1,13 +1,27 @@
 package com.example.androidmessageapp.chat;
 
 import com.example.androidmessageapp.chat.data.AttachmentModels;
+import com.example.androidmessageapp.chat.data.AttachmentSecurity;
 import com.example.androidmessageapp.chat.models.ChatMessage;
 import com.example.androidmessageapp.chat.models.SendFileRequest;
 import java.util.Arrays;
 import org.junit.Test;
+import static org.junit.Assert.assertEquals;
 
 public class AttachmentSecurityTest {
     private static final String CONVERSATION = "00000000-0000-0000-0000-000000000001";
+
+    @Test public void chatAllowsRecordedAac() {
+        new AttachmentModels.UploadRequest(ChatMessage.Purpose.CHAT, CONVERSATION, "voice-1.aac",
+                "audio/aac", 4096);
+        assertEquals("audio/aac", AttachmentSecurity.requireMime("audio/aac", ChatMessage.Purpose.CHAT));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void avatarRejectsRecordedAudio() {
+        new AttachmentModels.UploadRequest(ChatMessage.Purpose.AVATAR, null, "voice-1.aac",
+                "audio/aac", 4096);
+    }
 
     @Test public void avatarAllowsOnlyImages() {
         new AttachmentModels.UploadRequest(ChatMessage.Purpose.AVATAR, null, "avatar.png",

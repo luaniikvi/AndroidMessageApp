@@ -81,6 +81,32 @@ public class ChatRealtimeTest {
         assertEquals(Collections.singletonList(false), activeAtError);
         assertEquals(Collections.singletonList("ACCESS_DENIED"), result.errors);
     }
+    @Test public void explicitRejoinAfterRemoveAndReAddGetsFreshHandleOnlyAfterMetadata() {
+        ready(); chat.acceptRemote(message(1)); chat.saveDraft("stale");
+        emit(new Membership(scope.userId, Membership.Action.REMOVED));
+        assertFalse(chat.snapshot().active);
+        assertThrows(IllegalStateException.class, () -> rt.open(room));
+        List<ChatRealtime.Surface> joined = new ArrayList<>(); List<String> errors = new ArrayList<>();
+        rt.rejoin(room, new ChatApi.Callback<ChatRealtime.Surface>() {
+            public void onSuccess(ChatRealtime.Surface value) { joined.add(value); }
+            public void onFailure(ChatFailure error) { errors.add(error.code); }
+        });
+        assertEquals(2, web.metadata.size());
+        assertEquals(0, joined.size());
+        assertSame(chat, repo.conversation(scope, room)); // still fenced, not recreated
+        web.metadata.get(1).ok(true);
+        assertEquals(1, joined.size()); assertTrue(errors.isEmpty());
+        ChatRepository.Conversation fresh = repo.conversation(scope, room);
+        assertNotSame(chat, fresh);
+        assertTrue(fresh.snapshot().active);
+        assertEquals("", fresh.snapshot().draft);
+        assertTrue(fresh.snapshot().messages.isEmpty());
+        assertFalse(chat.snapshot().active);
+        assertThrows(IllegalStateException.class, () -> chat.saveDraft("stale again"));
+        assertEquals(3, web.metadata.size());
+        assertEquals(2, wire.names.stream().filter("conversation.subscribe"::equals).count());
+    }
+
     @Test public void transientAcquireFailureReportsOnceAndRetainsOtherSurface() {
         Completion result = new Completion(); rt.open(room, result);
         web.metadata.get(0).callback.onFailure(new ChatFailure("TIMEOUT"));

@@ -197,7 +197,7 @@ export function messages({ access, emit, push }) {
     const data = await view(t, x, u);
     announce(t, "message.created", c, { message: data });
     updated(t, c);
-    t.afterCommit(() => push(c, u, id));
+    await push(t, c, u, id);
     return { data, status: 201 };
   }
   async function list(t, u, c, kind, q, limit, cursor) {

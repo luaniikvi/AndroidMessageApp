@@ -9,7 +9,7 @@ import java.util.Set;
 /** Local courtesy checks. Server authorization and content sniffing remain authoritative. */
 public final class AttachmentSecurity {
     private static final Set<String> ALL = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "image/jpeg", "image/png", "application/pdf", "text/plain", "application/zip",
+            "image/jpeg", "image/png", "audio/aac", "application/pdf", "text/plain", "application/zip",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "application/vnd.openxmlformats-officedocument.presentationml.presentation")));
