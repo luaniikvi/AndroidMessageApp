@@ -36,20 +36,6 @@ public final class ChatEntry {
                 navigation);
     }
 
-    /** Contract-shaped factory for N3/N4 hosts that do not import the implementation details. */
-    public static ChatSurfaceFactory factory() {
-        return ChatEntry::attach;
-    }
-
-    /** Factory for hosts that bind the real actions and attachment transport adapter. */
-    public static ChatSurfaceFactory factory(ChatFeatureApi features) {
-        java.util.Objects.requireNonNull(features);
-        return (context, container, conversationId, host, lifecycleOwner, viewModelStoreOwner,
-                conversation, realtime, visibility, navigation) -> attach(context, container,
-                conversationId, host, lifecycleOwner, viewModelStoreOwner, conversation,
-                realtime, visibility, navigation, features);
-    }
-
     public static ChatSurface attach(Context context, ViewGroup container, String conversationId,
             ChatSurfaceSession.Host host, LifecycleOwner lifecycleOwner,
             ViewModelStoreOwner viewModelStoreOwner, ChatRepository.Conversation conversation,
@@ -86,7 +72,7 @@ public final class ChatEntry {
         ChatSurfaceSession session = new ChatSurfaceSession(conversationId, host, visibility,
                 leases, () -> conversation.snapshot().active);
         ChatSurface surface = new ChatSurface(context, conversationId, model, session, navigation, features);
-        container.addView(surface.view(), new ViewGroup.LayoutParams(
+        if (container != null) container.addView(surface.view(), new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         surface.bind(lifecycleOwner);
         return surface;

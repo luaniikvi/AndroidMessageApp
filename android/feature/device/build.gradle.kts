@@ -8,6 +8,7 @@ android {
 }
 dependencies {
     api(project(":foundation:network"))
+    api(project(":foundation:contracts"))
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")

@@ -221,6 +221,66 @@ public class ChatSurfaceAndroidTest {
         }
     }
 
+    @Test public void sharedContractRecreatesOneHostWithoutClosingOtherSurface() {
+        ChatDemo.Harness demo = ChatDemo.create(UUID.randomUUID().toString(), UUID.randomUUID().toString());
+        Host[] hosts = {new Host(), new Host()};
+        Set<String> visible = new HashSet<>();
+        com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory.ChatSurface[] surfaces =
+                new com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory.ChatSurface[2];
+        try {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                ContextThemeWrapper context = new ContextThemeWrapper(
+                        InstrumentationRegistry.getInstrumentation().getTargetContext(),
+                        androidx.appcompat.R.style.Theme_AppCompat);
+                com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory factory =
+                        new com.example.androidmessageapp.chat.view.HostedChatSurfaceFactory(
+                                id -> new com.example.androidmessageapp.chat.view.HostedChatSurfaceFactory.Binding(
+                                        demo.conversation, demo.realtime, null),
+                                new ChatSurfaceSession.Visibility() {
+                                    @Override public void setVisible(String surface, String room) { visible.add(surface); }
+                                    @Override public void remove(String surface) { visible.remove(surface); }
+                                }, ignored -> null);
+                demo.startRealtime();
+                for (Host host : hosts) host.lifecycle.setCurrentState(Lifecycle.State.STARTED);
+                surfaces[0] = factory.create(context, demo.conversation.id,
+                        com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory.Host.MAIN, hosts[0], hosts[0]);
+                surfaces[1] = factory.create(context, demo.conversation.id,
+                        com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory.Host.BUBBLE, hosts[1], hosts[1]);
+                assertEquals(2, visible.size());
+                assertNull(surfaces[0].view().getParent());
+                ((EditText) surfaces[0].view().findViewById(R.id.chat_message_input)).setText("retained draft");
+                hosts[0].lifecycle.setCurrentState(Lifecycle.State.DESTROYED);
+                assertEquals(1, visible.size());
+                Host replacement = new Host();
+                replacement.lifecycle.setCurrentState(Lifecycle.State.STARTED);
+                surfaces[0] = factory.create(context, demo.conversation.id,
+                        com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory.Host.MAIN, replacement, hosts[0]);
+                assertEquals("retained draft", ((EditText) surfaces[0].view()
+                        .findViewById(R.id.chat_message_input)).getText().toString());
+                assertEquals(2, visible.size());
+                surfaces[0].close(); surfaces[0].close();
+                assertEquals(1, visible.size());
+                EditText input = surfaces[1].view().findViewById(R.id.chat_message_input);
+                input.setText("bubble survives recreation");
+                surfaces[1].view().findViewById(R.id.chat_send).performClick();
+                assertEquals(1, demo.httpApi.messages().size());
+                demo.repository.close();
+            });
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                assertTrue(visible.isEmpty());
+                assertFalse(surfaces[1].view().findViewById(R.id.chat_message_input).isEnabled());
+            });
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                for (com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory.ChatSurface surface : surfaces)
+                    if (surface != null) surface.close();
+                for (Host host : hosts) host.models.clear();
+                demo.close();
+            });
+        }
+    }
+
     @Test public void bothSurfacesSendClearOnLogoutAndReleaseLifecycleLeases() {
         final ChatDemo.Harness demo = ChatDemo.create(UUID.randomUUID().toString(),
                 UUID.randomUUID().toString());

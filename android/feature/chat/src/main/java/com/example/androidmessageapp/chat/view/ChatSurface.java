@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Lifecycle-bound view. It owns view listeners and one visibility lease, never repository data. */
-public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseable {
+public final class ChatSurface implements DefaultLifecycleObserver, com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory.ChatSurface {
     private final Context context;
     private final String conversationId;
     private final ChatViewModel model;
@@ -128,7 +128,9 @@ public final class ChatSurface implements DefaultLifecycleObserver, AutoCloseabl
     void bind(LifecycleOwner lifecycleOwner) {
         if (owner != null) throw new IllegalStateException("Chat surface already bound");
         owner = lifecycleOwner;
-        observer = this::render;
+        // A newly bound host can receive an older queued LiveData snapshot. Rendering it
+        // would overwrite the current repository draft through the text watcher.
+        observer = ignored -> render(model.snapshot());
         lifecycleOwner.getLifecycle().addObserver(this);
         model.state().observe(lifecycleOwner, observer);
         transferObserver = ignored -> renderStatus(model.snapshot());

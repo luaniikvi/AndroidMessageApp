@@ -11,5 +11,6 @@ android {
 
 }
 dependencies {
-    api("androidx.lifecycle:lifecycle-livedata:2.10.0")
+    api(libs.lifecycle.livedata)
+    api(libs.lifecycle.viewmodel)
 }

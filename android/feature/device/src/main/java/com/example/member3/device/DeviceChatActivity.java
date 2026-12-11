@@ -12,14 +12,14 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.LifecycleOwner;
 import java.util.UUID;
+import com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory;
 
 public final class DeviceChatActivity
 extends AppCompatActivity {
     private final Runnable logout = () -> this.runOnUiThread(() -> ((DeviceChatActivity)this).finish());
     private DeviceHost host;
     private String conversation;
-    private boolean surfaceAttached;
-    private final String surface = UUID.randomUUID().toString();
+    private ChatSurfaceFactory.ChatSurface surface;
 
     public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -41,13 +41,12 @@ extends AppCompatActivity {
             this.finish();
             return;
         }
-        View view = this.host.createChatSurface((Context)this, this.conversation, (Build.VERSION.SDK_INT >= 31 ? this.isLaunchedFromBubble() : this.getIntent().getBooleanExtra("bubble", false)) ? "BUBBLE" : "MAIN", (LifecycleOwner)this);
-        if (view == null) {
-            this.finish();
-            return;
-        }
-        this.setContentView(view);
-        surfaceAttached = true;
+        ChatSurfaceFactory.Host kind = (Build.VERSION.SDK_INT >= 31
+                ? isLaunchedFromBubble() : getIntent().getBooleanExtra("bubble", false))
+                ? ChatSurfaceFactory.Host.BUBBLE : ChatSurfaceFactory.Host.MAIN;
+        surface = host.chatSurfaces().create(this, conversation, kind, this, this);
+        View view = surface.view();
+        setContentView(view);
         ViewCompat.setOnApplyWindowInsetsListener((View)view, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
@@ -55,23 +54,9 @@ extends AppCompatActivity {
         });
     }
 
-    protected void onResume() {
-        super.onResume();
-        if (this.host != null && surfaceAttached && !isFinishing()) {
-            this.host.surfaceVisible(this.surface, this.conversation);
-        }
-    }
-
-    protected void onPause() {
-        if (this.host != null) {
-            this.host.removeSurface(this.surface);
-        }
-        super.onPause();
-    }
-
     protected void onDestroy() {
         if (this.host != null) {
-            this.host.removeSurface(this.surface);
+            if (surface != null) { surface.close(); surface = null; }
             this.host.sessionStore().removeCleanup(this.logout);
         }
         super.onDestroy();
