@@ -29,8 +29,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 public final class DeviceCoordinator
@@ -96,14 +94,10 @@ implements AutoCloseable {
     }
 
     public void logout(Runnable complete) {
-        this.unregister((data, error) -> {});
-        this.host.deviceApi().request("POST", "auth/logout", new JSONObject(), true, (data, error) -> {});
-        ExecutorService worker = Executors.newSingleThreadExecutor();
-        worker.execute(() -> {
-            this.host.sessionStore().clear();
-            new Handler(Looper.getMainLooper()).post(complete);
-            worker.shutdown();
-        });
+        // Delegate to the shared application coordinator so device unregister, server revoke
+        // and the fenced off-main local clear stay identical across every entrypoint.
+        this.host.logout();
+        if (complete != null) new Handler(Looper.getMainLooper()).post(complete);
     }
 
     public void unregister(Api.Callback callback) {

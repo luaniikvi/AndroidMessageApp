@@ -111,6 +111,7 @@ extends Fragment {
             for (i = 0; i < 4; ++i) {
                 String value = saved.getString("input" + i);
                 if (value == null) continue;
+                if (this.secret(i)) continue;
                 this.input(i).setText((CharSequence)value);
             }
             this.filled = saved.getBoolean("filled");
@@ -201,6 +202,20 @@ extends Fragment {
         }
     }
 
+    private void showSecret(int i, int label) {
+        this.field(i).setVisibility(View.VISIBLE);
+        this.field(i).setHint(this.getString(label));
+        this.input(i).setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        this.input(i).setAutofillHints((String[])null);
+        this.input(i).setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        this.input(i).setSaveEnabled(false);
+    }
+
+    private boolean secret(int i) {
+        return (this.input(i).getInputType() & 0x80) == 128;
+    }
+
     private void action(int label, Runnable callback) {
         MaterialButton button = (MaterialButton)this.getLayoutInflater().inflate(R.layout.id_action, (ViewGroup)this.b.actions, false);
         button.setText(label);
@@ -234,7 +249,7 @@ extends Fragment {
             this.action(R.string.id_confirm_reset, () -> this.open("confirm-reset", null));
         }
         if (this.screen.equals("confirm-reset")) {
-            this.show(0, R.string.id_reset_token, false);
+            this.showSecret(0, R.string.id_reset_token);
             this.show(1, R.string.id_new_password, true);
         }
         if (this.screen.equals("self")) {

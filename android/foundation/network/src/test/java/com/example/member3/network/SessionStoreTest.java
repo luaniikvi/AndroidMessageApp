@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.Assert.*;
 
 public class SessionStoreTest {
@@ -118,5 +119,46 @@ public class SessionStoreTest {
         store.clear();
         assertEquals(1, closed.get());
         assertFalse(store.snapshot().authenticated);
+    }
+    @Test public void fenceIsSynchronousClosesScopesAndSkipsDurableWipeAfterNewLogin() throws Exception {
+        final AtomicInteger cleared = new AtomicInteger();
+        SessionStore store = new SessionStore(new Memory() {
+            @Override public void clear() { cleared.incrementAndGet(); stored = null; }
+        });
+        store.save(session(USER, SID, "one"));
+        AtomicInteger closed = new AtomicInteger(); store.addCleanup(closed::incrementAndGet);
+        long fence = store.fence();
+        assertNull(store.token()); assertFalse(store.snapshot().authenticated);
+        assertEquals(1, closed.get());
+        assertEquals(0, cleared.get());
+        String next = UUID.randomUUID().toString();
+        store.save(session(USER, next, "next"));
+        AtomicReference<RuntimeException> outcome = new AtomicReference<>(); AtomicInteger completed = new AtomicInteger();
+        store.clearDurable(fence, value -> { completed.incrementAndGet(); outcome.set(value); });
+        assertEquals(1, completed.get()); assertNull(outcome.get());
+        assertEquals(0, cleared.get());
+        assertEquals(next, store.sessionId()); assertNotNull(store.token());
+    }
+    @Test public void clearDurableWipesWhenGenerationMatchesAndReportsFailure() throws Exception {
+        final AtomicInteger cleared = new AtomicInteger();
+        SessionStore store = new SessionStore(new Memory() {
+            @Override public void clear() throws Exception { cleared.incrementAndGet(); throw new java.io.IOException("disk full"); }
+        });
+        store.save(session(USER, SID, "one"));
+        long fence = store.fence();
+        AtomicReference<RuntimeException> outcome = new AtomicReference<>();
+        store.clearDurable(fence, outcome::set);
+        assertEquals(1, cleared.get());
+        assertNotNull(outcome.get());
+        assertTrue(outcome.get().getCause() instanceof java.io.IOException);
+    }
+    @Test public void fenceIfCurrentRefusesMismatchedSessionAndAcceptsCurrent() throws Exception {
+        store.save(session(USER, SID, "one"));
+        assertTrue(store.fenceIfCurrent(UUID.randomUUID().toString()) < 0);
+        assertTrue(store.snapshot().authenticated);
+        long fence = store.fenceIfCurrent(SID);
+        assertTrue(fence >= 0);
+        assertFalse(store.snapshot().authenticated);
+        assertNull(store.token());
     }
 }

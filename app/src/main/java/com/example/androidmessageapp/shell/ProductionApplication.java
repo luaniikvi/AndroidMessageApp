@@ -25,6 +25,7 @@ public final class ProductionApplication extends Application implements StartupH
     private HttpApi api;
     private ProductionBootstrap startup;
     private DeviceCoordinator device;
+    private SessionProviderAdapter provider;
     private ProductionPush push;
     private ChatSurfaceFactory surfaces;
     private final ExecutorService storage = Executors.newSingleThreadExecutor();
@@ -54,7 +55,10 @@ public final class ProductionApplication extends Application implements StartupH
         push = new ProductionPush(this, sessions, device);
         surfaces = new HostedChatSurfaceFactory(id -> ProductionSession.current(sessions).chatBinding(id),
                 device.chatVisibility(), context -> new ProductionChatNavigation(context, sessions));
-        startup = new ProductionBootstrap(this, sessions, api, storage, io, handler::post, entries,
+        provider = new SessionProviderAdapter(sessions, api, storage,
+                () -> Looper.myLooper() == Looper.getMainLooper());
+        provider.onLogoutInitiated(() -> device.unregister((data, error) -> { }));
+        startup = new ProductionBootstrap(this, sessions, api, provider, storage, io, handler::post, entries,
                 () -> AppDatabase.retireCredentials(this));
         startup.start();
         android.util.Log.i("ProductionPush", "Push provider: " + push.state());
@@ -82,9 +86,12 @@ public final class ProductionApplication extends Application implements StartupH
     @Override public void openConversation(String id) { openChat(id); }
     @Override public void openSettings() { open(Route.of(Route.Name.Settings, null)); }
     @Override public void logout() {
-        if (api == null) return;
-        device.unregister((data, error) -> { });
-        new SessionProviderAdapter(sessions, api).logout();
+        if (api == null || provider == null) return;
+        // Launcher/shell and identity/menu share one coordinator: device unregister hook +
+        // server revoke with the captured old bearer, then a fenced off-main local clear.
+        ShellBootstrap shell = ShellBootstrap.current();
+        if (shell != null) { shell.logout(); return; }
+        provider.logout();
     }
     @Override public Api.Task loadAvatar(String id, Api.Callback callback) { return api.loadAvatar(id, callback); }
     @Override public Api.Task uploadAvatar(Uri uri, Api.Callback callback) { return api.uploadAvatar(this, uri, callback); }

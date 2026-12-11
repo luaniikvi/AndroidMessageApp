@@ -18,4 +18,6 @@
     <string name="n4_shell_chat">Trò chuyện</string>
     <string name="n4_shell_logout">Đăng xuất</string>
     <string name="n4_shell_back">Quay lại</string>
+    <string name="n4_shell_logout_pending">Đang đăng xuất…</string>
+    <string name="n4_shell_logout_failed">Chưa thể xóa phiên đăng nhập khỏi thiết bị. Vui lòng thử lại.</string>
 </resources>

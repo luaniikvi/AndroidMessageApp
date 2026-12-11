@@ -10,6 +10,9 @@ public interface DeviceHost {
 
     public SessionStore sessionStore();
 
+    /** Shared logout coordinator (device unregister + server revoke + fenced local clear). */
+    public void logout();
+
     public void themeChanged(int mode);
 
     public void openConversation(String conversationId);

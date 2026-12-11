@@ -224,6 +224,59 @@ public final class SessionStore {
         if (failure != null) throw new IllegalStateException("Session persistence", failure);
     }
 
+    /**
+     * Synchronously detaches the current identity, closes pending scopes/callbacks and
+     * publishes the anonymous state on the caller thread. The durable keystore/prefs wipe
+     * is left to {@link #clearDurable(long, java.util.function.Consumer)}, which must run
+     * off the main thread. Returns the generation the durable wipe must still own.
+     */
+    public synchronized long fence() {
+        return detach();
+    }
+
+    /**
+     * Fences only when the current session is still the one captured for logout. A queued
+     * clear aimed at a replaced/newer login is refused (returns -1) so it can never wipe it.
+     */
+    public synchronized long fenceIfCurrent(String expectedSessionId) {
+        if (expectedSessionId == null) {
+            if (session != null) return -1L;
+        } else if (!expectedSessionId.equals(sessionId)) {
+            return -1L;
+        }
+        return detach();
+    }
+
+    private long detach() {
+        identityEpoch++;
+        this.session = null;
+        this.sessionId = null;
+        ++this.generation;
+        cleanScopes();
+        publish();
+        return generation;
+    }
+
+    /**
+     * Durable keystore/prefs wipe. Must run off the main thread. Held under the same monitor
+     * as save/refresh so a newer login is never wiped; skipped when the generation captured at
+     * fence has since changed. Completion receives null on success (including a safe skip) or
+     * the persistence failure.
+     */
+    public void clearDurable(long expectedGeneration, java.util.function.Consumer<RuntimeException> completion) {
+        RuntimeException failure = null;
+        synchronized (this) {
+            if (expectedGeneration >= 0 && generation == expectedGeneration) {
+                try {
+                    this.persistence.clear();
+                } catch (Exception error) {
+                    failure = new IllegalStateException("Session persistence", error);
+                }
+            }
+        }
+        if (completion != null) completion.accept(failure);
+    }
+
     private void publish() {
         long expected = generation;
         Runnable emit = () -> {

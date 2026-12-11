@@ -9,6 +9,16 @@ public interface SessionProvider {
     Subscription refreshOnce(Callback<SessionState> callback);
     void logout();
 
+    /**
+     * Coordinated logout. Implementations should detach the identity before returning and
+     * acknowledge completion only once the local credential wipe has finished (or failed).
+     * The default keeps lightweight providers that only implement {@link #logout()} working.
+     */
+    default void logout(java.util.function.Consumer<RuntimeException> completion) {
+        logout();
+        if (completion != null) completion.accept(null);
+    }
+
     final class SessionState {
         public final String userId;
         public final String sessionId;

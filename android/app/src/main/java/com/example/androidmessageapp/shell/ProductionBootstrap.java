@@ -34,19 +34,21 @@ public final class ProductionBootstrap implements AutoCloseable {
     private volatile boolean closed;
 
     public ProductionBootstrap(Context context, SessionStore sessions, HttpApi api,
+            SessionProviderAdapter provider,
             Executor storage, Executor io, Executor main,
             Map<Route.Name, RouteRegistry.Entry> entries) {
-        this(context, sessions, api, storage, io, main, entries, () -> { });
+        this(context, sessions, api, provider, storage, io, main, entries, () -> { });
     }
 
     public ProductionBootstrap(Context context, SessionStore sessions, HttpApi api,
+            SessionProviderAdapter provider,
             Executor storage, Executor io, Executor main,
             Map<Route.Name, RouteRegistry.Entry> entries, Runnable beforeRestore) {
         this(sessions, storage, main, () -> { beforeRestore.run(); sessions.restore(); }, () -> {
             ProductionSession scope = new ProductionSession(context.getApplicationContext(), sessions, api, io, main);
             try {
-                ShellBootstrap shell = ShellBootstrap.install(context,
-                        scope.dependencies(new SessionProviderAdapter(sessions, api), entries));
+                ShellBootstrap shell = ShellBootstrap.install(context, scope.dependencies(provider, entries));
+                provider.onLogoutFailure(shell::logoutFailed);
                 if (shell.state().getValue() != ShellBootstrap.State.READY) {
                     shell.close();
                     throw new IllegalStateException("Shell integration unavailable");

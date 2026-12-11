@@ -51,11 +51,15 @@ public final class ShellActivity extends AppCompatActivity {
         }
         findViewById(R.id.n4_shell_auth).setOnClickListener(view -> open(Route.of(Route.Name.Auth, null)));
         findViewById(R.id.n4_shell_retry).setOnClickListener(view -> {
+            ShellBootstrap latest = ShellBootstrap.current();
+            if (latest != null && latest.logoutState().getValue() == ShellBootstrap.LogoutState.FAILED) {
+                latest.retryLogout();
+                return;
+            }
             if (startupHost != null && startupHost.startup().state().getValue() == ProductionBootstrap.State.FAILED) {
                 startupHost.startup().retry();
                 return;
             }
-            ShellBootstrap latest = ShellBootstrap.current();
             if (latest != null) latest.retryIntegration();
         });
         findViewById(R.id.n4_shell_conversations).setOnClickListener(view -> open(Route.of(Route.Name.Conversations, null)));
@@ -83,14 +87,20 @@ public final class ShellActivity extends AppCompatActivity {
 
     private void bindShell() {
         ShellBootstrap latest = ShellBootstrap.current();
-        if (bootstrap != latest && bootstrap != null) bootstrap.state().removeObservers(this);
+        if (bootstrap != latest && bootstrap != null) {
+            bootstrap.state().removeObservers(this);
+            bootstrap.logoutState().removeObservers(this);
+        }
         bootstrap = latest;
-        if (bootstrap == null) render(null);
-        else { bootstrap.state().removeObservers(this); bootstrap.state().observe(this, this::render); }
+        if (bootstrap == null) { render(null); return; }
+        bootstrap.state().removeObservers(this);
+        bootstrap.state().observe(this, this::render);
+        bootstrap.logoutState().removeObservers(this);
+        bootstrap.logoutState().observe(this, ignored -> render(bootstrap.state().getValue()));
     }
 
     private void renderStartup(ProductionBootstrap.State state) {
-        if (bootstrap != null) bootstrap.state().removeObservers(this);
+        if (bootstrap != null) { bootstrap.state().removeObservers(this); bootstrap.logoutState().removeObservers(this); }
         bootstrap = null;
         if (state == ProductionBootstrap.State.READY) { bindShell(); return; }
         render(null);
@@ -105,13 +115,21 @@ public final class ShellActivity extends AppCompatActivity {
 
     private void render(ShellBootstrap.State state) {
         boolean ready = state == ShellBootstrap.State.READY;
+        ShellBootstrap.LogoutState logout = bootstrap == null
+                ? ShellBootstrap.LogoutState.IDLE : bootstrap.logoutState().getValue();
+        boolean loggingOut = logout == ShellBootstrap.LogoutState.PENDING;
+        boolean logoutFailed = logout == ShellBootstrap.LogoutState.FAILED;
         TextView status = findViewById(R.id.n4_shell_status);
-        status.setText(ready ? R.string.n4_shell_ready : state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE
+        if (loggingOut) status.setText(R.string.n4_shell_logout_pending);
+        else if (logoutFailed) status.setText(R.string.n4_shell_logout_failed);
+        else status.setText(ready ? R.string.n4_shell_ready : state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE
                 ? R.string.n4_shell_integration_unavailable : R.string.n4_shell_needs_session);
+        boolean enabled = ready && !loggingOut && !logoutFailed;
         for (int id : new int[] { R.id.n4_shell_conversations, R.id.n4_shell_people, R.id.n4_shell_settings,
-                R.id.n4_shell_history, R.id.n4_shell_profile, R.id.n4_shell_logout }) findViewById(id).setEnabled(ready);
-        findViewById(R.id.n4_shell_auth).setVisibility(ready ? View.GONE : View.VISIBLE);
-        findViewById(R.id.n4_shell_retry).setVisibility(state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE ? View.VISIBLE : View.GONE);
+                R.id.n4_shell_history, R.id.n4_shell_profile, R.id.n4_shell_logout }) findViewById(id).setEnabled(enabled);
+        findViewById(R.id.n4_shell_auth).setVisibility(enabled || loggingOut ? View.GONE : View.VISIBLE);
+        boolean retry = state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE || logoutFailed;
+        findViewById(R.id.n4_shell_retry).setVisibility(retry ? View.VISIBLE : View.GONE);
     }
 
     private void open(Route route) {
