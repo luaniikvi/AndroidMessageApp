@@ -4,6 +4,7 @@ import { one, rows, fault, check } from "./db.mjs";
 import { attachment } from "./messages.mjs";
 const mime = {
   jpg: "image/jpeg",
+  aac: "audio/aac",
   png: "image/png",
   pdf: "application/pdf",
   txt: "text/plain",
