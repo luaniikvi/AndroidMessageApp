@@ -28,4 +28,13 @@ public interface ChatApi {
     // GET /api/v1/conversations/{id}/messages/search?q=&cursor=&limit=
     Subscription search(SessionScope session, String conversationId, String query, String cursor,
             int limit, Callback<MessagePage> callback);
+
+    /** GET /api/v1/conversations/{id}/pins — the full pin list, independent of the page
+     * currently loaded, so a pin outside the visible window is still reachable. The default
+     * keeps simple/test APIs source-compatible; production implements it. */
+    default Subscription pins(SessionScope session, String conversationId, String cursor, int limit,
+            Callback<MessagePage> callback) {
+        callback.onFailure(new ChatFailure("UNSUPPORTED"));
+        return Subscription.NONE;
+    }
 }

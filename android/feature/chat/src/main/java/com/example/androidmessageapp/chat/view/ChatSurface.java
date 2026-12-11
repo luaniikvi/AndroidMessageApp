@@ -66,6 +66,10 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private final ChatNavigation navigation;
     private final ChatFeatureApi features;
     private final Button attach, cancelTransfer;
+    private final Button pinsButton;
+    private final TextView pinStatus;
+    private final RecyclerView pinsList;
+    private final ChatMessageAdapter pinsAdapter;
     private final Button voiceRecord, voiceStop, voiceCancel, voicePlay;
     private final TextView voiceStatus;
     private final SeekBar voiceSeek;
@@ -114,6 +118,10 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         attach = root.findViewById(R.id.chat_attach);
         cancelTransfer = root.findViewById(R.id.chat_cancel_transfer);
         cancelTransfer.setOnClickListener(ignored -> model.cancelTransfer());
+        pinsButton = root.findViewById(R.id.chat_pins);
+        pinStatus = root.findViewById(R.id.chat_pin_status);
+        pinsList = root.findViewById(R.id.chat_pins_list);
+        pinsAdapter = new ChatMessageAdapter();
         voiceRecord = root.findViewById(R.id.chat_voice_record);
         voiceStop = root.findViewById(R.id.chat_voice_stop);
         voiceCancel = root.findViewById(R.id.chat_voice_cancel);
@@ -153,6 +161,37 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         list.setLayoutManager(layoutManager);
         list.setAdapter(adapter);
         adapter.setSelfUserId(model.conversationScope().userId);
+        pinsButton.setOnClickListener(ignored -> {
+            if (closed) return;
+            boolean showing = pinsList.getVisibility() == View.VISIBLE;
+            if (showing) {
+                pinsList.setVisibility(View.GONE); pinStatus.setVisibility(View.GONE);
+            } else {
+                model.pins();
+                renderPins(model.snapshot());
+            }
+        });
+        pinsList.setLayoutManager(new LinearLayoutManager(context) {
+            @Override public boolean canScrollVertically() { return true; }
+        });
+        pinsAdapter.setSelfUserId(model.conversationScope().userId);
+        pinsAdapter.setActions(new ChatMessageAdapter.Actions() {
+            @Override public void retry(MessageRow row) { }
+            @Override public void openPoll(ChatMessage message) {
+                if (!closed && navigation != null && message.pollId != null) navigation.openPoll(message.pollId);
+            }
+            @Override public void select(ChatMessage message) {
+                if (closed || message.recalled) return;
+                replyToMessageId = message.id;
+                replyLabel.setText(R.string.chat_replying_to);
+                replyLabel.setVisibility(View.VISIBLE);
+            }
+            @Override public void copy(ChatMessage message) { copyMessage(message); }
+            @Override public void messageMenu(View anchor, ChatMessage message) {
+                showMessageMenu(anchor, message);
+            }
+        });
+        pinsList.setAdapter(pinsAdapter);
         bindActions();
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -169,6 +208,11 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                 String id = row.pendingRequest != null ? row.pendingRequest.clientMessageId
                         : row.pendingFileRequest == null ? null : row.pendingFileRequest.clientMessageId;
                 if (id != null) model.retry(id);
+            }
+            @Override public void discard(MessageRow row) {
+                String id = row.pendingRequest != null ? row.pendingRequest.clientMessageId
+                        : row.pendingFileRequest == null ? null : row.pendingFileRequest.clientMessageId;
+                if (id != null) model.discard(id);
             }
             @Override public void openPoll(ChatMessage message) {
                 if (!closed && navigation != null && message.pollId != null) navigation.openPoll(message.pollId);
@@ -531,6 +575,30 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (consumed.get()) checked.close(); else pickerRequest[0] = checked;
     }
 
+    /** Renders the pin list that is independent of the visible history page. Shows loading,
+     * empty and failure states so a pin outside the loaded window is still reachable. */
+    private void renderPins(ChatSnapshot state) {
+        if (closed) return;
+        if (!state.pinsLoaded && !state.loadingPins && state.pinsFailure == null
+                && (state.pins.isEmpty())) {
+            pinsList.setVisibility(View.GONE); pinStatus.setVisibility(View.GONE);
+            return;
+        }
+        List<MessageRow> rows = new ArrayList<>();
+        for (ChatMessage message : state.pins) rows.add(MessageRow.sent(message));
+        pinsAdapter.submitList(rows);
+        if (state.loadingPins) {
+            pinStatus.setText(R.string.chat_pins_loading); pinStatus.setVisibility(View.VISIBLE);
+        } else if (state.pinsFailure != null) {
+            pinStatus.setText(R.string.chat_pins_failed); pinStatus.setVisibility(View.VISIBLE);
+        } else if (state.pins.isEmpty()) {
+            pinStatus.setText(R.string.chat_pins_empty); pinStatus.setVisibility(View.VISIBLE);
+        } else {
+            pinStatus.setVisibility(View.GONE);
+        }
+        pinsList.setVisibility(View.VISIBLE);
+    }
+
     private void render(ChatSnapshot state) {
         if (closed) return;
         if (!state.active) {
@@ -551,6 +619,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             replyLabel.setVisibility(View.GONE); replyToMessageId = null;
             firstRender = true;
             adapter.submitList(Collections.emptyList());
+            pinsList.setVisibility(View.GONE); pinStatus.setVisibility(View.GONE);
+            pinsAdapter.submitList(Collections.emptyList());
             session.stop();
             return;
         }
@@ -582,6 +652,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             publishVisibleRows();
         });
         renderStatus(state);
+        if (pinsList.getVisibility() == View.VISIBLE) renderPins(state);
     }
 
     private List<MessageRow> searchRows(ChatSnapshot state) {

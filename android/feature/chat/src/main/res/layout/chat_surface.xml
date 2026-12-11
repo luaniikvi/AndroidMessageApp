@@ -64,6 +64,13 @@
     </LinearLayout>
     <Button android:id="@+id/chat_refresh" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:text="@string/chat_load_older" />
+    <Button android:id="@+id/chat_pins" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="@string/chat_pins" />
+    <TextView android:id="@+id/chat_pin_status" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="6dp" android:visibility="gone" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/chat_pins_list"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:maxHeight="220dp" android:visibility="gone" />
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/chat_messages"
         android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:clipToPadding="false" />

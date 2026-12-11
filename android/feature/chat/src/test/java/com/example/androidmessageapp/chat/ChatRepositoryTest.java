@@ -512,6 +512,27 @@ public class ChatRepositoryTest {
         return new MessagePage(Arrays.asList(messages), cursor);
     }
 
+    @Test
+    public void pinsLoadFullListIndependentlyOfVisibleHistory() {
+        // A pin far outside the visible history page is still reachable through pins().
+        assertTrue(conversation.refreshPins());
+        FakeChatApi.Call<MessagePage> request = api.pins.get(0);
+        ChatMessage older = pinned(message(500));
+        request.succeed(page(null, older));
+        ChatSnapshot state = conversation.snapshot();
+        assertTrue(state.pinsLoaded);
+        assertFalse(state.loadingPins);
+        assertEquals(1, state.pins.size());
+        assertEquals(older.id, state.pins.get(0).id);
+        // A pin failure never fences the conversation; it is reported as pinsFailure only.
+        assertTrue(conversation.refreshPins());
+        api.pins.get(1).fail("NETWORK_ERROR");
+        ChatSnapshot failed = conversation.snapshot();
+        assertTrue(failed.active);
+        assertEquals("NETWORK_ERROR", failed.pinsFailure.code);
+        assertFalse(failed.loadingPins);
+    }
+
     private static ChatMessage message(long seq) {
         return messageIn(CHAT, seq);
     }
@@ -520,6 +541,13 @@ public class ChatRepositoryTest {
         return new ChatMessage(id(100 + seq), id(200 + seq), conversationId, OTHER, seq,
                 ChatMessage.Type.TEXT, "text " + seq, Collections.emptyList(), null, null,
                 false, false, Collections.emptyList(), false, counts(), NOW, 1);
+    }
+
+    private static ChatMessage pinned(ChatMessage old) {
+        return new ChatMessage(old.id, old.clientMessageId, old.conversationId, old.senderId,
+                old.seq, old.type, old.text, old.attachments, old.pollId, old.replyTo,
+                old.forwarded, old.recalled, old.reactions, true, old.receiptCounts,
+                old.createdAt, old.revision);
     }
 
     private static ChatMessage recalled(ChatMessage old, long revision) {

@@ -234,6 +234,11 @@ public final class ChatViewModel extends ViewModel {
     public void moreSearch() {
         if (snapshot().active) conversation.loadMoreSearch();
     }
+
+    /** Loads the full pin list; independent of the currently visible history page. */
+    public void pins() {
+        if (snapshot().active) conversation.refreshPins();
+    }
     public void retry(String clientMessageId) {
         if (snapshot().active) conversation.retry(clientMessageId);
     }

@@ -21,6 +21,8 @@ import java.util.List;
 final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapter.Holder> {
     interface Actions {
         void retry(MessageRow row);
+        /** Explicit discard of a permanently failed send; may be a no-op where not offered. */
+        default void discard(MessageRow row) { }
         void openPoll(ChatMessage message);
         void select(ChatMessage message);
         void copy(ChatMessage message);
@@ -58,6 +60,11 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                 ? View.TEXT_ALIGNMENT_VIEW_END : View.TEXT_ALIGNMENT_VIEW_START);
         holder.retry.setVisibility(row.sendState == MessageRow.SendState.FAILED ? View.VISIBLE : View.GONE);
         holder.retry.setOnClickListener(v -> { if (actions != null) actions.retry(row); });
+        holder.retry.setOnLongClickListener(v -> {
+            if (actions == null || row.sendState != MessageRow.SendState.FAILED) return false;
+            actions.discard(row);
+            return true;
+        });
         ChatMessage message = row.message;
         holder.itemView.setOnClickListener(v -> {
             if (actions == null || message == null) return;

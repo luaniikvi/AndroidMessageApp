@@ -22,6 +22,7 @@ final class FakeChatApi implements ChatApi {
     final List<Call<ChatMessage>> sends = new ArrayList<>();
     final List<Call<MessagePage>> history = new ArrayList<>();
     final List<Call<MessagePage>> searches = new ArrayList<>();
+    final List<Call<MessagePage>> pins = new ArrayList<>();
     private final Map<String, Saved> saved = new HashMap<>();
     private final Map<String, Long> sequences = new HashMap<>();
     boolean synchronousSend;
@@ -43,6 +44,15 @@ final class FakeChatApi implements ChatApi {
         checkLimit(limit);
         Call<MessagePage> call = new Call<>(session, id, before, null, null, callback);
         history.add(call);
+        return call;
+    }
+
+    @Override
+    public Subscription pins(SessionScope session, String id, String cursor, int limit,
+            Callback<MessagePage> callback) {
+        checkLimit(limit);
+        Call<MessagePage> call = new Call<>(session, id, cursor, null, null, callback);
+        pins.add(call);
         return call;
     }
 

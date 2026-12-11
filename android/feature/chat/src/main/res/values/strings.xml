@@ -78,4 +78,10 @@
     <string name="chat_voice_pause">Pause voice message</string>
     <string name="chat_voice_playback_failed">Could not play voice message</string>
     <string name="chat_voice_seek_desc">Voice message position</string>
+<string name="chat_pins">Ghim</string>
+<string name="chat_pins_empty">Chưa có tin ghim</string>
+<string name="chat_pins_loading">Đang tải tin ghim…</string>
+<string name="chat_pins_failed">Không tải được tin ghim</string>
+<string name="chat_pin_jump">Mở tin ghim</string>
+<string name="chat_discard_hint">Nhấn giữ để bỏ lượt gửi lỗi</string>
 </resources>

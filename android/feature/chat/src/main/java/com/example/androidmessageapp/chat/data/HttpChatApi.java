@@ -121,13 +121,32 @@ public final class HttpChatApi implements ChatApi, ChatFileApi, ChatActions.Api,
                 + "&limit=" + limit(limit) + query("cursor", cursor), callback);
     }
 
+    @Override public Subscription pins(SessionScope session, String conversationId, String cursor,
+            int limit, Callback<MessagePage> callback) {
+        // Pins ignore the visible window: the server returns the conversation's whole pin list
+        // (newest first), so a pin on an older page is still reachable.
+        return page(session, conversationId, "/api/v1/conversations/" + ChatValues.id(conversationId)
+                + "/pins?limit=" + limit(limit) + query("cursor", cursor), callback, true);
+    }
+
     private Subscription page(SessionScope session, String conversationId, String path, Callback<MessagePage> callback) {
+        return page(session, conversationId, path, callback, false);
+    }
+
+    private Subscription page(SessionScope session, String conversationId, String path,
+            Callback<MessagePage> callback, boolean descending) {
         return start(session, "GET", path, null, data -> {
             MessagePage page = MessageJson.page(data);
             Set<String> ids = new HashSet<>();
+            long previous = descending ? ChatMessage.MAX_SEQ + 1 : 0;
             for (ChatMessage message : page.items) {
                 inConversation(message, conversationId);
                 if (!ids.add(message.id)) throw new JSONException("Duplicate message");
+                // Pins/search arrive newest-first; history arrives oldest-first.
+                if (descending ? message.seq >= previous : message.seq <= previous) {
+                    throw new JSONException("Invalid page order");
+                }
+                previous = message.seq;
             }
             return page;
         }, callback);

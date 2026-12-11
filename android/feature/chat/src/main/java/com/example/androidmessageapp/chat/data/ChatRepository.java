@@ -180,6 +180,11 @@ public final class ChatRepository implements AutoCloseable {
         private String searchCursor;
         private RequestSlot<MessagePage> searchRequest;
         private ChatFailure searchFailure;
+        private final List<ChatMessage> pins = new ArrayList<>();
+        private boolean pinsLoaded;
+        private String pinsCursor;
+        private RequestSlot<MessagePage> pinsRequest;
+        private ChatFailure pinsFailure;
 
         private Conversation(SessionScope scope, String id) {
             this.scope = scope;
@@ -314,7 +319,8 @@ public final class ChatRepository implements AutoCloseable {
                 results.sort(Comparator.comparingLong((ChatMessage m) -> m.seq));
                 return new ChatSnapshot(true, rows, draft, historyLoaded, historyRequest != null,
                         olderCursor, historyFailure, query, results, searchLoaded,
-                        searchRequest != null, searchCursor, searchFailure);
+                        searchRequest != null, searchCursor, searchFailure,
+                        pins, pinsLoaded, pinsRequest != null, pinsCursor, pinsFailure);
             }
         }
 
@@ -703,6 +709,38 @@ public final class ChatRepository implements AutoCloseable {
             return true;
         }
 
+        /** Loads the conversation's whole pin list, independent of the visible page, so a pin
+         * on history that is not currently loaded stays reachable. */
+        public boolean refreshPins() {
+            synchronized (ChatRepository.this) {
+                requireActive();
+                if (pinsRequest != null) return false;
+                String cursor = pinsLoaded ? pinsCursor : null;
+                RequestSlot<MessagePage> slot = new RequestSlot<>(this);
+                pinsRequest = slot;
+                pinsFailure = null;
+                publish();
+                slot.start(callback -> api.pins(scope, id, cursor, PAGE_SIZE, callback), page -> {
+                    validatePage(page, cursor, true);
+                    merge(page.items);
+                    if (!pinsLoaded) pins.clear();
+                    for (ChatMessage message : page.items) {
+                        if (message.pinned) pins.add(message);
+                    }
+                    pinsCursor = page.nextCursor;
+                    pinsLoaded = true;
+                    pinsRequest = null;
+                    publish();
+                }, failure -> {
+                    pinsRequest = null;
+                    pinsFailure = failure;
+                    // A pin failure never invalidates the conversation itself.
+                    publish();
+                });
+                return true;
+            }
+        }
+
         private void validatePage(MessagePage page, String cursor, boolean search) {
             if (page.items.size() > PAGE_SIZE
                     || cursor != null && cursor.equals(page.nextCursor)) {
@@ -800,6 +838,11 @@ public final class ChatRepository implements AutoCloseable {
             outbox.clear();
             fileOutbox.clear();
             searchIds.clear();
+            pins.clear();
+            pinsLoaded = false;
+            pinsCursor = null;
+            pinsRequest = null;
+            pinsFailure = null;
             draft = "";
             query = "";
             historyRequest = null;
