@@ -2,6 +2,19 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+val appApiBaseUrl = providers.gradleProperty("appApiBaseUrl").orElse("")
+val validateReleaseEndpoint = tasks.register("validateReleaseEndpoint") {
+    inputs.property("endpoint", appApiBaseUrl)
+    doLast {
+        require(inputs.properties["endpoint"] == "https://luaniikvi.online/api/v1/") {
+            "Release requires appApiBaseUrl=https://luaniikvi.online/api/v1/"
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(validateReleaseEndpoint)
+}
+
 android {
     namespace = "com.example.androidmessageapp"
     buildToolsVersion = "36.0.0"
@@ -15,7 +28,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-        val endpoint = providers.gradleProperty("appApiBaseUrl").orElse("").get()
+        val endpoint = appApiBaseUrl.get()
         require(endpoint.none { it == '"' || it == '\\' || it.isISOControl() })
         buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
         val pushMode = providers.gradleProperty("appPushProvider").orElse("disabled").get()
