@@ -25,6 +25,13 @@ export async function createMessagingHost(
     msg = messages({ ...deps, emit: gw.emit, push: push.message }),
     files = media(deps.access);
   const run = (t, fn) => (t ? fn(t) : tx(fn));
+  const assertActor =
+    typeof deps.assertActor === "function"
+      ? deps.assertActor
+      : async (_t, actor) => {
+          if (!(await deps.sessionLive(actor))) fault("AUTH_REQUIRED", 401);
+        };
+
   const ports = {
     ChatSummaryPort: {
       getMany: (u, ids, t) => run(t, (t) => msg.summaries(t, u, ids)),
@@ -65,9 +72,11 @@ export async function createMessagingHost(
             ? "VALIDATION_ERROR"
             : status === 413
               ? "FILE_TOO_LARGE"
-              : status >= 500
-                ? "INTERNAL_ERROR"
-                : "INVALID_REQUEST";
+              : status === 429
+                ? "RATE_LIMITED"
+                : status >= 500
+                  ? "INTERNAL_ERROR"
+                  : "INVALID_REQUEST";
         if (status >= 500) r.log.error(e);
         return reply
           .code(status)
@@ -128,6 +137,7 @@ export async function createMessagingHost(
                 Object.assign(upload, fields);
               }
               const data = await tx(async (t) => {
+                if (method.toUpperCase() !== "GET") await assertActor(t, r.actor);
                 switch (id) {
                   case "send":
                   case "forward": {

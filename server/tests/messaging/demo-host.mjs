@@ -72,14 +72,34 @@ export async function demoHost() {
     }),
   };
   const calls = new Map();
+  const assertCalls = [];
+  const transactionGate = { before: null };
+  const live = (a) =>
+    [...sessions.values()].some(
+      (s) => s.sessionId === a.sessionId && s.userId === a.userId,
+    );
+  const dbForHost = {
+    transaction: async (fn) => {
+      if (transactionGate.before) await transactionGate.before();
+      return db.transaction(fn);
+    },
+  };
   const opts = {
-    db,
+    db: dbForHost,
     access,
     authenticate: async (token) => sessions.get(token),
-    sessionLive: async (a) =>
-      [...sessions.values()].some(
-        (s) => s.sessionId === a.sessionId && s.userId === a.userId,
-      ),
+    sessionLive: async (a) => live(a),
+    assertActor: async (t, a) => {
+      const { rows: counted } = await t.query(
+        "SELECT count(*)::int AS n FROM messaging.messages",
+      );
+      assertCalls.push({ actor: a, messages: counted[0].n });
+      if (!live(a))
+        throw Object.assign(new Error("Session revoked"), {
+          status: 401,
+          code: "SESSION_REVOKED",
+        });
+    },
     devicesMuted: async () => false,
     conversationUsers: async () => [...members],
     send: async (token, data) => sent.push({ token, data }),
@@ -117,6 +137,9 @@ export async function demoHost() {
     sent,
     sessions,
     calls,
+    access,
+    assertCalls,
+    transactionGate,
     close: async () => {
       await host.app.close();
       await db.close();

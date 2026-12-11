@@ -297,3 +297,153 @@ test("call signal bound to peer session and active negotiation", async () => {
   call.state = "ENDED";
   assert.equal((await cmd(a, "call.signal", p)).ok, false);
 });
+test("revoked session cannot commit a send authenticated earlier", async () => {
+  const saved = h.sessions.get("alice");
+  const clientMessageId = randomUUID();
+  let arrive, release;
+  const reached = new Promise((resolve) => (arrive = resolve));
+  const gate = new Promise((resolve) => (release = resolve));
+  h.transactionGate.before = async () => {
+    arrive();
+    await gate;
+  };
+  let status, body;
+  try {
+    const pending = send("revoked during write", clientMessageId);
+    await reached;
+    h.sessions.delete("alice");
+    release();
+    [status, body] = await pending;
+  } finally {
+    h.transactionGate.before = null;
+    h.sessions.set("alice", saved);
+  }
+  assert.equal(status, 401);
+  assert.equal(body.error.code, "SESSION_REVOKED");
+  const rows = (
+    await h.db.query(
+      "SELECT 1 FROM messaging.messages WHERE client_id=$1",
+      [clientMessageId],
+    )
+  ).rows;
+  assert.equal(rows.length, 0);
+});
+test("revoked session cannot commit an upload authenticated earlier", async () => {
+  const saved = h.sessions.get("alice");
+  const count = async () =>
+    Number(
+      (
+        await h.db.query(
+          "SELECT count(*)::int AS n FROM messaging.attachments",
+        )
+      ).rows[0].n,
+    );
+  const before = await count();
+  let arrive, release;
+  const reached = new Promise((resolve) => (arrive = resolve));
+  const gate = new Promise((resolve) => (release = resolve));
+  h.transactionGate.before = async () => {
+    arrive();
+    await gate;
+  };
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob(["Xin chào"], { type: "text/plain" }),
+    "race.txt",
+  );
+  form.append("purpose", "CHAT");
+  form.append("conversationId", f.conversationId);
+  let response, body;
+  try {
+    const pending = fetch(base + "/api/v1/attachments", {
+      method: "POST",
+      headers: { authorization: "Bearer alice" },
+      body: form,
+    });
+    await reached;
+    h.sessions.delete("alice");
+    release();
+    response = await pending;
+    body = await response.json();
+  } finally {
+    h.transactionGate.before = null;
+    h.sessions.set("alice", saved);
+  }
+  assert.equal(response.status, 401);
+  assert.equal(body.error.code, "SESSION_REVOKED");
+  assert.equal(await count(), before);
+});
+test("protected writes recheck the session in transaction, reads do not", async () => {
+  h.assertCalls.length = 0;
+  const messages = async () =>
+    Number(
+      (
+        await h.db.query(
+          "SELECT count(*)::int AS n FROM messaging.messages",
+        )
+      ).rows[0].n,
+    );
+  const before = await messages();
+  const sent = (await send("write boundary"))[1].data;
+  assert.equal(h.assertCalls.length, 1);
+  assert.equal(Number(h.assertCalls[0].messages), before);
+  assert.equal(await messages(), before + 1);
+  await req("GET", c + "/messages?limit=1");
+  assert.equal(h.assertCalls.length, 1);
+  await req("PUT", c + "/receipts", { deliveredUpToSeq: sent.seq }, "bob");
+  assert.equal(h.assertCalls.length, 2);
+  const install = randomUUID();
+  await req("PUT", "/devices/" + install, {
+    platform: "ANDROID",
+    pushToken: "boundary",
+    notificationsEnabled: false,
+  });
+  assert.equal(h.assertCalls.length, 3);
+  await req("DELETE", "/devices/" + install);
+  assert.equal(h.assertCalls.length, 4);
+  const form = new FormData();
+  form.append(
+    "file",
+    new Blob(["boundary"], { type: "text/plain" }),
+    "boundary.txt",
+  );
+  form.append("purpose", "CHAT");
+  form.append("conversationId", f.conversationId);
+  const uploaded = await fetch(base + "/api/v1/attachments", {
+    method: "POST",
+    headers: { authorization: "Bearer alice" },
+    body: form,
+  });
+  assert.equal(uploaded.status, 201);
+  assert.equal(h.assertCalls.length, 5);
+  const messagePath = "/messages/" + sent.id;
+  await req("POST", messagePath + "/forward", {
+    targetConversationId: f.conversationId,
+    clientMessageId: randomUUID(),
+  });
+  assert.equal(h.assertCalls.length, 6);
+  await req("PUT", messagePath + "/reactions/like", {}, "bob");
+  assert.equal(h.assertCalls.length, 7);
+  await req("DELETE", messagePath + "/reactions/like", undefined, "bob");
+  assert.equal(h.assertCalls.length, 8);
+  await req("PUT", c + "/pins/" + sent.id, {});
+  assert.equal(h.assertCalls.length, 9);
+  await req("DELETE", c + "/pins/" + sent.id, undefined);
+  assert.equal(h.assertCalls.length, 10);
+  await req("POST", messagePath + "/recall", {});
+  assert.equal(h.assertCalls.length, 11);
+});
+test("rate limit failures normalize to RATE_LIMITED", async () => {
+  const original = h.access.authorize;
+  h.access.authorize = async () => {
+    throw Object.assign(new Error("slow down"), { statusCode: 429 });
+  };
+  try {
+    const [status, body] = await send("rate limited");
+    assert.equal(status, 429);
+    assert.equal(body.error.code, "RATE_LIMITED");
+  } finally {
+    h.access.authorize = original;
+  }
+});
