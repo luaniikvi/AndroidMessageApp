@@ -35,6 +35,10 @@ Các commit dưới đây đã được review và push riêng từng bước. �
 | `450c280`, `add34ca` | Voice MIME allowlist, cache attachment metadata | `AttachmentSecurityTest` 8, `FileOfflineChatStoreTest` 13 pass |
 | `84dd6a0` | Persist draft/pending/history vào production chart + `discard()` | `ChatOfflinePersistenceTest` 4 test pass (process death, retry identity, account isolation, revoke drop); `:app:compileDebugJavaWithJavac` PASS |
 | `5570662` | Test integration chờ push outbox thay vì inline | `check:postgres` PASS: 8 smoke + 3 migration + 31 messaging-PG + 26 server |
+| `5494c50` | Ghi tiến độ đã kiểm vào checklist/ledger | Docs-only; các gate ở trên đã chạy trước khi ghi |
+| `22893db` | Danh sách tin ghim (`pins`) + `discard` pending lỗi | `ChatRepositoryTest` 30 pass (pin ngoài trang, lỗi pin không fence room); `ChatOfflinePersistenceTest` 4 pass |
+| `60b0123` | Banner mất kết nối + retry đồng bộ trong chat | `ChatRealtimeTest` 53, `ChatSurfaceSessionTest`, chat 246 test pass |
+| — | Gate tổng cuối lượt | `check:offline` PASS; `check:postgres` PASS; Android 42 suite / 409 test / 0 failure; `assembleDebug` + `assembleRelease` PASS |
 
 Image `android-message-runtime:completion-20261212` được build từ source đến `d4c9f83`. Test Docker default CMD pass: auth, gửi tin, nhận Socket.IO và SIGTERM exit 0. Image cần build lại nếu source runtime thay đổi.
 
