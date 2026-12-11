@@ -1,5 +1,7 @@
 # Chat Android kết nối backend N2
 
+> **Trạng thái: tài liệu demo/lịch sử (snapshot 08/12/2026).** Các bước dưới dùng server demo cổng `3102`, tài khoản Alice/Bob và transport debug; không phải hướng dẫn nghiệm thu APK chính. APK chính đi qua backend tích hợp N1 + N2 và session production. Xem [README gốc](../../README.md) và [ARCHITECTURE](../ARCHITECTURE.md).
+
 ## Chạy trên emulator hoặc điện thoại USB
 
 Mở AndroidMessageApp trong Android Studio và chạy build variant debug bằng nút Run. Khi thiết bị đã mở, chạy lệnh sau tại Terminal của dự án.
@@ -43,6 +45,6 @@ Hai bài test dùng repository Android thật để gửi/nhận socket và retr
 
 Màn hình nằm trong source set debug, dùng Java/XML/MVVM và Repository HTTP/Socket.IO. Tác vụ HTTP chạy ngoài main thread. Socket tách theo tài khoản, gỡ listener khi màn hình dừng và đăng ký lại room khi reconnect. Client theo [hướng dẫn auth của Socket.IO Java](https://socketio.github.io/socket.io-client-java/initialization.html).
 
-Tài khoản Alice/Bob và hội thoại mẫu thuộc demo N2. Đăng nhập email, danh sách hội thoại và repository Room hiện có vẫn cần ghép API domain N1. Màn hình này có tin văn bản, lịch sử, trả lời, thu hồi, biểu cảm, ghim, tìm kiếm, chuyển tiếp trong cùng hội thoại và gửi/lưu file. Xem [hướng dẫn tương tác và tệp](CHAT_ACTIONS.md). Giao diện cuộc gọi cần ghép phần calls của N4. Dữ liệu demo mất khi server dừng.
+Tài khoản Alice/Bob và hội thoại mẫu chỉ thuộc demo N2; không dùng làm credential cho APK chính. Snapshot này mô tả màn chat debug trước tích hợp; APK chính đã có đăng nhập/session, danh sách hội thoại và chat qua graph production. Xem [README gốc](../../README.md) và [ARCHITECTURE](../ARCHITECTURE.md). Màn hình này có tin văn bản, lịch sử, trả lời, thu hồi, biểu cảm, ghim, tìm kiếm, chuyển tiếp trong cùng hội thoại và gửi/lưu file. Xem [hướng dẫn tương tác và tệp](CHAT_ACTIONS.md). Giao diện cuộc gọi cần ghép phần calls của N4. Dữ liệu demo mất khi server dừng.
 
 APK ở `app/build/outputs/apk/debug/app-debug.apk`.

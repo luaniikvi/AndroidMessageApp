@@ -1,6 +1,6 @@
 # N1 — Server Domain và Foundation
 
-N1 phát triển và bàn giao trên `feat/server-domain`. **46 API thuộc N1** có handler và kiểm tra độc lập với PostgreSQL cùng adapter giả cho dependency N2. Bộ test tích hợp N1+N2 chạy được ở snapshot thử nghiệm; remote N2 cần sửa heartbeat trước khi gọi tương thích hoàn chỉnh. Email/FCM thật, Android thiết bị và TURN Internet chưa nghiệm thu. Production không fallback sang fake.
+N1 phát triển và bàn giao trên `feat/server-domain`. **46 API thuộc N1** có handler và kiểm tra độc lập với PostgreSQL cùng adapter giả cho dependency N2. Bộ test tích hợp N1+N2 chạy được ở snapshot thử nghiệm. Trạng thái heartbeat trong `contracts/domain/api-status.json` là snapshot lịch sử; gateway runtime hiện có `signalingActivity` heartbeat (xem `server/src/realtime/gateway.mjs`). Hướng dẫn hiện hành: [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md). Email/FCM thật, thiết bị Android và TURN Internet vẫn chưa nghiệm thu. Production không fallback sang fake.
 
 ## Lộ trình đọc source
 

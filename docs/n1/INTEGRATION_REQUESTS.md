@@ -1,5 +1,7 @@
 # Các yêu cầu phối hợp sau phát triển độc lập
 
+> **Snapshot lịch sử (trước khi ghép N2).** Trạng thái IR-09/heartbeat bên dưới là đề xuất tại thời điểm đó; gateway runtime hiện có heartbeat. Xem [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md).
+
 Các mục dưới đây ghi nhận điểm tích hợp cần nhóm xác nhận. Port và hành vi chia sẻ cần producer/consumer review trước khi bật tích hợp chính thức.
 
 | ID | Trạng thái | Đã làm và phần cần nhóm review |

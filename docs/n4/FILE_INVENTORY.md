@@ -1,5 +1,7 @@
 # Danh sách file N4
 
+> **Snapshot lịch sử (08/12/2026).** `README_N4.md` được liệt kê theo trạng thái lúc đó nhưng đã bị người dùng xóa có chủ đích và không được khôi phục. Hướng dẫn hiện hành: [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md).
+
 Baseline trước Final QA: 114 file mới + 2 file tracked sửa. Tại bàn giao Final QA: 122 file mới + 2 file tracked sửa. Chi tiết review từng file gốc tại FILE_REVIEW_LEDGER.md. Output build/APK/cache không tính vào source.
 
 ## File tracked chỉnh sửa (đã duyệt trước triển khai)

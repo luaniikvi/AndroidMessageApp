@@ -1,5 +1,7 @@
 # Backend nhắn tin của người 2
 
+> **Trạng thái: tài liệu lịch sử/demo (snapshot 08/12/2026), không phải hướng dẫn APK chính.** Các lệnh, cổng `3102`, PGlite và bearer token `alice`/`bob`/`outsider` bên dưới chỉ dùng để tái lập demo N2 độc lập; đây không phải credential production và không dùng được với APK chính/domain. Hướng dẫn hiện hành: [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md), [PUSH](../../server/PUSH.md), [CHECKS](../../server/CHECKS.md), [RUNTIME](../../server/RUNTIME.md).
+
 Chạy lệnh từ thư mục gốc của AndroidMessageApp. Dùng Node.js 24 LTS hoặc mới hơn và npm.
 
 ```powershell
@@ -41,4 +43,4 @@ Remove-Item Env:N2_TEST_POSTGRES
 
 ## Điểm ghép Android
 
-Ứng dụng hiện dùng repository Room. N5 nối HTTP và Socket.IO, N3 dùng API thiết bị để đăng ký token FCM, N4 đọc summary qua API hội thoại của N1. Địa chỉ host máy phát triển từ Android Emulator thông thường là `10.0.2.2:3102`. Các token demo chỉ dùng với host thử nghiệm. Khi nghiệm thu thiết bị, kiểm tra FCM thật với cấu hình Firebase của nhóm và gọi giữa hai thiết bị có TURN.
+**Hiện trạng tích hợp (12/12/2026):** APK chính chạy `ProductionApplication`, session mã hóa, HTTP/Socket.IO tới backend tích hợp N1 + N2; Room v2 chỉ giữ profile/quan hệ, không phải transport chat. Hướng dẫn hiện hành nằm ở [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md), [PUSH](../../server/PUSH.md), [CHECKS](../../server/CHECKS.md) và [RUNTIME](../../server/RUNTIME.md). Các bước demo phía trên giữ nguyên làm snapshot lịch sử; token `alice`/`bob`/`outsider` là fixture local, tuyệt đối không dùng cho server thật hoặc APK chính.

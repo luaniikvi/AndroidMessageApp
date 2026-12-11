@@ -15,7 +15,7 @@ inputs = {
     "Danh_sach_tinh_nang_app_nhan_tin.md", "Hop_dong_tich_hop_v1.md",
     "Phan_cong_code_app_va_server_5_nguoi.md",
 }
-# Already modified by Android Studio before this task; do not reset/edit it.
+# README_N4.md is user-deleted and must not be restored; keep it allowed so its deletion is not flagged.
 preexisting = {".idea/deploymentTargetSelector.xml"}
 exact = {".gitignore", "settings.gradle.kts", "build.gradle.kts", "app/build.gradle.kts",
          "app/src/main/AndroidManifest.xml", "README_N4.md", ".github/workflows/android.yml"}

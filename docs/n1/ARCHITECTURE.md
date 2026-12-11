@@ -1,5 +1,7 @@
 # Kiến trúc N1 theo phương án B
 
+> **Tài liệu lịch sử (snapshot trước T14).** Các đề xuất `signalingActivity`/heartbeat bên dưới đã được gateway runtime hiện thực hóa; xem [ARCHITECTURE hiện hành](../ARCHITECTURE.md) và [README gốc](../../README.md). Không dùng tài liệu này thay trạng thái hiện tại.
+
 Giữ Fastify/TypeScript strict/node-postgres/scrypt/jose. Một server và một PostgreSQL, domain N1/messaging N2. Không ORM/microservice, không đọc/ghi bảng messaging, không đổi Android.
 
 ```mermaid

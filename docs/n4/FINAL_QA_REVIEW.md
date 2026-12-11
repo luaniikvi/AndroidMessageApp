@@ -1,5 +1,7 @@
 # Final QA & Code Review N4 — 08/12/2026
 
+> **Báo cáo lịch sử (snapshot HEAD `86fc6da`, 08/12/2026).** `README_N4.md` đã được người dùng xóa có chủ đích và không được khôi phục. Hướng dẫn hiện hành ở cuối tài liệu dẫn tới README/ARCHITECTURE/CHECKS/RUNTIME hiện có. Kết quả dưới đây là local tại snapshot, không phải nghiệm thu release hiện tại.
+
 **Cập nhật sau kiểm thử điện thoại:** xem [DEVICE_QA_REPORT.md](DEVICE_QA_REPORT.md). Đã sửa3 lỗi UI thực tế và chạy **16/16 test Android PASS** trên Android14/API34; Debug/Release/JVM/Lint đã kiểm tra lại. Các nhận xét “chưa chạy trên thiết bị/không có screenshot” trong bản review ban đầu bên dưới là lịch sử trước khi người dùng cấp kết nối. Media thật/hai thiết bị/backend vẫn chưa được nghiệm thu.
 
 ## Kết luận và phạm vi
@@ -126,4 +128,12 @@ Chạy hồi quy thiết bị sau khi `adb devices -l` có trạng thái `device
 .\docs\n4\verify.ps1 -WithDevice
 ```
 
-Xem [README_N4.md](../../README_N4.md) để build và tích hợp. Dừng ở trạng thái local để người dùng tự kiểm tra và tự quyết định GitHub.
+## Hướng dẫn hiện hành
+
+`README_N4.md` đã bị xóa theo ý định của người dùng; không khôi phục file này. Dùng các tài liệu hiện có:
+
+- Domain và endpoint APK: [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md). Endpoint lấy từ Gradle property `appApiBaseUrl` (mặc định `https://luaniikvi.online/api/v1/`), override bằng `-PappApiBaseUrl=...`.
+- Provider env (push/email/TURN): [PUSH.md](../../server/PUSH.md) và các phần cấu hình tương ứng trong README gốc. Không ghi credential thật vào tài liệu.
+- Kiểm tra và phục hồi: [CHECKS.md](../../server/CHECKS.md), [RUNTIME.md](../../server/RUNTIME.md). Kết quả local không thay thế thiết bị thật, provider thật hoặc CI remote.
+
+Các nhận xét về demo/fake media trong báo cáo này giữ nguyên trạng thái lịch sử; chúng không xác nhận APK chính hoặc backend production đã được nghiệm thu.

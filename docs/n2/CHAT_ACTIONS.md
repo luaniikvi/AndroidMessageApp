@@ -1,5 +1,7 @@
 # Kiểm tra tương tác và tệp trên màn hình chat
 
+> **Trạng thái: tài liệu demo/lịch sử (snapshot 08/12/2026).** Chỉ áp dụng cho server demo cổng `3102` và tài khoản fixture Alice/Bob; không phải hướng dẫn APK chính. Hướng dẫn hiện hành: [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md).
+
 Chạy app debug mới trên hai thiết bị. Bật cả hai thiết bị trước khi chạy server. Nếu server cũ đang chạy, dừng bằng Ctrl+C rồi khởi động lại.
 
 ```powershell
@@ -37,4 +39,4 @@ Mở emulator, chạy demo ở cổng 3199 bằng biến môi trường PORT r�
 .\gradlew.bat :app:connectedDebugAndroidTest :app:testDebugUnitTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.androidmessageapp.ServerChatIntegrationTest,com.example.androidmessageapp.ServerMessageActionsTest'
 ```
 
-Các bài kiểm tra bao gồm gửi nhận và retry, tạo lại Activity, khôi phục lượt gửi đã lưu theo tài khoản mà không nhân đôi tin trên server, menu biểu cảm/ghim/tìm kiếm, reply và forward, upload/download qua ContentResolver và mất quyền tải sau thu hồi. Dữ liệu và token Alice/Bob thuộc demo. Đăng nhập email, danh sách hội thoại thực, giao diện bình chọn và cuộc gọi vẫn cần ghép các phần N1/N3/N4.
+Các bài kiểm tra bao gồm gửi nhận và retry, tạo lại Activity, khôi phục lượt gửi đã lưu theo tài khoản mà không nhân đôi tin trên server, menu biểu cảm/ghim/tìm kiếm, reply và forward, upload/download qua ContentResolver và mất quyền tải sau thu hồi. Dữ liệu và token Alice/Bob chỉ thuộc demo, không dùng cho APK chính. APK chính đã có đăng nhập/session, danh sách hội thoại, chat, bình chọn và cuộc gọi qua graph production; xem [README gốc](../../README.md) và [ARCHITECTURE](../ARCHITECTURE.md).

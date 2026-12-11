@@ -1,5 +1,7 @@
 # Kế hoạch triển khai N4
 
+> **Kế hoạch lịch sử (snapshot 08/12/2026).** `README_N4.md` từng thuộc phạm vi N4 nhưng đã bị người dùng xóa có chủ đích; không khôi phục. Hướng dẫn hiện hành: [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md).
+
 ## Baseline đã kiểm tra
 
 - Hợp đồng chính thức: `D:\Hop_dong_tich_hop_v1.md`, đọc đủ 512 dòng, ngày 07/12/2026.
