@@ -39,6 +39,7 @@ export async function demoHost() {
     "M_0001_messages",
     "M_0002_media_engagement",
     "M_0003_receipts_push",
+    "M_0004_push_outbox",
   ])
     await db.exec(
       readFileSync(
@@ -130,6 +131,8 @@ export async function demoHost() {
     },
   };
   const host = await createMessagingHost(opts);
+  // Tests drive delivery deterministically via host.pushWorker.drain().
+  await host.pushWorker.stop();
   return {
     ...host,
     members,

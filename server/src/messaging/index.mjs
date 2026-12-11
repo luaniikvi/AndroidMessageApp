@@ -7,7 +7,7 @@ import { transactionRunner, check, uuid, fault } from "./db.mjs";
 import { messages } from "./messages.mjs";
 import { media } from "./media.mjs";
 import { gateway } from "../realtime/gateway.mjs";
-import { pushService } from "../push/delivery.mjs";
+import { pushService, createPushOutboxWorker } from "../push/delivery.mjs";
 export const api = JSON.parse(
   readFileSync(
     new URL("../../../contracts/messaging/openapi.json", import.meta.url),
@@ -22,7 +22,8 @@ export async function createMessagingHost(
     io = new Server(app.server, { maxHttpBufferSize: 100000 });
   const gw = gateway(io, deps),
     push = pushService({ ...deps, tx }),
-    msg = messages({ ...deps, emit: gw.emit, push: push.message }),
+    pushWorker = createPushOutboxWorker(push),
+    msg = messages({ ...deps, emit: gw.emit, push: push.enqueue }),
     files = media(deps.access);
   const run = (t, fn) => (t ? fn(t) : tx(fn));
   const assertActor =
@@ -245,12 +246,16 @@ export async function createMessagingHost(
     },
     { prefix: "/api/v1" },
   );
+  app.addHook("onReady", async () => {
+    pushWorker.start();
+  });
   app.addHook("preClose", async () => {
+    await pushWorker.stop();
     await gw.close();
     // Server.close visits every namespace, including /v1, and clears socket timers.
     await new Promise((resolve) => io.close(resolve));
   });
   // The integrated host still needs to install its lifecycle hooks.
   if (!integrated) await app.ready();
-  return { app, ports, io, tx };
+  return { app, ports, io, tx, push, pushWorker };
 }

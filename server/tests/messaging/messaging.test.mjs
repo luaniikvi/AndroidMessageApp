@@ -178,11 +178,13 @@ test("push delivery, rooms, subscription revocation and reconnect catch-up", asy
   const incoming = once(s, "message.created", {
     signal: AbortSignal.timeout(5000),
   });
+  const sentBefore = h.sent.length;
   const message = (await send("realtime"))[1].data;
   const [e] = await incoming;
   assert.equal(e.data.message.id, message.id);
   assert.ok(eventValid(e), JSON.stringify(eventValid.errors));
-  assert.equal(h.sent.at(-1).data.messageId, message.id);
+  await h.pushWorker.drain();
+  assert.ok(h.sent.slice(sentBefore).some((x) => x.data.messageId === message.id));
   h.members.delete(f.bob);
   h.ports.EventPublisher.revokeConversationAccess(f.conversationId, f.bob);
   assert.equal(

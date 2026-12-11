@@ -89,6 +89,12 @@ export function firebaseSender(projectId, getAccessToken, { http = fetch, timeou
     }
   };
 }
+
+const LEASE_INTERVAL = "30 seconds";
+const RETENTION_INTERVAL = "1 day";
+
+// Transactional message push. The HTTP write path only enqueues a durable job
+// inside the same DB transaction; a worker claims, fans out and retries later.
 export function pushService({
   tx,
   access,
@@ -96,6 +102,7 @@ export function pushService({
   devicesMuted,
   conversationUsers,
   send,
+  clock = () => Date.now(),
 }) {
   async function deliver(u, data, chat) {
     const devices = await tx(
@@ -163,16 +170,159 @@ export function pushService({
       }
     }
   }
+
+  const messagePayload = (c, senderId, messageId, eventId) => ({
+    version: "1",
+    type: "message",
+    eventId,
+    messageId,
+    conversationId: c,
+    senderId,
+  });
+
+  // Enqueue one durable job per recipient inside the caller's transaction.
+  // Idempotent (UNIQUE(message_id, recipient_id)); a rolled-back write leaves no job.
+  async function enqueue(t, c, senderId, messageId) {
+    for (const receiver of await conversationUsers(c)) {
+      if (receiver === senderId) continue;
+      const eventId = randomUUID();
+      await t.query(
+        `INSERT INTO messaging.push_outbox(id,event_id,conversation_id,message_id,recipient_id,payload)
+         VALUES($1,$2,$3,$4,$5,$6::jsonb) ON CONFLICT(message_id,recipient_id) DO NOTHING`,
+        [randomUUID(), eventId, c, messageId, receiver,
+          JSON.stringify(messagePayload(c, senderId, messageId, eventId))],
+      );
+    }
+  }
+
+  async function claim(batch) {
+    const { rows } = await tx((t) =>
+      t.query(
+        `UPDATE messaging.push_outbox o
+           SET attempt=o.attempt+1,
+               lease_until=now()+interval '${LEASE_INTERVAL}',
+               updated_at=now()
+         WHERE o.id IN (
+           SELECT id FROM messaging.push_outbox
+            WHERE status='pending'
+              AND next_attempt_at<=now()
+              AND (lease_until IS NULL OR lease_until<now())
+            ORDER BY next_attempt_at
+            LIMIT $1
+            FOR UPDATE SKIP LOCKED)
+         RETURNING o.*`,
+        [batch],
+      ),
+    );
+    return rows;
+  }
+
+  // Provider network happens outside any DB transaction. Progress per installation
+  // is persisted so a device that already succeeded is never resent because a peer
+  // device failed; fresh session/mute/access is rechecked on every attempt.
+  async function processJob(job) {
+    const data =
+      typeof job.payload === "string" ? JSON.parse(job.payload) : job.payload;
+    const delivered = new Set(job.delivered_targets ?? []);
+    let retry = false;
+    let retryAfter = 0;
+    let devices = [];
+    try {
+      devices = (
+        await tx((t) =>
+          t.query(
+            "SELECT * FROM messaging.device_tokens WHERE user_id=$1",
+            [job.recipient_id],
+          ),
+        )
+      ).rows;
+    } catch {
+      devices = [];
+    }
+    for (const d of devices) {
+      if (delivered.has(d.installation_id)) continue;
+      if (!d.enabled) continue;
+      if (!(await sessionLive({ userId: job.recipient_id, sessionId: d.session_id })))
+        continue;
+      if (await devicesMuted(job.recipient_id, job.conversation_id)) continue;
+      try {
+        await access.authorize(job.recipient_id, job.conversation_id, "READ");
+      } catch {
+        continue;
+      }
+      try {
+        await send(d.token, data);
+        delivered.add(d.installation_id);
+      } catch (error) {
+        const kind = error?.pushKind ?? error?.kind;
+        if (kind === "unregistered") {
+          await dropDevice(d);
+          delivered.add(d.installation_id);
+        } else if (kind === "retryable") {
+          retry = true;
+          if (typeof error?.retryAfterMs === "number")
+            retryAfter = Math.max(retryAfter, error.retryAfterMs);
+        } else {
+          // auth/permanent failures are not retried for this device.
+          delivered.add(d.installation_id);
+        }
+      }
+    }
+    const targets = [...delivered];
+    await tx(async (t) => {
+      if (!retry) {
+        await t.query(
+          "UPDATE messaging.push_outbox SET status='delivered', delivered_targets=$2, lease_until=NULL, updated_at=now() WHERE id=$1 AND status='pending'",
+          [job.id, targets],
+        );
+        return;
+      }
+      const expired = new Date(job.expires_at).getTime() <= clock();
+      const exhausted = job.attempt >= job.max_attempts;
+      if (expired || exhausted) {
+        await t.query(
+          "UPDATE messaging.push_outbox SET status='dead', last_error=$2, delivered_targets=$3, lease_until=NULL, updated_at=now() WHERE id=$1 AND status='pending'",
+          [job.id, expired ? "EXPIRED" : "RETRY_EXHAUSTED", targets],
+        );
+        return;
+      }
+      const backoff = Math.max(
+        retryAfter,
+        1000 * 2 ** Math.min(job.attempt, 5),
+      );
+      const delayMs = backoff + Math.floor(Math.random() * 250);
+      await t.query(
+        "UPDATE messaging.push_outbox SET next_attempt_at=now()+($2::text||' milliseconds')::interval, delivered_targets=$3, lease_until=NULL, last_error='RETRY', updated_at=now() WHERE id=$1 AND status='pending'",
+        [job.id, String(delayMs), targets],
+      );
+    });
+  }
+
+  // One worker pass: expire stale jobs, bound delivered/dead retention, then
+  // atomically claim and process a bounded batch. Returns jobs processed.
+  async function processDue({ batch = 20 } = {}) {
+    await tx(async (t) => {
+      await t.query(
+        "UPDATE messaging.push_outbox SET status='dead', last_error='EXPIRED', lease_until=NULL, updated_at=now() WHERE status='pending' AND expires_at<now()",
+      );
+      await t.query(
+        `DELETE FROM messaging.push_outbox WHERE status IN ('delivered','dead') AND updated_at<now()-interval '${RETENTION_INTERVAL}'`,
+      );
+    });
+    const jobs = await claim(batch);
+    for (const job of jobs) {
+      try {
+        await processJob(job);
+      } catch {
+        // Leave the lease to expire so a later pass reclaims the job.
+      }
+    }
+    return jobs.length;
+  }
+
   return {
     async message(c, senderId, messageId) {
-      const data = {
-        version: "1",
-        type: "message",
-        eventId: randomUUID(),
-        messageId,
-        conversationId: c,
-        senderId,
-      };
+      const data = messagePayload(c, senderId, messageId, randomUUID());
       for (const u of await conversationUsers(c))
         if (u !== senderId) await deliver(u, data, true);
     },
@@ -184,6 +334,58 @@ export function pushService({
         { version: "1", type, eventId: randomUUID(), callId, conversationId },
         false,
       );
+    },
+    enqueue,
+    processDue,
+  };
+}
+
+// Minimal in-process worker; no external queue or dependency. Start on server
+// ready, stop and drain the bounded in-flight pass on preClose.
+export function createPushOutboxWorker(
+  push,
+  { intervalMs = 1000, batch = 20, onError = () => {} } = {},
+) {
+  let timer;
+  let inFlight = null;
+  let stopped = false;
+  const run = () => {
+    if (inFlight) return inFlight;
+    inFlight = push
+      .processDue({ batch })
+      .catch(onError)
+      .finally(() => {
+        inFlight = null;
+      });
+    return inFlight;
+  };
+  return {
+    start() {
+      if (stopped || timer) return;
+      timer = setInterval(run, intervalMs);
+      if (typeof timer.unref === "function") timer.unref();
+      void run();
+    },
+    async drain() {
+      let total = 0;
+      for (let pass = 0; pass < 100; pass++) {
+        const processed = await push.processDue({ batch });
+        total += processed;
+        if (!processed) break;
+      }
+      return total;
+    },
+    async stop() {
+      stopped = true;
+      if (timer) clearInterval(timer);
+      timer = undefined;
+      if (inFlight) {
+        try {
+          await inFlight;
+        } catch {
+          // Errors are reported through onError.
+        }
+      }
     },
   };
 }

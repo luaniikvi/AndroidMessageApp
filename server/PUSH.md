@@ -14,7 +14,15 @@ The implementation reuses `firebaseSender` and `IntegratedOptions.sendPush`, wit
 
 Delivery isolates provider failures per device so later devices and recipients are still attempted. A confirmed FCM `UNREGISTERED` response removes only the matching installation/token row; a bare 404 does not prove that a token is invalid. Auth/permanent errors are not retried. Transient errors allow at most two inline attempts, only when the provider delay fits a one-second inline wait. Longer `Retry-After` values and the quota minimum are never shortened: delivery logs `PUSH_RETRY_REQUIRED` and stops that device's attempt. See [FCM error guidance](https://firebase.google.com/docs/cloud-messaging/error-codes).
 
-Push runs in the existing after-commit delivery paths. Failure cannot roll back an already committed write. Failures emit fixed, sanitized codes. This is not a durable queue: attempts requiring later retry or interrupted by process exit are not persisted. HTTP still waits for after-commit work, so group fan-out latency and durable retries remain open acceptance items.
+## Durable message outbox (PUSH09/RLY14)
+
+Message push is durable. `POST /conversations/{id}/messages` inserts one `messaging.push_outbox` row per recipient inside the same DB transaction as the message row (`M_0004_push_outbox`), so a rolled-back write leaves no job and a committed message always has its job. The HTTP path never calls the provider: it returns as soon as the write commits, so group fan-out and slow providers do not delay the request.
+
+An in-process worker (no external queue or dependency) starts on Fastify `ready`, polls the outbox, and on `preClose` stops and drains the bounded in-flight pass. Each pass expires overdue jobs, prunes delivered/dead rows after a bounded retention window, then claims a bounded batch atomically with PostgreSQL `SELECT ... FOR UPDATE SKIP LOCKED` under a 30-second lease. A process death leaves the lease to expire so a later pass reclaims the job (bounded by `attempt` and `expires_at`).
+
+Each attempt resolves the recipient's devices fresh and rechecks session liveness, conversation membership/access and mute before sending; provider network runs outside any DB transaction. Per-installation progress (`delivered_targets`) is persisted, so a device that already succeeded is never resent because another device failed. A confirmed `UNREGISTERED` response deletes only the matching installation/token row. Auth/permanent failures skip that device; retryable failures (honoring `Retry-After`, including the 60-second 429 minimum) are rescheduled with backoff and jitter. Exhausted or expired jobs become `dead` with a fixed sanitized code (`RETRY_EXHAUSTED`/`EXPIRED`); raw provider details are never logged or stored.
+
+Call push (`call.incoming`, `call.ended`) remains an explicit gap: it still uses the inline after-commit delivery path described below, including fixed failure codes and at most two inline attempts. The message outbox requires the `M_0004_push_outbox` migration; existing M_0001â€“M_0003 files are unchanged.
 
 ## Existing Android contract
 
@@ -38,7 +46,7 @@ node scripts/run-tests.mjs 'tests/server/parallel-remaining*.test.ts'
 node scripts/run-tests.mjs 'tests/push/*.unit.test.ts'
 ```
 
-The unit tests cover config/loading, authorization/HTTP/network errors and timeouts. The PostgreSQL case uses production composition and a stub HTTP boundary for the existing call payload; it requires guarded `TEST_DATABASE_URL` from [CHECKS.md](CHECKS.md). The unit file is included in `test:runtime`. No test sends real FCM traffic or certifies Android notifications.
+The unit tests cover config/loading, authorization/HTTP/network errors and timeouts. `tests/messaging/durable-push.test.mjs` covers transactional rollback, process-restart delivery, per-device isolation, lease recovery, retry exhaustion/expiry, revoked recipients and provider-decoupled enqueue on PGlite and isolated PostgreSQL. The PostgreSQL case uses production composition and a stub HTTP boundary for the existing call payload; it requires guarded `TEST_DATABASE_URL` from [CHECKS.md](CHECKS.md). The unit file is included in `test:runtime`. No test sends real FCM traffic or certifies Android notifications.
 
 ## Android receiver
 

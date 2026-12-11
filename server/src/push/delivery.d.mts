@@ -25,9 +25,20 @@ export interface PushServiceDeps {
   devicesMuted(userId: string, conversationId: string): Promise<boolean>;
   conversationUsers(conversationId: string): Promise<string[]>;
   send: PushSender;
+  clock?: () => number;
 }
 export interface PushService {
   message(conversationId: string, senderId: string, messageId: string): Promise<void>;
   call(userId: string, type: string, callId: string, conversationId: string): Promise<void>;
+  enqueue(t: PushTransaction, conversationId: string, senderId: string, messageId: string): Promise<void>;
+  processDue(options?: { batch?: number }): Promise<number>;
 }
 export function pushService(deps: PushServiceDeps): PushService;
+
+export interface PushOutboxWorker {
+  start(): void;
+  drain(): Promise<unknown>;
+  stop(): Promise<void>;
+}
+export function createPushOutboxWorker(push: Pick<PushService, 'processDue'>,
+  options?: { intervalMs?: number; batch?: number; onError?: (error: unknown) => void }): PushOutboxWorker;
