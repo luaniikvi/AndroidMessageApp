@@ -300,6 +300,26 @@ public class ChatRepositoryTest {
     }
 
     @Test
+    public void explicitReauthorizationReplacesOnlyFencedHandleWithFreshEmptyState() {
+        conversation.saveDraft("stale");
+        conversation.acceptRemote(message(1));
+        repository.revokeConversation(session, CHAT);
+        assertFalse(conversation.snapshot().active);
+        // Ordinary lookup must never resurrect a fenced handle.
+        assertSame(conversation, repository.conversation(session, CHAT));
+
+        ChatRepository.Conversation rejoined = repository.reauthorizeConversation(session, CHAT);
+        assertNotSame(conversation, rejoined);
+        assertTrue(rejoined.snapshot().active);
+        assertEquals("", rejoined.snapshot().draft);
+        assertTrue(rejoined.snapshot().messages.isEmpty());
+        assertFalse(conversation.snapshot().active);
+        assertSame(rejoined, repository.conversation(session, CHAT));
+        assertSame(rejoined, repository.reauthorizeConversation(session, CHAT));
+        assertThrows(IllegalStateException.class, () -> conversation.saveDraft("stale again"));
+    }
+
+    @Test
     public void actionFailureStaysWithActionAndDoesNotPurgeRoom() {
         ChatMessage message = message(1);
         conversation.acceptRemote(message);

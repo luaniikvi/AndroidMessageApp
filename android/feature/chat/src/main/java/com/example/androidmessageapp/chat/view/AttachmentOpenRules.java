@@ -9,6 +9,7 @@ public final class AttachmentOpenRules {
     private static final String[] PICKER_MIME_TYPES = {
             "image/jpeg",
             "image/png",
+            "audio/aac",
             "application/pdf",
             "text/plain",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

@@ -41,6 +41,7 @@ public class DevicePushAndroidTest {
         main(() -> device = new DeviceCoordinator(context, new DeviceHost() {
             public SessionStore sessionStore() { return store; }
             public Api deviceApi() { return (method,path,body,auth,callback) -> { requests.add(callback); return () -> {}; }; }
+            public void logout() { store.clear(); }
             public void themeChanged(int mode) { }
             public void openConversation(String id) { }
             public ChatSurfaceFactory chatSurfaces() { return null; }

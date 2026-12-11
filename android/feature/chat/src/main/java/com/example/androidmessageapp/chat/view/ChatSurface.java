@@ -1,8 +1,14 @@
 package com.example.androidmessageapp.chat.view;
 
+import android.Manifest;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -13,20 +19,31 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.ComponentActivity;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.androidmessageapp.feature.chat.R;
+import com.example.androidmessageapp.chat.data.AttachmentCoordinator;
+import com.example.androidmessageapp.chat.data.AttachmentModels;
+import com.example.androidmessageapp.chat.data.AttachmentTransfer;
 import com.example.androidmessageapp.chat.data.Subscription;
 import com.example.androidmessageapp.chat.data.ChatActions;
 import com.example.androidmessageapp.chat.data.ChatFeatureApi;
 import com.example.androidmessageapp.chat.models.ChatMessage;
 import com.example.androidmessageapp.chat.models.ChatSnapshot;
 import com.example.androidmessageapp.chat.models.MessageRow;
+import com.example.androidmessageapp.chat.voice.VoiceRecorder;
+import com.example.androidmessageapp.chat.voice.VoiceRecordingRules;
+import java.io.File;
+import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -49,7 +66,20 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private final ChatNavigation navigation;
     private final ChatFeatureApi features;
     private final Button attach, cancelTransfer;
+    private final Button voiceRecord, voiceStop, voiceCancel, voicePlay;
+    private final TextView voiceStatus;
+    private final SeekBar voiceSeek;
+    private final AudioManager audioManager;
+    private final ActivityResultLauncher<String> recordPermission;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private VoiceRecorder recorder;
+    private AttachmentCoordinator.Operation<AttachmentModels.Metadata> voiceTransfer;
+    private MediaPlayer player;
+    private AttachmentModels.Metadata playing;
+    private AudioFocusRequest focusRequest;
+    private final Runnable playbackTick = this::publishPlayback;
+    private boolean voiceBusy;
+    private boolean seekTracking;
     private final Subscription[] pickerRequest = { Subscription.NONE };
     private String activePickerId;
     private androidx.lifecycle.Observer<ChatViewModel.TransferState> transferObserver;
@@ -84,6 +114,39 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         attach = root.findViewById(R.id.chat_attach);
         cancelTransfer = root.findViewById(R.id.chat_cancel_transfer);
         cancelTransfer.setOnClickListener(ignored -> model.cancelTransfer());
+        voiceRecord = root.findViewById(R.id.chat_voice_record);
+        voiceStop = root.findViewById(R.id.chat_voice_stop);
+        voiceCancel = root.findViewById(R.id.chat_voice_cancel);
+        voiceStatus = root.findViewById(R.id.chat_voice_status);
+        voicePlay = root.findViewById(R.id.chat_voice_play);
+        voiceSeek = root.findViewById(R.id.chat_voice_seek);
+        audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        ActivityResultLauncher<String> permission = null;
+        if (context instanceof ComponentActivity) {
+            permission = ((ComponentActivity) context).registerForActivityResult(
+                    new ActivityResultContracts.RequestPermission(), granted -> {
+                        if (closed) return;
+                        if (granted) startRecording();
+                        else showVoiceNotice(R.string.chat_voice_permission_denied);
+                    });
+        }
+        recordPermission = permission;
+        voiceRecord.setOnClickListener(ignored -> onVoiceRecord());
+        voiceStop.setOnClickListener(ignored -> stopVoice(true));
+        voiceCancel.setOnClickListener(ignored -> stopVoice(false));
+        voicePlay.setOnClickListener(ignored -> togglePlayback());
+        voiceSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) { }
+            @Override public void onStartTrackingTouch(SeekBar bar) { seekTracking = true; }
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                seekTracking = false;
+                if (player != null) {
+                    try { player.seekTo(bar.getProgress()); } catch (IllegalStateException ignored) { }
+                }
+            }
+        });
+        setRecordingControls(false);
+        setPlaybackVisible(false);
         attach.setVisibility(features != null && navigation != null ? View.VISIBLE : View.GONE);
         layoutManager = new LinearLayoutManager(context);
         layoutManager.setStackFromEnd(true);
@@ -187,6 +250,258 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         });
     }
 
+    private void onVoiceRecord() {
+        if (closed || features == null || !model.snapshot().active || recorder != null || voiceBusy) return;
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED) {
+            startRecording();
+        } else if (recordPermission != null) {
+            recordPermission.launch(Manifest.permission.RECORD_AUDIO);
+        } else {
+            showVoiceNotice(R.string.chat_voice_permission_denied);
+        }
+    }
+
+    private void startRecording() {
+        if (closed || !model.snapshot().active || recorder != null) return;
+        try {
+            VoiceRecorder value = new VoiceRecorder(context.getCacheDir());
+            value.start(new VoiceRecorder.Listener() {
+                @Override public void onTick(long elapsedMs, long bytes) {
+                    if (closed || recorder != value) return;
+                    voiceStatus.setText(context.getString(R.string.chat_voice_recording,
+                            VoiceRecordingRules.formatElapsed(elapsedMs)));
+                }
+                @Override public void onLimitReached() {
+                    if (!closed && recorder == value) stopVoice(true);
+                }
+                @Override public void onFailure() {
+                    if (!closed) { cancelVoice(); showVoiceNotice(R.string.chat_voice_failed); }
+                }
+            });
+            recorder = value;
+            setRecordingControls(true);
+            voiceStatus.setText(context.getString(R.string.chat_voice_recording, "0:00"));
+            voiceStatus.setVisibility(View.VISIBLE);
+        } catch (RuntimeException failure) {
+            recorder = null;
+            setRecordingControls(false);
+            showVoiceNotice(R.string.chat_voice_failed);
+        }
+    }
+
+    private void stopVoice(boolean send) {
+        VoiceRecorder value = recorder;
+        recorder = null;
+        setRecordingControls(false);
+        if (value == null) return;
+        File file = value.stop();
+        if (file == null) {
+            if (send) showVoiceNotice(R.string.chat_voice_failed);
+            else voiceStatus.setVisibility(View.GONE);
+            return;
+        }
+        if (!send) { file.delete(); voiceStatus.setVisibility(View.GONE); return; }
+        uploadVoice(file);
+    }
+
+    private void cancelVoice() {
+        VoiceRecorder value = recorder;
+        recorder = null;
+        setRecordingControls(false);
+        if (value != null) value.cancel();
+    }
+
+    private void uploadVoice(File file) {
+        if (closed || features == null || !model.snapshot().active) { file.delete(); return; }
+        long size = file.length();
+        if (!VoiceRecordingRules.isValidRecordingSize(size)) {
+            file.delete();
+            showVoiceNotice(R.string.chat_voice_too_large);
+            return;
+        }
+        final String reply = replyToMessageId;
+        try {
+            AttachmentModels.UploadRequest request = new AttachmentModels.UploadRequest(
+                    ChatMessage.Purpose.CHAT, conversationId, file.getName(),
+                    VoiceRecordingRules.MIME, size);
+            AttachmentTransfer.Source source = () -> new FileInputStream(file);
+            AttachmentCoordinator coordinator = new AttachmentCoordinator(features,
+                    model.conversationScope(), java.util.concurrent.ForkJoinPool.commonPool(),
+                    () -> !closed && model.snapshot().active);
+            voiceBusy = true;
+            voiceStatus.setText(R.string.chat_voice_uploading);
+            voiceStatus.setVisibility(View.VISIBLE);
+            setRecordingControls(false);
+            voiceTransfer = coordinator.upload(request, source, progress -> main.post(() -> {
+                if (closed) return;
+                voiceStatus.setText(context.getString(R.string.chat_voice_uploading_progress,
+                        progress.total <= 0 ? 0
+                                : (int) Math.min(100, progress.bytes * 100 / progress.total)));
+            }), new AttachmentCoordinator.Result<AttachmentModels.Metadata>() {
+                @Override public void onSuccess(AttachmentModels.Metadata metadata) {
+                    main.post(() -> {
+                        voiceBusy = false;
+                        voiceTransfer = null;
+                        file.delete();
+                        if (closed || !model.snapshot().active) return;
+                        model.sendFile(features, java.util.Collections.singletonList(metadata.id),
+                                null, reply);
+                        voiceStatus.setVisibility(View.GONE);
+                    });
+                }
+                @Override public void onFailure(
+                        com.example.androidmessageapp.chat.data.ChatFailure failure) {
+                    main.post(() -> {
+                        voiceBusy = false;
+                        voiceTransfer = null;
+                        file.delete();
+                        showVoiceNotice(R.string.chat_voice_failed);
+                    });
+                }
+            });
+            voiceTransfer.start();
+        } catch (RuntimeException failure) {
+            voiceBusy = false;
+            voiceTransfer = null;
+            file.delete();
+            showVoiceNotice(R.string.chat_voice_failed);
+        }
+    }
+
+    private void setRecordingControls(boolean recording) {
+        boolean available = features != null && model.snapshot().active;
+        voiceRecord.setVisibility(recording || !available ? View.GONE : View.VISIBLE);
+        voiceStop.setVisibility(recording ? View.VISIBLE : View.GONE);
+        voiceCancel.setVisibility(recording ? View.VISIBLE : View.GONE);
+        voiceRecord.setEnabled(available && !voiceBusy);
+    }
+
+    private void setPlaybackVisible(boolean visible) {
+        voicePlay.setVisibility(visible ? View.VISIBLE : View.GONE);
+        voiceSeek.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    private void showVoiceNotice(int res) {
+        voiceStatus.setText(res);
+        voiceStatus.setVisibility(View.VISIBLE);
+        main.postDelayed(() -> {
+            if (!closed && recorder == null && !voiceBusy
+                    && (player == null || !player.isPlaying())) {
+                voiceStatus.setVisibility(View.GONE);
+            }
+        }, 4000);
+    }
+
+    private void togglePlayback() {
+        File file = model.completedDownload();
+        AttachmentModels.Metadata metadata = model.completedDownloadMetadata();
+        if (file == null || metadata == null) return;
+        if (player != null && playing != null && playing.id.equals(metadata.id)) {
+            try {
+                if (player.isPlaying()) player.pause();
+                else if (requestAudioFocus()) player.start();
+            } catch (IllegalStateException ignored) { }
+            publishPlayback();
+            return;
+        }
+        releasePlayer();
+        MediaPlayer value = new MediaPlayer();
+        value.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+        value.setOnPreparedListener(mp -> {
+            if (closed || mp != player) { mp.release(); return; }
+            if (!requestAudioFocus()) { releasePlayer(); return; }
+            voiceSeek.setMax(Math.max(1, mp.getDuration()));
+            mp.start();
+            publishPlayback();
+        });
+        value.setOnCompletionListener(mp -> {
+            if (mp == player) {
+                voiceSeek.setProgress(voiceSeek.getMax());
+                publishPlayback();
+            }
+        });
+        value.setOnErrorListener((mp, what, extra) -> {
+            if (mp == player) {
+                releasePlayer();
+                showVoiceNotice(R.string.chat_voice_playback_failed);
+            }
+            return true;
+        });
+        try {
+            value.setDataSource(file.getAbsolutePath());
+            player = value;
+            playing = metadata;
+            value.prepareAsync();
+        } catch (Exception failure) {
+            value.release();
+            player = null;
+            playing = null;
+            showVoiceNotice(R.string.chat_voice_playback_failed);
+        }
+    }
+
+    private void publishPlayback() {
+        if (closed) return;
+        main.removeCallbacks(playbackTick);
+        if (player == null) {
+            voicePlay.setText(R.string.chat_voice_play);
+            return;
+        }
+        try {
+            if (!seekTracking) voiceSeek.setProgress(player.getCurrentPosition());
+            boolean active = player.isPlaying();
+            voicePlay.setText(active ? R.string.chat_voice_pause : R.string.chat_voice_play);
+            if (active) main.postDelayed(playbackTick, 500);
+        } catch (IllegalStateException ignored) { }
+    }
+
+    private void releasePlayer() {
+        main.removeCallbacks(playbackTick);
+        if (player != null) {
+            try { player.stop(); } catch (RuntimeException ignored) { }
+            player.release();
+            player = null;
+        }
+        playing = null;
+        voiceSeek.setProgress(0);
+        voicePlay.setText(R.string.chat_voice_play);
+        abandonAudioFocus();
+    }
+
+    private boolean requestAudioFocus() {
+        if (audioManager == null) return true;
+        AudioAttributes attributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+        focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(attributes)
+                .setOnAudioFocusChangeListener(this::onFocusChange)
+                .build();
+        return audioManager.requestAudioFocus(focusRequest)
+                == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+    }
+
+    private void onFocusChange(int change) {
+        if (change == AudioManager.AUDIOFOCUS_LOSS
+                || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            if (player != null) {
+                try {
+                    if (player.isPlaying()) player.pause();
+                } catch (IllegalStateException ignored) { }
+                publishPlayback();
+            }
+        }
+    }
+
+    private void abandonAudioFocus() {
+        if (audioManager != null && focusRequest != null) {
+            audioManager.abandonAudioFocusRequest(focusRequest);
+        }
+        focusRequest = null;
+    }
     private void send() {
         if (closed) return;
         String text = messageInput.getText().toString();
@@ -224,6 +539,11 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             send.setEnabled(false); messageInput.setEnabled(false); search.setEnabled(false);
             refresh.setEnabled(false); group.setEnabled(false); picker.setEnabled(false);
             audio.setEnabled(false); video.setEnabled(false); attach.setEnabled(false);
+            cancelVoice();
+            releasePlayer();
+            voiceStatus.setVisibility(View.GONE);
+            if (voiceTransfer != null) { voiceTransfer.close(); voiceTransfer = null; }
+            voiceBusy = false;
             activePickerId = null;
             pickerRequest[0].close(); pickerRequest[0] = Subscription.NONE;
             // Revocation/logout must remove the old account's rows and draft from the View.
@@ -237,6 +557,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         messageInput.setEnabled(true); send.setEnabled(true); search.setEnabled(true);
         group.setEnabled(true); picker.setEnabled(true); audio.setEnabled(true); video.setEnabled(true);
         attach.setEnabled(features != null && navigation != null);
+        setRecordingControls(recorder != null);
         if (!messageInput.getText().toString().equals(state.draft)) messageInput.setText(state.draft);
         if (!messageInput.hasFocus()) messageInput.setSelection(messageInput.length());
         List<MessageRow> rows = state.searchQuery.isEmpty() ? state.messages : searchRows(state);
@@ -272,6 +593,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private void renderStatus(ChatSnapshot state) {
         ChatViewModel.TransferState upload = model.transferState().getValue();
         cancelTransfer.setVisibility(state.active && upload != null ? View.VISIBLE : View.GONE);
+        setPlaybackVisible(false);
         if (!state.active) return;
         if (upload != null) {
             boolean retry = upload.failure != null
@@ -282,14 +604,21 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                             : retry ? R.string.chat_transfer_retry : R.string.chat_transfer_failed));
             status.setVisibility(View.VISIBLE);
             status.setOnClickListener(retry ? ignored -> model.retryTransfer() : null);
-            if (!upload.running && upload.failure == null && navigation != null
-                    && model.completedDownload() != null) {
-                status.setText(R.string.chat_open_download);
-                status.setOnClickListener(ignored -> {
-                    java.io.File file = model.completedDownload();
-                    if (!closed && file != null) navigation.openAttachment(file,
-                            model.completedDownloadMetadata());
-                });
+            if (!upload.running && upload.failure == null && model.completedDownload() != null) {
+                final java.io.File file = model.completedDownload();
+                final AttachmentModels.Metadata done = model.completedDownloadMetadata();
+                if (done != null && VoiceRecordingRules.MIME.equals(done.mimeType)) {
+                    setPlaybackVisible(true);
+                    status.setText(player != null && playing != null && playing.id.equals(done.id)
+                            && player.isPlaying() ? R.string.chat_voice_pause
+                                    : R.string.chat_voice_play);
+                    status.setOnClickListener(ignored -> { if (!closed) togglePlayback(); });
+                } else if (navigation != null) {
+                    status.setText(R.string.chat_open_download);
+                    status.setOnClickListener(ignored -> {
+                        if (!closed) navigation.openAttachment(file, done);
+                    });
+                }
             }
         } else if (model.actionFailure().getValue() != null) {
             ChatViewModel.ActionFailure action = model.actionFailure().getValue();
@@ -487,13 +816,21 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         publishVisibleRows();
     }
 
-    @Override public void onStop(@NonNull LifecycleOwner owner) { session.stop(); }
+    @Override public void onStop(@NonNull LifecycleOwner owner) {
+        cancelVoice();
+        releasePlayer();
+        session.stop();
+    }
 
     @Override public void onDestroy(@NonNull LifecycleOwner owner) { close(); }
 
     @Override public void close() {
         if (closed) return;
         closed = true;
+        if (voiceTransfer != null) { voiceTransfer.close(); voiceTransfer = null; }
+        cancelVoice();
+        releasePlayer();
+        voiceBusy = false;
         pickerRequest[0].close(); pickerRequest[0] = Subscription.NONE;
         activePickerId = null;
         if (owner != null) {
@@ -511,6 +848,9 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         messageInput.setOnEditorActionListener(null);
         status.setOnClickListener(null);
         cancelTransfer.setOnClickListener(null);
+        voiceRecord.setOnClickListener(null); voiceStop.setOnClickListener(null);
+        voiceCancel.setOnClickListener(null); voicePlay.setOnClickListener(null);
+        voiceSeek.setOnSeekBarChangeListener(null);
         if (root.getParent() instanceof ViewGroup) ((ViewGroup) root.getParent()).removeView(root);
     }
 }

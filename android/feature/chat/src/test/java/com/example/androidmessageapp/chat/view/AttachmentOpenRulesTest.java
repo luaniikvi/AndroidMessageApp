@@ -11,14 +11,14 @@ import static org.junit.Assert.*;
 public class AttachmentOpenRulesTest {
     @Test public void pickerTypesAreExactlySupportedChatTypes() {
         String[] types = AttachmentOpenRules.pickerMimeTypes();
-        assertEquals(8, types.length);
+        assertEquals(9, types.length);
         for (String mime : types) {
             assertEquals(mime, AttachmentSecurity.requireMime(mime, ChatMessage.Purpose.CHAT));
             assertFalse("No wildcard types", mime.contains("*"));
             assertFalse("Video is not supported", mime.startsWith("video/"));
         }
         assertArrayEquals(new String[] {
-                "image/jpeg", "image/png", "application/pdf", "text/plain",
+                "image/jpeg", "image/png", "audio/aac", "application/pdf", "text/plain",
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 "application/vnd.openxmlformats-officedocument.presentationml.presentation",

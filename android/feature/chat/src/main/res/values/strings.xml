@@ -65,4 +65,17 @@
     <string name="chat_attachment_unavailable">Không mở được tệp đính kèm.</string>
     <string name="chat_attachment_missing">Tệp đính kèm không còn trong bộ nhớ tạm. Hãy tải lại.</string>
     <string name="chat_attachment_no_viewer">Không có ứng dụng phù hợp để mở tệp này.</string>
+    <string name="chat_voice_record">Record</string>
+    <string name="chat_voice_stop">Stop</string>
+    <string name="chat_voice_cancel">Cancel</string>
+    <string name="chat_voice_recording">Recording %1$s</string>
+    <string name="chat_voice_uploading">Uploading voice message</string>
+    <string name="chat_voice_uploading_progress">Uploading voice message? %1$d%%</string>
+    <string name="chat_voice_permission_denied">Microphone permission is required</string>
+    <string name="chat_voice_failed">Voice message failed</string>
+    <string name="chat_voice_too_large">Voice message is too long</string>
+    <string name="chat_voice_play">Play voice message</string>
+    <string name="chat_voice_pause">Pause voice message</string>
+    <string name="chat_voice_playback_failed">Could not play voice message</string>
+    <string name="chat_voice_seek_desc">Voice message position</string>
 </resources>

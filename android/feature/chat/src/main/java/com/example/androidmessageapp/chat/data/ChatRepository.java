@@ -61,6 +61,25 @@ public final class ChatRepository implements AutoCloseable {
         return conversations.computeIfAbsent(id, key -> new Conversation(expected, key));
     }
 
+    /**
+     * Explicit re-authorization for a room the server removed and later re-added in the same
+     * session. Callers MUST first confirm fresh membership through an authenticated metadata call;
+     * this never runs from conversation()/lookup. A still-fenced handle has already discarded its
+     * ledger, draft, outbox and observers, and is replaced by a fresh empty handle so no stale data
+     * is resurrected. An already-active handle is returned unchanged.
+     */
+    public synchronized Conversation reauthorizeConversation(SessionScope expected, String conversationId) {
+        requireSession(expected);
+        String id = ChatValues.id(conversationId);
+        Conversation existing = conversations.get(id);
+        if (existing != null && existing.active()) {
+            return existing;
+        }
+        Conversation fresh = new Conversation(expected, id);
+        conversations.put(id, fresh);
+        return fresh;
+    }
+
     @Override
     public synchronized void close() {
         if (session != null) session.invalidate();
