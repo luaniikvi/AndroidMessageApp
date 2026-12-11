@@ -6,8 +6,13 @@ import com.example.androidmessageapp.foundation.realtime.SocketIoConnection;
 import com.example.member3.network.HttpApi;
 import com.example.member3.network.SessionStore;
 import java.net.URI;
+import java.time.Instant;
 import java.util.Objects;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -30,9 +35,17 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         void close();
     }
     interface Factory { Wire open(String token, SocketIoConnection.Listener listener); }
+    /** Injectable so reauth backoff is deterministic in tests and cancellable on logout. */
+    interface Scheduler extends AutoCloseable {
+        Subscription schedule(long delayMillis, Runnable task);
+        @Override void close();
+    }
 
+    private static final int MAX_REAUTH_ATTEMPTS = 5;
+    private static final long MAX_REAUTH_DELAY_MILLIS = 30_000L;
     private final Credentials credentials;
     private final Factory factory;
+    private final Scheduler scheduler;
     private final SessionScope scope;
     private final String sessionId;
     private final AtomicBoolean closed = new AtomicBoolean(), started = new AtomicBoolean();
@@ -51,7 +64,23 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
                 }
                 public void close() { connection.close(); }
             };
+        }, defaultScheduler());
+    }
+
+    private static Scheduler defaultScheduler() {
+        ScheduledThreadPoolExecutor executor = new ScheduledThreadPoolExecutor(1, runnable -> {
+            Thread thread = new Thread(runnable, "session-socket-reauth");
+            thread.setDaemon(true);
+            return thread;
         });
+        executor.setRemoveOnCancelPolicy(true);
+        return new Scheduler() {
+            public Subscription schedule(long delayMillis, Runnable task) {
+                ScheduledFuture<?> future = executor.schedule(task, delayMillis, TimeUnit.MILLISECONDS);
+                return () -> future.cancel(false);
+            }
+            public void close() { executor.shutdownNow(); }
+        };
     }
 
     private static Credentials binding(SessionStore store, HttpApi api, SessionScope scope) {
@@ -90,7 +119,12 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
     }
 
     SessionChatSocket(Credentials credentials, SessionScope scope, Factory factory) {
+        this(credentials, scope, factory, defaultScheduler());
+    }
+
+    SessionChatSocket(Credentials credentials, SessionScope scope, Factory factory, Scheduler scheduler) {
         this.credentials = Objects.requireNonNull(credentials);
+        this.scheduler = Objects.requireNonNull(scheduler);
         this.scope = Objects.requireNonNull(scope);
         this.sessionId = ChatValues.id(credentials.sessionId());
         this.factory = Objects.requireNonNull(factory);
@@ -144,30 +178,70 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
 
     private void failed(Attempt attempt, String code) {
         if (!active(attempt)) return;
-        if ("TOKEN_EXPIRED".equals(code)) {
+        if ("TOKEN_EXPIRED".equals(code) || "SERVER_DISCONNECT".equals(code)) {
             if (!attempt.refreshing.compareAndSet(false, true)) return;
             listener.disconnected(new ChatFailure(code));
             attempt.stopWire();
             if (!active(attempt)) return;
             if (refreshed) { terminate("AUTH_REQUIRED"); return; }
             refreshed = true;
-            AtomicBoolean completed = new AtomicBoolean();
-            Subscription handle = credentials.refresh(new ChatApi.Callback<Boolean>() {
-                public void onSuccess(Boolean ignored) {
-                    if (completed.compareAndSet(false, true) && active(attempt)) open();
-                }
-                public void onFailure(ChatFailure failure) {
-                    if (completed.compareAndSet(false, true) && active(attempt)) terminate(failure.code);
-                }
-            });
-            attempt.refresh = handle;
-            if (!active(attempt)) handle.close();
+            reauthenticate(attempt);
         } else {
             if (attempt.refreshing.get()) return;
             listener.disconnected(new ChatFailure(code));
             if (new ChatFailure(code).endsSession()) { credentials.revoke(); close(); }
             else if ("INVALID_RESPONSE".equals(code)) close();
         }
+    }
+
+    /** Exchange the session token once, then rebuild exactly one wire. A transient refresh
+     * failure stays visible and retries with capped backoff; terminal auth/revoke closes. */
+    private void reauthenticate(Attempt attempt) {
+        if (!active(attempt)) return;
+        AtomicBoolean completed = new AtomicBoolean();
+        Subscription handle;
+        try {
+            handle = credentials.refresh(new ChatApi.Callback<Boolean>() {
+                public void onSuccess(Boolean ignored) {
+                    if (!completed.compareAndSet(false, true)) return;
+                    attempt.retries.set(0);
+                    if (active(attempt)) open();
+                }
+                public void onFailure(ChatFailure failure) {
+                    if (!completed.compareAndSet(false, true) || !active(attempt)) return;
+                    listener.disconnected(failure);
+                    if (failure.endsSession()) { terminate(failure.code); return; }
+                    if (!retryable(failure)) { terminate(failure.code); return; }
+                    scheduleRetry(attempt, failure);
+                }
+            });
+        } catch (RuntimeException failure) {
+            ChatFailure transport = new ChatFailure("TRANSPORT_FAILURE");
+            listener.disconnected(transport);
+            scheduleRetry(attempt, transport);
+            return;
+        }
+        attempt.refresh = handle;
+        if (!active(attempt)) handle.close();
+    }
+
+    private void scheduleRetry(Attempt attempt, ChatFailure failure) {
+        int count = attempt.retries.incrementAndGet();
+        if (count > MAX_REAUTH_ATTEMPTS) { terminate(failure.code); return; }
+        long delay = Math.min(MAX_REAUTH_DELAY_MILLIS, 1_000L << Math.min(count - 1, 5));
+        final Subscription handle;
+        try {
+            handle = scheduler.schedule(delay, () -> {
+                if (active(attempt)) reauthenticate(attempt);
+            });
+        } catch (RuntimeException rejected) { terminate(failure.code); return; }
+        attempt.retry = handle;
+        if (!active(attempt)) handle.close();
+    }
+
+    private static boolean retryable(ChatFailure failure) {
+        return failure.canRetryAt(Instant.now()) || "OFFLINE".equals(failure.code)
+                || "TRANSPORT_FAILURE".equals(failure.code);
     }
 
     private void terminate(String code) {
@@ -242,13 +316,16 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         Attempt attempt = current.getAndSet(null);
         if (attempt != null) attempt.close();
         cleanup.close();
+        scheduler.close();
     }
 
     private static final class Attempt {
         final AtomicBoolean stopped = new AtomicBoolean(), refreshing = new AtomicBoolean();
+        final AtomicInteger retries = new AtomicInteger();
         volatile Wire wire;
         volatile Subscription refresh = Subscription.NONE;
+        volatile Subscription retry = Subscription.NONE;
         void stopWire() { Wire value = wire; if (value != null) value.close(); }
-        void close() { stopped.set(true); stopWire(); refresh.close(); }
+        void close() { stopped.set(true); stopWire(); refresh.close(); retry.close(); }
     }
 }

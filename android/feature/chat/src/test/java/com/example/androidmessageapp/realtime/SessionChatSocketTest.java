@@ -15,9 +15,10 @@ public class SessionChatSocketTest {
     final Credentials credentials = new Credentials();
     final List<Wire> wires = new ArrayList<>();
     final Listener listener = new Listener();
+    final Retries scheduler = new Retries();
     final SessionChatSocket socket = new SessionChatSocket(credentials, scope, (token, events) -> {
         Wire wire = new Wire(token, events); wires.add(wire); return wire;
-    });
+    }, scheduler);
     static class Credentials implements SessionChatSocket.Credentials {
         boolean active = true; String token = "first"; Runnable cleanup;
         int refreshes, revoked, removed, cancelled;
@@ -38,6 +39,20 @@ public class SessionChatSocketTest {
         public void connected() { connected++; }
         public void disconnected(ChatFailure failure) { failures.add(failure.code); }
         public void event(RealtimePorts.Event event) { events++; }
+    }
+    static class Retries implements SessionChatSocket.Scheduler {
+        static class Task implements Subscription {
+            final long delay; final Runnable runnable; boolean cancelled;
+            Task(long delay, Runnable runnable) { this.delay = delay; this.runnable = runnable; }
+            public void close() { cancelled = true; }
+            void run() { if (!cancelled) runnable.run(); }
+        }
+        final List<Task> tasks = new ArrayList<>();
+        boolean closed;
+        public Subscription schedule(long delay, Runnable runnable) {
+            Task task = new Task(delay, runnable); tasks.add(task); return task;
+        }
+        public void close() { closed = true; }
     }
     static class Wire implements SessionChatSocket.Wire {
         final String token; final SocketIoConnection.Listener events;
@@ -133,6 +148,48 @@ public class SessionChatSocketTest {
         socket.connect(scope, closing);
         wires.get(0).events.disconnected("TOKEN_EXPIRED");
         assertEquals(0, credentials.refreshes); assertTrue(wires.get(0).closed);
+    }
+    @Test public void serverExpiryDisconnectReauthenticatesTwiceWithoutHttpAssist() {
+        Wire first = connect();
+        first.events.disconnected("SERVER_DISCONNECT");
+        assertEquals(1, credentials.refreshes); assertTrue(first.closed);
+        credentials.refreshed(); assertEquals(2, wires.size());
+        Wire second = wires.get(1); second.events.connected();
+        second.events.disconnected("SERVER_DISCONNECT");
+        assertEquals(2, credentials.refreshes); assertTrue(second.closed);
+        credentials.refreshed(); assertEquals(3, wires.size());
+        wires.get(2).events.connected();
+        assertEquals(3, listener.connected); assertEquals(0, credentials.revoked);
+        assertFalse(scheduler.closed); assertTrue(scheduler.tasks.isEmpty());
+    }
+    @Test public void transientRefreshFailureRetriesWithBackoffThenRecovers() {
+        Wire wire = connect(); wire.events.disconnected("TOKEN_EXPIRED");
+        credentials.completion.onFailure(new ChatFailure("NETWORK_ERROR"));
+        assertEquals(1, scheduler.tasks.size()); assertEquals(1000L, scheduler.tasks.get(0).delay);
+        assertEquals("NETWORK_ERROR", listener.failures.get(listener.failures.size() - 1));
+        assertEquals(0, credentials.revoked);
+        scheduler.tasks.get(0).run();
+        assertEquals(2, credentials.refreshes); credentials.refreshed();
+        assertEquals(2, wires.size()); wires.get(1).events.connected();
+        assertEquals(2, listener.connected); assertFalse(scheduler.closed);
+    }
+    @Test public void logoutCancelsPendingReauthenticationRetry() {
+        Wire wire = connect(); wire.events.disconnected("TOKEN_EXPIRED");
+        credentials.completion.onFailure(new ChatFailure("OFFLINE"));
+        assertEquals(1, scheduler.tasks.size());
+        credentials.logout();
+        assertTrue(scheduler.tasks.get(0).cancelled); assertTrue(scheduler.closed);
+        scheduler.tasks.get(0).run();
+        assertEquals(1, credentials.refreshes); assertEquals(1, wires.size());
+        assertEquals(1, listener.connected);
+    }
+    @Test public void reauthenticationRetriesAreBounded() {
+        connect().events.disconnected("TOKEN_EXPIRED");
+        for (int attempt = 1; attempt <= 6; attempt++) {
+            credentials.completion.onFailure(new ChatFailure("NETWORK_ERROR"));
+            if (attempt < 6) scheduler.tasks.get(attempt - 1).run();
+        }
+        assertEquals(5, scheduler.tasks.size()); assertTrue(scheduler.closed);
     }
     @Test public void malformedCandidateSizeIncludesEncodedMetadata() {
         CallSignal ice = new CallSignal(USER, ROOM, SID, CallSignal.Type.ICE, null,

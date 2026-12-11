@@ -116,6 +116,53 @@ public final class ChatRealtime implements AutoCloseable {
             for (Room room : new ArrayList<>(rooms.values())) subscribe(room);
         }
     }
+    /** Explicit rejoin after the server removed and re-added this room within one session.
+     * The fenced handle stays dead; a fresh handle is created only after the authenticated
+     * metadata check succeeds. That check already authorizes the new surface; socket lease and
+     * catch-up resume in the background. Callers must not reuse a revoked Surface. */
+    public synchronized Subscription rejoin(String conversationId, ChatApi.Callback<Surface> completion) {
+        Objects.requireNonNull(completion);
+        if (!active()) { completion.onFailure(new ChatFailure("OFFLINE")); return Subscription.NONE; }
+        String id = ChatValues.id(conversationId);
+        Room room = rooms.get(id);
+        if (room != null && room.chat.snapshot().active) {
+            Surface surface = open(id);
+            completion.onSuccess(surface);
+            return surface;
+        }
+        Pending<Boolean> auth = new Pending<>(null, ok -> {
+            if (!ok) throw new IllegalArgumentException("Invalid metadata ACK");
+            completeRejoin(id, completion);
+        }, completion::onFailure);
+        auth.cancelled = () -> { if (active()) completion.onFailure(new ChatFailure("OFFLINE")); };
+        auth.start(cb -> http.conversation(scope, id, cb));
+        return auth;
+    }
+    private void completeRejoin(String id, ChatApi.Callback<Surface> completion) {
+        synchronized (ChatRealtime.this) {
+            if (!active()) { completion.onFailure(new ChatFailure("OFFLINE")); return; }
+            ChatRepository.Conversation fresh = repository.reauthorizeConversation(scope, id);
+            Room room = rooms.get(id);
+            if (room != null && room.chat != fresh) {
+                // Fence the stale room so a late surface close cannot release the new lease.
+                room.subscribed = false; room.changingLease = false; room.authorized = false;
+                for (Surface stale : new ArrayList<>(room.surfaces)) {
+                    stale.closed = true; stale.visible.clear(); stale.readiness = null;
+                }
+                room.surfaces.clear();
+                room = null;
+            }
+            if (room == null) {
+                room = new Room(fresh);
+                rooms.put(id, room);
+            }
+            Surface surface = new Surface(room, null);
+            room.surfaces.add(surface);
+            if (online && room.surfaces.size() == 1 && !room.subscribed) subscribe(room);
+            completion.onSuccess(surface);
+        }
+    }
+
     public synchronized Presence activity(String userId) {
         return active() && online ? presence.get(userId) : null; // null means UNKNOWN
     }
@@ -450,6 +497,7 @@ public final class ChatRealtime implements AutoCloseable {
         final Consumer<ChatFailure> error;
         Subscription handle;
         boolean done, leaseCommand;
+        Runnable cancelled;
         Pending(Room room, Consumer<T> success, Consumer<ChatFailure> error) {
             this.room = room; this.success = success; this.error = error; pending.add(this);
         }
@@ -491,8 +539,12 @@ public final class ChatRealtime implements AutoCloseable {
         }
         public void close() {
             synchronized (ChatRealtime.this) {
+                boolean incomplete = !done;
                 done = true; pending.remove(this);
                 if (handle != null) { handle.close(); handle = null; }
+                if (incomplete && cancelled != null) {
+                    Runnable notify = cancelled; cancelled = null; notify.run();
+                }
             }
         }
     }

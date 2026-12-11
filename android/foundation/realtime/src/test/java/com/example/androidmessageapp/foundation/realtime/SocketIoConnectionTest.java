@@ -41,6 +41,15 @@ public class SocketIoConnectionTest {
         } finally { engine.close(); }
     }
 
+    @Test public void nativeDisconnectReasonsReachCoordinatorAsValidatedCodes() {
+        assertEquals("SERVER_DISCONNECT", JavaSocketIoEngine.disconnectCode(new Object[]{"io server disconnect"}));
+        assertEquals("TRANSPORT_FAILURE", JavaSocketIoEngine.disconnectCode(new Object[]{"transport close"}));
+        assertEquals("TRANSPORT_FAILURE", JavaSocketIoEngine.disconnectCode(new Object[]{"ping timeout"}));
+        assertEquals("DISCONNECTED", JavaSocketIoEngine.disconnectCode(new Object[]{"io client disconnect"}));
+        assertEquals("DISCONNECTED", JavaSocketIoEngine.disconnectCode(new Object[]{"private reason"}));
+        assertEquals("DISCONNECTED", JavaSocketIoEngine.disconnectCode(null));
+    }
+
     @Test public void nativeHandshakeErrorsExposeOnlyValidatedCode() throws Exception {
         JSONObject error = new JSONObject().put("message", "private")
                 .put("data", new JSONObject().put("code", "TOKEN_EXPIRED"));

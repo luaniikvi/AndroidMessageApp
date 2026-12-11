@@ -24,7 +24,7 @@ final class JavaSocketIoEngine implements SocketIoConnection.Engine {
 
     @Override public void start(Events events) {
         socket.on(Socket.EVENT_CONNECT, args -> events.connected());
-        socket.on(Socket.EVENT_DISCONNECT, args -> events.disconnected("DISCONNECTED"));
+        socket.on(Socket.EVENT_DISCONNECT, args -> events.disconnected(disconnectCode(args)));
         socket.on(Socket.EVENT_CONNECT_ERROR, args -> events.disconnected(connectionError(args)));
         for (String name : new String[]{"message.created", "message.recalled", "message.reactionChanged",
                 "message.pinChanged", "receipt.updated", "typing.changed", "presence.changed",
@@ -33,6 +33,19 @@ final class JavaSocketIoEngine implements SocketIoConnection.Engine {
             socket.on(name, args -> events.event(name, args.length == 1 ? args[0] : null));
         }
         socket.connect();
+    }
+
+    /** The library destroys the socket on a server DISCONNECT and never reconnects it, so the
+     * server-initiated reason must reach the session coordinator to drive a bounded reauth. */
+    static String disconnectCode(Object[] args) {
+        if (args == null || args.length != 1 || !(args[0] instanceof String))
+            return "DISCONNECTED";
+        String reason = (String) args[0];
+        if ("io server disconnect".equals(reason)) return "SERVER_DISCONNECT";
+        if ("transport close".equals(reason) || "transport error".equals(reason)
+                || "ping timeout".equals(reason) || "parse error".equals(reason)
+                || "forced close".equals(reason)) return "TRANSPORT_FAILURE";
+        return "DISCONNECTED";
     }
 
     static String connectionError(Object[] args) {
