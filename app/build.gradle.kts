@@ -19,6 +19,7 @@ android {
         require(endpoint.none { it == '"' || it == '\\' || it.isISOControl() })
         buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
 
+        testInstrumentationRunnerArguments["notAnnotation"] = "com.example.androidmessageapp.shell.LiveMainOnly"
         testInstrumentationRunner = providers.gradleProperty("chatHostRunner").orElse(
             "androidx.test.runner.AndroidJUnitRunner").get()
         javaCompileOptions {
