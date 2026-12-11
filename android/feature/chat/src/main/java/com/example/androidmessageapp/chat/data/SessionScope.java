@@ -4,6 +4,10 @@ package com.example.androidmessageapp.chat.data;
 public final class SessionScope {
     public final String userId;
     public final long generation;
+    private volatile boolean valid = true;
+
+    boolean valid() { return valid; }
+    void invalidate() { valid = false; }
 
     /** The scope carries no credential; adapters may construct a test scope. */
     public SessionScope(String userId, long generation) {

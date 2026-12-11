@@ -70,6 +70,12 @@ AutoCloseable {
         synchronized (sessions) { return sessions.identityEpoch(); }
     }
 
+    /** Bind session-scoped realtime to this HTTP client's store and HTTPS origin. */
+    public URI sessionOrigin(SessionStore expected) {
+        if (sessions != expected) throw new IllegalArgumentException("Different session store");
+        return URI.create(base.getScheme() + "://" + base.getRawAuthority());
+    }
+
     Api.Task requestResponse(long identity, String method, String path, JSONObject body, Api.Callback callback) {
         synchronized (sessions) {
             if (identity == sessions.identityEpoch() && sessions.token() != null) {

@@ -63,6 +63,7 @@ public final class ChatRepository implements AutoCloseable {
 
     @Override
     public synchronized void close() {
+        if (session != null) session.invalidate();
         session = null;
         List<Conversation> previous = new ArrayList<>(conversations.values());
         conversations.clear();
@@ -72,13 +73,13 @@ public final class ChatRepository implements AutoCloseable {
     }
 
     private void requireSession(SessionScope expected) {
-        if (session == null || session != expected) {
+        if (session == null || session != expected || !session.valid()) {
             throw new IllegalStateException("Inactive chat session");
         }
     }
 
     public synchronized boolean isActive(SessionScope expected) {
-        return session != null && session == expected;
+        return session != null && session == expected && session.valid();
     }
 
     /** Metadata for HttpAttachmentApi from authoritative rows in this activation only.
@@ -146,7 +147,7 @@ public final class ChatRepository implements AutoCloseable {
         public SessionScope sessionScope() { return scope; }
 
         private boolean active() {
-            return valid && scope == session;
+            return valid && scope == session && scope.valid();
         }
 
         private void requireActive() {

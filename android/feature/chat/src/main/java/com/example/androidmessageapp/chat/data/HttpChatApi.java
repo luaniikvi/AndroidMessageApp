@@ -197,7 +197,7 @@ public final class HttpChatApi implements ChatApi, ChatFileApi, ChatActions.Api,
         Pending<T> call = new Pending<>(callback);
         boolean active;
         synchronized (this) {
-            active = !closed && scope != null && scope == expected;
+            active = !closed && scope != null && scope == expected && scope.valid();
             if (active) pending.add(call);
         }
         if (!active) {
