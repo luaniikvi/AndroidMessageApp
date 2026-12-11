@@ -1,6 +1,7 @@
 package com.example.androidmessageapp.feature.calls.media;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -18,6 +19,7 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /** Serial signaling/media operations; Activity renderers are attached separately from capture. */
 public final class WebRtcMediaEngine implements MediaEngine {
@@ -44,8 +46,19 @@ public final class WebRtcMediaEngine implements MediaEngine {
     private boolean audioConfigured;
     private AudioFocusRequest audioFocus;
     private final List<IceCandidate> bufferedIce = new ArrayList<>();
+    private final boolean diagnostics, relayOnly;
     public WebRtcMediaEngine(Context context) {
+        this(context, false, false);
+    }
+    private WebRtcMediaEngine(Context context, boolean diagnostics, boolean relayOnly) {
         this.context = context.getApplicationContext(); audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        this.diagnostics = diagnostics; this.relayOnly = relayOnly;
+    }
+    /** Debug harness only; release builds refuse diagnostics. */
+    public static WebRtcMediaEngine forDiagnostics(Context context, boolean relayOnly) {
+        Context app = context.getApplicationContext();
+        if (app == null || (app.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) throw new IllegalArgumentException("Media diagnostics require a debuggable app");
+        return new WebRtcMediaEngine(app, true, relayOnly);
     }
     private void post(Runnable task) { if (!closed.get()) { try { serial.execute(() -> { if (!closed.get()) { try { task.run(); } catch (RuntimeException e) { emit(() -> listener.failed()); } } }); } catch (java.util.concurrent.RejectedExecutionException ignored) { } } }
     private void emit(Runnable task) { main.post(() -> { if (!closed.get() && listener != null) task.run(); }); }
@@ -63,8 +76,7 @@ public final class WebRtcMediaEngine implements MediaEngine {
             egl = EglBase.create();
             factory = PeerConnectionFactory.builder().setVideoEncoderFactory(new DefaultVideoEncoderFactory(egl.getEglBaseContext(), true, true))
                     .setVideoDecoderFactory(new DefaultVideoDecoderFactory(egl.getEglBaseContext())).createPeerConnectionFactory();
-            PeerConnection.RTCConfiguration rtc = new PeerConnection.RTCConfiguration(servers);
-            rtc.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
+            PeerConnection.RTCConfiguration rtc = configuration(servers);
             peer = factory.createPeerConnection(rtc, new PeerConnection.Observer() {
                 public void onSignalingChange(PeerConnection.SignalingState state) { }
                 public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
@@ -121,13 +133,37 @@ public final class WebRtcMediaEngine implements MediaEngine {
         }
         return result;
     }
+    private PeerConnection.RTCConfiguration configuration(List<PeerConnection.IceServer> servers) {
+        PeerConnection.RTCConfiguration rtc = new PeerConnection.RTCConfiguration(servers);
+        rtc.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
+        IceDiagnostics.relayOnly(rtc, diagnostics && relayOnly);
+        return rtc;
+    }
     @Override public void updateIceConfig(JSONObject config, Runnable updated) { post(() -> {
         if (peer == null) return;
         try {
-            PeerConnection.RTCConfiguration rtc = new PeerConnection.RTCConfiguration(iceServers(config)); rtc.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
+            PeerConnection.RTCConfiguration rtc = configuration(iceServers(config));
             if (peer.setConfiguration(rtc)) emit(updated); else emit(() -> listener.failed());
         } catch (JSONException e) { emit(() -> listener.failed()); }
     }); }
+    /** Debug harness only: returns address-free selected-pair evidence without affecting call lifecycle. */
+    public void selectedCandidatePair(Consumer<IceDiagnostics.CandidatePair> result) {
+        if (!diagnostics) throw new IllegalStateException();
+        Objects.requireNonNull(result);
+        if (closed.get()) return;
+        try {
+            serial.execute(() -> {
+                if (closed.get()) return;
+                PeerConnection current = peer;
+                if (current == null) { deliver(result, IceDiagnostics.CandidatePair.unavailable()); return; }
+                try { current.getStats(report -> deliver(result, IceDiagnostics.selectedCandidatePair(report))); }
+                catch (RuntimeException e) { deliver(result, IceDiagnostics.CandidatePair.unavailable()); }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) { }
+    }
+    private void deliver(Consumer<IceDiagnostics.CandidatePair> result, IceDiagnostics.CandidatePair pair) {
+        main.post(() -> { if (!closed.get()) result.accept(pair); });
+    }
     @Override public void offer(boolean restart) { post(() -> {
         if (peer == null) return;
         remoteSet = false; bufferedIce.clear(); long generation = ++descriptionGeneration;

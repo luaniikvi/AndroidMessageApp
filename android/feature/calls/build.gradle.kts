@@ -10,4 +10,7 @@ android {
     }
 
 }
-dependencies { api(project(":foundation:ui")) }
+dependencies {
+    api(project(":foundation:ui"))
+    testImplementation(libs.junit)
+}
