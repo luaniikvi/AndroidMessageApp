@@ -14,7 +14,8 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class ChatHostTestApplication extends Application implements DeviceHost,
-        com.example.member3.identity.IdentityHost, com.example.member3.identity.AvatarHost {
+        com.example.member3.identity.IdentityHost, com.example.member3.identity.AvatarHost,
+        com.example.member3.device.DeviceSettingsFragment.SettingsHost {
     ChatDemo.Harness demo;
     final Map<String, String> visible = new HashMap<>();
     final java.util.List<ChatSurfaceFactory.Host> created = new java.util.ArrayList<>();
@@ -22,6 +23,9 @@ public final class ChatHostTestApplication extends Application implements Device
     private ChatSurfaceFactory factory;
     final java.util.List<String> identityRequests = new java.util.ArrayList<>();
     int authenticatedCount;
+    int preferencesChangedCount;
+    int closeBubblesCount;
+    int themeMode;
 
     void prepareIdentity(boolean authenticated) throws Exception {
         store = HostTestSession.create(UUID.randomUUID().toString());
@@ -67,7 +71,9 @@ public final class ChatHostTestApplication extends Application implements Device
     @Override public ChatSurfaceFactory chatSurfaces() { return factory; }
     @Override public SessionStore sessionStore() { return store; }
     @Override public Api deviceApi() { throw new AssertionError("Host lifecycle must not send network requests"); }
-    @Override public void themeChanged(int mode) { }
+    @Override public void themeChanged(int mode) { themeMode = mode; }
+    @Override public void devicePreferencesChanged() { preferencesChangedCount++; }
+    @Override public void closeBubbles() { closeBubblesCount++; }
     @Override public void openConversation(String id) { throw new AssertionError("Unexpected navigation"); }
     @Override public void incomingCall(Map<String, String> payload) { throw new AssertionError("Unexpected call"); }
 }
