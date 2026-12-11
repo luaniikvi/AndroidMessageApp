@@ -15,11 +15,12 @@ import com.example.androidmessageapp.foundation.contracts.Route;
 import com.example.androidmessageapp.foundation.contracts.SessionProvider;
 import com.google.android.material.appbar.MaterialToolbar;
 
-/** Launcher and route placeholders, separate from every owner's feature implementation. */
+/** Launcher observes Application startup before binding the authenticated shell. */
 public final class ShellActivity extends AppCompatActivity {
     private static final String ROUTE = "n4_shell_route";
     private ShellBootstrap bootstrap;
     private Route placeholder;
+    private StartupHost startupHost;
 
     public static Intent placeholder(Context context, Route route) {
         return new Intent(context, ShellActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -50,6 +51,10 @@ public final class ShellActivity extends AppCompatActivity {
         }
         findViewById(R.id.n4_shell_auth).setOnClickListener(view -> open(Route.of(Route.Name.Auth, null)));
         findViewById(R.id.n4_shell_retry).setOnClickListener(view -> {
+            if (startupHost != null && startupHost.startup().state().getValue() == ProductionBootstrap.State.FAILED) {
+                startupHost.startup().retry();
+                return;
+            }
             ShellBootstrap latest = ShellBootstrap.current();
             if (latest != null) latest.retryIntegration();
         });
@@ -67,11 +72,35 @@ public final class ShellActivity extends AppCompatActivity {
     @Override protected void onStart() {
         super.onStart();
         if (placeholder != null) return;
+        if (getApplication() instanceof StartupHost) {
+            startupHost = (StartupHost) getApplication();
+            startupHost.startup().state().removeObservers(this);
+            startupHost.startup().state().observe(this, this::renderStartup);
+            return;
+        }
+        bindShell();
+    }
+
+    private void bindShell() {
         ShellBootstrap latest = ShellBootstrap.current();
         if (bootstrap != latest && bootstrap != null) bootstrap.state().removeObservers(this);
         bootstrap = latest;
         if (bootstrap == null) render(null);
         else { bootstrap.state().removeObservers(this); bootstrap.state().observe(this, this::render); }
+    }
+
+    private void renderStartup(ProductionBootstrap.State state) {
+        if (bootstrap != null) bootstrap.state().removeObservers(this);
+        bootstrap = null;
+        if (state == ProductionBootstrap.State.READY) { bindShell(); return; }
+        render(null);
+        boolean anonymous = state == ProductionBootstrap.State.ANONYMOUS;
+        boolean failed = state == ProductionBootstrap.State.FAILED;
+        ((TextView) findViewById(R.id.n4_shell_status)).setText(
+                failed ? R.string.n4_shell_startup_failed : anonymous ? R.string.n4_shell_needs_session
+                        : R.string.n4_shell_restoring);
+        findViewById(R.id.n4_shell_auth).setVisibility(anonymous ? View.VISIBLE : View.GONE);
+        findViewById(R.id.n4_shell_retry).setVisibility(failed ? View.VISIBLE : View.GONE);
     }
 
     private void render(ShellBootstrap.State state) {
@@ -86,6 +115,11 @@ public final class ShellActivity extends AppCompatActivity {
     }
 
     private void open(Route route) {
+        if (route.name == Route.Name.Auth && startupHost != null) {
+            if (startupHost.startup().state().getValue() == ProductionBootstrap.State.ANONYMOUS)
+                startupHost.openAuthentication();
+            return;
+        }
         ShellBootstrap latest = ShellBootstrap.current();
         if (latest != null) latest.navigator().open(route);
         else startActivity(placeholder(this, route));
