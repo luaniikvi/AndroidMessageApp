@@ -81,6 +81,29 @@ public class LiveMainApplicationTest {
         click(auth, com.example.member3.identity.R.id.primary);
         click(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.n4_shell_conversations);
     }
+    private void harness(String path) throws Exception {
+        HttpsURLConnection request = (HttpsURLConnection) new java.net.URL("https://localhost:31443/__test/" + path).openConnection();
+        request.setConnectTimeout(10000); request.setReadTimeout(10000);
+        try { assertEquals(204, request.getResponseCode()); } finally { request.disconnect(); }
+    }
+    private void received(Activity chat, String expected) throws Exception {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(40);
+        java.util.concurrent.atomic.AtomicBoolean found = new java.util.concurrent.atomic.AtomicBoolean();
+        do {
+            instrumentation.runOnMainSync(() -> found.set(containsText(chat.getWindow().getDecorView(), expected)));
+            if (found.get()) return;
+            Thread.sleep(100);
+        } while (System.nanoTime() < deadline);
+        fail("Peer message not rendered: " + expected);
+    }
+    private boolean containsText(View view, String expected) {
+        if (view instanceof TextView && ((TextView) view).getText().toString().contains(expected)) return true;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) if (containsText(group.getChildAt(i), expected)) return true;
+        }
+        return false;
+    }
     private SSLSocketFactory previous;
     private SSLContext previousContext;
     @Before public void trustHarnessCertificate() throws Exception {
@@ -92,6 +115,12 @@ public class LiveMainApplicationTest {
         TrustManagerFactory managers = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         managers.init(trust);
         SSLContext tls = SSLContext.getInstance("TLS"); tls.init(null, managers.getTrustManagers(), null);
+        // Socket.IO uses OkHttp's trust manager rather than HttpsURLConnection defaults.
+        // Trust only the harness certificate in this test process; hostname checks stay enabled.
+        okhttp3.OkHttpClient sockets = new okhttp3.OkHttpClient.Builder().sslSocketFactory(tls.getSocketFactory(),
+                (X509TrustManager) managers.getTrustManagers()[0]).build();
+        io.socket.client.IO.setDefaultOkHttpCallFactory(sockets);
+        io.socket.client.IO.setDefaultOkHttpWebSocketFactory(sockets);
         previous = HttpsURLConnection.getDefaultSSLSocketFactory();
         previousContext = SSLContext.getDefault();
         // Only this instrumentation process trusts the ephemeral cert; hostname checks stay enabled.
@@ -99,6 +128,8 @@ public class LiveMainApplicationTest {
         HttpsURLConnection.setDefaultSSLSocketFactory(tls.getSocketFactory());
     }
     @After public void restoreTlsDefaults() {
+        io.socket.client.IO.setDefaultOkHttpCallFactory(null);
+        io.socket.client.IO.setDefaultOkHttpWebSocketFactory(null);
         if (previous != null) HttpsURLConnection.setDefaultSSLSocketFactory(previous);
         if (previousContext != null) SSLContext.setDefault(previousContext);
     }
@@ -139,6 +170,8 @@ public class LiveMainApplicationTest {
                 Thread.sleep(100);
             } while (System.nanoTime() < sentDeadline);
             assertTrue("Send did not clear composer", sent.get());
+            harness("peer-send"); received(chat, "Peer live message");
+            harness("socket-outage"); received(chat, "Peer reconnect message");
             back(chat); screen(com.example.androidmessageapp.feature.n4.ui.N4Activity.class); back(list);
             Activity shell = screen(ShellActivity.class);
             click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_profile);

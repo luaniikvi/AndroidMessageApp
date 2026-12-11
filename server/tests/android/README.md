@@ -49,3 +49,14 @@ platform hostname verification stays enabled. The opt-in `LiveMainOnly` annotati
 excludes this test from normal offline instrumentation. The harness clears app data
 on its selected disposable emulator before and after phases. It sends no real push
 notifications and does not verify FCM or TURN.
+
+
+The main journey also receives a message from a synthetic peer through the real
+session-owned realtime connection, then loses Socket.IO polling for five seconds
+while the peer sends another message. The visible chat must recover that message.
+The local TLS proxy exercises HTTPS polling; WebSocket upgrade is not certified.
+CI runs this harness in `android-main-apk` on PR merge commits, merge groups and
+main pushes. `android-required` and `backend-required` fail if an essential job
+fails, is cancelled or is skipped. Repository protection should require these two
+checks plus `contracts`; changing protection settings is separate from editing
+workflows. Local actionlint/script tests are not a GitHub Actions run.

@@ -161,3 +161,24 @@ jobs:
         run: npm --prefix src/messaging run test:postgres
       - name: Run N1 + N2 PostgreSQL HTTP and Socket.IO smoke
         run: npm run test:server
+
+  backend-required:
+    if: always()
+    needs: [ownership, server, migrations, detect-integration-inputs, backend-integration]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require integrated candidate checks
+        env:
+          EVENT: ${{ github.event_name }}
+          OWNERSHIP: ${{ needs.ownership.result }}
+          SERVER: ${{ needs.server.result }}
+          MIGRATIONS: ${{ needs.migrations.result }}
+          DETECTOR: ${{ needs.detect-integration-inputs.result }}
+          INTEGRATION: ${{ needs.backend-integration.result }}
+          REQUIRE_N2: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main' }}
+        run: |
+          test "$SERVER" = success
+          test "$MIGRATIONS" = success
+          test "$DETECTOR" = success
+          if test "$EVENT" = pull_request; then test "$OWNERSHIP" = success; fi
+          if test "$REQUIRE_N2" = true; then test "$INTEGRATION" = success; fi

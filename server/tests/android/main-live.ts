@@ -4,6 +4,8 @@ import { tmpdir, homedir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { createServer } from 'node:https';
 import { request } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import type { Socket } from 'node:net';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { withTestDatabase } from '../domain/database-host.js';
@@ -27,6 +29,12 @@ await withTestDatabase(async database => {
   let reversed = false;
   const responses = new Map<string, number>();
   const proxy = createServer();
+  let conversationId = '';
+  let peerToken = '';
+  let socketBlockedUntil = 0;
+  let outages = 0;
+  let peerMessages = 0;
+  const pollingConnections = new Set<Socket>();
   let rejectLogin = false;
   let rejectedLogins = 0;
   try {
@@ -35,7 +43,28 @@ await withTestDatabase(async database => {
       '-keyout', join(directory, 'key.pem'), '-out', join(directory, 'cert.pem')], { stdio: 'ignore' });
     proxy.setSecureContext({ key: await readFile(join(directory, 'key.pem')), cert: await readFile(join(directory, 'cert.pem')) });
     const base = await host.app.listen({ host: '127.0.0.1', port: 0 });
-    proxy.on('request', (incoming, outgoing) => {
+    proxy.on('request', async (incoming, outgoing) => {
+      if (incoming.url === '/__test/peer-send' || incoming.url === '/__test/socket-outage') {
+        const outage = incoming.url.endsWith('socket-outage');
+        if (outage) {
+          outages++;
+          socketBlockedUntil = Date.now() + 5000;
+          for (const socket of pollingConnections) socket.destroy();
+        }
+        const response = await host.app.inject({ method: 'POST',
+          url: `/api/v1/conversations/${conversationId}/messages`,
+          headers: { authorization: `Bearer ${peerToken}` },
+          payload: { type: 'TEXT', text: outage ? 'Peer reconnect message' : 'Peer live message', clientMessageId: randomUUID() } });
+        peerMessages++;
+        outgoing.writeHead(response.statusCode === 201 ? 204 : 500); outgoing.end(); return;
+      }
+      if (incoming.url?.startsWith('/socket.io/')) {
+        if (!pollingConnections.has(incoming.socket)) {
+          pollingConnections.add(incoming.socket);
+          incoming.socket.once('close', () => pollingConnections.delete(incoming.socket));
+        }
+        if (Date.now() < socketBlockedUntil) { outgoing.writeHead(503); outgoing.end(); return; }
+      }
       if (incoming.method === 'GET' && incoming.url === '/__test/recover') {
         assert.ok(rejectLogin && rejectedLogins > 0, 'Recovery must follow a failed login');
         rejectLogin = false; outgoing.writeHead(204); outgoing.end(); return;
@@ -66,13 +95,14 @@ await withTestDatabase(async database => {
     const direct = await host.app.inject({ method: 'POST', url: '/api/v1/conversations/direct',
       headers: { authorization: `Bearer ${owner.accessToken}` }, payload: { peerId: peer.user.id } });
     assert.equal(direct.statusCode, 201);
+    conversationId = direct.json().data.id; peerToken = peer.accessToken;
     const cert = (await readFile(join(directory, 'cert.pem'))).toString('base64');
     const args = [':app:assembleDebug', ':app:assembleDebugAndroidTest',
       '-PappApiBaseUrl=https://localhost:31443/api/v1/',
       '--max-workers=2', '--console=plain'];
     const child = process.platform === 'win32'
       ? spawn('cmd.exe', ['/d', '/s', '/c', `gradlew.bat ${args.join(' ')}`], { cwd: resolve('..'), stdio: 'inherit', timeout: 300000 })
-      : spawn('./gradlew', args, { cwd: resolve('..'), stdio: 'inherit', timeout: 300000 });
+      : spawn('bash', ['gradlew', ...args], { cwd: resolve('..'), stdio: 'inherit', timeout: 300000 });
     const [exit] = await once(child, 'exit');
     if (exit !== 0) throw new Error(`Main APK acceptance failed (${exit})`);
     const root = resolve('..');
@@ -80,9 +110,9 @@ await withTestDatabase(async database => {
     const reports = resolve(root, 'app/build/reports/live-main');
     await mkdir(reports, { recursive: true });
     // This harness explicitly requires a disposable emulator; isolate and clean only its app data.
-    assert.match(execFileSync(adb, [...adbArgs, 'shell', 'pm', 'clear', packageName], { encoding: 'utf8' }), /Success/);
     execFileSync(adb, [...adbArgs, 'install', '-r', resolve(root, 'app/build/outputs/apk/debug/app-debug.apk')], { stdio: 'inherit' });
     execFileSync(adb, [...adbArgs, 'install', '-r', resolve(root, 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk')], { stdio: 'inherit' });
+    assert.match(execFileSync(adb, [...adbArgs, 'shell', 'pm', 'clear', packageName], { encoding: 'utf8' }), /Success/);
     // Keep the installed package and its encrypted session across host-controlled phases.
     const phase = async (method: string) => {
       const runner = spawn(adb, [...adbArgs, 'shell', 'am', 'instrument', '-w', '-r',
@@ -125,6 +155,8 @@ await withTestDatabase(async database => {
     assert.ok([...responses].some(([key]) => key.startsWith('GET /api/v1/conversations?') && key.endsWith(' 200')));
     assert.ok([...responses].some(([key]) => key.startsWith('POST /api/v1/conversations/') && key.endsWith('/messages 201')));
     assert.ok([...responses].some(([key]) => key.startsWith('GET /api/v1/users?') && key.endsWith(' 200')));
+    assert.equal(peerMessages, 2); assert.equal(outages, 1);
+    assert.ok([...responses].some(([key]) => key.startsWith('GET /socket.io/') && key.endsWith(' 200')));
     console.log('PASS main APK HTTPS: launcher journey/process-death restore/connection failure retry');
   } finally {
     if (reversed) execFileSync(adb, [...adbArgs, 'reverse', '--remove', 'tcp:31443']);
