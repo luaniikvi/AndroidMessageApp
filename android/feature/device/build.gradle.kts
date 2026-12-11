@@ -7,6 +7,7 @@ android {
  buildFeatures { viewBinding = true }
 }
 dependencies {
+    implementation(project(":feature:chat"))
     api(project(":foundation:network"))
     api(project(":foundation:contracts"))
     implementation("androidx.appcompat:appcompat:1.8.0")

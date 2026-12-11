@@ -19,6 +19,7 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import com.example.member3.network.Api;
 import com.example.member3.network.ApiFailure;
+import com.example.androidmessageapp.chat.view.ChatSurfaceSession;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -40,6 +41,9 @@ implements AutoCloseable {
     private final SharedPreferences ledger;
     private final NotificationPolicy dedup = new NotificationPolicy();
     private final Set<String> visible = new HashSet<String>();
+    private final Set<String> legacyVisible = new HashSet<String>();
+    private final Set<String> surfaceVisible = new HashSet<String>();
+    private final DeviceChatVisibility chatVisibility = new DeviceChatVisibility(this::setSurfaceConversations);
     private final Runnable cleanup;
     private final Map<String, Api.Task> pending = new HashMap<String, Api.Task>();
     private int epoch;
@@ -54,8 +58,24 @@ implements AutoCloseable {
     }
 
     public synchronized void setVisibleConversations(Collection<String> ids) {
-        this.visible.clear();
-        this.visible.addAll(ids);
+        this.legacyVisible.clear();
+        this.legacyVisible.addAll(ids);
+        updateVisible();
+    }
+
+    /** Shared chat-surface visibility feed; retains conversation ids, never host Activities. */
+    public ChatSurfaceSession.Visibility chatVisibility() { return chatVisibility; }
+
+    private synchronized void setSurfaceConversations(Collection<String> ids) {
+        surfaceVisible.clear();
+        surfaceVisible.addAll(ids);
+        updateVisible();
+    }
+
+    private void updateVisible() {
+        visible.clear();
+        visible.addAll(legacyVisible);
+        visible.addAll(surfaceVisible);
     }
 
     public boolean permission() {
@@ -211,6 +231,8 @@ implements AutoCloseable {
         this.pending.clear();
         this.dedup.clear();
         this.ledger.edit().clear().apply();
+        this.legacyVisible.clear();
+        this.chatVisibility.clear();
         this.visible.clear();
         this.settings.clearAccount();
         this.dismissNotifications();

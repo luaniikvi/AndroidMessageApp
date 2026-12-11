@@ -41,8 +41,8 @@ extends AppCompatActivity {
             this.finish();
             return;
         }
-        ChatSurfaceFactory.Host kind = (Build.VERSION.SDK_INT >= 31
-                ? isLaunchedFromBubble() : getIntent().getBooleanExtra("bubble", false))
+        ChatSurfaceFactory.Host kind = ((Build.VERSION.SDK_INT >= 31 && isLaunchedFromBubble())
+                || getIntent().getBooleanExtra("bubble", false))
                 ? ChatSurfaceFactory.Host.BUBBLE : ChatSurfaceFactory.Host.MAIN;
         surface = host.chatSurfaces().create(this, conversation, kind, this, this);
         View view = surface.view();

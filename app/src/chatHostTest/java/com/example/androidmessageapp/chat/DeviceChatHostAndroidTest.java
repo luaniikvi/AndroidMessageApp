@@ -12,6 +12,7 @@ import com.example.androidmessageapp.feature.chat.R;
 import com.example.androidmessageapp.foundation.contracts.ChatSurfaceFactory;
 import com.example.member3.device.ChatRoute;
 import com.example.member3.device.DeviceChatActivity;
+import java.util.Collections;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -90,6 +91,26 @@ public class DeviceChatHostAndroidTest {
                 surface[0].close(); peer[0].lifecycle.setCurrentState(Lifecycle.State.DESTROYED);
                 peer[0].models.clear(); app.demo.close();
             });
+        }
+    }
+
+    @Test public void bubbleDestinationUsesTheSameHostFactoryAndClosesOnLogout() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        assertTrue(instrumentation.getTargetContext().getApplicationContext() instanceof ChatHostTestApplication);
+        ChatHostTestApplication app = (ChatHostTestApplication) instrumentation.getTargetContext().getApplicationContext();
+        instrumentation.runOnMainSync(() -> {
+            try { app.prepare(); } catch (Exception failure) { throw new AssertionError(failure); }
+        });
+        try (ActivityScenario<DeviceChatActivity> scenario = ActivityScenario.launch(
+                ChatRoute.intent(app, app.demo.conversation.id).putExtra("bubble", true))) {
+            assertEquals(Collections.singleton(app.demo.conversation.id),
+                    new java.util.HashSet<>(app.visible.values()));
+            assertEquals(ChatSurfaceFactory.Host.BUBBLE, app.created.get(0));
+            scenario.onActivity(activity -> app.sessionStore().clear());
+            instrumentation.waitForIdleSync();
+            assertTrue(app.visible.isEmpty());
+        } finally {
+            instrumentation.runOnMainSync(() -> app.demo.close());
         }
     }
 }
