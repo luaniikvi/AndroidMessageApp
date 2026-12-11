@@ -30,6 +30,7 @@ public class ProductionSessionAndroidTest {
                 try (ProductionSession scope = new ProductionSession(instrumentation.getTargetContext(),
                         store, api, work::add, Runnable::run)) {
                     assertTrue(scope.isActive());
+                    assertSame(scope, ProductionSession.current(store));
                     assertSame(scope.chat.client, dependencies(scope, store, api).realtime);
                     assertSame(scope.avatars, dependencies(scope, store, api).attachments);
                     assertEquals(1, work.size());
@@ -55,6 +56,8 @@ public class ProductionSessionAndroidTest {
                     public void onError(ApiError error) { fail("late error"); }
                 });
                 store.clear(); assertFalse(scope.isActive()); assertFalse(scope.chat.isActive());
+                try { ProductionSession.current(store); fail("disposed scope resolved"); }
+                catch (IllegalStateException expected) { }
                 for (Runnable action : new ArrayList<>(work)) action.run();
                 assertFalse(scope.chat.realtime.isOnline());
                 try { dependencies(scope, store, api); fail("closed binding accepted"); }
@@ -73,6 +76,7 @@ public class ProductionSessionAndroidTest {
                 try (ProductionSession current = new ProductionSession(instrumentation.getTargetContext(),
                         store, api, work::add, Runnable::run)) {
                     assertNotSame(old.chat, current.chat); assertTrue(current.isActive());
+                    assertSame(current, ProductionSession.current(store));
                     old.close(); assertTrue(current.isActive());
                 } finally { store.clear(); }
             }

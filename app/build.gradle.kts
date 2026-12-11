@@ -15,6 +15,9 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        val endpoint = providers.gradleProperty("appApiBaseUrl").orElse("").get()
+        require(endpoint.none { it == '"' || it == '\\' || it.isISOControl() })
+        buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
 
         testInstrumentationRunner = providers.gradleProperty("chatHostRunner").orElse(
             "androidx.test.runner.AndroidJUnitRunner").get()
@@ -56,6 +59,9 @@ android {
 dependencies {
     implementation(project(":app-shell"))
     implementation(project(":feature:chat"))
+    implementation(project(":feature:identity"))
+    implementation(project(":feature:device"))
+    implementation(project(":foundation:network"))
     // N4: declared directly; SDK, Java and existing dependencies are unchanged.
     implementation(libs.lifecycle.livedata)
     implementation(libs.lifecycle.viewmodel)

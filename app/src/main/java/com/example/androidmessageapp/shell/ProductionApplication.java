@@ -1,0 +1,95 @@
+package com.example.androidmessageapp.shell;
+
+import android.app.Application;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import androidx.appcompat.app.AppCompatDelegate;
+import com.example.androidmessageapp.BuildConfig;
+import com.example.androidmessageapp.chat.view.HostedChatSurfaceFactory;
+import com.example.androidmessageapp.foundation.contracts.*;
+import com.example.member3.device.*;
+import com.example.member3.identity.*;
+import com.example.member3.network.*;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Main APK composition. Credentials, HTTP and feature scopes have a single owner. */
+public final class ProductionApplication extends Application implements StartupHost, IdentityHost,
+        AvatarHost, DeviceHost, DeviceSettingsFragment.SettingsHost {
+    private SessionStore sessions;
+    private HttpApi api;
+    private ProductionBootstrap startup;
+    private DeviceCoordinator device;
+    private ChatSurfaceFactory surfaces;
+    private final ExecutorService storage = Executors.newSingleThreadExecutor();
+    private final ExecutorService io = Executors.newFixedThreadPool(2);
+
+    @Override public void onCreate() {
+        super.onCreate();
+        sessions = new SessionStore(this);
+        AppCompatDelegate.setDefaultNightMode(new DeviceSettings(this).theme());
+        Handler handler = new Handler(Looper.getMainLooper());
+        IdentityRoute identity = new IdentityRoute(this);
+        Map<Route.Name, RouteRegistry.Entry> entries = new EnumMap<>(Route.Name.class);
+        for (Route.Name name : new Route.Name[] {Route.Name.Auth, Route.Name.Profile, Route.Name.People})
+            entries.put(name, identity);
+        entries.put(Route.Name.Settings, new SettingsRoute(this));
+        entries.put(Route.Name.Chat, new ChatRoute(this));
+        try { api = new HttpApi(BuildConfig.API_BASE_URL, sessions); }
+        catch (IllegalArgumentException invalidEndpoint) {
+            // Missing/invalid production configuration is visible and never selects a fake API.
+            startup = new ProductionBootstrap(sessions, storage, handler::post,
+                    () -> { throw new IllegalStateException("Configure HTTPS appApiBaseUrl"); },
+                    () -> { throw new IllegalStateException("HTTP unavailable"); });
+            startup.start();
+            return;
+        }
+        device = new DeviceCoordinator(this, this);
+        surfaces = new HostedChatSurfaceFactory(id -> ProductionSession.current(sessions).chatBinding(id),
+                device.chatVisibility(), context -> new ProductionChatNavigation(context, sessions));
+        startup = new ProductionBootstrap(this, sessions, api, storage, io, handler::post, entries);
+        startup.start();
+    }
+
+    @Override public ProductionBootstrap startup() { return startup; }
+    @Override public SessionStore sessionStore() { return sessions; }
+    @Override public Api identityApi() { return api; }
+    @Override public Api deviceApi() { return api; }
+    @Override public ChatSurfaceFactory chatSurfaces() { return surfaces; }
+    @Override public void openAuthentication() {
+        if (startup.state().getValue() == ProductionBootstrap.State.ANONYMOUS)
+            new IdentityRoute(this).open(Route.of(Route.Name.Auth, null));
+    }
+    @Override public void authenticated() {
+        startActivity(new Intent(this, ShellActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+    }
+    private void open(Route route) {
+        ShellBootstrap shell = ShellBootstrap.current();
+        if (shell == null) throw new IllegalStateException("Shell unavailable");
+        shell.navigator().open(route);
+    }
+    @Override public void openChat(String id) { open(Route.of(Route.Name.Chat, id)); }
+    @Override public void openConversation(String id) { openChat(id); }
+    @Override public void openSettings() { open(Route.of(Route.Name.Settings, null)); }
+    @Override public void logout() {
+        if (api == null) return;
+        device.unregister((data, error) -> { });
+        new SessionProviderAdapter(sessions, api).logout();
+    }
+    @Override public Api.Task loadAvatar(String id, Api.Callback callback) { return api.loadAvatar(id, callback); }
+    @Override public Api.Task uploadAvatar(Uri uri, Api.Callback callback) { return api.uploadAvatar(this, uri, callback); }
+    @Override public void themeChanged(int mode) { AppCompatDelegate.setDefaultNightMode(mode); }
+    @Override public void devicePreferencesChanged() {
+        if (!new DeviceSettings(this).enabled() || !new DeviceSettings(this).bubbles()) closeBubbles();
+    }
+    @Override public void closeBubbles() { if (device != null) device.dismissNotifications(); }
+    @Override public void incomingCall(Map<String, String> payload) {
+        ShellBootstrap shell = ShellBootstrap.current();
+        if (shell != null) shell.incoming(payload);
+    }
+}

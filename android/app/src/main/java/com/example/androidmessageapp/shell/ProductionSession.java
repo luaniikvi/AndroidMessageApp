@@ -56,6 +56,14 @@ public final class ProductionSession implements AutoCloseable {
         return !closed.get() && sessions.identityEpoch() == identity && chat.isActive();
     }
 
+    /** Current owned binding, resolved on each route/surface rather than cached across accounts. */
+    public static ProductionSession current(SessionStore sessions) {
+        ProductionSession value = ACTIVE.get(sessions);
+        if (value == null) throw new IllegalStateException("Feature binding unavailable");
+        value.requireActive();
+        return value;
+    }
+
     public ShellBootstrap.Dependencies dependencies(SessionProvider provider,
             Map<Route.Name, RouteRegistry.Entry> entries) {
         requireActive();
