@@ -77,7 +77,7 @@ export async function createMessagingHost(
                 : status >= 500
                   ? "INTERNAL_ERROR"
                   : "INVALID_REQUEST";
-        if (status >= 500) r.log.error(e);
+        if (status >= 500) r.log.error({ code: "MESSAGING_REQUEST_FAILED" }, "Messaging request failed");
         return reply
           .code(status)
           .send({

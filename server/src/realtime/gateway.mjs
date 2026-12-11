@@ -15,9 +15,9 @@ export function gateway(
   function track(work) {
     const task = Promise.resolve().then(work);
     pending.add(task);
-    task.then(() => pending.delete(task), (error) => {
+    task.then(() => pending.delete(task), () => {
       pending.delete(task);
-      console.error(error);
+      console.error({ code: "REALTIME_TASK_FAILED" });
     });
     return task;
   }

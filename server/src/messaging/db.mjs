@@ -17,7 +17,7 @@ export function postgres(pool) {
     },
   };
 }
-export function transactionRunner(db, onError = console.error) {
+export function transactionRunner(db, onError = () => console.error({ code: "AFTER_COMMIT_FAILED" })) {
   return (fn) => {
     const events = [];
     return db

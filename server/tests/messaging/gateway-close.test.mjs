@@ -64,3 +64,20 @@ test("gateway close also drains commands awaiting authorization", async () => {
   assert.equal((await ack.promise).requestId, "request");
   assert.equal(closed, true);
 });
+
+test("gateway background failures do not log private error contents", async () => {
+  const original = console.error, logged = [];
+  console.error = (...args) => logged.push(args);
+  let host;
+  try {
+    ({ host } = fixture({ getActivityPolicy: async () => {
+      throw new Error("private-token-query-and-sdp");
+    } }));
+    await new Promise(done => setImmediate(done));
+    await host.close();
+    assert.deepEqual(logged, [[{ code: "REALTIME_TASK_FAILED" }]]);
+  } finally {
+    if (host) await host.close();
+    console.error = original;
+  }
+});
