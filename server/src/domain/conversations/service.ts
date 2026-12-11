@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { ActorSession } from '../../foundation/auth.js';
 import type { Sql, Tx } from '../../foundation/db.js';
-import type { Conversation, ConversationPreferences } from '../../foundation/dto.js';
+import type { Conversation, ConversationPreferences, ConversationSummary } from '../../foundation/dto.js';
 import { AppError } from '../../foundation/errors.js';
 import { lockUsers, mutate } from '../../foundation/domain-tx.js';
 import { conversationUpdated } from '../../foundation/events.js';
 import type { PageQuery } from '../../foundation/pagination.js';
 import type { DomainDependencies } from '../module.js';
-import { ConversationRepository } from './repository.js';
+import { ConversationRepository, type ConversationRow } from './repository.js';
 
 export class ConversationService {
   readonly repository = new ConversationRepository();
@@ -17,10 +17,13 @@ export class ConversationService {
       await readTx.query('SELECT pg_advisory_xact_lock_shared(713101,2)');
       return this.project(actorId,id,readTx,readTx);
     });
+    return this.readProject(actorId, id, sql, tx);
+  }
+  private async readProject(actorId: string, id: string, sql: Sql, tx: Tx, summaryValue?: ConversationSummary, rowValue?: ConversationRow): Promise<Conversation> {
     const grant = await this.d.access.authorize(actorId, id, 'READ', tx);
-    const row = await this.repository.row(sql, actorId, id);
+    const row = rowValue ?? await this.repository.row(sql, actorId, id);
     if (!row) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy hội thoại');
-    const summary = (await this.d.messaging.chatSummary.getMany(actorId, [id], tx)).get(id);
+    const summary = summaryValue ?? (await this.d.messaging.chatSummary.getMany(actorId, [id], tx)).get(id);
     if (!summary) throw new AppError(503, 'SERVICE_UNAVAILABLE', 'ChatSummaryPort thiếu summary');
     const peerId = grant.memberIds.find(userId => userId !== actorId);
     const peer = row.type === 'DIRECT' && peerId ? await this.d.access.getUserPublic(actorId, peerId, tx) : null;
@@ -53,15 +56,20 @@ export class ConversationService {
       await tx.query('SELECT pg_advisory_xact_lock_shared(713101,2)');
       return this.d.pagination.page(tx, actor.userId, JSON.stringify(['conversations', q, includeHidden]), query, async () => {
         const ids = await this.repository.ids(tx, actor.userId, includeHidden);
+        const summaries = await this.d.messaging.chatSummary.getMany(actor.userId, ids, tx);
         const values: Conversation[] = [];
-        for (const id of ids) values.push(await this.project(actor.userId, id, tx, tx));
+        for (const id of ids) {
+          const summary = summaries.get(id);
+          if (!summary) throw new AppError(503, 'SERVICE_UNAVAILABLE', 'ChatSummaryPort thiếu summary');
+          values.push(await this.readProject(actor.userId, id, tx, tx, summary));
+        }
         return values.filter(value => value.title.toLocaleLowerCase().includes(q.toLocaleLowerCase()))
           .sort((a, b) => Number(b.preferences.pinned) - Number(a.preferences.pinned)
             || (b.summary.lastMessageAt ?? b.createdAt).localeCompare(a.summary.lastMessageAt ?? a.createdAt) || a.id.localeCompare(b.id)).map(value => value.id);
       }, async id => {
         // Snapshot giữ thứ tự, luôn đọc lại membership/privacy để không lộ dữ liệu sau revoke.
         const row = await this.repository.row(tx, actor.userId, id);
-        return row && (includeHidden || !row.hidden) ? this.project(actor.userId, id, tx, tx) : null;
+        return row && (includeHidden || !row.hidden) ? this.readProject(actor.userId, id, tx, tx, undefined, row) : null;
       });
     });
   }

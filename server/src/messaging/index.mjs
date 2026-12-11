@@ -27,16 +27,7 @@ export async function createMessagingHost(
   const run = (t, fn) => (t ? fn(t) : tx(fn));
   const ports = {
     ChatSummaryPort: {
-      getMany: (u, ids, t) =>
-        run(
-          t,
-          async (t) =>
-            new Map(
-              await Promise.all(
-                ids.map(async (c) => [c, await msg.summary(t, u, c)]),
-              ),
-            ),
-        ),
+      getMany: (u, ids, t) => run(t, (t) => msg.summaries(t, u, ids)),
     },
     MessageCommands: {
       createPollAnnouncement: async (
