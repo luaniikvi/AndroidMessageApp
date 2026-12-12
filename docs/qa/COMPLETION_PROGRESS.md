@@ -55,6 +55,17 @@ Các commit dưới đây đã được review và push riêng từng bước. �
 | `ebe17b0` | FCM token provider + Mailjet adapter | `ops/fcm-token-provider.mjs` (JWT RS256 + cache), `ops/reset-delivery.mjs` (SMTP STARTTLS, không lộ secret); `provider-modules.unit.test.ts` **7/7**; probe thật tới Mailjet `SMTP rejected password` (thiếu API key) |
 | `fb285f0` | TURN relay + kiểm chứng thật | coturn Docker (`infra/turn.compose.yml`); `ops/turn-check.mjs` + `ops/provider-check.mjs`: server cấp credential, relay thật `allocate ok lifetime=600s relayed=true`; `ops/env-audit.mjs` SRV-01/02 pass |
 | `0bce5cd` | REL-02 version 2/1.1 + báo cáo Markdown | `docs/BAO_CAO_DO_AN.md` thay `.docx`; build release JDK 25 PASS, `FCM_ENABLED=true`, `versionCode=2` |
+| `25fce02` | Giám sát + bằng chứng tải | `docs/qa/MONITORING.md` (UptimeRobot free); `docs/qa/LOAD_RESULT_2026-12-12.md` smoke 5 phút: apiP95 177ms, peerP95 49ms, 0 lỗi |
+| `4122510` | Probe realtime idle/restart | `ops/realtime-soak.mjs` (90s idle, 0 disconnect); `ops/reconnect-check.mjs` (restart thật, phục hồi 4s, subscribe lại, tin sau restart tới peer) |
+| `9bbe8a5` | SEC-08 — vá `ws` DoS | override `ws@^8.23.2` cho cả hai package; `npm audit` 0 lỗ hổng; 15/15 + 31/31 test pass |
+| `4a0763d` | QA-06 + UI-05 | build/unit test với JDK 25 PASS; lint 0 error, 26 warning (tất cả luồng thật nằm ở `src/debug`) |
+| `a00984b` | **Sửa crash production** + OPS-06 | `pg.Pool` thiếu listener `'error'` → DB chớp tắt làm sập API; đã vá, `fault-drill` 6/6 |
+| `7743394` | OPS-03 — backup/restore đo được | dump 178 KB, restore 1.8s, **RTO 0.05 phút**, checksum 5 bảng khớp |
+| `1c62417`, `a430455` | Harness refresh token | 30 phút outlives access token 15 phút; refresh ở mọi request như client thật |
+| `41dd357` | OPS-08 — release manifest | `ops/release-manifest.mjs` phát hiện APK ký cũ **trước HEAD** và trả exit 1 |
+| `3a1cca4` | OPS-05 — provider lỗi nhìn thấy | log trạng thái TURN/reset khi boot; `provider-failure-check.mjs` 6/6 |
+| `12376a4` | DONE-04 — 20 chu kỳ phục hồi | 20/20 reconnect 0.2–0.5s, dữ liệu ghi lúc đứt vẫn đọc được |
+| `c711695` | Runbook provider | mục 7–10: TURN/mail/FCM, probe sức chịu đựng, sự cố đã chữa |
 
 Image `android-message-runtime:completion-20261212` được build từ source đến `d4c9f83`. Test Docker default CMD pass: auth, gửi tin, nhận Socket.IO và SIGTERM exit 0. Image cần build lại nếu source runtime thay đổi.
 
