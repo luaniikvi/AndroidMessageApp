@@ -62,6 +62,8 @@ interface LoadUser {
   peer: LoadUser | null;
   primary: Socket | null;
   secondary: Socket | null;
+  // Guards against overlapping replacements when both sockets drop together.
+  replacing?: boolean;
   seenSeq: number;
   receiptSeq: number;
   pending: Map<string, Pending>;
@@ -146,6 +148,7 @@ const stats = {
   receiptEvents: 0,
   messageEvents: 0,
   refreshes: 0,
+  reconnects: 0,
 
   receiptPosts: 0,
 };
@@ -254,6 +257,28 @@ async function seedConversation(db: Database, conversationId: string, aId: strin
   );
 }
 
+/**
+ * Rebuilds one of a user's sockets after a transport/token disconnect: rotate tokens,
+ * open a fresh authenticated connection and register it in the slot the old one held.
+ */
+async function replaceConnection(user: LoadUser, dead: Socket): Promise<void> {
+  if (user.replacing) return;
+  user.replacing = true;
+  try {
+    await refreshSession(user);
+    const fresh = await connectSocket(user);
+    wire(user, fresh);
+    if (user.primary === dead) user.primary = fresh;
+    else if (user.secondary === dead) user.secondary = fresh;
+    if (user.conversationId) {
+      await command(fresh, 'conversation.subscribe', { conversationId: user.conversationId });
+    }
+    stats.reconnects++;
+  } finally {
+    user.replacing = false;
+  }
+}
+
 function connectSocket(user: LoadUser): Promise<Socket> {
   return new Promise((resolve, reject) => {
     // localAddress is a supported Node engine.io option that binds each simulated client
@@ -285,6 +310,14 @@ function command(socket: Socket, name: string, data: Json): Promise<Json> {
 }
 
 function wire(user: LoadUser, socket: Socket): void {
+  // The Android layer replaces a connection when credentials rotate; the harness must
+  // do the same, otherwise a 15-minute access token silently kills the peer channel and
+  // every later send looks like a lost message instead of a deliberate reconnect.
+  socket.on('disconnect', reason => {
+    if (reason === 'io server disconnect' || reason === 'transport close') {
+      void replaceConnection(user, socket).catch(() => undefined);
+    }
+  });
   socket.on('receipt.updated', () => { stats.receiptEvents++; });
   socket.on('message.created', (event: Json) => {
     const message = objectOf(objectOf(event?.['data'])?.['message']);
