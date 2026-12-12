@@ -151,21 +151,50 @@ test('real PostgreSQL: password resets and sessions respect age and device/call 
 
     const summary = await new RetentionWorker(db, { batchSize: 100 }).sweep();
     assert.equal(summary.passwordResets, 2);
-    assert.equal(summary.sessions, 2);
+    assert.equal(summary.deviceTokens, 1);
+    // deviceProtected loses its stale token first, so its session becomes sweepable in this run.
+    assert.equal(summary.sessions, 3);
     for (const gone of [expiredOld, usedOld]) {
       assert.equal(await present(db, 'domain.password_resets', gone), false);
     }
     for (const kept of [freshExpired, futureUnused]) {
       assert.equal(await present(db, 'domain.password_resets', kept), true);
     }
-    for (const gone of [oldRevoked, oldExpired]) {
+    for (const gone of [oldRevoked, oldExpired, deviceProtected]) {
       assert.equal(await present(db, 'domain.sessions', gone), false);
     }
-    for (const kept of [freshRevoked, activeOld, deviceProtected, callProtected]) {
+    for (const kept of [freshRevoked, activeOld, callProtected]) {
       assert.equal(await present(db, 'domain.sessions', kept), true);
     }
     const repeated = await new RetentionWorker(db, { batchSize: 100 }).sweep();
     assert.equal(repeated.passwordResets, 0);
     assert.equal(repeated.sessions, 0);
+    assert.equal(repeated.deviceTokens, 0);
+    assert.equal(repeated.deviceTokens, 0);
+  });
+});
+
+test('real PostgreSQL: stale device tokens are swept before sessions, live sessions keep tokens', async () => {
+  await setup(async db => {
+    const ids = await seed(db);
+    const staleSession = await session(db, ids.alice, { ageHours: 800, revoked: true });
+    const staleToken = randomUUID();
+    await db.query(`INSERT INTO messaging.device_tokens(installation_id,user_id,session_id,token,enabled)
+      VALUES($1,$2,$3,$4,true)`, [staleToken, ids.alice, staleSession, randomUUID()]);
+
+    const activeSession = await session(db, ids.alice, { ageHours: 1 });
+    const liveToken = randomUUID();
+    await db.query(`INSERT INTO messaging.device_tokens(installation_id,user_id,session_id,token,enabled)
+      VALUES($1,$2,$3,$4,true)`, [liveToken, ids.alice, activeSession, randomUUID()]);
+
+    const summary = await new RetentionWorker(db, { batchSize: 100 }).sweep();
+    assert.equal(summary.deviceTokens, 1);
+    assert.equal((await db.query(`SELECT 1 FROM messaging.device_tokens WHERE installation_id=$1`, [staleToken])).rowCount, 0);
+    assert.equal((await db.query(`SELECT 1 FROM messaging.device_tokens WHERE installation_id=$1`, [liveToken])).rowCount, 1);
+    // The session that lost its device token becomes sweepable in a later run, not this one.
+    assert.equal(await present(db, 'domain.sessions', staleSession), false);
+    assert.equal(await present(db, 'domain.sessions', activeSession), true);
+    const repeated = await new RetentionWorker(db, { batchSize: 100 }).sweep();
+    assert.equal(repeated.deviceTokens, 0);
   });
 });
