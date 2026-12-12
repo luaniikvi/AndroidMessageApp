@@ -62,6 +62,49 @@ node ops\api-matrix.cjs         # 62 API + IDOR, in "69/69 PASS"
 - Migration chạy bằng role owner: `npm run db:migrate` với `DATABASE_URL` của owner.
 
 ## 6. Sự cố thường gặp
+
+(Các sự cố đã gặp và cách chữa nằm ở mục 10 bên dưới, cùng với provider.)
+
+## 7. Provider (TURN, email, FCM)
+
+| Thành phần | Bật bằng | Kiểm tra |
+| --- | --- | --- |
+| TURN relay | `docker compose -f infra/turn.compose.yml --env-file ops/turn.env up -d`; server cần `TURN_URLS` + `TURN_SECRET` | `node ops\turn-check.mjs` → `allocate ok ... relayed=true` |
+| Email reset | `RESET_DELIVERY_MODULE=file:///.../ops/reset-delivery.mjs` + `MAILJET_API_KEY`/`MAILJET_SECRET_KEY` | `node ops\smtp-probe.mjs` → `RESULT auth=ok` |
+| FCM push | `PUSH_PROVIDER=fcm`, `FCM_PROJECT_ID`, `FCM_TOKEN_PROVIDER_MODULE=file:///.../ops/fcm-token-provider.mjs`, `FCM_SERVICE_ACCOUNT_FILE=ops/fcm-service-account.json` | log boot `Push provider state`, rồi `SELECT count(*) FROM messaging.push_outbox WHERE status='dead'` |
+
+Tất cả giá trị trên nằm trong `ops/prod.env` (gitignored). Kiểm không lộ secret:
+
+```powershell
+node ops\env-audit.mjs          # chỉ in độ dài/presence
+```
+
+Provider hỏng **không** được làm mất tin nhắn: `node ops\provider-failure-check.mjs` phải `6/6`.
+
+## 8. Kiểm chứng sức chịu đựng
+
+```powershell
+node ops\recovery-cycles.mjs --cycles 20      # phục hồi sau mất mạng
+node ops\realtime-soak.mjs --idle 90          # WebSocket sống qua idle proxy timeout
+node ops\reconnect-check.mjs                   # restart backend thật, đo thời gian phục hồi
+node ops\soak.cjs                              # tài nguyên dài hạn (SOAK_MINUTES=15)
+node ops\backup-drill.mjs                      # backup + restore + checksum
+node ops\fault-drill.mjs http://127.0.0.1:3102 chianv-staging-pg   # DB mất/nối lại trên staging
+```
+
+## 9. Giám sát ngoài host
+
+Xem `docs/qa/MONITORING.md` (UptimeRobot free, 3 monitor, 5 phút). Sau khi tạo monitor, **phải** thử
+một lần dừng backend để xác nhận email cảnh báo thật sự tới.
+
+## 10. Sự cố đã gặp và cách chữa
+
+| Triệu chứng | Nguyên nhân | Cách chữa |
+| --- | --- | --- |
+| Server thoát ngay khi PostgreSQL restart | `pg.Pool` phát `'error'` không có listener | Đã sửa: `pool.on('error', () => {})` trong `foundation/db.ts` |
+| `pg_restore: could not read from input file: end of file` | Pipe dump nhị phân qua PowerShell | Dump trong container rồi `docker cp` (xem `ops/backup-drill.mjs`) |
+| Load 30 phút fail `history status 401` | Access token hết hạn giữa phiên | Harness đã refresh như client thật |
+
 | Triệu chứng | Nguyên nhân | Xử lý |
 | --- | --- | --- |
 | public 502, local không listener | backend chưa chạy / boot fail | xem `ops/server-prod.err.log`; sửa env rồi start lại |
