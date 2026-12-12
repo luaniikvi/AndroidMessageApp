@@ -19,7 +19,13 @@ export function createPool(connectionString: string, timeouts: PoolTimeouts = {}
   if (timeouts.statementTimeoutMs !== undefined) options.statement_timeout = timeouts.statementTimeoutMs;
   if (timeouts.lockTimeoutMs !== undefined) options.lock_timeout = timeouts.lockTimeoutMs;
   if (timeouts.idleInTransactionTimeoutMs !== undefined) options.idle_in_transaction_session_timeout = timeouts.idleInTransactionTimeoutMs;
-  return new pg.Pool(options);
+  const pool = new pg.Pool(options);
+  // pg emits 'error' when an idle client loses its connection (server restart, network
+  // drop, administrator termination). Without a listener that event is unhandled and
+  // takes the whole process down, so a database blip would kill the API. Requests still
+  // fail through their own rejected queries, and the pool reconnects on the next use.
+  pool.on('error', () => {});
+  return pool;
 }
 
 export class Database implements Sql {

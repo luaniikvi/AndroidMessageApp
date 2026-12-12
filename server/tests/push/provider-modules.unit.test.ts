@@ -18,7 +18,7 @@ const opsFile = (name: string) => pathToFileURL(join(OPS, name)).href;
  * EHLO reply spans several "250-" continuation lines.
  */
 function fakeSmtp({ multiline = false, rejectPassword = false } = {}) {
-  const state = { commands: [], data: '', sockets: new Set() };
+  const state = { commands: [] as string[], data: '', sockets: new Set<import('node:net').Socket>() };
   const server = createServer(socket => {
     state.sockets.add(socket);
     socket.setEncoding('utf8');
@@ -38,7 +38,7 @@ function fakeSmtp({ multiline = false, rejectPassword = false } = {}) {
           continue;
         }
         state.commands.push(line);
-        const verb = line.split(' ')[0].toUpperCase();
+        const verb = (line.split(' ')[0] ?? '').toUpperCase();
         if (verb === 'EHLO' || verb === 'HELO') {
           socket.write(multiline
             ? '250-fake.local\r\n250-PIPELINING\r\n250-SIZE 15728640\r\n250 HELP\r\n'
@@ -57,11 +57,12 @@ function fakeSmtp({ multiline = false, rejectPassword = false } = {}) {
   });
   return {
     state,
-    listen: () => new Promise(resolve => server.listen(0, '127.0.0.1', () => {
+    listen: () => new Promise<number>(resolve => server.listen(0, '127.0.0.1', () => {
       server.unref();
-      resolve(server.address().port);
+      const address = server.address();
+      resolve(typeof address === 'object' && address ? address.port : 0);
     })),
-    close: () => new Promise(resolve => {
+    close: () => new Promise<void>(resolve => {
       for (const socket of state.sockets) socket.destroy();
       server.close(() => resolve());
     }),
@@ -70,7 +71,7 @@ function fakeSmtp({ multiline = false, rejectPassword = false } = {}) {
 
 
 /** Loads the adapter with env pointing at the fake server; the module reads env at import. */
-async function loadAdapter(port) {
+async function loadAdapter(port: number) {
   process.env.MAILJET_SMTP_HOST = '127.0.0.1';
   process.env.MAILJET_SMTP_PORT = String(port);
   process.env.MAILJET_API_KEY = 'test-user';
@@ -201,6 +202,7 @@ test('fcm token provider signs a verifiable RS256 assertion and caches the token
   assert.equal(calls, 1, 'one token request covers many device pushes');
 
   const [header, claims, signature] = assertion.split('.');
+  assert.ok(header && claims && signature, 'assertion must have three parts');
   assert.deepEqual(JSON.parse(Buffer.from(header, 'base64url').toString()), { alg: 'RS256', typ: 'JWT' });
   const decoded = JSON.parse(Buffer.from(claims, 'base64url').toString());
   assert.equal(decoded.iss, 'sender@project.iam.gserviceaccount.com');
