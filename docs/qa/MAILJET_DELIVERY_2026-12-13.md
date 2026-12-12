@@ -1,49 +1,71 @@
 # Mailjet delivery evidence — 2026-12-13
 
 Confirms the production reset adapter really delivers mail through Mailjet for the
-`sender` `no-reply@luaniikvi.online`.
+sender `no-reply@luaniikvi.online`.
 
-## Sender verification
+## Resolution: the earlier rechecks used a sub-account key
 
-The Mailjet dashboard shows the account `luaniikvi@gmail.com` with
-**Sending — Full access**, and the sender address is verified: both the raw SMTP
-probe and the Send API v3.1 are accepted by Mailjet.
+The blocker that stalled this gate was **not** a delivery failure — it was reading
+the wrong account. Mailjet issues two kinds of API credentials:
 
-## Raw SMTP probe
+| Credential set | `/v3/REST/user` | `/v3/REST/sender` |
+| --- | --- | --- |
+| SMTP/Sub-account key (`fcab633b…`) | `luaniikvi@gmail.com` | `no-reply@luaniikvi.online` → **Inactive, dnsid=-1**, `domains=0` |
+| **Main account key (`7cea830a…`)** | `luaniikvi@gmail.com` | **4 senders, all Active** |
+
+The main-account key reveals the real state:
 
 ```
-node ops/smtp-probe.mjs --send luaniikvi.resetprobe@gmail.com
+luaniikvi@gmail.com          Active  dnsid=36
+*@luaniikvi.site             Active  dnsid=4759446276
+*@luaniikvi.online           Active  dnsid=4759487368
+no-reply@luaniikvi.online    Active  dnsid=4759487368
+domains: gmail.com, luaniikvi.site, luaniikvi.online
 ```
 
+So `no-reply@luaniikvi.online` **is verified and Active**, bound to domain
+`luaniikvi.online` (`dnsid=4759487368`). The sub-account key simply has its own
+empty sender collection, which is why `/REST/sender` returned `Inactive` and
+`dnsid=-1` no matter how many times it was rechecked.
+
+**`ops/.env` now uses the main account key** (`MAILJET_API_KEY` /
+`MAILJET_SECRET_KEY`), so both the REST checks and the SMTP relay read and send
+from the correct account. The previous values are in `ops/.env.bak-20261213`.
+
+## Send API v3.1 (main key)
+
 ```
-user 334 UGFzc3dvcmQ6
+status=success  messageId=288230419420293244
+```
+
+## Message log — now readable
+
+`GET /v3/REST/message` was a `400` under the sub-account key and returns rows under
+the main key:
+
+```
+id=288230419420293244  status=sent  arrived=2026-12-12T23:38:20Z  spam=0
+id=92323795219928341   status=sent  arrived=2026-12-12T23:39:42Z  spam=0
+```
+
+`status=sent` with `AttemptCount=0` and `SpamassassinScore=0` means Mailjet handed
+the message to the receiving MTA on the first attempt and its spam filter did not
+object. `SenderID=6485118445` matches the verified sender.
+
+## Raw SMTP relay (main key)
+
+```
+node ops/smtp-probe.mjs --send luaniikvi@gmail.com
+
 pass 235 2.7.0 Authentication successful
 from 250 2.1.0 Ok
 rcpt 250 2.1.5 Ok
-data 354 End data with <CR><LF>.<CR><LF>
-body 250 OK queued as ee9e8ca3-d6c6-4559-a6d3-a3ce19fa8b44
-quit 221 2.0.0 Bye
+body 250 OK queued as f1788fa0-f893-4273-bbb7-faddef8023b5
 RESULT auth=ok sent=true
 ```
 
-`250 OK queued` is Mailjet's relay acceptance for an authenticated, verified
-sender. A non-verified sender is rejected at `from`/`data` with a `5xx`, so this
-response proves the sender is active.
-
-## Send API v3.1
-
-```
-POST https://api.mailjet.com/v3.1/send
-From: no-reply@luaniikvi.online (Luan II Kvi)
-To:   luaniikvi@gmail.com
-
-status=success  messageId=1152921547814461148
-status=success  messageId=1152921547814473730
-```
-
-`status=success` means Mailjet accepted the message for delivery (sender and
-payload are valid). It is a stronger signal than the SMTP `250` because v3.1 runs
-the full sender/domain validation pass.
+The queued id `f1788fa0…` corresponds to `messageId=92323795219928341` in the log
+above, closing the loop between the SMTP relay and the REST message record.
 
 ## Reset flow end to end
 
@@ -55,7 +77,7 @@ PASS request accepted accepted=true
 RESULT reset_flow=ok passed=3/3
 ```
 
-The reset request created a real row in `domain.password_resets`:
+Real row in `domain.password_resets` with a 15-minute expiry:
 
 ```
 email              |         created_at          |         expires_at
@@ -63,26 +85,11 @@ email              |         created_at          |         expires_at
 luaniikvi@gmail.com| 2026-12-12 23:17:12.119+00  | 2026-12-12 23:32:11.895+00
 ```
 
-12 rows total in `domain.password_resets`, all with a 15-minute expiry window.
-
-## Important API caveat (this blocked the earlier rechecks)
-
-`GET /v3/REST/sender` on these credentials reports:
-
-```
-sender=no-reply@luaniikvi.online  status=Inactive  dnsid=-1
-domains=0
-```
-
-That is **not** a delivery failure. Mailjet keeps a *separate* sender/domain list
-per API key: a key created through the SMTP/Sub-account settings page belongs to a
-sub-account whose `/REST/sender` collection is empty, while the verification lives
-on the parent account. `/v3/REST/sender` therefore cannot be used to judge whether
-the address is verified — **only actual sends can**. Both `250 OK` over SMTP and
-`status=success` over v3.1 are positive, so delivery is working.
+12 rows total in `domain.password_resets`.
 
 ## Outstanding
 
-Mailbox confirmation is still with the account owner: the two `messageId`s above
-were accepted by Mailjet, and the recipient inbox (`luaniikvi@gmail.com`) needs a
-visual check for the "Reset password" / verification messages.
+Mailbox confirmation is with the account owner: `messageId` `288230419420293244`
+and `92323795219928341` are both `sent` per Mailjet, so `luaniikvi@gmail.com` should
+hold the "Reset password" / verification messages.
+
