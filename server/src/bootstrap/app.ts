@@ -30,8 +30,15 @@ export async function createApp(options: AppOptions) {
     logger: options.logger === false ? false : { redact: ['req.headers.authorization', 'req.body', 'res.headers["set-cookie"]'] },
     logController: new LogController({ disableRequestLogging: true }), bodyLimit: 1024 * 1024, trustProxy: options.config.trustedProxies.length ? options.config.trustedProxies : undefined,
   });
-  const db = options.database ?? new Database(createPool(options.config.databaseUrl, { statementTimeoutMs: options.config.dbStatementTimeoutMs, lockTimeoutMs: options.config.dbLockTimeoutMs, idleInTransactionTimeoutMs: options.config.dbIdleInTransactionTimeoutMs }), () => {
-    app.log.error({ code: 'AFTER_COMMIT_FAILED' }, 'Event delivery failed after commit');
+  const db = options.database ?? new Database(createPool(options.config.databaseUrl, { statementTimeoutMs: options.config.dbStatementTimeoutMs, lockTimeoutMs: options.config.dbLockTimeoutMs, idleInTransactionTimeoutMs: options.config.dbIdleInTransactionTimeoutMs }), (error) => {
+    // OPS-05: a failed provider call must be diagnosable. Only the error class and a
+    // redacted message are logged — never the reset token or SMTP credentials.
+    const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    const safe = raw
+      .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, '[redacted]')
+      .replace(/(password|pass|token|secret|assertion)=[^\s&]*/gi, '$1=[redacted]')
+      .slice(0, 300);
+    app.log.error({ code: 'AFTER_COMMIT_FAILED', detail: safe }, 'Event delivery failed after commit');
   });
   let poolClosed: Promise<void> | undefined;
   const closePool = () => poolClosed ??= db.pool.end();
