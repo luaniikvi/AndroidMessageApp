@@ -26,8 +26,10 @@ android {
         applicationId = "com.example.androidmessageapp"
         minSdk = 30
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Version 2 ships FCM push and the transactional push outbox. Bump both
+        // fields for every artifact handed out: REL-02/REL-03 track them.
+        versionCode = 2
+        versionName = "1.1"
         val endpoint = appApiBaseUrl.get()
         require(endpoint.none { it == '"' || it == '\\' || it.isISOControl() })
         buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")

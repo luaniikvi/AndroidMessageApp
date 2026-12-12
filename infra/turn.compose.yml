@@ -1,0 +1,40 @@
+# Local TURN relay for call testing (CALL-*/DONE-07 evidence).
+#
+# coturn with the "use-auth-secret" mode our server signs for: `turnSecret` in the
+# app config must equal TURN_SECRET below, and the TURN REST API username is a
+# Unix timestamp. Run with:
+#   docker compose -f infra/turn.compose.yml --env-file ops/turn.env up -d
+#
+# The relay port range is published so the Android client can allocate on a real
+# network. Do not expose 3478/5349 to the Internet beyond testing.
+services:
+  turn:
+    image: coturn/coturn:4.6.2
+    container_name: chianv-turn
+    restart: unless-stopped
+    command:
+      - --no-cli
+      - --fingerprint
+      - --lt-cred-mech
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET}
+      - --realm=${TURN_REALM}
+      - --server-name=${TURN_REALM}
+      - --listening-port=3478
+      - --tls-listening-port=5349
+      - --min-port=49160
+      - --max-port=49200
+      - --no-multicast-peers
+      - --stale-nonce=600
+      - --log-file=stdout
+    ports:
+      - "3478:3478/tcp"
+      - "3478:3478/udp"
+      - "5349:5349/tcp"
+      - "5349:5349/udp"
+      - "49160-49200:49160-49200/udp"
+    healthcheck:
+      test: ["CMD-SHELL", "turnutils_uclient -h 127.0.0.1 -p 3478 -S -e 127.0.0.1 -u probe -w probe -n 1 >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
