@@ -59,7 +59,15 @@ android {
         release {
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // R8 repackaging flattens everything in scope into one package. Kotlin's
+                // stdlib has package-private classes (e.g. kotlin.sequences.d) that are
+                // extended from sibling classes in the same package; moving the subclass
+                // out of that package makes the superclass inaccessible at runtime and
+                // throws IllegalAccessError (seen as "Class kotlin.sequences.d extended by
+                // class kz is inaccessible" on RecyclerView.setAdapter(null) in
+                // ChatSurface.close). Keep kotlin.** out of scope so repackaging cannot
+                // break those package-private links.
+                packageScope = setOf("androidx.**", "kotlinx.**")
             }
         }
     }
