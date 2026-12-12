@@ -10,7 +10,7 @@ Docker. Đây là hồ sơ tái lập cho `OPS-01`/`NET-09`; các mục đo back
 | Backend (N1+N2 tích hợp) | `F:\AndroidStudioProjects\AndroidMessageApp\server` | artifact `dist/server/src/bootstrap/main.js` |
 | PostgreSQL 17 | Docker container `chianv-n1-postgres-1` | `127.0.0.1:54311`, DB `chianv_n1_dev` |
 | Connector | `cloudflared` chạy cùng máy | ingress `http://localhost:3101` → `luaniikvi.online` |
-| Secret/env | `ops/prod.env` (gitignored) | `DATABASE_URL`, `ACCESS_TOKEN_SECRET`, `HOST`, `PORT` |
+| Secret/env | `ops/prod.env` (gitignored) | `DATABASE_URL` (role `chianv_app`), `ACCESS_TOKEN_SECRET`, `HOST`, `PORT` |
 | APK | `:app` release, endpoint mặc định domain | `gradle.properties: appApiBaseUrl` |
 
 ## 2. Lệnh thường dùng
@@ -53,8 +53,15 @@ node ops\realtime-smoke.cjs     # realtime qua domain
 node ops\api-matrix.cjs         # 62 API + IDOR, in "69/69 PASS"
 ```
 
-## 5. Sự cố thường gặp
+## 5. Quyền database
 
+- Role phục vụ app là **`chianv_app`**: `LOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`;
+  chỉ `SELECT/INSERT/UPDATE/DELETE` trên `domain`, `messaging`, `public` + `USAGE/SELECT` trên
+  sequence, `EXECUTE` trên function. Default privileges đã set để bảng mới tự có quyền.
+- Role `chianv_n1` (owner superuser) chỉ dùng cho migration/backup, không cấp cho runtime.
+- Migration chạy bằng role owner: `npm run db:migrate` với `DATABASE_URL` của owner.
+
+## 6. Sự cố thường gặp
 | Triệu chứng | Nguyên nhân | Xử lý |
 | --- | --- | --- |
 | public 502, local không listener | backend chưa chạy / boot fail | xem `ops/server-prod.err.log`; sửa env rồi start lại |
