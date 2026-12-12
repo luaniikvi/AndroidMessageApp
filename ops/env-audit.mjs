@@ -3,12 +3,12 @@
  * Audits the deployment environment without printing secret values: presence,
  * length, and obvious placeholder markers only. Used for SRV-01/SRV-02 evidence.
  *
- * Usage: node ops/env-audit.mjs [file]   (default: ops/prod.env)
+ * Usage: node ops/env-audit.mjs [file]   (default: ops/.env)
  */
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 
-const file = process.argv[2] ?? 'ops/prod.env';
+const file = process.argv[2] ?? 'ops/.env';
 if (!existsSync(file)) {
   console.log(`MISSING ${file}`);
   process.exit(1);

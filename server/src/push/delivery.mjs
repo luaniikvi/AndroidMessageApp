@@ -32,7 +32,11 @@ function errorCode(payload) {
 }
 
 function classifyFailure(status, code, retryAfterMs) {
-  if (code === "UNREGISTERED")
+  // FCM v1 reports a dead device token as UNREGISTERED, and commonly as
+  // INVALID_ARGUMENT when the token is malformed or was issued for another project.
+  // Both mean "this token will never work again", so the device row must be dropped
+  // instead of being retried as a permanent failure forever.
+  if (code === "UNREGISTERED" || code === "INVALID_ARGUMENT")
     return new PushError("unregistered", "FCM returned " + status, retryAfterMs);
   if (status === 401 || status === 403)
     return new PushError("auth", "FCM returned " + status, retryAfterMs);
@@ -114,6 +118,7 @@ export function pushService({
           )
         ).rows,
     );
+    let failed = 0;
     for (const d of devices) {
       if (!(await sessionLive({ userId: u, sessionId: d.session_id })))
         continue;
@@ -124,8 +129,15 @@ export function pushService({
       } catch {
         continue;
       }
-      await sendToDevice(d, data);
+      const outcome = await sendToDevice(d, data);
+      // One device's failure must never skip the remaining devices or recipients, so the
+      // error is counted and logged here instead of aborting the loop.
+      if (!outcome.ok && outcome.kind !== "unregistered") {
+        failed += 1;
+        console.error({ code: "PUSH_DELIVERY_FAILED", kind: outcome.kind });
+      }
     }
+    return { failed };
   }
 
   // Invalidate only the exact device row that reported the token invalid.
@@ -142,17 +154,18 @@ export function pushService({
     }
   }
 
-  // Never throws: one device's failure must not skip subsequent devices.
+  // Returns the outcome instead of swallowing it: the legacy path must not report a
+  // device as delivered when the provider rejected its token.
   async function sendToDevice(device, data) {
     for (let attempt = 1; ; attempt++) {
       try {
         await send(device.token, data);
-        return;
+        return { ok: true };
       } catch (error) {
         const kind = error?.pushKind ?? error?.kind;
         if (kind === "unregistered") {
           await dropDevice(device);
-          return;
+          return { ok: false, kind: "unregistered" };
         }
         if (kind === "retryable" && attempt < MAX_PUSH_ATTEMPTS) {
           const requested = typeof error?.retryAfterMs === "number" ? error.retryAfterMs : 0;
@@ -160,13 +173,13 @@ export function pushService({
           // Long provider backoffs require a durable worker; never retry before Retry-After.
           if (delay > MAX_RETRY_DELAY_MS) {
             console.error({ code: "PUSH_RETRY_REQUIRED" });
-            return;
+            return { ok: false, kind: "retryable" };
           }
           await sleep(delay);
           continue;
         }
         console.error({ code: "PUSH_DELIVERY_FAILED" });
-        return;
+        return { ok: false, kind: kind ?? "permanent" };
       }
     }
   }

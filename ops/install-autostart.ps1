@@ -5,7 +5,7 @@
 .DESCRIPTION
   Uses a per-user task (no admin required) with RestartCount/RestartInterval so the server
   comes back after a crash. The connector (cloudflared) is expected to be registered
-  separately by the operator. Secrets stay in ops/prod.env (gitignored).
+  separately by the operator. Secrets stay in ops/.env (gitignored).
 #>
 param([string]$TaskName = 'AndroidMessageApp-Server', [switch]$Unregister)
 

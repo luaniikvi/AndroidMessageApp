@@ -40,15 +40,20 @@ dist/
 !.env.example
 !.env.*.example
 
-# Deployment environment file for ops scripts (contains secrets)
-/ops/prod.env
+# Deployment env for ops scripts and the TURN relay (contains secrets)
+/ops/.env
+# The public template stays tracked so a clean checkout knows every key.
+!/ops/.env.example
 # Backup dumps contain live data; never commit them
 /ops/*.dump
 /ops/staging*.log
-/ops/turn.env
 # Firebase client config (per-environment, contains API key); supply out of band
 /app/google-services.json
 /ops/fcm-service-account.json
+# Firebase Admin SDK service-account keys can land anywhere; never commit them.
+*firebase-adminsdk*.json
+*-firebase-adminsdk-*.json
+**/android-app-*-firebase-adminsdk-*.json
 /ops/*.secret
 /ops/*.pid
 /ops/server-prod*.log

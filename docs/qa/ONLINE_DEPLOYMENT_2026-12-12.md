@@ -61,10 +61,10 @@ polling → upgrade → namespace auth → emit đều qua tunnel public.
 
 ## 5. Vận hành
 
-- `ops/start-server.ps1 [-Background]` đọc `ops/prod.env` (không tracked) rồi chạy
+- `ops/start-server.ps1 [-Background]` đọc `ops/.env` (không tracked) rồi chạy
   `node dist/server/src/bootstrap/main.js`.
 - `ops/stop-server.ps1` dừng theo PID file.
-- `ops/prod.env` và log/PID bị `.gitignore` chặn; secret không nằm trong repo.
+- `ops/.env` và log/PID bị `.gitignore` chặn; secret không nằm trong repo.
 
 ## 6. Còn mở (không over-claim)
 
@@ -99,7 +99,7 @@ chưa có hai điện thoại thật, FCM/TURN thật, 100 vòng chat hay 20 cu�
 Runtime ban đầu dùng `chianv_n1` (superuser + createdb). Đã tạo role riêng **`chianv_app`**:
 `LOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, chỉ `SELECT/INSERT/UPDATE/DELETE` trên
 `domain`/`messaging`/`public` + `USAGE/SELECT` sequence + `EXECUTE` function, kèm default
-privileges. Chuyển `ops/prod.env` sang role này, restart server: `/health` ok, `/ready` connected,
+privileges. Chuyển `ops/.env` sang role này, restart server: `/health` ok, `/ready` connected,
 `ops/realtime-smoke.cjs` **SMOKE PASS**, `ops/api-matrix.cjs` 69/69. Migration/backup vẫn dùng
 role owner.
 

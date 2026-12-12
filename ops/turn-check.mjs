@@ -3,7 +3,7 @@
  * the server signs (RFC 5766 long-term credential + TURN REST API timestamp user).
  *
  * Usage: node ops/turn-check.mjs
- * Env: TURN_URLS (default turn:127.0.0.1:3478), TURN_SECRET (from ops/turn.env)
+ * Env: TURN_URLS (default turn:127.0.0.1:3478), TURN_SECRET (from ops/.env)
  */
 import { createHmac, randomBytes, createHash } from 'node:crypto';
 import { createSocket } from 'node:dgram';

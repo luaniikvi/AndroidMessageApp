@@ -10,15 +10,23 @@ Docker. Đây là hồ sơ tái lập cho `OPS-01`/`NET-09`; các mục đo back
 | Backend (N1+N2 tích hợp) | `F:\AndroidStudioProjects\AndroidMessageApp\server` | artifact `dist/server/src/bootstrap/main.js` |
 | PostgreSQL 17 | Docker container `chianv-n1-postgres-1` | `127.0.0.1:54311`, DB `chianv_n1_dev` |
 | Connector | `cloudflared` chạy cùng máy | ingress `http://localhost:3101` → `luaniikvi.online` |
-| Secret/env | `ops/prod.env` (gitignored) | `DATABASE_URL` (role `chianv_app`), `ACCESS_TOKEN_SECRET`, `HOST`, `PORT` |
+| Secret/env | `ops/.env` (gitignored) | `DATABASE_URL` (role `chianv_app`), `ACCESS_TOKEN_SECRET`, `HOST`, `PORT` |
 | APK | `:app` release, endpoint mặc định domain | `gradle.properties: appApiBaseUrl` |
 
 ## 2. Lệnh thường dùng
 
+Lần đầu trên checkout sạch: tạo file env từ mẫu (`.env` bị gitignore, `.env.example` được track).
+
+```powershell
+Copy-Item ops\.env.example ops\.env
+# điền DATABASE_URL, ACCESS_TOKEN_SECRET; TURN_SECRET sinh bằng: node ops\init-turn.mjs
+node ops\env-audit.mjs        # phải in RESULT env_audit=ok
+```
+
 ```powershell
 # Áp migration (idempotent, verify checksum)
 cd server
-$env:DATABASE_URL = '<từ ops/prod.env>'
+$env:DATABASE_URL = '<từ ops/.env>'
 npm run db:migrate
 
 # Build artifact nếu source đổi
@@ -69,11 +77,11 @@ node ops\api-matrix.cjs         # 62 API + IDOR, in "69/69 PASS"
 
 | Thành phần | Bật bằng | Kiểm tra |
 | --- | --- | --- |
-| TURN relay | `docker compose -f infra/turn.compose.yml --env-file ops/turn.env up -d`; server cần `TURN_URLS` + `TURN_SECRET` | `node ops\turn-check.mjs` → `allocate ok ... relayed=true` |
+| TURN relay | `docker compose -f infra/turn.compose.yml --env-file ops/.env up -d`; server cần `TURN_URLS` + `TURN_SECRET` | `node ops\turn-check.mjs` → `allocate ok ... relayed=true` |
 | Email reset | `RESET_DELIVERY_MODULE=file:///.../ops/reset-delivery.mjs` + `MAILJET_API_KEY`/`MAILJET_SECRET_KEY` | `node ops\smtp-probe.mjs` → `RESULT auth=ok` |
 | FCM push | `PUSH_PROVIDER=fcm`, `FCM_PROJECT_ID`, `FCM_TOKEN_PROVIDER_MODULE=file:///.../ops/fcm-token-provider.mjs`, `FCM_SERVICE_ACCOUNT_FILE=ops/fcm-service-account.json` | log boot `Push provider state`, rồi `SELECT count(*) FROM messaging.push_outbox WHERE status='dead'` |
 
-Tất cả giá trị trên nằm trong `ops/prod.env` (gitignored). Kiểm không lộ secret:
+Tất cả giá trị trên nằm trong `ops/.env` (gitignored). Kiểm không lộ secret:
 
 ```powershell
 node ops\env-audit.mjs          # chỉ in độ dài/presence
@@ -108,7 +116,7 @@ một lần dừng backend để xác nhận email cảnh báo thật sự tới
 | Triệu chứng | Nguyên nhân | Xử lý |
 | --- | --- | --- |
 | public 502, local không listener | backend chưa chạy / boot fail | xem `ops/server-prod.err.log`; sửa env rồi start lại |
-| boot log "DATABASE_URL is required" | thiếu env | kiểm `ops/prod.env` nạp đúng |
+| boot log "DATABASE_URL is required" | thiếu env | kiểm `ops/.env` nạp đúng |
 | `/ready` 500 | DB/migration lỗi | `npm run db:migrate`, kiểm container `docker ps` |
 | 502 dù local 200 | connector chết | khởi động lại `cloudflared` |
 | 401 sau login | token hết hạn | app tự refresh; nếu refresh lỗi thì đăng nhập lại |

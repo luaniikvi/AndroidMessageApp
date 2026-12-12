@@ -1,9 +1,9 @@
 # Local TURN relay for call testing (CALL-*/DONE-07 evidence).
 #
-# coturn with the "use-auth-secret" mode our server signs for: `turnSecret` in the
-# app config must equal TURN_SECRET below, and the TURN REST API username is a
-# Unix timestamp. Run with:
-#   docker compose -f infra/turn.compose.yml --env-file ops/turn.env up -d
+# coturn with the "use-auth-secret" mode our server signs for: `TURN_SECRET` in
+# ops/.env is shared with the backend, and the TURN REST API username is a Unix
+# timestamp. Run with:
+#   docker compose -f infra/turn.compose.yml --env-file ops/.env up -d
 #
 # The relay port range is published so the Android client can allocate on a real
 # network. Do not expose 3478/5349 to the Internet beyond testing.
