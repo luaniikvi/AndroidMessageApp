@@ -45,6 +45,12 @@ Các commit dưới đây đã được review và push riêng từng bước. �
 | `b748195` | Smoke realtime public qua tunnel | `PEER RECEIVED via public WebSocket: Realtime qua tunnel seq 1 / SMOKE PASS` |
 | — | Gate tổng cuối lượt | `check:offline` PASS; `check:postgres` PASS; Android 42 suite / 409 test / 0 failure; `assembleDebug` + `assembleRelease` PASS |
 | — | Triển khai online 12/12 tối | [Bằng chứng](ONLINE_DEPLOYMENT_2026-12-12.md): áp `M_0004` lên DB triển khai (10 migration), `/health` 200, `/ready` 200, me 401, Socket.IO polling 200 + namespace auth, APK release ký TEST cài sạch AVD mở launcher |
+| `48c477c` | `ops/api-matrix.cjs` — ma trận 62 API + IDOR | **69/69 PASS** qua domain thật (4 tài khoản): refresh rotate, mật khẩu cũ/token revoked bị chối, chéo quyền conv/group/recall/attachment/ice-config 403-404, poll GROUP + vote sau close bị chối |
+| `cffc5dd` | Runbook + autostart | `docs/qa/RUNBOOK.md`; shortcut Startup chạy được (task scheduler cần admin) |
+| `2c713ff` | `ops/limits-probe.cjs` — NET-11/SEC-05 | **5/5 PASS**: JSON 1.3 MiB→413, upload 11 MiB→413, unknown field→422, UUID sai→422, burst→429 JSON |
+| `9d5cd0e` | `ops/soak.cjs` — đo tài nguyên | smoke 4 phút PASS; sau đó **soak 15 phút PASS**: RSS 39→46 MB, handle 262 ổn định, 0 lỗi / 150 send + 150 read |
+| `135c029` | Role DB least-privilege (SRV-05) | `chianv_app` NOSUPERUSER/NOCREATEDB chỉ DML; runtime chuyển role, health/ready/realtime-smoke pass |
+| `c257701`, `d753b93` | Hồ sơ soak/role/QA-01, đánh dấu trung thực | OPS-01 `[X]`, OPS-02 `[/]`, DONE-06 `[/]`; QA-01 giữ `[/]` (instrumentation treo trên emulator, không có kết quả mới) |
 
 Image `android-message-runtime:completion-20261212` được build từ source đến `d4c9f83`. Test Docker default CMD pass: auth, gửi tin, nhận Socket.IO và SIGTERM exit 0. Image cần build lại nếu source runtime thay đổi.
 
