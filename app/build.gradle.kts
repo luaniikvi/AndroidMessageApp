@@ -106,6 +106,7 @@ dependencies {
     implementation(libs.recyclerview)
     implementation(libs.room.runtime)
     testImplementation(libs.junit)
+    testImplementation(libs.arch.core.testing)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(project(":feature:device"))

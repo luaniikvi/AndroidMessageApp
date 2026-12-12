@@ -22,7 +22,7 @@ import com.example.androidmessageapp.chat.demo.ChatDemo;
 import com.example.androidmessageapp.chat.view.ChatEntry;
 import com.example.androidmessageapp.chat.view.ChatSurface;
 import com.example.androidmessageapp.chat.view.ChatSurfaceSession;
-import com.example.androidmessageapp.view.activities.main.MainActivity;
+import com.example.androidmessageapp.ui.conversations.ConversationsActivity;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -63,8 +63,8 @@ public class ChatWindowAndroidTest {
         ChatRealtime realtime = new ChatRealtime(
                 demo.repository, demo.session, demo.httpApi, http, new ChatDemo.FakeSocket(),
                 Runnable::run, Clock.systemUTC());
-        ActivityScenario<MainActivity> scenario = ActivityScenario.launch(new Intent(
-                InstrumentationRegistry.getInstrumentation().getTargetContext(), MainActivity.class)
+        ActivityScenario<ConversationsActivity> scenario = ActivityScenario.launch(new Intent(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(), ConversationsActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         ChatSurface[] surface = new ChatSurface[1];
         RecyclerView[] list = new RecyclerView[1];
@@ -116,11 +116,11 @@ public class ChatWindowAndroidTest {
         ChatDemo.Harness demo = ChatDemo.create(UUID.randomUUID().toString(),
                 UUID.randomUUID().toString());
         Intent intent = new Intent(InstrumentationRegistry.getInstrumentation().getTargetContext(),
-                MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        ActivityScenario<MainActivity> scenario = ActivityScenario.launch(intent);
-        MainActivity[] host = new MainActivity[1];
+                ConversationsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ActivityScenario<ConversationsActivity> scenario = ActivityScenario.launch(intent);
+        ConversationsActivity[] host = new ConversationsActivity[1];
         scenario.onActivity(activity -> host[0] = activity);
-        MainActivity activity = host[0];
+        ConversationsActivity activity = host[0];
         ChatSurface[] surface = new ChatSurface[1];
         FrameLayout[] container = new FrameLayout[1];
         Set<String> visible = new HashSet<>();

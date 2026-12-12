@@ -6,6 +6,8 @@ Backend gồm API domain (N1), messaging và Socket.IO (N2). Hướng dẫn này
 
 Android gồm APK `:app`, thư viện điều phối `:app-shell`, các module foundation/feature và APK demo riêng. Backend tích hợp N1 + N2 trong một tiến trình; `contracts/` giữ hợp đồng dùng chung. Xem [ranh giới module và entrypoint](docs/ARCHITECTURE.md).
 
+Lớp UI và tầng dữ liệu cục bộ của `:app` theo MVVM (`ui/`, `domain/`, `data/local`, `di/`); xem [kiến trúc MVVM của :app](docs/ARCHITECTURE_MVVM.md).
+
 APK chính dùng `ProductionApplication`, session mã hóa và backend tích hợp. Các bước T01–T13 đã có kiểm tra local; xem [phạm vi xác minh](docs/ARCHITECTURE.md). Kiểm tra candidate merge cuối và GitHub Actions là các bước riêng. Live FCM chưa chạy.
 
 ## Yêu cầu chạy backend

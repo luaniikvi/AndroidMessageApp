@@ -1,0 +1,75 @@
+package com.example.androidmessageapp.data.local;
+
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+import androidx.room.Database;
+import androidx.room.Room;
+import androidx.room.RoomDatabase;
+
+import com.example.androidmessageapp.data.local.dao.ConversationDao;
+import com.example.androidmessageapp.data.local.dao.FriendDao;
+import com.example.androidmessageapp.data.local.dao.FriendRequestDao;
+import com.example.androidmessageapp.data.local.dao.MessageDao;
+import com.example.androidmessageapp.data.local.dao.UserDao;
+import com.example.androidmessageapp.data.local.entity.ConversationEntity;
+import com.example.androidmessageapp.data.local.entity.ConversationMemberEntity;
+import com.example.androidmessageapp.data.local.entity.FriendEntity;
+import com.example.androidmessageapp.data.local.entity.FriendRequestEntity;
+import com.example.androidmessageapp.data.local.entity.MessageEntity;
+import com.example.androidmessageapp.data.local.entity.UserEntity;
+
+@Database(
+        entities = {
+                MessageEntity.class,
+                UserEntity.class,
+                ConversationEntity.class,
+                ConversationMemberEntity.class,
+                FriendEntity.class,
+                FriendRequestEntity.class
+        },
+        version = 2
+)
+public abstract class AppDatabase extends RoomDatabase {
+    private static final String DATABASE_NAME = "app.db";
+    private static volatile AppDatabase instance;
+
+    /**
+     * One connection per process. Main-thread queries stay disabled: every read and write runs on
+     * the executor owned by {@code AppContainer}, so a synchronous DAO call is a programming error
+     * rather than a frame drop.
+     */
+    @NonNull
+    public static AppDatabase getInstance(@NonNull Context context) {
+        AppDatabase local = instance;
+        if (local == null) {
+            synchronized (AppDatabase.class) {
+                local = instance;
+                if (local == null) {
+                    local = Room.databaseBuilder(
+                            context.getApplicationContext(),
+                            AppDatabase.class,
+                            DATABASE_NAME
+                    ).addMigrations(LegacyCredentialMigration.FROM_1_TO_2).build();
+                    instance = local;
+                }
+            }
+        }
+        return local;
+    }
+
+    /** Runs before session restore, including upgrades that never open a legacy screen. */
+    public static void retireCredentials(Context context) {
+        if (context.getDatabasePath(DATABASE_NAME).exists()) {
+            LegacyCredentialMigration.truncateJournal(
+                    getInstance(context).getOpenHelper().getWritableDatabase());
+        }
+    }
+
+    public abstract MessageDao messageDao();
+    public abstract UserDao userDao();
+    public abstract ConversationDao conversationDao();
+    public abstract FriendDao friendDao();
+    public abstract FriendRequestDao friendRequestDao();
+}
+

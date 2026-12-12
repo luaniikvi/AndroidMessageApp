@@ -10,14 +10,14 @@
         android:id="@+id/ivAvt"
         android:layout_width="70dp"
         android:layout_height="70dp"
-        android:layout_weight="0"
+        android:contentDescription="@string/desc_avatar"
         app:srcCompat="@drawable/avt_icon" />
 
     <TextView
         android:id="@+id/tvConversationName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginLeft="15dp"
+        android:layout_marginStart="15dp"
         android:layout_marginTop="10dp"
         android:layout_toEndOf="@id/ivAvt"
         android:text="@string/sample_content"
@@ -28,7 +28,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_below="@id/tvConversationName"
-        android:layout_marginLeft="15dp"
+        android:layout_marginStart="15dp"
         android:layout_toEndOf="@id/ivAvt"
         android:text="@string/sample_content"
         android:textSize="15sp" />

@@ -23,7 +23,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import com.example.androidmessageapp.view.activities.BaseActivity;
+import com.example.androidmessageapp.ui.common.BaseActivity;
 import com.example.androidmessageapp.databinding.ServerChatActivityBinding;
 import com.example.androidmessageapp.databinding.ServerChatItemBinding;
 import com.google.android.material.color.MaterialColors;

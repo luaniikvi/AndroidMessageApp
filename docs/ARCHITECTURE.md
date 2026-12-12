@@ -30,7 +30,7 @@ Manifest `app/src/main/AndroidManifest.xml` đăng ký `com.example.androidmessa
 Endpoint lấy từ Gradle property `appApiBaseUrl` vào `BuildConfig.API_BASE_URL`; mặc định trong `gradle.properties` là `https://luaniikvi.online/api/v1/`. `HttpApi` yêu cầu HTTPS và đường dẫn kết thúc bằng `/api/v1/`. Có thể ghi đè endpoint khi build từ root:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug -PappApiBaseUrl=https://your-test-host.example/api/v1/
+.\gradlew.bat :app:assembleDebug -PappApiBaseUrl=https://luaniikvi.online/api/v1/
 ```
 
 Thay host ví dụ bằng endpoint HTTPS thực tế có chứng chỉ được thiết bị tin cậy. Backend HTTP cần TLS reverse proxy. Với emulator và PostgreSQL dùng riêng, `npm run test:android:main` tạo proxy/certificate tạm và chạy APK chính; xem [CHECKS.md](../server/CHECKS.md). Production giữ TLS và hostname verification.

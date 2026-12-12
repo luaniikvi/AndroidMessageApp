@@ -9,7 +9,7 @@ import com.example.androidmessageapp.feature.chat.R;
 import com.example.androidmessageapp.chat.data.*;
 import com.example.androidmessageapp.chat.demo.ChatDemo;
 import com.example.androidmessageapp.chat.view.*;
-import com.example.androidmessageapp.view.activities.main.MainActivity;
+import com.example.androidmessageapp.ui.conversations.ConversationsActivity;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,8 +37,8 @@ public class ChatActionPopupAndroidTest {
                     callback.onFailure(new ChatFailure(commands.size() == 1 ? "TIMEOUT" : "ACCESS_DENIED"));
                     return Subscription.NONE;
                 });
-        ActivityScenario<MainActivity> scenario = ActivityScenario.launch(new Intent(
-                InstrumentationRegistry.getInstrumentation().getTargetContext(), MainActivity.class));
+        ActivityScenario<ConversationsActivity> scenario = ActivityScenario.launch(new Intent(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(), ConversationsActivity.class));
         ChatSurface[] surface = new ChatSurface[1];
         RecyclerView[] list = new RecyclerView[1];
         try {
@@ -99,8 +99,8 @@ public class ChatActionPopupAndroidTest {
                     downloads.add((String) args[1]);
                     return (Subscription) () -> cancelled.set(true);
                 });
-        ActivityScenario<MainActivity> scenario = ActivityScenario.launch(new Intent(
-                InstrumentationRegistry.getInstrumentation().getTargetContext(), MainActivity.class));
+        ActivityScenario<ConversationsActivity> scenario = ActivityScenario.launch(new Intent(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(), ConversationsActivity.class));
         ChatSurface[] surface = new ChatSurface[1];
         RecyclerView[] list = new RecyclerView[1];
         try {

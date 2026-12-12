@@ -7,7 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.appcompat.app.AppCompatDelegate;
 import com.example.androidmessageapp.BuildConfig;
-import com.example.androidmessageapp.data.AppDatabase;
+import com.example.androidmessageapp.data.local.AppDatabase;
 import com.example.androidmessageapp.chat.view.HostedChatSurfaceFactory;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.member3.device.*;

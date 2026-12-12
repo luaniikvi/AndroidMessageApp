@@ -26,11 +26,12 @@ export interface RetentionSummary {
   attachments: number;
   passwordResets: number;
   sessions: number;
+  deviceTokens: number;
   batches: number;
   stoppedEarly: boolean;
 }
 
-type Category = 'attachments' | 'passwordResets' | 'sessions';
+type Category = 'attachments' | 'passwordResets' | 'sessions' | 'deviceTokens';
 
 const ATTACHMENT_BATCH = `
 WITH doomed AS (
@@ -81,6 +82,26 @@ WITH doomed AS (
 DELETE FROM domain.sessions s USING doomed d WHERE s.id = d.id
 RETURNING s.id`;
 
+// A device token is stale when its session is gone, revoked or expired. Live sessions are
+// never touched, so an active device on a still-valid session keeps receiving pushes.
+const DEVICE_TOKEN_BATCH = `
+WITH doomed AS (
+  SELECT d.installation_id
+  FROM messaging.device_tokens d
+  WHERE NOT EXISTS (
+      SELECT 1 FROM domain.sessions s
+      WHERE s.id = d.session_id
+        AND s.revoked_at IS NULL
+        AND s.refresh_expires_at > now()
+    )
+  ORDER BY d.installation_id
+  LIMIT $1::int
+  FOR UPDATE SKIP LOCKED
+)
+DELETE FROM messaging.device_tokens d USING doomed t
+WHERE d.installation_id = t.installation_id
+RETURNING d.installation_id`;
+
 export class RetentionWorker {
   private readonly options: { [K in keyof typeof RETENTION_DEFAULTS]: number };
   private stopped = false;
@@ -109,7 +130,7 @@ export class RetentionWorker {
   private async run(): Promise<RetentionSummary> {
     const startedAt = Date.now();
     const summary: RetentionSummary = {
-      attachments: 0, passwordResets: 0, sessions: 0, batches: 0, stoppedEarly: false,
+      attachments: 0, passwordResets: 0, sessions: 0, deviceTokens: 0, batches: 0, stoppedEarly: false,
     };
     const expired = () => Date.now() - startedAt >= this.options.deadlineMs;
     const drain = async (sql: string, hours: number[], category: Category) => {
@@ -125,6 +146,20 @@ export class RetentionWorker {
     };
     await drain(ATTACHMENT_BATCH, [this.options.unusedUploadHours, this.options.orphanedAttachmentHours], 'attachments');
     await drain(PASSWORD_RESET_BATCH, [this.options.passwordResetHours], 'passwordResets');
+    // Device tokens first: a session sweep can only delete sessions no device points at.
+    const deviceDrain = async () => {
+      for (let batch = 0; batch < this.options.maxBatchesPerRun; batch++) {
+        if (this.stopped || expired()) { summary.stoppedEarly = true; return; }
+        const result = await this.db.query<{ installation_id: string }>(DEVICE_TOKEN_BATCH,
+          [this.options.batchSize]);
+        const deleted = result.rowCount ?? 0;
+        summary.deviceTokens += deleted;
+        summary.batches++;
+        if (deleted < this.options.batchSize) return;
+      }
+      summary.stoppedEarly = true;
+    };
+    await deviceDrain();
     await drain(SESSION_BATCH, [this.options.sessionHours], 'sessions');
     return summary;
   }

@@ -1,35 +1,54 @@
 package com.example.androidmessageapp.data.repository;
 
-import android.content.Context;
+import androidx.annotation.NonNull;
 
-import com.example.androidmessageapp.data.AppDatabase;
-import com.example.androidmessageapp.data.dao.UserDao;
-import com.example.androidmessageapp.data.entities.UserEntity;
+import com.example.androidmessageapp.common.Callback;
+import com.example.androidmessageapp.common.Result;
+import com.example.androidmessageapp.data.local.dao.UserDao;
+import com.example.androidmessageapp.data.local.entity.UserEntity;
 import com.example.androidmessageapp.data.mapper.UserMapper;
-import com.example.androidmessageapp.models.UserModel;
+import com.example.androidmessageapp.domain.ErrorCode;
+import com.example.androidmessageapp.domain.model.User;
+import com.example.androidmessageapp.domain.repository.UserRepositoryPort;
 
-import java.util.List;
+import java.util.concurrent.Executor;
 
-public class UserRepository {
+/** Room-backed user directory. Every query runs on the injected executor. */
+public final class UserRepository implements UserRepositoryPort {
+
     private final UserDao userDao;
+    private final Executor io;
 
-    public UserRepository (Context context) {
-        this.userDao = AppDatabase.getInstance(context).userDao();
+    public UserRepository(@NonNull UserDao userDao, @NonNull Executor io) {
+        this.userDao = userDao;
+        this.io = io;
     }
 
-    public List<UserModel> getAll() {
-        return UserMapper.toModel(userDao.getAll());
-    }
-    public UserModel getById(String userId) {
-        return UserMapper.toModel(userDao.getById(userId));
-    }
-    public void insert(UserEntity userEntity) {
-        userDao.insert(userEntity);
+    @Override
+    public void findByEmail(String email, Callback<User> callback) {
+        io.execute(() -> {
+            try {
+                UserEntity entity = userDao.getByEmail(email);
+                callback.onResult(entity == null
+                        ? Result.failure(ErrorCode.NOT_FOUND)
+                        : Result.success(UserMapper.toDomain(entity)));
+            } catch (RuntimeException failure) {
+                callback.onResult(Result.failure(ErrorCode.STORAGE));
+            }
+        });
     }
 
-    public UserModel getByEmail(String email) {
-        return UserMapper.toModel(userDao.getByEmail(email));
+    @Override
+    public void findById(String userId, Callback<User> callback) {
+        io.execute(() -> {
+            try {
+                UserEntity entity = userDao.getById(userId);
+                callback.onResult(entity == null
+                        ? Result.failure(ErrorCode.NOT_FOUND)
+                        : Result.success(UserMapper.toDomain(entity)));
+            } catch (RuntimeException failure) {
+                callback.onResult(Result.failure(ErrorCode.STORAGE));
+            }
+        });
     }
-
-
 }

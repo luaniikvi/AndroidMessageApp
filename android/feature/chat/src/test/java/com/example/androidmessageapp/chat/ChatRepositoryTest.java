@@ -110,6 +110,27 @@ public class ChatRepositoryTest {
     }
 
     @Test
+    public void discardOnlyRemovesTerminalFailureAndKeepsTheSendOtherwise() {
+        // A terminal rejection can be discarded: the row leaves the outbox for good.
+        String terminalId = conversation.sendText("rejected", null);
+        api.sends.get(0).fail("VALIDATION_ERROR");
+        assertFalse(conversation.retry(terminalId));
+        assertEquals(MessageRow.SendState.FAILED, row().sendState);
+        assertTrue(conversation.discard(terminalId));
+        assertEquals(0, conversation.snapshot().messages.size());
+
+        // An uncertain send (no response yet) must never be discarded.
+        String uncertainId = conversation.sendText("uncertain", null);
+        assertEquals(1, conversation.snapshot().messages.size());
+        assertFalse(conversation.discard(uncertainId));
+
+        // A retryable failure also stays until the user retries or it is truly terminal.
+        api.sends.get(1).fail("NETWORK_ERROR");
+        assertFalse(conversation.discard(uncertainId));
+        assertEquals(1, conversation.snapshot().messages.size());
+    }
+
+    @Test
     public void rateLimitHonorsRetryAfterAndDoesNotGuessWhenMissing() {
         String clientId = conversation.sendText("hello", null);
         api.sends.get(0).callback.onFailure(new ChatFailure("RATE_LIMITED", NOW.plusSeconds(30)));

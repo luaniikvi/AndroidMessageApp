@@ -18,6 +18,7 @@ socketIo = "2.1.2"
 swipeRefresh = "1.2.0"
 webrtc = "150.7871.09"
 json = "20250517"
+archCoreTesting = "2.2.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -40,6 +41,7 @@ socket-io = { group = "io.socket", name = "socket.io-client", version.ref = "soc
 swiperefreshlayout = { module = "androidx.swiperefreshlayout:swiperefreshlayout", version.ref = "swipeRefresh" }
 webrtc = { module = "io.github.webrtc-sdk:android", version.ref = "webrtc" }
 json = { module = "org.json:json", version.ref = "json" }
+arch-core-testing = { module = "androidx.arch.core:core-testing", version.ref = "archCoreTesting" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
