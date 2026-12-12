@@ -186,7 +186,7 @@ function agentFor(ip: string): http.Agent {
   return agent;
 }
 
-async function request(ip: string, token: string | null, method: string, path: string, body?: unknown, acquired = false): Promise<{ status: number; data: Json | null; latency: number }> {
+async function requestOnce(ip: string, token: string | null, method: string, path: string, body?: unknown, acquired = false): Promise<{ status: number; data: Json | null; latency: number }> {
   if (!acquired) await acquire(ip);
   const payload = body === undefined ? undefined : JSON.stringify(body);
   const headers: Record<string, string> = {};
@@ -213,6 +213,18 @@ async function request(ip: string, token: string | null, method: string, path: s
   try { data = response.text ? JSON.parse(response.text) as Json : null; } catch { data = null; }
   if (response.status === 429) stats.rateLimited++;
   return { status: response.status, data, latency };
+}
+
+/**
+ * Sends a request, rotating the access token once on 401 like the real client. The
+ * user object is threaded through so a 30-minute run does not accumulate 401s after
+ * the first 15-minute token expires.
+ */
+async function request(ip: string, token: string | null, method: string, path: string, body?: unknown, user?: LoadUser, acquired = false): Promise<{ status: number; data: Json | null; latency: number }> {
+  const first = await requestOnce(user ? user.ip : ip, user ? user.token : token, method, path, body, acquired);
+  if (first.status !== 401 || !user || path.startsWith('/api/v1/auth/')) return first;
+  await refreshSession(user);
+  return requestOnce(user.ip, user.token, method, path, body);
 }
 
 function percentile(samples: number[], p: number): number | null {
@@ -312,7 +324,7 @@ async function sendText(user: LoadUser, conversationId: string, text: string, ex
     type: 'TEXT',
     text,
     clientMessageId,
-  }, true);
+  }, user);
   stats.sends++;
   if (response.status !== 201 && response.status !== 200) recordError('send_' + response.status);
   let latency: number | null = null;
@@ -328,7 +340,7 @@ async function postReceipts(user: LoadUser): Promise<void> {
   const response = await request(user.ip, user.token, 'PUT', '/api/v1/conversations/' + user.conversationId + '/receipts', {
     deliveredUpToSeq: seq,
     readUpToSeq: seq,
-  });
+  }, user);
   if (response.status !== 200) recordError('receipt_' + response.status);
   else { user.receiptSeq = seq; stats.receiptPosts++; }
 }
@@ -373,11 +385,11 @@ async function refreshSession(user: LoadUser) {
 
 async function page(user: LoadUser, conversationId: string, limit: number, before: string | undefined, measure: boolean) {
   const path = '/api/v1/conversations/' + conversationId + '/messages?limit=' + limit + (before ? '&before=' + encodeURIComponent(before) : '');
-  let response = await request(user.ip, user.token, 'GET', path);
+  let response = await request(user.ip, user.token, 'GET', path, undefined, user);
   if (response.status === 401) {
     // Mirror the client: rotate once on an expired access token, then retry.
     await refreshSession(user);
-    response = await request(user.ip, user.token, 'GET', path);
+    response = await request(user.ip, user.token, 'GET', path, undefined, user);
   }
   if (response.status !== 200) throw new Error('history status ' + response.status);
   const data = payloadOf(response);
@@ -691,12 +703,12 @@ async function main(): Promise<number> {
         }, 120 * user.index));
         loops.push(loop(receiptIntervalMs, stopped, async () => { await postReceipts(user); }, 250 * user.index));
         loops.push(loop(readIntervalMs, stopped, async () => {
-          const response = await request(user.ip, user.token, 'GET', '/api/v1/conversations/' + user.conversationId + '/messages?limit=30');
+          const response = await request(user.ip, user.token, 'GET', '/api/v1/conversations/' + user.conversationId + '/messages?limit=30', undefined, user);
           if (response.status !== 200) recordError('history_' + response.status);
           else stats.apiSamples.push(response.latency);
         }, 850 * user.index));
         loops.push(loop(meIntervalMs, stopped, async () => {
-          const response = await request(user.ip, user.token, 'GET', '/api/v1/me');
+          const response = await request(user.ip, user.token, 'GET', '/api/v1/me', undefined, user);
           if (response.status !== 200) recordError('me_' + response.status);
           else stats.apiSamples.push(response.latency);
         }, 1200 * user.index));
