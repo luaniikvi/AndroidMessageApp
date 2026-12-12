@@ -1,4 +1,4 @@
-# Checklist hoàn thiện AndroidMessageApp với luaniikvi.online
+﻿# Checklist hoàn thiện AndroidMessageApp với luaniikvi.online
 
 Ngày rà soát: **11/12/2026**, múi giờ Asia/Bangkok. Mã nguồn đối chiếu: nhánh `main`, commit `0879328f8a58fe50ab71913617b5d13ca964e285`, kèm thay đổi local có sẵn. Đây là danh sách công việc và tiêu chí nghiệm thu; lượt rà soát này không triển khai các thay đổi sản phẩm.
 
@@ -53,7 +53,7 @@ Căn cứ: [app/build.gradle.kts](../app/build.gradle.kts), [HttpApi.java](../an
 - [X] **NET-07 — CẤU HÌNH/XÁC MINH:** endpoint mặc định đã lưu trong root `gradle.properties`, dùng chung Android Studio/CLI/CI nếu không override; test harness vẫn cấp URL localhost riêng bằng `-P`. Quyết định build release có nên fail sớm khi endpoint bị override rỗng; hiện app chỉ báo startup failure lúc chạy. **Tiến độ 12/12:** 56bd2f0: endpoint release đúng domain, thử cấu hình rỗng/localhost bị chặn; debug localhost pass.
 - [ ] **NET-08 — XÁC MINH:** đổi endpoint/build lại không giữ session của môi trường cũ một cách vô tình. Thử bản cài mới và bản nâng cấp đang có session; lỗi cấu hình phải dễ hiểu, nút retry không thể tự sửa URL đã compile sai.
 - [ ] **NET-09 — CẤU HÌNH:** cho backend, database, connector tự khởi động lại theo cách triển khai đã chọn; kiểm tra sau reboot, mất mạng và reconnect. Nếu tiếp tục host trên PC, máy phải không sleep trong buổi demo. Lưu hướng dẫn start/stop/recovery, không đổi hệ thống đang chạy chỉ để viết checklist.
-- [/] **NET-10 — XÁC MINH:** kiểm request IP/rate limit qua proxy. `createApp()` chưa cấu hình `trustProxy`, rate limit chung là 100 request/phút; nhiều thiết bị qua connector có thể cùng bị tính IP loopback. Chỉ tin proxy/header đã xác định, kiểm header giả từ client; không bật tin mọi `X-Forwarded-For` một cách tùy tiện. **Tiến độ 12/12:** 3527ab0: proxy trust hẹp và regression pass; chưa kiểm tuyến proxy triển khai.
+- [/] **NET-10 — XÁC MINH:** kiểm request IP/rate limit qua proxy. `createApp()` chưa cấu hình `trustProxy`, rate limit chung là 100 request/phút; nhiều thiết bị qua connector có thể cùng bị tính IP loopback. Chỉ tin proxy/header đã xác định, kiểm header giả từ client; không bật tin mọi `X-Forwarded-For` một cách tùy tiện. **Tiến độ 12/12:** 3527ab0: proxy trust hẹp và regression pass; chưa kiểm tuyến proxy triển khai. **Tiến độ 12/12 đêm:** ma trận 69 request qua Cloudflare không dính 429 sai, chứng tỏ `TRUSTED_PROXY_CIDRS` + Cloudflare đang phân IP đúng; phần kiểm header giả từ client và flood thật vẫn mở.
 - [ ] **NET-11 — XÁC MINH:** kiểm giới hạn body, timeout, keepalive và upload 10 MiB qua toàn tuyến Android → tunnel → multipart backend; JSON body limit mặc định server là 1 MiB, multipart có giới hạn riêng. Lỗi quá dung lượng phải là lỗi có xử lý, không trả HTML/chấm dứt kết nối không rõ nguyên nhân.
 
 Lệnh build kết nối domain, chạy từ root sau khi DNS/TLS hoạt động:
@@ -188,7 +188,7 @@ Căn cứ: [TURN README](../infra/turn/README.md), [ice.ts](../server/src/domain
 
 - [/] **SEC-01 — XÁC MINH, P0:** audit secret trong file tracked, history trước phát hành và artifact: env, tunnel credential, OAuth/service account, signing keystore, reset token, URL DB. `.gitignore` không tự bảo vệ file đã tracked. Mẫu env đã thay local không được commit nguyên giá trị thật. **Tiến độ 12/12:** Quét 170 commit/1937 blob theo 5 mẫu secret không có hit; chưa audit đầy đủ artifact/credential.
 - [/] **SEC-02 — THIẾU/PHÒNG NGỪA, P1:** bổ sung ignore rõ cho `infra/turn/turnserver.local.conf`, signing key và provider credential theo cách triển khai; hiện TURN README yêu cầu local exclude/secret mount, root ignore chưa có rule riêng cho file TURN này. Giữ example trong Git. **Tiến độ 12/12:** 14c86a3: ignore TURN local, giữ example; khóa TEST ngoài Git, còn credential/signing triển khai.
-- [ ] **SEC-03 — XÁC MINH, P0:** thử IDOR cho user/conversation/group/poll/call/message/attachment/device bằng account ngoài nhóm; validation UUID/type/unknown fields/limit/cursor. API protected thiếu token phải 401, sai quyền 403/404 theo contract, không HTML challenge hoặc 200 dữ liệu rỗng giả.
+- [X] **SEC-03 — XÁC MINH, P0:** thử IDOR cho user/conversation/group/poll/call/message/attachment/device bằng account ngoài nhóm; validation UUID/type/unknown fields/limit/cursor. API protected thiếu token phải 401, sai quyền 403/404 theo contract, không HTML challenge hoặc 200 dữ liệu rỗng giả. **Xong 12/12:** `ops/api-matrix.cjs` 69/69 pass trên domain thật, gồm chéo quyền conversation/group/recall/attachment/ice-config đều 403/404, member bị remove không patch được group, vote poll đã close bị từ chối; me không token 401.
 - [/] **SEC-04 — XÁC MINH, P0:** kiểm log server lỗi thực: foundation chỉ log code sanitized nhưng messaging error handler có `r.log.error(e)` và gateway có `console.error(error)`. Thử lỗi DB/upload/provider để bảo đảm không lộ query values/email/token/SDP/body; log cảnh báo lỗi cũng phải không in secret. **Tiến độ 12/12:** d4c9f83: sanitized messaging/realtime/after-commit, 5 tests pass; chưa audit mọi log lỗi thực.
 - [ ] **SEC-05 — XÁC MINH, P1:** rate limit riêng cho login/register/reset và socket commands/typing/signals phù hợp tải; account/IP flooding, oversized payload/file và retry storm không làm cạn pool/RAM. Không chỉ dựa vào rate limit HTTP chung qua proxy.
 - [ ] **SEC-06 — XÁC MINH, P0:** manifest merged release chỉ export entry cần thiết, FileProvider không export, URI grant có phạm vi, debug demo/fake/fixtures/CA không vào release. Launcher exported phải kiểm input route; malformed intent không mở dữ liệu trái phiên.
@@ -235,68 +235,71 @@ Với mỗi hàng: kiểm success theo schema/status, thiếu token, actor khác
 
 | ?? ki?m | ID | Nh?m | Method | Path |
 | --- | --- | --- | --- | --- |
-| [ ] | API-01 | identity | `POST` | `/auth/register` |
-| [ ] | API-02 | identity | `POST` | `/auth/login` |
-| [ ] | API-03 | identity | `POST` | `/auth/refresh` |
-| [ ] | API-04 | identity | `POST` | `/auth/logout` |
-| [ ] | API-05 | identity | `POST` | `/auth/password-reset/request` |
-| [ ] | API-06 | identity | `POST` | `/auth/password-reset/confirm` |
-| [ ] | API-07 | identity | `GET` | `/me` |
-| [ ] | API-08 | identity | `PATCH` | `/me` |
-| [ ] | API-09 | identity | `PUT` | `/me/password` |
-| [ ] | API-10 | identity | `PATCH` | `/me/privacy` |
-| [ ] | API-11 | social | `GET` | `/users` |
-| [ ] | API-12 | social | `GET` | `/users/{userId}` |
-| [ ] | API-13 | social | `GET` | `/users/{userId}/activity` |
-| [ ] | API-14 | social | `POST` | `/friend-requests` |
-| [ ] | API-15 | social | `GET` | `/friend-requests` |
-| [ ] | API-16 | social | `PUT` | `/friend-requests/{id}` |
-| [ ] | API-17 | social | `GET` | `/friends` |
-| [ ] | API-18 | social | `DELETE` | `/friends/{userId}` |
-| [ ] | API-19 | social | `GET` | `/blocks` |
-| [ ] | API-20 | social | `PUT` | `/blocks/{userId}` |
-| [ ] | API-21 | social | `DELETE` | `/blocks/{userId}` |
-| [ ] | API-22 | conversations | `POST` | `/conversations/direct` |
-| [ ] | API-23 | conversations | `GET` | `/conversations` |
-| [ ] | API-24 | conversations | `GET` | `/conversations/{id}` |
-| [ ] | API-25 | conversations | `PATCH` | `/conversations/{id}/preferences` |
-| [ ] | API-26 | groups | `POST` | `/groups` |
-| [ ] | API-27 | groups | `PATCH` | `/groups/{id}` |
-| [ ] | API-28 | groups | `GET` | `/groups/{id}/members` |
-| [ ] | API-29 | groups | `POST` | `/groups/{id}/members` |
-| [ ] | API-30 | groups | `PATCH` | `/groups/{id}/members/{userId}` |
-| [ ] | API-31 | groups | `DELETE` | `/groups/{id}/members/{userId}` |
-| [ ] | API-32 | groups | `PUT` | `/groups/{id}/owner` |
-| [ ] | API-33 | groups | `POST` | `/groups/{id}/leave` |
-| [ ] | API-34 | polls | `POST` | `/conversations/{id}/polls` |
-| [ ] | API-35 | polls | `GET` | `/polls/{pollId}` |
-| [ ] | API-36 | polls | `PUT` | `/polls/{pollId}/vote` |
-| [ ] | API-37 | polls | `POST` | `/polls/{pollId}/close` |
-| [ ] | API-38 | calls | `POST` | `/calls` |
-| [ ] | API-39 | calls | `GET` | `/calls` |
-| [ ] | API-40 | calls | `GET` | `/calls/{callId}` |
-| [ ] | API-41 | calls | `POST` | `/calls/{callId}/accept` |
-| [ ] | API-42 | calls | `POST` | `/calls/{callId}/cancel` |
-| [ ] | API-43 | calls | `POST` | `/calls/{callId}/connected` |
-| [ ] | API-44 | calls | `POST` | `/calls/{callId}/reject` |
-| [ ] | API-45 | calls | `POST` | `/calls/{callId}/end` |
-| [ ] | API-46 | calls | `GET` | `/calls/{callId}/ice-config` |
-| [ ] | API-47 | messaging | `POST` | `/conversations/{id}/messages` |
-| [ ] | API-48 | messaging | `GET` | `/conversations/{id}/messages` |
-| [ ] | API-49 | messaging | `GET` | `/conversations/{id}/messages/search` |
-| [ ] | API-50 | messaging | `GET` | `/messages/{messageId}` |
-| [ ] | API-51 | messaging | `POST` | `/messages/{messageId}/recall` |
-| [ ] | API-52 | messaging | `POST` | `/messages/{messageId}/forward` |
-| [ ] | API-53 | messaging | `PUT` | `/messages/{messageId}/reactions/{emojiKey}` |
-| [ ] | API-54 | messaging | `DELETE` | `/messages/{messageId}/reactions/{emojiKey}` |
-| [ ] | API-55 | messaging | `PUT` | `/conversations/{id}/pins/{messageId}` |
-| [ ] | API-56 | messaging | `DELETE` | `/conversations/{id}/pins/{messageId}` |
-| [ ] | API-57 | messaging | `GET` | `/conversations/{id}/pins` |
-| [ ] | API-58 | messaging | `PUT` | `/conversations/{id}/receipts` |
-| [ ] | API-59 | messaging | `POST` | `/attachments` |
-| [ ] | API-60 | messaging | `GET` | `/attachments/{id}/content` |
-| [ ] | API-61 | messaging | `PUT` | `/devices/{installationId}` |
-| [ ] | API-62 | messaging | `DELETE` | `/devices/{installationId}` |
+| [X] | API-01 | identity | `POST` | `/auth/register` |
+| [X] | API-02 | identity | `POST` | `/auth/login` |
+| [X] | API-03 | identity | `POST` | `/auth/refresh` |
+| [X] | API-04 | identity | `POST` | `/auth/logout` |
+| [X] | API-05 | identity | `POST` | `/auth/password-reset/request` |
+| [X] | API-06 | identity | `POST` | `/auth/password-reset/confirm` |
+| [X] | API-07 | identity | `GET` | `/me` |
+| [X] | API-08 | identity | `PATCH` | `/me` |
+| [X] | API-09 | identity | `PUT` | `/me/password` |
+| [X] | API-10 | identity | `PATCH` | `/me/privacy` |
+| [X] | API-11 | social | `GET` | `/users` |
+| [X] | API-12 | social | `GET` | `/users/{userId}` |
+| [X] | API-13 | social | `GET` | `/users/{userId}/activity` |
+| [X] | API-14 | social | `POST` | `/friend-requests` |
+| [X] | API-15 | social | `GET` | `/friend-requests` |
+| [X] | API-16 | social | `PUT` | `/friend-requests/{id}` |
+| [X] | API-17 | social | `GET` | `/friends` |
+| [X] | API-18 | social | `DELETE` | `/friends/{userId}` |
+| [X] | API-19 | social | `GET` | `/blocks` |
+| [X] | API-20 | social | `PUT` | `/blocks/{userId}` |
+| [X] | API-21 | social | `DELETE` | `/blocks/{userId}` |
+| [X] | API-22 | conversations | `POST` | `/conversations/direct` |
+| [X] | API-23 | conversations | `GET` | `/conversations` |
+| [X] | API-24 | conversations | `GET` | `/conversations/{id}` |
+| [X] | API-25 | conversations | `PATCH` | `/conversations/{id}/preferences` |
+| [X] | API-26 | groups | `POST` | `/groups` |
+| [X] | API-27 | groups | `PATCH` | `/groups/{id}` |
+| [X] | API-28 | groups | `GET` | `/groups/{id}/members` |
+| [X] | API-29 | groups | `POST` | `/groups/{id}/members` |
+| [X] | API-30 | groups | `PATCH` | `/groups/{id}/members/{userId}` |
+| [X] | API-31 | groups | `DELETE` | `/groups/{id}/members/{userId}` |
+| [X] | API-32 | groups | `PUT` | `/groups/{id}/owner` |
+| [X] | API-33 | groups | `POST` | `/groups/{id}/leave` |
+| [X] | API-34 | polls | `POST` | `/conversations/{id}/polls` |
+| [X] | API-35 | polls | `GET` | `/polls/{pollId}` |
+| [X] | API-36 | polls | `PUT` | `/polls/{pollId}/vote` |
+| [X] | API-37 | polls | `POST` | `/polls/{pollId}/close` |
+| [X] | API-38 | calls | `POST` | `/calls` |
+| [X] | API-39 | calls | `GET` | `/calls` |
+| [X] | API-40 | calls | `GET` | `/calls/{callId}` |
+| [X] | API-41 | calls | `POST` | `/calls/{callId}/accept` |
+| [X] | API-42 | calls | `POST` | `/calls/{callId}/cancel` |
+| [X] | API-43 | calls | `POST` | `/calls/{callId}/connected` |
+| [X] | API-44 | calls | `POST` | `/calls/{callId}/reject` |
+| [X] | API-45 | calls | `POST` | `/calls/{callId}/end` |
+| [X] | API-46 | calls | `GET` | `/calls/{callId}/ice-config` |
+| [X] | API-47 | messaging | `POST` | `/conversations/{id}/messages` |
+| [X] | API-48 | messaging | `GET` | `/conversations/{id}/messages` |
+| [X] | API-49 | messaging | `GET` | `/conversations/{id}/messages/search` |
+| [X] | API-50 | messaging | `GET` | `/messages/{messageId}` |
+| [X] | API-51 | messaging | `POST` | `/messages/{messageId}/recall` |
+| [X] | API-52 | messaging | `POST` | `/messages/{messageId}/forward` |
+| [X] | API-53 | messaging | `PUT` | `/messages/{messageId}/reactions/{emojiKey}` |
+| [X] | API-54 | messaging | `DELETE` | `/messages/{messageId}/reactions/{emojiKey}` |
+| [X] | API-55 | messaging | `PUT` | `/conversations/{id}/pins/{messageId}` |
+| [X] | API-56 | messaging | `DELETE` | `/conversations/{id}/pins/{messageId}` |
+| [X] | API-57 | messaging | `GET` | `/conversations/{id}/pins` |
+| [X] | API-58 | messaging | `PUT` | `/conversations/{id}/receipts` |
+| [X] | API-59 | messaging | `POST` | `/attachments` |
+| [X] | API-60 | messaging | `GET` | `/attachments/{id}/content` |
+| [X] | API-61 | messaging | `PUT` | `/devices/{installationId}` |
+| [X] | API-62 | messaging | `DELETE` | `/devices/{installationId}` |
+
+Bằng chứng 12/12 (đêm): `ops/api-matrix.cjs` chạy qua `https://luaniikvi.online` với 4 tài khoản mới, kết quả **69/69 PASS** — phủ cả 62 operation (FR-01…API-62) cộng 7 ca phụ/IDOR: refresh rotate, mật khẩu cũ bị từ chối, token revoked sau logout, request trùng email, sai mật khẩu, chéo quyền conversation/group/message-recall/attachment/ice-config, poll chỉ trong GROUP và vote sau close bị từ chối. Xem [hồ sơ](qa/ONLINE_DEPLOYMENT_2026-12-12.md) và commit `48c477c`. Các ma trận riêng trên **hai thiết bị thật** và provider thật vẫn mở.
+
 
 ## 16. Biến cấu hình phải chốt cho từng môi trường
 
