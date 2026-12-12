@@ -95,16 +95,24 @@ export async function startRuntime({ app, db, calls, retention }: RuntimeHost,
   }
 }
 
-export async function runBackend(n1Only = false) {
+export async function runBackend(n1Only = false,
+  forceExit: (code: number) => void = code => process.exit(code)) {
   try {
     const config = loadConfig();
     const host = await createApp({ config,
       messagingFactory: n1Only ? undefined : await productionMessaging(config) });
     if (!n1Only) host.app.log.info({ pushProvider: config.push?.mode ?? 'disabled' }, 'Push provider state');
     await startRuntime({ ...host, retention: new RetentionWorker(host.db) }, { host: config.host, port: config.port });
-  } catch {
-    // Never expose database URLs, credentials or provider errors.
-    console.error('Server startup failed. Verify environment, PostgreSQL and migrations.');
+  } catch (error) {
+    // Never expose database URLs or credentials; config errors are static, provider/driver
+    // messages are redacted against connection strings before printing.
+    const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    const safe = raw.replace(/postgres(?:ql)?:\/\/[^\s]+/gi, '[redacted]');
+    console.error(`Server startup failed: ${safe}`);
+    console.error('Verify environment, PostgreSQL and migrations.');
+    // A failed boot must not linger with an open pool/listener: exit non-zero promptly so a
+    // supervisor sees the dead child and restarts instead of a hung bound-but-silent port.
     process.exitCode = 1;
+    forceExit(1);
   }
 }

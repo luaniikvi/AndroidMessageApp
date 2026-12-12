@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import Fastify from 'fastify';
-import { startRuntime } from '../../src/bootstrap/runtime.js';
+import { startRuntime, runBackend } from '../../src/bootstrap/runtime.js';
 
 const address = { host: '127.0.0.1', port: 0 };
 function deferred() {
@@ -89,4 +89,27 @@ test('shutdown forces exit when resource close never settles', async () => {
   await delay(30);
   assert.equal(exitCode, 1);
   assert.equal(process.listenerCount('SIGTERM'), before);
+});
+
+test('runBackend redacts secrets, reports the cause and force-exits after boot failure', async () => {
+  const recorded: string[] = [];
+  const originalError = console.error;
+  console.error = (line: unknown) => recorded.push(String(line));
+  const savedUrl = process.env.DATABASE_URL, savedSecret = process.env.ACCESS_TOKEN_SECRET;
+  const savedExitCode = process.exitCode;
+  delete process.env.DATABASE_URL; delete process.env.ACCESS_TOKEN_SECRET;
+  let exitCode: number | undefined;
+  try {
+    await runBackend(false, code => { exitCode = code; });
+  } finally {
+    console.error = originalError;
+    if (savedUrl !== undefined) process.env.DATABASE_URL = savedUrl;
+    if (savedSecret !== undefined) process.env.ACCESS_TOKEN_SECRET = savedSecret;
+    process.exitCode = savedExitCode;
+  }
+  assert.equal(exitCode, 1);
+  const output = recorded.join('\n');
+  assert.match(output, /Server startup failed: Error: DATABASE_URL is required/);
+  assert.ok(!output.includes('postgres://') && !output.includes('postgresql://'),
+    'startup failure output must not contain a connection string');
 });
