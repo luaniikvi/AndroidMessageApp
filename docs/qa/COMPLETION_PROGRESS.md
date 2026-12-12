@@ -51,6 +51,10 @@ Các commit dưới đây đã được review và push riêng từng bước. �
 | `9d5cd0e` | `ops/soak.cjs` — đo tài nguyên | smoke 4 phút PASS; sau đó **soak 15 phút PASS**: RSS 39→46 MB, handle 262 ổn định, 0 lỗi / 150 send + 150 read |
 | `135c029` | Role DB least-privilege (SRV-05) | `chianv_app` NOSUPERUSER/NOCREATEDB chỉ DML; runtime chuyển role, health/ready/realtime-smoke pass |
 | `c257701`, `d753b93` | Hồ sơ soak/role/QA-01, đánh dấu trung thực | OPS-01 `[X]`, OPS-02 `[/]`, DONE-06 `[/]`; QA-01 giữ `[/]` (instrumentation treo trên emulator, không có kết quả mới) |
+| `cf04c94` | SEC-06 — kiểm manifest release bằng `aapt2` | 7 activity, chỉ `ShellActivity` exported; FileProvider không export + grantUriPermissions; `FirebaseInstanceIdReceiver` bảo vệ bằng permission Google; không `debuggable`; demo/fixture debug không vào release |
+| `ebe17b0` | FCM token provider + Mailjet adapter | `ops/fcm-token-provider.mjs` (JWT RS256 + cache), `ops/reset-delivery.mjs` (SMTP STARTTLS, không lộ secret); `provider-modules.unit.test.ts` **7/7**; probe thật tới Mailjet `SMTP rejected password` (thiếu API key) |
+| `fb285f0` | TURN relay + kiểm chứng thật | coturn Docker (`infra/turn.compose.yml`); `ops/turn-check.mjs` + `ops/provider-check.mjs`: server cấp credential, relay thật `allocate ok lifetime=600s relayed=true`; `ops/env-audit.mjs` SRV-01/02 pass |
+| `0bce5cd` | REL-02 version 2/1.1 + báo cáo Markdown | `docs/BAO_CAO_DO_AN.md` thay `.docx`; build release JDK 25 PASS, `FCM_ENABLED=true`, `versionCode=2` |
 
 Image `android-message-runtime:completion-20261212` được build từ source đến `d4c9f83`. Test Docker default CMD pass: auth, gửi tin, nhận Socket.IO và SIGTERM exit 0. Image cần build lại nếu source runtime thay đổi.
 

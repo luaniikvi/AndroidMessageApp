@@ -26,8 +26,30 @@ services:
       ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET}
       HOST: 0.0.0.0
       PORT: 3101
+      # Optional providers: unset values keep the feature disabled, so the server
+      # still starts without them (OPS-05: a broken provider must not stop text).
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_TTL_SECONDS: ${TURN_TTL_SECONDS:-}
+      RESET_DELIVERY_MODULE: ${RESET_DELIVERY_MODULE:-}
+      MAILJET_SMTP_HOST: ${MAILJET_SMTP_HOST:-}
+      MAILJET_SMTP_PORT: ${MAILJET_SMTP_PORT:-}
+      MAILJET_API_KEY: ${MAILJET_API_KEY:-}
+      MAILJET_SECRET_KEY: ${MAILJET_SECRET_KEY:-}
+      RESET_FROM: ${RESET_FROM:-}
+      RESET_URL_BASE: ${RESET_URL_BASE:-}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-disabled}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_TOKEN_PROVIDER_MODULE: ${FCM_TOKEN_PROVIDER_MODULE:-}
+      FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-}
     ports:
       - "127.0.0.1:3101:3101"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     depends_on:
       postgres:
         condition: service_healthy
