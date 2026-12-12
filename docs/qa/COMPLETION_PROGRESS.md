@@ -38,7 +38,13 @@ Các commit dưới đây đã được review và push riêng từng bước. �
 | `5494c50` | Ghi tiến độ đã kiểm vào checklist/ledger | Docs-only; các gate ở trên đã chạy trước khi ghi |
 | `22893db` | Danh sách tin ghim (`pins`) + `discard` pending lỗi | `ChatRepositoryTest` 30 pass (pin ngoài trang, lỗi pin không fence room); `ChatOfflinePersistenceTest` 4 pass |
 | `60b0123` | Banner mất kết nối + retry đồng bộ trong chat | `ChatRealtimeTest` 53, `ChatSurfaceSessionTest`, chat 246 test pass |
+| `178ca8d` | Refactor `:app` sang MVVM (staged từ phiên trước) | `:app:assembleDebug` + `:app:testDebugUnitTest` PASS (4 suite MVVM mới) |
+| `8476f93` | `RetentionWorker` quét device token stale trước session | `retention.integration.test.ts` 4/4 pass trên PostgreSQL thật (thêm ca stale/live token) |
+| `72f34d7` | Boot fail-fast: in nguyên nhân đã redact, `exit(1)` | `runtime.unit.test.ts` 7/7 pass (thêm ca redact + force-exit); `check:offline` EXIT 0 |
+| `6299d6b` | Script ops start/stop + ignore `ops/prod.env`, log, PID | Backend lên bằng script, `/health` + `/ready` 200 local |
+| `b748195` | Smoke realtime public qua tunnel | `PEER RECEIVED via public WebSocket: Realtime qua tunnel seq 1 / SMOKE PASS` |
 | — | Gate tổng cuối lượt | `check:offline` PASS; `check:postgres` PASS; Android 42 suite / 409 test / 0 failure; `assembleDebug` + `assembleRelease` PASS |
+| — | Triển khai online 12/12 tối | [Bằng chứng](ONLINE_DEPLOYMENT_2026-12-12.md): áp `M_0004` lên DB triển khai (10 migration), `/health` 200, `/ready` 200, me 401, Socket.IO polling 200 + namespace auth, APK release ký TEST cài sạch AVD mở launcher |
 
 Image `android-message-runtime:completion-20261212` được build từ source đến `d4c9f83`. Test Docker default CMD pass: auth, gửi tin, nhận Socket.IO và SIGTERM exit 0. Image cần build lại nếu source runtime thay đổi.
 
