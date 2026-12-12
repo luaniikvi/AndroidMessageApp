@@ -102,6 +102,13 @@ export async function runBackend(n1Only = false,
     const host = await createApp({ config,
       messagingFactory: n1Only ? undefined : await productionMessaging(config) });
     if (!n1Only) host.app.log.info({ pushProvider: config.push?.mode ?? 'disabled' }, 'Push provider state');
+    // OPS-05: a provider that is configured but broken must be visible at boot, and a
+    // provider that is simply absent must say so once instead of failing later per request.
+    host.app.log.info({
+      resetDelivery: Boolean(config.resetDeliveryModule),
+      turn: Boolean(config.turnSecret && config.turnUrls?.length),
+      turnUrls: config.turnUrls?.length ?? 0,
+    }, 'Provider configuration');
     await startRuntime({ ...host, retention: new RetentionWorker(host.db) }, { host: config.host, port: config.port });
   } catch (error) {
     // Never expose database URLs or credentials; config errors are static, provider/driver
