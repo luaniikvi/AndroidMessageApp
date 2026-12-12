@@ -26,9 +26,20 @@ const versionCode = /versionCode='(\d+)'/.exec(line)?.[1] ?? 'unknown';
 const versionName = /versionName='([^']+)'/.exec(line)?.[1] ?? 'unknown';
 
 // A certificate digest identifies the key without exposing it.
-const apksigner = aapt2.replace('aapt2.exe', 'apksigner.bat');
-const certs = spawnSync(apksigner, ['verify', '--print-certs', apk], { encoding: 'utf8' });
-const certSha256 = /certificate SHA-256 digest: ([0-9a-f]{64})/.exec(certs.stdout ?? '')?.[1] ?? 'unknown';
+// apksigner ships as a .bat on Windows and as a shell script elsewhere; some
+// JDKs also refuse the wrapper, so fall back to invoking the jar directly.
+const apkDir = aapt2.replace(/[\\/][^\\/]+$/, '');
+const apksignerLib = `${apkDir}\\lib\\apksigner.jar`;
+const javaBin = process.env.JAVA ?? 'java';
+function readCerts() {
+  const wrapper = spawnSync(aapt2.replace('aapt2.exe', 'apksigner.bat'), ['verify', '--print-certs', apk], { encoding: 'utf8' });
+  const fromWrapper = /certificate SHA-256 digest: ([0-9a-f]{64})/.exec(wrapper.stdout ?? '')?.[1];
+  if (fromWrapper) return fromWrapper;
+  if (!existsSync(apksignerLib)) return 'unknown';
+  const jar = spawnSync(javaBin, ['-jar', apksignerLib, 'verify', '--print-certs', apk], { encoding: 'utf8' });
+  return /certificate SHA-256 digest: ([0-9a-f]{64})/.exec(jar.stdout ?? '')?.[1] ?? 'unknown';
+}
+const certSha256 = readCerts();
 
 const git = (...args) => (spawnSync('git', args, { encoding: 'utf8' }).stdout ?? '').trim();
 const buildConfig = 'app/build/generated/source/buildConfig/release/com/example/androidmessageapp/BuildConfig.java';

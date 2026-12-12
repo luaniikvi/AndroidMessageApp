@@ -1,0 +1,17 @@
+{
+  "artifact": ".git/codex-orchestrator/signing/app-v2-signed.apk",
+  "sha256": "2ba37bf6c4db3c0d5db5d112206efa9a459229de36e0b5e423bc60da234557fc",
+  "bytes": 56815155,
+  "versionCode": "2",
+  "versionName": "1.1",
+  "endpoint": "https://luaniikvi.online/api/v1/",
+  "fcmEnabled": "true",
+  "signingCertSha256": "a3f298ee9b6ae9268d9a4afc0dcb7d0259c04e4a4dce59627b2bfe8d9e9ee16b",
+  "headCommit": "2589c8e06a511a51f7d1bdecdb56e27b7e0873da",
+  "headCommitTime": "2026-12-13T05:35:22+07:00",
+  "branch": "integration",
+  "artifactMtime": "2026-12-12T22:47:39.547Z",
+  "builtAfterHead": true,
+  "caveat": "Artifact was built at or after HEAD.",
+  "signing": "TEST keystore (v3, RSA 3072) — not for Play"
+}
