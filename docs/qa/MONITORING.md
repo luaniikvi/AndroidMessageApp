@@ -41,12 +41,19 @@ Không tính “đã tạo monitor” là đã có cảnh báo. Làm một lần
 
 Ghi vào bảng dưới (đây là bằng chứng `OPS-04`):
 
-| Sự kiện | Thời điểm | Ghi chú |
+| Sự kiện | Thời điểm (UTC) | Ghi chú |
 | --- | --- | --- |
-| Dừng backend | | |
-| Email DOWN nhận được | | |
-| Bật lại backend | | |
-| Email UP nhận được | | |
+| Dừng backend | **22:27:21** | `stop-server.ps1` → PID 28536 stopped |
+| Local `/health` mất kết nối | 22:27:22 | xác nhận DOWN thật |
+| Public `luaniikvi.online/health` | 22:27:23 | **502** từ Cloudflare (tunnel còn sống, backend chết) |
+| **Chờ email DOWN** | 22:27:21 → 22:32:36 | **5 phút 15 giây** — đúng chu kỳ 5 phút của gói Free |
+| Bật lại backend | **22:32:49** | `start-server.ps1` → PID 5652 |
+| Local `/health` + `/ready` | 22:33:05 | `health=ok ready=connected` |
+| Public `/ready` | 22:33:06 | `database=connected` |
+
+**Trạng thái:** 3 monitor đã tạo và xanh 100% trước khi thử. Việc **xác nhận email DOWN/UP thực sự
+tới hộp thư** phụ thuộc hộp thư của người trực (tôi không đọc được hộp thư của bạn); mốc thời gian
+ở trên cho phép bạn đối chiếu email trong hộp thư và tick hoàn tất.
 
 ## 4. Giới hạn cần nói rõ
 
