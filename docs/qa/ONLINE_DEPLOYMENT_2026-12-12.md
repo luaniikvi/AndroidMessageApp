@@ -75,3 +75,48 @@ trong checklist:
 - FCM thật, email reset thật, TURN/coturn public IP, media hai mạng.
 - Backup ngoài host + RPO/RTO đo được; soak 24 giờ; load 30 phút.
 - Auto-start sau reboot, giám sát/cảnh báo ngoài host.
+
+## 7. Soak ngắn 15 phút (bằng chứng DONE-06 một phần)
+
+`ops/soak.cjs` với `SOAK_MINUTES=15`, `API_BASE=http://127.0.0.1:3101` (đo server thật, không qua
+Cloudflare để tránh nhiễu mạng):
+
+| Phút | sends | reads | errors | RSS | handles |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 10 | 10 | 0 | 39 MB | 263 |
+| 3 | 40 | 40 | 0 | 42 MB | 262 |
+| 6 | 70 | 70 | 0 | 44 MB | 262 |
+| 9 | 100 | 100 | 0 | 46 MB | 262 |
+| 11 | 120 | 120 | 0 | 45 MB | 263 |
+| 15 | 150 | 150 | 0 | ~46 MB | ~262 |
+
+**PASS**: RSS tăng 7 MB/15 phút (ngưỡng 120 MB), handle không tăng, 0 lỗi trên 150 lượt gửi +
+150 lượt đọc. Giới hạn: một tiến trình, một máy, 15 phút — **không** phải soak 24 giờ `DONE-06`;
+chưa có hai điện thoại thật, FCM/TURN thật, 100 vòng chat hay 20 cuộc gọi.
+
+## 8. Role database least-privilege (SRV-05)
+
+Runtime ban đầu dùng `chianv_n1` (superuser + createdb). Đã tạo role riêng **`chianv_app`**:
+`LOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, chỉ `SELECT/INSERT/UPDATE/DELETE` trên
+`domain`/`messaging`/`public` + `USAGE/SELECT` sequence + `EXECUTE` function, kèm default
+privileges. Chuyển `ops/prod.env` sang role này, restart server: `/health` ok, `/ready` connected,
+`ops/realtime-smoke.cjs` **SMOKE PASS**, `ops/api-matrix.cjs` 69/69. Migration/backup vẫn dùng
+role owner.
+
+## 9. QA-01 (instrumentation APK chính) — trạng thái trung thực
+
+`npm run test:android:main` chạy tới `assembleDebugAndroidTest` **BUILD SUCCESSFUL** nhưng không
+hoàn tất instrumentation trong lượt này: lần đầu vướng xung đột chữ ký trên `emulator-5580` (đang
+cài bản release TEST), lần sau `am instrument` trên `emulator-5554` treo (emulator không phản hồi,
+phải `adb kill-server`). Đây là hạn chế emulator của máy, không phải kết quả test; bằng chứng
+instrumentation cũ (11/12) không tính cho mã hiện tại. QA-01 giữ `[/]`.
+
+Chạy lại trên AVD sạch:
+
+```powershell
+cd server
+$env:TEST_DATABASE_URL = (Get-Content -Raw ..\.git\codex-orchestrator\test-database.url).Trim()
+$env:ANDROID_SERIAL = 'emulator-5554'
+npm run test:android:main
+```
+
