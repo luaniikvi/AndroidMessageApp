@@ -40,6 +40,11 @@ dist/
 !.env.example
 !.env.*.example
 
+# Deployment environment file for ops scripts (contains secrets)
+/ops/prod.env
+/ops/*.pid
+/ops/server-prod.log
+
 # Local Ralph prompts and launch commands may contain credentials
 /PROMPT_*RALPH*.md
 /RUN_RALPH*
