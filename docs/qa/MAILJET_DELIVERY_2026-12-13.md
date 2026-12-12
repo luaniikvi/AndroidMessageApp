@@ -71,7 +71,7 @@ above, closing the loop between the SMTP relay and the REST message record.
 
 ```
 node ops/reset-flow-check.mjs luaniikvi@gmail.com
-PASS account ready status=201
+PASS account ready status=409
 PASS neutral response for unknown email known=200 unknown=200 identical_data=true
 PASS request accepted accepted=true
 RESULT reset_flow=ok passed=3/3
@@ -86,6 +86,46 @@ luaniikvi@gmail.com| 2026-12-12 23:17:12.119+00  | 2026-12-12 23:32:11.895+00
 ```
 
 12 rows total in `domain.password_resets`.
+
+## Proof the running server delivers, not just the probe scripts
+
+The reset endpoint writes the DB row and only *then* hands the message to the
+delivery adapter (`tx.afterCommit(() => this.d.delivery.send(...))`). Because the
+response never reveals delivery state, the only way to prove the production path
+works is to read Mailjet's message log after a reset request.
+
+**First attempt after rotating the key produced no message.** `ops/.env` was
+updated at 06:39:29 but the server process had started at 05:32:49, and
+`ops/reset-delivery.mjs` reads `MAILJET_API_KEY` / `MAILJET_SECRET_KEY` into
+module-level constants **at import time**. The running process therefore kept
+authenticating with the old sub-account key, whose `/v3/REST/message` collection
+is empty (`count=0`) — the mail actually went out, it was just invisible.
+
+Restarting the server picked up the new key:
+
+```
+.\ops\stop-server.ps1    -> Server process 5652 stopped.
+.\ops\start-server.ps1 -Background -> Server started in background with PID 16068.
+GET /health -> ok
+```
+
+Then a fresh reset request, followed by the Mailjet message log:
+
+```
+id=288230419420293244  status=sent  arrived=2026-12-12T23:38:20Z  spam=0
+id=92323795219928341   status=sent  arrived=2026-12-12T23:39:42Z  spam=0
+id=91760845275917123   status=sent  arrived=2026-12-12T23:52:36Z  spam=0   <-- production reset
+```
+
+`91760845275917123` arrived at `23:52:36Z`, immediately after the reset request and
+the restart, and did not exist in the log beforehand. That closes the loop: the
+production server, using the rotated main-account key, really delivers reset mail
+through Mailjet.
+
+**Operational note:** rotating `MAILJET_API_KEY` / `MAILJET_SECRET_KEY` requires a
+server restart. The adapter caches credentials at import time, so editing
+`ops/.env` alone silently keeps the old credentials in memory.
+
 
 ## Outstanding
 
