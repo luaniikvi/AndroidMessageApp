@@ -1,4 +1,64 @@
-# Load harness — kết quả đo (DONE-05)
+# Load harness — kết quả DONE-05 (30 phút)
+
+## Kết quả: **PASS**
+
+`node --import tsx tests/load/harness.ts` với `LOAD_DURATION_SECONDS=1800`, PostgreSQL test riêng.
+Harness tự gắn nhãn **MEASURED_30M** và tự kết luận `pass: true`.
+
+| Chỉ số | Giá trị | Ngưỡng DONE-05 | Đạt |
+| --- | --- | --- | --- |
+| user / socket | **10 / 20** | 10 / 20 | ✅ |
+| message seed | **10.000** | ≥10.000 | ✅ |
+| một hội thoại ≥1.000 tin | có (10 trang × 100) | ≥1.000 | ✅ |
+| thời lượng đo | **1800 s** | ≥1800 s | ✅ |
+| **API p95** | **163 ms** | ≤2000 ms | ✅ |
+| **peer send-to-visible p95** | **49 ms** | ≤3000 ms | ✅ |
+| logical sends | **5.990** | — | — |
+| receipt events | 7.198 | — | — |
+| **tỉ lệ lỗi** | **1 / 5.990 = 0.017%** | <1% | ✅ |
+| **429** | **0** | 0 | ✅ |
+| sockets cuối kỳ | 20/20 | — | ✅ |
+| receipt quiesce | 4.2 s | phải dừng | ✅ |
+| RSS | 134 → 211 MB | — | ghi nhận |
+| heapUsed | 31 → 36 MB | — | ghi nhận |
+| DB size | 18.4 → 20.9 MB | — | ghi nhận |
+| pool | total 2 / idle 2 / waiting 0 | — | ✅ |
+
+Lỗi duy nhất là `loop_error:Error` (1 lần) — không phải 5xx từ server (`serverErrorCodes: {}` rỗng),
+không phải 401, không phải timeout.
+
+## Bốn lần chạy và những gì học được
+
+| Lần | Kết quả | Nguyên nhân | Sửa |
+| --- | --- | --- | --- |
+| 1 | crash phút 29 | `history status 401` — token 15 phút hết hạn | refresh trong `page()` |
+| 2 | 57.3% lỗi | send/receipt/me vẫn 401 | refresh ở **mọi** request |
+| 3 | 19.8% lỗi | socket chết khi token hết hạn → `typing_timeout`, `peer_visible_timeout` | thay connection mới sau refresh |
+| 4 | **PASS** | — | — |
+
+Điểm quan trọng: app Android **đã** làm đúng cả hai điều này. `SocketIoConnection` ghi rõ "session
+owner closes and replaces it when credentials rotate", và `SessionStore` refresh trước khi gọi. Harness
+chỉ thiếu bản sao của hành vi đó; server không có lỗi.
+
+## Cách chạy lại
+
+```powershell
+docker run -d --name chianv-test-pg -e POSTGRES_PASSWORD=testpass `
+  -e POSTGRES_DB=chianv_n1_test -p 127.0.0.1:56359:5432 postgres:16-alpine
+cd server
+$env:TEST_DATABASE_URL = 'postgresql://postgres:testpass@127.0.0.1:56359/chianv_n1_test'
+$env:LOAD_DURATION_SECONDS = '1800'
+node --import tsx tests/load/harness.ts
+```
+
+## Giới hạn (không over-claim)
+
+- Một backend **in-process**, một máy, mạng loopback — không phải 10 người thật qua Internet.
+- Chưa đo qua tunnel công khai (thêm latency Cloudflare).
+- Upload/download lớn, cold start và độ trễ provider bị loại khỏi thống kê API nhỏ (theo đúng yêu cầu
+  DONE-05).
+- DONE-06 (24 giờ, hai máy thật, 20 cuộc gọi) vẫn mở.
+
 
 ## Trạng thái: **chưa đạt** 30 phút, và lý do đã được tìm ra
 
