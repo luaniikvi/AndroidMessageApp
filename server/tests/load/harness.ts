@@ -55,6 +55,9 @@ interface LoadUser {
   ip: string;
   id: string;
   token: string;
+  // Refresh is part of the real client contract: a 30-minute run outlives the
+  // 15-minute access token, so the harness must rotate like the app does.
+  refreshToken: string;
   conversationId: string;
   peer: LoadUser | null;
   primary: Socket | null;
@@ -142,6 +145,8 @@ const stats = {
   rateLimited: 0,
   receiptEvents: 0,
   messageEvents: 0,
+  refreshes: 0,
+
   receiptPosts: 0,
 };
 let errorCount = 0;
@@ -355,9 +360,25 @@ async function drainBuckets(ips: string[]): Promise<void> {
     await sleep(500);
   }
 }
+// Access tokens live 15 minutes; a 30-minute run must rotate them like the app.
+async function refreshSession(user: LoadUser) {
+  const result = await request(user.ip, null, 'POST', '/api/v1/auth/refresh', { refreshToken: user.refreshToken });
+  if (result.status !== 200) throw new Error('refresh status ' + result.status);
+  const session = payloadOf(result) as unknown as Session | undefined;
+  if (!session?.accessToken || !session.refreshToken) throw new Error('refresh payload missing tokens');
+  user.token = session.accessToken;
+  user.refreshToken = session.refreshToken;
+  stats.refreshes++;
+}
+
 async function page(user: LoadUser, conversationId: string, limit: number, before: string | undefined, measure: boolean) {
   const path = '/api/v1/conversations/' + conversationId + '/messages?limit=' + limit + (before ? '&before=' + encodeURIComponent(before) : '');
-  const response = await request(user.ip, user.token, 'GET', path);
+  let response = await request(user.ip, user.token, 'GET', path);
+  if (response.status === 401) {
+    // Mirror the client: rotate once on an expired access token, then retry.
+    await refreshSession(user);
+    response = await request(user.ip, user.token, 'GET', path);
+  }
   if (response.status !== 200) throw new Error('history status ' + response.status);
   const data = payloadOf(response);
   if (!data || !Array.isArray(data['items'])) throw new Error('history payload missing items');
@@ -565,7 +586,8 @@ async function main(): Promise<number> {
         const session = payloadOf(result) as unknown as Session | undefined;
         if (!session) throw new Error('register payload missing session');
         users.push({
-          index: i, ip, id: session.user.id, token: session.accessToken, conversationId: '',
+          index: i, ip, id: session.user.id, token: session.accessToken,
+          refreshToken: session.refreshToken, conversationId: '',
           peer: null, primary: null, secondary: null, seenSeq: 0, receiptSeq: 0, pending: new Map(),
         });
       }
