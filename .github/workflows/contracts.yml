@@ -12,6 +12,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # The messaging package tree supplies `src/messaging`, but
+      # `tests/messaging/log-sanitization.test.mjs` also imports `fastify` directly,
+      # and Node resolves that from `server/node_modules` (the nearest parent with a
+      # package.json). Installing only the messaging prefix left that import
+      # unsatisfied and failed the run with ERR_MODULE_NOT_FOUND: fastify, so both
+      # trees are installed.
+      - run: npm ci --prefix server
       - run: npm ci --prefix server/src/messaging
       - run: npm --prefix server/src/messaging run typecheck
       - run: npm --prefix server/src/messaging run contracts:check
