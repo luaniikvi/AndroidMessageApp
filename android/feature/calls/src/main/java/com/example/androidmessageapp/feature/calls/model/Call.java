@@ -26,6 +26,13 @@ public final class Call {
     }
     public boolean ended() { return "ENDED".equals(state); }
     public boolean expired(Instant now) { return expiresAt != null && !now.isBefore(Instant.parse(expiresAt)); }
+    /** A lost terminal event must never leave a local ringback playing indefinitely. */
+    public long ringbackMillis(String actorId, Instant now) {
+        if (!canControl || !"RINGING".equals(state) || !callerId.equals(actorId)) return 0;
+        Duration remaining = Duration.between(now, Instant.parse(expiresAt));
+        if (remaining.isNegative()) return 0;
+        return remaining.getSeconds() >= 45 ? 45_000 : remaining.toMillis();
+    }
     public long durationSeconds(Instant now) {
         if (connectedAt == null) return 0;
         return Math.max(0, Duration.between(Instant.parse(connectedAt), endedAt == null ? now : Instant.parse(endedAt)).getSeconds());
