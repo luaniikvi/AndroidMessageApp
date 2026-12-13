@@ -12,16 +12,14 @@ com.example.androidmessageapp
 │   ├── Callback.java           # void onResult(Result<T>)
 │   ├── Event.java              # giá trị dùng một lần (Toast/navigation)
 │   ├── Result.java             # success(value) | failure(ErrorCode)
-│   ├── TimeFormatter.java
 │   └── UiState.java            # IDLE/LOADING/SUCCESS/ERROR + data + ErrorCode
 ├── domain/                     # Logic nghiệp vụ, không import Android
-│   ├── ConversationType.java
 │   ├── ErrorCode.java          # NOT_FOUND, INVALID_INPUT, SELF_ACTION, ALREADY_EXISTS, STORAGE, UNKNOWN
 │   ├── model/                  # User, Message, Conversation (immutable, equals cho DiffUtil)
 │   ├── repository/             # Port: UserRepositoryPort, MessageRepositoryPort, ...
 │   └── usecase/                # GetConversations, GetMessages, SendMessage, AddFriend
 ├── data/                       # Triển khai nguồn dữ liệu
-│   ├── local/                  # AppDatabase, dao/, entity/, LegacyCredentialMigration
+│   ├── local/                  # AppDatabase, dao/, entity/ (hằng type = chuỗi "DIRECT"/"GROUP"), LegacyCredentialMigration
 │   ├── mapper/                 # Entity → domain model
 │   └── repository/             # UserRepository, MessageRepository, ConversationRepository, FriendRepository
 ├── di/
