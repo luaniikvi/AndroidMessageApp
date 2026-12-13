@@ -66,6 +66,7 @@ public final class Ui {
             case "CALL_TAKEN": return R.string.n4_call_taken;
             case "CALL_STATE_CONFLICT": case "CALL_SIGNAL_STALE": case "STATE_CONFLICT": return R.string.n4_error_conflict;
             case "PERMISSION_DENIED": return R.string.n4_permission_denied;
+            case "CAMERA_UNAVAILABLE": return R.string.n4_camera_unavailable;
             case "RATE_LIMITED": return R.string.n4_error_rate;
             case "TIMEOUT": case "TRANSPORT_ERROR": case "NETWORK_ERROR": return R.string.n4_error_network;
             default: return R.string.n4_error_generic;

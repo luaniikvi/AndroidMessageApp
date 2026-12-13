@@ -71,6 +71,7 @@
   <string name="n4_microphone">Micro</string>
   <string name="n4_speaker">Loa ngoài</string>
   <string name="n4_camera">Camera</string>
+  <string name="n4_camera_unavailable">Không mở được camera. Hãy kiểm tra quyền và các ứng dụng đang dùng camera.</string>
   <string name="n4_switch_camera">Đổi camera</string>
   <string name="n4_local_video">Video của bạn</string>
   <string name="n4_remote_video">Video người đối thoại</string>
