@@ -1,4 +1,4 @@
-package com.example.androidmessageapp.feature.groups.ui;
+package com.example.androidmessageapp.feature.`groups.ui;
 
 import android.view.*;
 import androidx.activity.result.ActivityResultLauncher;

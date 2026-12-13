@@ -1,4 +1,4 @@
-package com.example.androidmessageapp.feature.groups.ui;
+package com.example.androidmessageapp.feature.`groups.ui;
 
 import androidx.lifecycle.MutableLiveData;
 import com.example.androidmessageapp.foundation.contracts.*;

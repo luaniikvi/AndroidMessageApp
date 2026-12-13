@@ -31,7 +31,7 @@ include(":app")
 val androidModules = listOf(
     "foundation:contracts", "foundation:ui", "foundation:n4",
     "foundation:network", "foundation:realtime",
-    "feature:identity", "feature:device", "feature:conversations", "feature:calls", "feature:chat"
+    "feature:identity", "feature:device", "feature:conversations", "feature:groups", "feature:polls", "feature:calls", "feature:chat"
 )
 androidModules.forEach { module ->
     include(":$module")
