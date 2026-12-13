@@ -54,6 +54,35 @@ public class N4CallRecoveryInstrumentedTest {
                 "expiresAt", state.equals("ENDED") || state.equals("ACTIVE") ? null : Instant.now().plusSeconds(30).toString(),
                 "endReason", state.equals("ENDED") ? "MISSED" : null, "endedBy", null);
     }
+    @Test public void outgoingVideoPreviewsOnlyWhileVisibleAndReusesCameraAfterAnswer() {
+        onMain(() -> {
+            try (Harness h = new Harness()) {
+                android.content.Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+                SurfaceViewRenderer local = new SurfaceViewRenderer(context), remote = new SurfaceViewRenderer(context);
+                h.controller.open(CALL);
+                h.wire.success(h.wire.last("GET", "/calls/" + CALL), projection("RINGING", 1, false).put("mode", "VIDEO"));
+                h.controller.attach(local, remote);
+                assertEquals(0, h.media.previews);
+                h.controller.resumeMedia();
+                assertEquals(0, h.media.previews);
+                h.controller.serviceReady(this);
+                assertEquals(1, h.media.previews);
+                assertEquals(0, h.media.prepares);
+                assertEquals(0, h.wire.count("GET", "/ice-config"));
+                h.controller.detach(local);
+                assertEquals(1, h.media.closes);
+                h.controller.attach(local, remote);
+                assertEquals(2, h.media.previews);
+                h.controller.refresh(CALL);
+                h.wire.success(h.wire.last("GET", "/calls/" + CALL), projection("CONNECTING", 2, false).put("mode", "VIDEO"));
+                h.wire.success(h.wire.last("GET", "/ice-config"), Json.object("iceServers", new JSONArray()));
+                assertEquals(1, h.media.prepares);
+                assertEquals(2, h.engines);
+                h.controller.end();
+                assertEquals(2, h.media.closes);
+            }
+        });
+    }
     @Test public void newerTerminalEventInvalidatesInflightRingingBeforeNotification() {
         Harness[] test = new Harness[1];
         try {
@@ -200,7 +229,8 @@ public class N4CallRecoveryInstrumentedTest {
         public void clear() { clears++; ringing = false; }
     }
     private static final class Media implements MediaEngine {
-        Listener listener; int prepares, closes;
+        Listener listener; int previews, prepares, closes;
+        public void preview(Runnable failed) { previews++; }
         public void prepare(JSONObject config, boolean video, Listener listener) { this.listener = listener; prepares++; listener.ready(); }
         public void updateIceConfig(JSONObject config, Runnable ready) { ready.run(); }
         public void offer(boolean restart) { }
@@ -220,7 +250,8 @@ public class N4CallRecoveryInstrumentedTest {
         final N4Api api = new N4Api(wire, Runnable::run, Runnable::run);
         final N4Events events = new N4Events(realtime, Runnable::run);
         final CallRepository repository = new CallRepository(api);
-        final CallController controller = new CallController(ACTOR, repository, realtime, events, () -> media, new CallController.Host() {
+        int engines;
+        final CallController controller = new CallController(ACTOR, repository, realtime, events, () -> { engines++; return media; }, new CallController.Host() {
             public boolean foreground() { return true; }
             public void startService(String mode) { }
             public void stopService() { }
