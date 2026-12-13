@@ -18,6 +18,8 @@
     <string name="id_current_password">Mật khẩu hiện tại</string>
     <string name="id_denied">Bạn không có quyền thực hiện thao tác này.</string>
     <string name="id_email">Email</string>
+    <string name="id_email_taken">Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.</string>
+    <string name="id_login_rejected">Email hoặc mật khẩu không đúng.</string>
     <string name="id_empty">Chưa có kết quả. Bạn có thể tìm lại hoặc tải lại danh sách.</string>
     <string name="id_error">Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.</string>
     <string name="id_friends">Bạn bè</string>

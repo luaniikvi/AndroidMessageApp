@@ -291,12 +291,12 @@ AutoCloseable {
         envelope.getString("requestId");
         if (raw && (status < 200 || status >= 300)) {
             JSONObject issue = envelope.getJSONObject("error");
-            if (status == 401) throw new ApiFailure(issue.getString("code"), status, issue.optJSONObject("fields") == null ? null : issue.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
+            if (status == 401) throw new ApiFailure(issue.getString("code"), status, issue.optJSONObject("fields") == null ? null : issue.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"), issue.optString("message", null));
             return response(connection, status, envelope);
         }
         if (status < 200 || status >= 300) {
             JSONObject error = envelope.getJSONObject("error");
-            throw new ApiFailure(error.getString("code"), status, error.optJSONObject("fields") == null ? null : error.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"));
+            throw new ApiFailure(error.getString("code"), status, error.optJSONObject("fields") == null ? null : error.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"), error.optString("message", null));
         }
         if (!envelope.has("data")) {
             throw new ApiFailure("INVALID_RESPONSE");

@@ -89,6 +89,31 @@ public class IdentityRepositoryTest {
         start(); network.complete(null, new ApiFailure("INVALID_CREDENTIALS"));
         sessions.save(session(OTHER, OTHER)); deliver(); revoked();
     }
+    /**
+     * Regression for the two reported messages. A rejected password and a duplicate
+     * email both arrive as ordinary failures on the same identity, and the UI maps
+     * them from the code and the server message. They must not be rewritten into
+     * SESSION_REVOKED, which is what displayed "Phiên không còn hợp lệ" on the login
+     * form and "Trạng thái đã thay đổi" on the register form.
+     */
+    @Test public void rejectedPasswordKeepsItsOwnCodeAndMessage() throws Exception {
+        start();
+        network.complete(null, new ApiFailure("AUTH_REQUIRED", 401, null, null, "Thông tin đăng nhập không đúng"));
+        deliver();
+        assertEquals(1, callbacks); assertNull(result);
+        assertEquals("AUTH_REQUIRED", failure.code);
+        assertEquals(401, failure.status);
+        assertEquals("Thông tin đăng nhập không đúng", failure.message);
+    }
+    @Test public void duplicateEmailKeepsItsOwnCodeAndMessage() throws Exception {
+        start();
+        network.complete(null, new ApiFailure("ALREADY_EXISTS", 409, null, null, "Email đã được sử dụng"));
+        deliver();
+        assertEquals(1, callbacks); assertNull(result);
+        assertEquals("ALREADY_EXISTS", failure.code);
+        assertEquals(409, failure.status);
+        assertEquals("Email đã được sử dụng", failure.message);
+    }
     @Test public void cancelledOrClosedRepositoryIgnoresLateNetworkCallback() throws Exception {
         Api.Task task = start(); task.cancel(); network.complete(session(USER, SID), null);
         assertTrue(storage.queue.isEmpty()); assertTrue(main.isEmpty());

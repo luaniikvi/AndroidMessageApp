@@ -463,7 +463,21 @@ extends Fragment {
         }
         if (state.error != null) {
             String code = state.error.code;
-            this.b.status.setText(code.equals("OFFLINE") || code.equals("TIMEOUT") ? R.string.id_offline : (code.equals("AUTH_REQUIRED") || code.equals("SESSION_REVOKED") ? R.string.id_unauthorized : (state.error.status == 403 ? R.string.id_denied : (state.error.status == 409 ? R.string.id_conflict : (state.error.status == 429 ? R.string.id_rate : R.string.id_error)))));
+            // On the credential screens the server's 401 is a rejected email/password
+            // (AUTH_REQUIRED, "Thông tin đăng nhập không đúng"), not an expired session.
+            // Mapping it by status alone showed "Phiên không còn hợp lệ" for a typo.
+            boolean credentialScreen = Arrays.asList("login", "register", "reset", "confirm-reset").contains(this.screen);
+            if (credentialScreen && (code.equals("AUTH_REQUIRED") || code.equals("ALREADY_EXISTS") || state.error.status == 401 || state.error.status == 409)) {
+                // Prefer the server's own wording: it distinguishes a duplicate email from
+                // a wrong password, which a status-only mapping cannot.
+                if (state.error.message != null && !state.error.message.isEmpty()) {
+                    this.b.status.setText(state.error.message);
+                } else {
+                    this.b.status.setText(state.error.status == 409 ? R.string.id_email_taken : R.string.id_login_rejected);
+                }
+            } else {
+                this.b.status.setText(code.equals("OFFLINE") || code.equals("TIMEOUT") ? R.string.id_offline : (code.equals("AUTH_REQUIRED") || code.equals("SESSION_REVOKED") ? R.string.id_unauthorized : (state.error.status == 403 ? R.string.id_denied : (state.error.status == 409 ? R.string.id_conflict : (state.error.status == 429 ? R.string.id_rate : R.string.id_error)))));
+            }
         }
         if (state.success) this.vm.consumeSuccess();
         if (state.success && this.host.sessionStore().token() == null && !Arrays.asList("login", "register", "reset", "confirm-reset").contains(this.screen)) {
