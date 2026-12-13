@@ -4,11 +4,14 @@ import android.os.SystemClock;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.calls.core.CallController;
 import com.example.androidmessageapp.feature.calls.data.CallRepository;
 import com.example.androidmessageapp.feature.calls.media.MediaEngine;
+import com.example.androidmessageapp.feature.calls.media.WebRtcMediaEngine;
+import com.example.androidmessageapp.shell.ShellActivity;
 import com.example.androidmessageapp.feature.calls.model.Call;
 import com.example.androidmessageapp.feature.calls.platform.VerifiedIncomingCalls;
 import com.example.androidmessageapp.feature.n4.data.*;
@@ -82,6 +85,37 @@ public class N4CallRecoveryInstrumentedTest {
                 assertEquals(2, h.media.closes);
             }
         });
+    }
+    /** Explicit device opt-in only. Count frames delivered to the local surface, never store images. */
+    @Test public void localCameraDisplaysFramesWithoutPeerOrMicrophone() throws Exception {
+        org.junit.Assume.assumeTrue("true".equals(InstrumentationRegistry.getArguments().getString("n4CameraPreview")));
+        java.util.concurrent.CountDownLatch frames = new java.util.concurrent.CountDownLatch(10);
+        java.util.concurrent.atomic.AtomicBoolean failed = new java.util.concurrent.atomic.AtomicBoolean();
+        WebRtcMediaEngine[] engine = new WebRtcMediaEngine[1];
+        try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
+            try {
+                scenario.onActivity(activity -> {
+                    assertEquals(android.content.pm.PackageManager.PERMISSION_GRANTED,
+                            activity.checkSelfPermission(android.Manifest.permission.CAMERA));
+                    SurfaceViewRenderer local = new SurfaceViewRenderer(activity) {
+                        @Override public void onFrame(org.webrtc.VideoFrame frame) {
+                            super.onFrame(frame);
+                            if (frame.getRotatedWidth() > 0 && frame.getRotatedHeight() > 0) frames.countDown();
+                        }
+                    };
+                    activity.addContentView(local, new android.widget.FrameLayout.LayoutParams(
+                            360, 480, android.view.Gravity.CENTER));
+                    engine[0] = new WebRtcMediaEngine(activity);
+                    engine[0].attach(local, new SurfaceViewRenderer(activity));
+                    engine[0].preview(() -> failed.set(true));
+                });
+                assertTrue("Local renderer did not receive 10 camera frames",
+                        frames.await(12, java.util.concurrent.TimeUnit.SECONDS));
+                assertFalse(failed.get());
+            } finally {
+                onMain(() -> { if (engine[0] != null) engine[0].close(); });
+            }
+        }
     }
     @Test public void newerTerminalEventInvalidatesInflightRingingBeforeNotification() {
         Harness[] test = new Harness[1];
