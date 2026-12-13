@@ -60,7 +60,11 @@ jobs:
           api-level: 34
           arch: x86_64
           disable-animations: true
-          script: bash gradlew :app:connectedDebugAndroidTest --max-workers=2 --console=plain
+          # Only the n4 regression package runs here, which is the same scope the
+          # deleted :demo:conversations host provided. The chat, shell and
+          # ServerChat tests need -PchatHostRunner or a live backend, so they are
+          # not part of this gate and would fail if it ran every androidTest.
+          script: bash gradlew :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.package=com.example.androidmessageapp.n4' --max-workers=2 --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
