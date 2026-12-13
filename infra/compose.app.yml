@@ -1,0 +1,71 @@
+# Single-container backend: PostgreSQL and the Node server in one process tree.
+#
+# Replaces the previous split where PostgreSQL ran in `chianv-n1-postgres-1` and
+# the server ran as a bare host process (`ops/start-server.ps1`). Everything the
+# backend needs — database, migrations, push and reset adapters — now lives in
+# the one `android-app-server` container.
+#
+# The volume name is kept as `chianv-n1_n1-postgres` on purpose: it already holds
+# the live data directory (`PG_VERSION=17`, 11 MB). Renaming it would start from
+# an empty cluster. Compose still prefixes the volume with the project name, so
+# the `name:` key below must stay `chianv-n1` to keep pointing at that volume.
+#
+# Run:
+#   docker compose -f infra/compose.app.yml --env-file ops/.env -f infra/n1.local.env up -d --build
+name: chianv-n1
+
+services:
+  android-app-server:
+    build:
+      context: ..
+      dockerfile: infra/app/Dockerfile
+    container_name: android-app-server
+    environment:
+      # PostgreSQL bootstrap (superuser role named after POSTGRES_USER).
+      POSTGRES_DB: ${POSTGRES_DB:-chianv_n1_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-chianv_n1}
+      POSTGRES_PASSWORD: ${N1_DB_PASSWORD:?Set N1_DB_PASSWORD}
+      # The non-superuser role the application actually connects as.
+      APP_RUN_USER: ${APP_RUN_USER:-chianv_app}
+      APP_RUN_PASSWORD: ${APP_RUN_PASSWORD:-${N1_DB_PASSWORD}}
+      HOST: 0.0.0.0
+      PORT: ${PORT:-3101}
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET}
+      # Adapters are baked into the image at /work/adapters, so the module URL is
+      # a container path rather than a host `file:///F:/...` path.
+      RESET_DELIVERY_MODULE: file:///work/adapters/reset-delivery.mjs
+      MAILJET_SMTP_HOST: ${MAILJET_SMTP_HOST:-}
+      MAILJET_SMTP_PORT: ${MAILJET_SMTP_PORT:-}
+      MAILJET_API_KEY: ${MAILJET_API_KEY:-}
+      MAILJET_SECRET_KEY: ${MAILJET_SECRET_KEY:-}
+      RESET_FROM: ${RESET_FROM:-}
+      RESET_URL_BASE: ${RESET_URL_BASE:-}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-disabled}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_TOKEN_PROVIDER_MODULE: file:///work/adapters/fcm-token-provider.mjs
+      FCM_SERVICE_ACCOUNT_FILE: /work/secrets/fcm-service-account.json
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_TTL_SECONDS: ${TURN_TTL_SECONDS:-}
+    volumes:
+      # Live data directory, preserved across restarts and rebuilds.
+      - n1-postgres:/var/lib/postgresql/data
+      # Service account is mounted read-only instead of baked into the image, so
+      # the private key never becomes a layer.
+      - ../ops/fcm-service-account.json:/work/secrets/fcm-service-account.json:ro
+    ports:
+      - "127.0.0.1:3101:3101"
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  n1-postgres:
+    # Pin the exact volume that already holds the data; without `name:` compose
+    # would look for `chianv-n1_n1-postgres` anyway, but being explicit makes it
+    # impossible to silently point at a fresh one.
+    name: chianv-n1_n1-postgres
