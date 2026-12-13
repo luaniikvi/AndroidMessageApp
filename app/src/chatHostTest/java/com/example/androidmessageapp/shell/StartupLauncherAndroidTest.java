@@ -30,27 +30,27 @@ public class StartupLauncherAndroidTest {
         try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
             scenario.onActivity(activity -> {
                 assertNull(ShellBootstrap.current());
-                assertEquals(View.GONE, activity.findViewById(R.id.n4_shell_auth).getVisibility());
-                assertFalse(activity.findViewById(R.id.n4_shell_conversations).isEnabled());
+                assertEquals(View.GONE, activity.findViewById(R.id.social_shell_auth).getVisibility());
+                assertFalse(activity.findViewById(R.id.social_shell_conversations).isEnabled());
                 storage.remove(0).run();
-                assertEquals(View.VISIBLE, activity.findViewById(R.id.n4_shell_retry).getVisibility());
-                assertEquals(activity.getString(R.string.n4_shell_startup_failed),
-                        ((android.widget.TextView) activity.findViewById(R.id.n4_shell_status)).getText().toString());
+                assertEquals(View.VISIBLE, activity.findViewById(R.id.social_shell_retry).getVisibility());
+                assertEquals(activity.getString(R.string.social_shell_startup_failed),
+                        ((android.widget.TextView) activity.findViewById(R.id.social_shell_status)).getText().toString());
             });
             scenario.recreate();
             scenario.onActivity(activity -> {
-                activity.findViewById(R.id.n4_shell_retry).performClick();
+                activity.findViewById(R.id.social_shell_retry).performClick();
                 assertEquals(1, storage.size());
-                assertEquals(View.GONE, activity.findViewById(R.id.n4_shell_retry).getVisibility());
+                assertEquals(View.GONE, activity.findViewById(R.id.social_shell_retry).getVisibility());
                 storage.remove(0).run();
-                assertEquals(View.VISIBLE, activity.findViewById(R.id.n4_shell_auth).getVisibility());
-                activity.findViewById(R.id.n4_shell_auth).performClick();
+                assertEquals(View.VISIBLE, activity.findViewById(R.id.social_shell_auth).getVisibility());
+                activity.findViewById(R.id.social_shell_auth).performClick();
                 assertEquals(1, app.authOpens);
                 assertNull(ShellBootstrap.current());
             });
             scenario.recreate();
             scenario.onActivity(activity -> {
-                activity.findViewById(R.id.n4_shell_auth).performClick();
+                activity.findViewById(R.id.social_shell_auth).performClick();
                 assertEquals(2, app.authOpens);
                 assertEquals(2, attempts[0]);
             });

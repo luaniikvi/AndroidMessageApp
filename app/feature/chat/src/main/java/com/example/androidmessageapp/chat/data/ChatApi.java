@@ -5,7 +5,7 @@ import com.example.androidmessageapp.chat.models.MessagePage;
 import com.example.androidmessageapp.chat.models.SendTextRequest;
 
 /**
- * N5 messaging boundary pending N3/N4's shared HttpTransport/SessionProvider types.
+ * N5 messaging boundary pending N3/social's shared HttpTransport/SessionProvider types.
  * Implementations bind credentials to the supplied scope, never a later current account.
  * Calls start on the repository's I/O executor and return promptly. Complete once on any thread.
  * Decode v1 success/error envelopes; only TOKEN_EXPIRED may use N3 refreshOnce.

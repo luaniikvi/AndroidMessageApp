@@ -4,7 +4,7 @@ import com.example.androidmessageapp.chat.data.*;
 import com.example.androidmessageapp.chat.models.*;
 import java.time.Instant;
 
-/** N5 boundary until N3/N4 provide the shared Java ports. Never contains credentials. */
+/** N5 boundary until N3/social provide the shared Java ports. Never contains credentials. */
 public final class RealtimePorts {
     private RealtimePorts() { }
 
@@ -111,7 +111,7 @@ public final class RealtimePorts {
         }
     }
     public static final class SessionRevoked implements Payload { }
-    /** conversation.updated / poll.updated invalidation for N4 consumers. */
+    /** conversation.updated / poll.updated invalidation for Social consumers. */
     public static final class Invalidated implements Payload {
         public enum Kind { CONVERSATION, POLL }
         public final Kind kind;
@@ -124,7 +124,7 @@ public final class RealtimePorts {
             this.version = version;
         }
     }
-    /** call.invited / call.updated; N4 fetches Call and enforces version/session/media lifecycle. */
+    /** call.invited / call.updated; Social fetches Call and enforces version/session/media lifecycle. */
     public static final class CallChanged implements Payload {
         public final String callId;
         public final long version;

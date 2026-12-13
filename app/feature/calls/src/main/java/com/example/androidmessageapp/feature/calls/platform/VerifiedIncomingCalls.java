@@ -5,9 +5,9 @@ import android.os.Looper;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.calls.data.CallRepository;
 import com.example.androidmessageapp.feature.calls.model.Call;
-import com.example.androidmessageapp.feature.n4.core.InputRules;
-import com.example.androidmessageapp.feature.n4.data.N4Events;
-import com.example.androidmessageapp.feature.n4.core.EventDeduplicator;
+import com.example.androidmessageapp.feature.social.core.InputRules;
+import com.example.androidmessageapp.feature.social.data.SocialEvents;
+import com.example.androidmessageapp.feature.social.core.EventDeduplicator;
 import androidx.lifecycle.Observer;
 import org.json.JSONObject;
 import java.time.Instant;
@@ -28,14 +28,14 @@ public final class VerifiedIncomingCalls implements IncomingCallHandler, AutoClo
     private final Map<String, Verification> verifications = new LinkedHashMap<>();
     private final EventDeduplicator missed = new EventDeduplicator(1024);
     private final Set<String> ringing = new HashSet<>();
-    private final N4Events events;
+    private final SocialEvents events;
     private boolean closed;
     private final Observer<JSONObject> observer = e -> {
         if (e == null || e.optJSONObject("data") == null) return;
         String type = e.optString("type"); JSONObject data = e.optJSONObject("data");
         if (type.equals("call.invited") || type.equals("call.updated")) verify(data.optString("callId"), null, data.optLong("version"));
     };
-    public VerifiedIncomingCalls(String actorId, CallRepository repository, Notifications notifications, N4Events events) {
+    public VerifiedIncomingCalls(String actorId, CallRepository repository, Notifications notifications, SocialEvents events) {
         this.actorId = actorId; this.repository = repository; this.notifications = notifications; this.events = events;
         events.changes().observeForever(observer);
     }

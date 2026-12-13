@@ -1,7 +1,7 @@
-"""Run N4 instrumentation on one authorized device; no install, data reset, or permission changes.
+"""Run Social instrumentation on one authorized device; no install, data reset, or permission changes.
 
 Some Xiaomi versions block ActivityScenario's initial background launch. The helper
-opens only the N4 Demo launcher through ADB when a UI test is waiting for it.
+opens only the Social Demo launcher through ADB when a UI test is waiting for it.
 """
 import argparse
 import pathlib
@@ -15,12 +15,12 @@ parser.add_argument('--adb', default='adb')
 parser.add_argument('--serial', help='Required only when multiple devices are connected')
 parser.add_argument('--package', default='com.example.androidmessageapp.demo.conversations', choices=[
     'com.example.androidmessageapp.demo.conversations', 'com.example.androidmessageapp'])
-parser.add_argument('--class-name', default=','.join('com.example.androidmessageapp.n4.' + name for name in (
-    'N4LifecycleInstrumentedTest', 'N4RaceInstrumentedTest', 'N4UiJourneyInstrumentedTest',
-    'N4CallRecoveryInstrumentedTest', 'N4ConversationRecoveryInstrumentedTest', 'N4ShellLifecycleInstrumentedTest')))
+parser.add_argument('--class-name', default=','.join('com.example.androidmessageapp.social.' + name for name in (
+    'SocialLifecycleInstrumentedTest', 'SocialRaceInstrumentedTest', 'SocialUiJourneyInstrumentedTest',
+    'SocialCallRecoveryInstrumentedTest', 'SocialConversationRecoveryInstrumentedTest', 'SocialShellLifecycleInstrumentedTest')))
 args = parser.parse_args()
-if not all(name.startswith('com.example.androidmessageapp.n4.') for name in args.class_name.split(',')):
-    parser.error('Only N4 test classes are supported')
+if not all(name.startswith('com.example.androidmessageapp.social.') for name in args.class_name.split(',')):
+    parser.error('Only Social test classes are supported')
 if not args.serial:
     devices = subprocess.check_output([args.adb, 'devices'], text=True).splitlines()[1:]
     connected = [line.split()[0] for line in devices if len(line.split()) >= 2 and line.split()[1] == 'device']
@@ -29,7 +29,7 @@ if not args.serial:
     args.serial = connected[0]
 
 repository = pathlib.Path(__file__).resolve().parents[2]
-directory = repository / 'android/demo/conversations/build/n4-device-qa'
+directory = repository / 'app/build/social-device-qa'
 directory.mkdir(parents=True, exist_ok=True)
 log_path = directory / 'instrumentation-final.log'
 base = [args.adb, '-s', args.serial]
@@ -50,7 +50,7 @@ def bootstrap(test):
         if active['test'] != test:
             return
     subprocess.run(base + ['shell', 'am', 'start', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER',
-                           '-f', '0x10008000', '-n', args.package + '/com.example.androidmessageapp.feature.n4.demo.N4DemoActivity'],
+                           '-f', '0x10008000', '-n', args.package + '/com.example.androidmessageapp.feature.social.demo.SocialDemoActivity'],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 command = base + ['shell', 'am', 'instrument', '-w', '-r', '-e', 'class', args.class_name,
@@ -70,7 +70,7 @@ with log_path.open('w', encoding='utf-8') as log:
             token = (current_class, current_method)
             with guard:
                 active['test'] = token
-            if current_class.endswith(('N4LifecycleInstrumentedTest', 'N4UiJourneyInstrumentedTest')):
+            if current_class.endswith(('SocialLifecycleInstrumentedTest', 'SocialUiJourneyInstrumentedTest')):
                 worker = threading.Thread(target=bootstrap, args=(token,))
                 workers.append(worker)
                 worker.start()

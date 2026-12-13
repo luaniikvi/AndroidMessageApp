@@ -17,7 +17,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 
 /** Launcher observes Application startup before binding the authenticated shell. */
 public final class ShellActivity extends AppCompatActivity {
-    private static final String ROUTE = "n4_shell_route";
+    private static final String ROUTE = "social_shell_route";
     private ShellBootstrap bootstrap;
     private Route placeholder;
     private StartupHost startupHost;
@@ -29,13 +29,13 @@ public final class ShellActivity extends AppCompatActivity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState); EdgeToEdge.enable(this);
-        setContentView(R.layout.n4_shell_screen);
-        View root = findViewById(R.id.n4_shell_root);
+        setContentView(R.layout.social_shell_screen);
+        View root = findViewById(R.id.social_shell_root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom); return insets;
         });
-        MaterialToolbar toolbar = findViewById(R.id.n4_shell_toolbar);
+        MaterialToolbar toolbar = findViewById(R.id.social_shell_toolbar);
         String name = getIntent().getStringExtra(ROUTE);
         if (name != null) {
             try { placeholder = new Route(Route.Name.valueOf(name), getIntent().getStringExtra("id"), getIntent().getStringExtra("mode")); }
@@ -43,14 +43,14 @@ public final class ShellActivity extends AppCompatActivity {
             toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
             toolbar.setNavigationOnClickListener(view -> finish());
             toolbar.setTitle(title(placeholder.name));
-            findViewById(R.id.n4_shell_actions).setVisibility(View.GONE);
-            ((TextView) findViewById(R.id.n4_shell_status)).setText(R.string.n4_shell_entry_unavailable);
-            findViewById(R.id.n4_shell_home).setVisibility(View.VISIBLE);
-            findViewById(R.id.n4_shell_home).setOnClickListener(view -> finish());
+            findViewById(R.id.social_shell_actions).setVisibility(View.GONE);
+            ((TextView) findViewById(R.id.social_shell_status)).setText(R.string.social_shell_entry_unavailable);
+            findViewById(R.id.social_shell_home).setVisibility(View.VISIBLE);
+            findViewById(R.id.social_shell_home).setOnClickListener(view -> finish());
             return;
         }
-        findViewById(R.id.n4_shell_auth).setOnClickListener(view -> open(Route.of(Route.Name.Auth, null)));
-        findViewById(R.id.n4_shell_retry).setOnClickListener(view -> {
+        findViewById(R.id.social_shell_auth).setOnClickListener(view -> open(Route.of(Route.Name.Auth, null)));
+        findViewById(R.id.social_shell_retry).setOnClickListener(view -> {
             ShellBootstrap latest = ShellBootstrap.current();
             if (latest != null && latest.logoutState().getValue() == ShellBootstrap.LogoutState.FAILED) {
                 latest.retryLogout();
@@ -62,15 +62,15 @@ public final class ShellActivity extends AppCompatActivity {
             }
             if (latest != null) latest.retryIntegration();
         });
-        findViewById(R.id.n4_shell_conversations).setOnClickListener(view -> open(Route.of(Route.Name.Conversations, null)));
-        findViewById(R.id.n4_shell_people).setOnClickListener(view -> open(Route.of(Route.Name.People, null)));
-        findViewById(R.id.n4_shell_settings).setOnClickListener(view -> open(Route.of(Route.Name.Settings, null)));
-        findViewById(R.id.n4_shell_history).setOnClickListener(view -> open(Route.of(Route.Name.CallHistory, null)));
-        findViewById(R.id.n4_shell_profile).setOnClickListener(view -> {
+        findViewById(R.id.social_shell_conversations).setOnClickListener(view -> open(Route.of(Route.Name.Conversations, null)));
+        findViewById(R.id.social_shell_people).setOnClickListener(view -> open(Route.of(Route.Name.People, null)));
+        findViewById(R.id.social_shell_settings).setOnClickListener(view -> open(Route.of(Route.Name.Settings, null)));
+        findViewById(R.id.social_shell_history).setOnClickListener(view -> open(Route.of(Route.Name.CallHistory, null)));
+        findViewById(R.id.social_shell_profile).setOnClickListener(view -> {
             SessionProvider.SessionState session = bootstrap == null ? null : bootstrap.session();
             if (session != null && session.authenticated) open(Route.of(Route.Name.Profile, session.userId));
         });
-        findViewById(R.id.n4_shell_logout).setOnClickListener(view -> { if (bootstrap != null) bootstrap.logout(); });
+        findViewById(R.id.social_shell_logout).setOnClickListener(view -> { if (bootstrap != null) bootstrap.logout(); });
     }
 
     @Override protected void onStart() {
@@ -106,11 +106,11 @@ public final class ShellActivity extends AppCompatActivity {
         render(null);
         boolean anonymous = state == ProductionBootstrap.State.ANONYMOUS;
         boolean failed = state == ProductionBootstrap.State.FAILED;
-        ((TextView) findViewById(R.id.n4_shell_status)).setText(
-                failed ? R.string.n4_shell_startup_failed : anonymous ? R.string.n4_shell_needs_session
-                        : R.string.n4_shell_restoring);
-        findViewById(R.id.n4_shell_auth).setVisibility(anonymous ? View.VISIBLE : View.GONE);
-        findViewById(R.id.n4_shell_retry).setVisibility(failed ? View.VISIBLE : View.GONE);
+        ((TextView) findViewById(R.id.social_shell_status)).setText(
+                failed ? R.string.social_shell_startup_failed : anonymous ? R.string.social_shell_needs_session
+                        : R.string.social_shell_restoring);
+        findViewById(R.id.social_shell_auth).setVisibility(anonymous ? View.VISIBLE : View.GONE);
+        findViewById(R.id.social_shell_retry).setVisibility(failed ? View.VISIBLE : View.GONE);
     }
 
     private void render(ShellBootstrap.State state) {
@@ -119,17 +119,17 @@ public final class ShellActivity extends AppCompatActivity {
                 ? ShellBootstrap.LogoutState.IDLE : bootstrap.logoutState().getValue();
         boolean loggingOut = logout == ShellBootstrap.LogoutState.PENDING;
         boolean logoutFailed = logout == ShellBootstrap.LogoutState.FAILED;
-        TextView status = findViewById(R.id.n4_shell_status);
-        if (loggingOut) status.setText(R.string.n4_shell_logout_pending);
-        else if (logoutFailed) status.setText(R.string.n4_shell_logout_failed);
-        else status.setText(ready ? R.string.n4_shell_ready : state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE
-                ? R.string.n4_shell_integration_unavailable : R.string.n4_shell_needs_session);
+        TextView status = findViewById(R.id.social_shell_status);
+        if (loggingOut) status.setText(R.string.social_shell_logout_pending);
+        else if (logoutFailed) status.setText(R.string.social_shell_logout_failed);
+        else status.setText(ready ? R.string.social_shell_ready : state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE
+                ? R.string.social_shell_integration_unavailable : R.string.social_shell_needs_session);
         boolean enabled = ready && !loggingOut && !logoutFailed;
-        for (int id : new int[] { R.id.n4_shell_conversations, R.id.n4_shell_people, R.id.n4_shell_settings,
-                R.id.n4_shell_history, R.id.n4_shell_profile, R.id.n4_shell_logout }) findViewById(id).setEnabled(enabled);
-        findViewById(R.id.n4_shell_auth).setVisibility(enabled || loggingOut ? View.GONE : View.VISIBLE);
+        for (int id : new int[] { R.id.social_shell_conversations, R.id.social_shell_people, R.id.social_shell_settings,
+                R.id.social_shell_history, R.id.social_shell_profile, R.id.social_shell_logout }) findViewById(id).setEnabled(enabled);
+        findViewById(R.id.social_shell_auth).setVisibility(enabled || loggingOut ? View.GONE : View.VISIBLE);
         boolean retry = state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE || logoutFailed;
-        findViewById(R.id.n4_shell_retry).setVisibility(retry ? View.VISIBLE : View.GONE);
+        findViewById(R.id.social_shell_retry).setVisibility(retry ? View.VISIBLE : View.GONE);
     }
 
     private void open(Route route) {
@@ -145,12 +145,12 @@ public final class ShellActivity extends AppCompatActivity {
 
     private static int title(Route.Name name) {
         switch (name) {
-            case Auth: return R.string.n4_shell_auth;
-            case Profile: return R.string.n4_shell_profile;
-            case People: return R.string.n4_shell_people;
-            case Settings: return R.string.n4_shell_settings;
-            case Chat: return R.string.n4_shell_chat;
-            default: return R.string.n4_shell_title;
+            case Auth: return R.string.social_shell_auth;
+            case Profile: return R.string.social_shell_profile;
+            case People: return R.string.social_shell_people;
+            case Settings: return R.string.social_shell_settings;
+            case Chat: return R.string.social_shell_chat;
+            default: return R.string.social_shell_title;
         }
     }
 }

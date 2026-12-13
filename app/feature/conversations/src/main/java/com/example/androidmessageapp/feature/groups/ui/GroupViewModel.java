@@ -4,12 +4,12 @@ import androidx.lifecycle.MutableLiveData;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.groups.data.GroupRepository;
 import com.example.androidmessageapp.feature.conversations.data.ConversationRepository;
-import com.example.androidmessageapp.feature.n4.data.*;
-import com.example.androidmessageapp.feature.n4.model.*;
-import com.example.androidmessageapp.feature.n4.ui.N4ViewModel;
+import com.example.androidmessageapp.feature.social.data.*;
+import com.example.androidmessageapp.feature.social.model.*;
+import com.example.androidmessageapp.feature.social.ui.SocialViewModel;
 import java.util.*;
 
-public final class GroupViewModel extends N4ViewModel {
+public final class GroupViewModel extends SocialViewModel {
     public final MutableLiveData<Conversation> group = new MutableLiveData<>();
     public final MutableLiveData<List<Member>> members = new MutableLiveData<>(Collections.emptyList());
     public final MutableLiveData<Boolean> accessLost = new MutableLiveData<>(false);
@@ -18,7 +18,7 @@ public final class GroupViewModel extends N4ViewModel {
     private final ConversationRepository conversations;
     private String cursor;
     private boolean more;
-    public GroupViewModel(String id, String actorId, GroupRepository repository, ConversationRepository conversations, N4Events events) {
+    public GroupViewModel(String id, String actorId, GroupRepository repository, ConversationRepository conversations, SocialEvents events) {
         this.id = id; this.actorId = actorId; this.repository = repository; this.conversations = conversations;
         keep("room", events.watch(id));
         observe("roomFailure", events.roomFailures, failure -> {
@@ -55,7 +55,7 @@ public final class GroupViewModel extends N4ViewModel {
         });
     }
     public void rename(String name) {
-        com.example.androidmessageapp.feature.n4.core.InputRules.text(name, Integer.MAX_VALUE, "name");
+        com.example.androidmessageapp.feature.social.core.InputRules.text(name, Integer.MAX_VALUE, "name");
         if (canManage()) this.<Conversation>write(cb -> repository.update(id, Json.object("name", name.trim()), cb), c -> group.setValue(c));
     }
     public void avatar(String attachmentId) { if (canManage()) this.<Conversation>write(cb -> repository.update(id, Json.object("avatarAttachmentId", attachmentId), cb), c -> group.setValue(c)); }

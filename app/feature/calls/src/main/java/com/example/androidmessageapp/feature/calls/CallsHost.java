@@ -9,8 +9,8 @@ import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.calls.core.CallController;
 import com.example.androidmessageapp.feature.calls.data.CallRepository;
 import com.example.androidmessageapp.feature.calls.platform.CallNotifications;
-import com.example.androidmessageapp.feature.n4.data.ConversationLookup;
-import com.example.androidmessageapp.feature.n4.data.N4Events;
+import com.example.androidmessageapp.feature.social.data.ConversationLookup;
+import com.example.androidmessageapp.feature.social.data.SocialEvents;
 
 /** Calls depends on injected ports, never the conversation feature or app-shell classes. */
 public interface CallsHost {
@@ -23,7 +23,7 @@ public interface CallsHost {
     CallController calls();
     CallNotifications notifications();
     ConversationLookup conversations();
-    N4Events events();
+    SocialEvents events();
     LiveData<Boolean> valid();
     boolean isClosed();
     void hostVisible(boolean visible);

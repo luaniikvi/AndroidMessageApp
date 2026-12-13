@@ -62,7 +62,7 @@ final class ProductionChatNavigation implements ChatNavigation, DefaultLifecycle
         java.util.concurrent.atomic.AtomicBoolean finished = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable cancel = () -> {
             if (!finished.compareAndSet(false, true)) return;
-            com.example.androidmessageapp.shell.n4.N4Feature.deliverPicker(requestId, null);
+            com.example.androidmessageapp.shell.social.SocialFeature.deliverPicker(requestId, null);
         };
         pending.add(cancel);
         shell.navigator().pickConversation(requestId, id -> {

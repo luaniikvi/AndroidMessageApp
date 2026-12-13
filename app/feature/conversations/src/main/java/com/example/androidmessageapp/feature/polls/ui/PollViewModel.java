@@ -3,25 +3,25 @@ package com.example.androidmessageapp.feature.polls.ui;
 import androidx.lifecycle.MutableLiveData;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.conversations.data.ConversationRepository;
-import com.example.androidmessageapp.feature.n4.data.N4Events;
-import com.example.androidmessageapp.feature.n4.model.*;
-import com.example.androidmessageapp.feature.n4.ui.N4ViewModel;
+import com.example.androidmessageapp.feature.social.data.SocialEvents;
+import com.example.androidmessageapp.feature.social.model.*;
+import com.example.androidmessageapp.feature.social.ui.SocialViewModel;
 import com.example.androidmessageapp.feature.polls.data.PollRepository;
 
-public final class PollViewModel extends N4ViewModel {
+public final class PollViewModel extends SocialViewModel {
     public final MutableLiveData<Poll> poll = new MutableLiveData<>();
     public final MutableLiveData<String> role = new MutableLiveData<>();
     public final MutableLiveData<Boolean> accessLost = new MutableLiveData<>(false);
     private final PollRepository repository;
     private final ConversationRepository conversations;
-    private final N4Events events;
+    private final SocialEvents events;
     private final String id, actorId;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable reconcile = this::refresh;
     private int reconcileAttempts;
     private String watched;
     private long requiredVersion;
-    public PollViewModel(String id, String actorId, PollRepository repository, ConversationRepository conversations, N4Events events) {
+    public PollViewModel(String id, String actorId, PollRepository repository, ConversationRepository conversations, SocialEvents events) {
         this.id = id; this.actorId = actorId; this.repository = repository; this.conversations = conversations; this.events = events;
         observe("roomFailure", events.roomFailures, failure -> {
             if (failure != null && failure.conversationId.equals(watched)) { onFailure(failure.error); error.setValue(failure.error); }

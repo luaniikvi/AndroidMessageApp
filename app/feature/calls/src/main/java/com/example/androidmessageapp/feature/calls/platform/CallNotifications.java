@@ -12,53 +12,53 @@ import com.example.androidmessageapp.feature.calls.CallsRuntime;
 import com.example.androidmessageapp.feature.calls.model.Call;
 
 public final class CallNotifications implements VerifiedIncomingCalls.Notifications {
-    private static final String INCOMING = "n4_calls_incoming_v1", ONGOING = "n4_calls_ongoing_v1", MISSED = "n4_calls_missed_v1";
+    private static final String INCOMING = "calls_incoming_v1", ONGOING = "calls_ongoing_v1", MISSED = "calls_missed_v1";
     public static final int SERVICE_ID = 4040;
     private final Context context;
     private final NotificationManager manager;
     public CallNotifications(Context context) {
         this.context = context.getApplicationContext(); manager = context.getSystemService(NotificationManager.class);
-        NotificationChannel incoming = new NotificationChannel(INCOMING, context.getString(R.string.n4_call_channel), NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel incoming = new NotificationChannel(INCOMING, context.getString(R.string.social_call_channel), NotificationManager.IMPORTANCE_HIGH);
         incoming.setSound(Settings.System.DEFAULT_RINGTONE_URI, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build());
         incoming.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE); manager.createNotificationChannel(incoming);
-        manager.createNotificationChannel(new NotificationChannel(ONGOING, context.getString(R.string.n4_call_ongoing), NotificationManager.IMPORTANCE_LOW));
-        manager.createNotificationChannel(new NotificationChannel(MISSED, context.getString(R.string.n4_missed), NotificationManager.IMPORTANCE_DEFAULT));
+        manager.createNotificationChannel(new NotificationChannel(ONGOING, context.getString(R.string.social_call_ongoing), NotificationManager.IMPORTANCE_LOW));
+        manager.createNotificationChannel(new NotificationChannel(MISSED, context.getString(R.string.social_missed), NotificationManager.IMPORTANCE_DEFAULT));
     }
     public void incoming(Call call) {
         CallsHost host = CallsRuntime.current(); if (host == null || host.isClosed()) return;
         Intent intent = host.routeIntent(context, Route.of(Route.Name.Call, call.id));
-        intent.setData(android.net.Uri.parse("n4-call:" + call.id));
+        intent.setData(android.net.Uri.parse("call:" + call.id));
         PendingIntent open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new NotificationCompat.Builder(context, INCOMING).setSmallIcon(R.drawable.n4_ic_call)
-                .setContentTitle(context.getString(call.mode.equals("VIDEO") ? R.string.n4_incoming_video : R.string.n4_incoming_audio))
-                .setContentText(context.getString(R.string.n4_call_notification)).setCategory(NotificationCompat.CATEGORY_CALL)
+        Notification notification = new NotificationCompat.Builder(context, INCOMING).setSmallIcon(R.drawable.social_ic_call)
+                .setContentTitle(context.getString(call.mode.equals("VIDEO") ? R.string.social_incoming_video : R.string.social_incoming_audio))
+                .setContentText(context.getString(R.string.social_call_notification)).setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
                 .setTimeoutAfter(remaining(call)).build();
-        try { manager.notify("n4_incoming_" + call.id, 1, notification); } catch (SecurityException ignored) { /* OS notification permission: user can open app. */ }
+        try { manager.notify("call_incoming_" + call.id, 1, notification); } catch (SecurityException ignored) { /* OS notification permission: user can open app. */ }
     }
     public Notification ongoing(String callId) {
         CallsHost host = CallsRuntime.current();
         if (host == null || host.isClosed()) throw new IllegalStateException("Call host is unavailable");
         Intent intent = host.routeIntent(context, callId == null ? Route.of(Route.Name.Conversations, null) : Route.of(Route.Name.Call, callId));
         PendingIntent open = PendingIntent.getActivity(context, 4040, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new NotificationCompat.Builder(context, ONGOING).setSmallIcon(R.drawable.n4_ic_call)
-                .setContentTitle(context.getString(R.string.n4_call_ongoing)).setContentText(context.getString(R.string.n4_call_notification))
+        return new NotificationCompat.Builder(context, ONGOING).setSmallIcon(R.drawable.social_ic_call)
+                .setContentTitle(context.getString(R.string.social_call_ongoing)).setContentText(context.getString(R.string.social_call_notification))
                 .setContentIntent(open).setOngoing(true).setCategory(NotificationCompat.CATEGORY_CALL).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build();
     }
     @Override public void missed(Call call) {
         CallsHost host = CallsRuntime.current(); if (host == null || host.isClosed()) return;
         Intent intent = host.routeIntent(context, Route.of(Route.Name.CallHistory, call.conversationId));
-        intent.setData(android.net.Uri.parse("n4-missed:" + call.id));
+        intent.setData(android.net.Uri.parse("missed:" + call.id));
         PendingIntent open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new NotificationCompat.Builder(context, MISSED).setSmallIcon(R.drawable.n4_ic_call)
-                .setContentTitle(context.getString(R.string.n4_missed))
-                .setContentText(context.getString(call.mode.equals("VIDEO") ? R.string.n4_missed_video_notification : R.string.n4_missed_audio_notification))
+        Notification notification = new NotificationCompat.Builder(context, MISSED).setSmallIcon(R.drawable.social_ic_call)
+                .setContentTitle(context.getString(R.string.social_missed))
+                .setContentText(context.getString(call.mode.equals("VIDEO") ? R.string.social_missed_video_notification : R.string.social_missed_audio_notification))
                 .setCategory(NotificationCompat.CATEGORY_MISSED_CALL).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).build();
-        try { manager.notify("n4_missed_" + call.id, 1, notification); } catch (SecurityException ignored) { /* History remains available when notifications are denied. */ }
+        try { manager.notify("call_missed_" + call.id, 1, notification); } catch (SecurityException ignored) { /* History remains available when notifications are denied. */ }
     }
-    public void dismiss(String callId) { manager.cancel("n4_incoming_" + callId, 1); }
+    public void dismiss(String callId) { manager.cancel("call_incoming_" + callId, 1); }
     public void updateOngoing(String callId) { try { manager.notify(SERVICE_ID, ongoing(callId)); } catch (SecurityException ignored) { } }
     public static long remaining(Call call) { return call.expiresAt == null ? 45000 : Math.max(1, Math.min(45000, java.time.Duration.between(java.time.Instant.now(), java.time.Instant.parse(call.expiresAt)).toMillis())); }
-    public void clear() { for (android.service.notification.StatusBarNotification n : manager.getActiveNotifications()) if (n.getTag() != null && (n.getTag().startsWith("n4_incoming_") || n.getTag().startsWith("n4_missed_"))) manager.cancel(n.getTag(), n.getId()); }
+    public void clear() { for (android.service.notification.StatusBarNotification n : manager.getActiveNotifications()) if (n.getTag() != null && (n.getTag().startsWith("call_incoming_") || n.getTag().startsWith("call_missed_"))) manager.cancel(n.getTag(), n.getId()); }
 }

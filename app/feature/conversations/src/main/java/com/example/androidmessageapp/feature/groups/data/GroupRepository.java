@@ -1,17 +1,17 @@
 package com.example.androidmessageapp.feature.groups.data;
 
 import com.example.androidmessageapp.foundation.contracts.*;
-import com.example.androidmessageapp.feature.n4.core.InputRules;
-import com.example.androidmessageapp.feature.n4.data.*;
-import com.example.androidmessageapp.feature.n4.model.*;
+import com.example.androidmessageapp.feature.social.core.InputRules;
+import com.example.androidmessageapp.feature.social.data.*;
+import com.example.androidmessageapp.feature.social.model.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.List;
 
 public final class GroupRepository {
-    private final N4Api api;
+    private final SocialApi api;
     private final String actorId;
-    public GroupRepository(N4Api api, String actorId) { this.api = api; this.actorId = actorId; }
+    public GroupRepository(SocialApi api, String actorId) { this.api = api; this.actorId = actorId; }
     public void validate(String name, List<String> ids) { InputRules.group(name, ids, actorId); }
     public Subscription create(String name, List<String> ids, String clientRequestId, Callback<Conversation> callback) {
         InputRules.group(name, ids, actorId);
@@ -28,7 +28,7 @@ public final class GroupRepository {
         return api.request("PATCH", path(id), patch, Conversation::new, callback);
     }
     public Subscription members(String id, String cursor, Callback<Page<Member>> callback) {
-        return api.request("GET", path(id) + "/members?limit=100" + (cursor == null ? "" : "&cursor=" + N4Api.query(cursor)), null, o -> new Page<>(o, Member::new), callback);
+        return api.request("GET", path(id) + "/members?limit=100" + (cursor == null ? "" : "&cursor=" + SocialApi.query(cursor)), null, o -> new Page<>(o, Member::new), callback);
     }
     public Subscription add(String id, List<String> ids, Callback<Void> callback) {
         if (ids.isEmpty() || ids.size() > 99 || new java.util.HashSet<>(ids).size() != ids.size()) throw new IllegalArgumentException("userIds");

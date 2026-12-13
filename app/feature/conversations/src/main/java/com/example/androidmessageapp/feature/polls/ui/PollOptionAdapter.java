@@ -5,8 +5,8 @@ import android.view.*;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.*;
 import com.example.androidmessageapp.foundation.ui.R;
-import com.example.androidmessageapp.foundation.ui.databinding.N4PollOptionRowBinding;
-import com.example.androidmessageapp.feature.n4.model.Poll;
+import com.example.androidmessageapp.foundation.ui.databinding.SocialPollOptionRowBinding;
+import com.example.androidmessageapp.feature.social.model.Poll;
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -23,14 +23,14 @@ public final class PollOptionAdapter extends ListAdapter<PollOptionAdapter.Row, 
         }); this.vote = vote;
     }
     public void poll(Poll poll) { List<Row> rows = new ArrayList<>(); if (poll != null) for (Poll.Option option : poll.options) rows.add(new Row(poll, option)); submitList(rows); }
-    @NonNull public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) { return new Holder(N4PollOptionRowBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)); }
+    @NonNull public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) { return new Holder(SocialPollOptionRowBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)); }
     public void onBindViewHolder(@NonNull Holder h, int position) {
         Row row = getItem(position); h.b.choice.setText(row.option.text); h.b.choice.setChecked(row.selected); h.b.progress.setProgressCompat(row.percent, ValueAnimator.areAnimatorsEnabled());
-        h.b.result.setText(h.b.getRoot().getResources().getQuantityString(R.plurals.n4_option_result, (int) Math.min(Integer.MAX_VALUE, row.option.voteCount), row.option.voteCount, row.percent)); h.b.getRoot().setEnabled(!row.closed);
+        h.b.result.setText(h.b.getRoot().getResources().getQuantityString(R.plurals.social_option_result, (int) Math.min(Integer.MAX_VALUE, row.option.voteCount), row.option.voteCount, row.percent)); h.b.getRoot().setEnabled(!row.closed);
         h.b.getRoot().setContentDescription(row.option.text + ". " + h.b.result.getText());
-        androidx.core.view.ViewCompat.setStateDescription(h.b.getRoot(), row.selected ? h.b.getRoot().getContext().getString(R.string.n4_selected_option) : null);
+        androidx.core.view.ViewCompat.setStateDescription(h.b.getRoot(), row.selected ? h.b.getRoot().getContext().getString(R.string.social_selected_option) : null);
         h.b.getRoot().setOnClickListener(v -> { if (!row.closed) vote.accept(row.option.id); });
     }
     @Override public void onViewRecycled(@NonNull Holder h) { h.b.progress.jumpDrawablesToCurrentState(); }
-    static final class Holder extends RecyclerView.ViewHolder { final N4PollOptionRowBinding b; Holder(N4PollOptionRowBinding b) { super(b.getRoot()); this.b = b; } }
+    static final class Holder extends RecyclerView.ViewHolder { final SocialPollOptionRowBinding b; Holder(SocialPollOptionRowBinding b) { super(b.getRoot()); this.b = b; } }
 }

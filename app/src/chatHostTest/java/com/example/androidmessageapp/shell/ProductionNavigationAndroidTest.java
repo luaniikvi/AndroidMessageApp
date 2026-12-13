@@ -79,7 +79,7 @@ public class ProductionNavigationAndroidTest {
         int[] launches = {0};
         Instrumentation.ActivityMonitor monitor = new Instrumentation.ActivityMonitor() {
             @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
-                if (intent.getComponent() == null || !intent.getComponent().getClassName().endsWith(".N4Activity"))
+                if (intent.getComponent() == null || !intent.getComponent().getClassName().endsWith(".SocialActivity"))
                     return null;
                 launches[0]++;
                 return new Instrumentation.ActivityResult(0, null);

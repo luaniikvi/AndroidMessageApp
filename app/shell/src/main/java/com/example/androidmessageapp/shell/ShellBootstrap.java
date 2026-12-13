@@ -8,8 +8,8 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.groups.data.PeopleSource;
-import com.example.androidmessageapp.shell.n4.N4Feature;
-import com.example.androidmessageapp.shell.n4.N4Graph;
+import com.example.androidmessageapp.shell.social.SocialFeature;
+import com.example.androidmessageapp.shell.social.SocialGraph;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -17,7 +17,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * N4 composition root. The host calls install from Application on the main thread
+ * Social composition root. The host calls install from Application on the main thread
  * with the real N3/N5 ports. Session restoration may finish after install. No fake
  * session, HTTP, realtime or media is created by this production shell.
  */
@@ -32,8 +32,8 @@ public final class ShellBootstrap implements AutoCloseable {
     private final MutableLiveData<RuntimeException> logoutFailure = new MutableLiveData<>();
     private final MutableLiveData<LogoutState> logout = new MutableLiveData<>(LogoutState.IDLE);
     private final Observer<SessionProvider.SessionState> sessionObserver;
-    private N4Graph graph;
-    private N4Feature feature;
+    private SocialGraph graph;
+    private SocialFeature feature;
     private Observer<Boolean> graphObserver;
     private String sessionKey;
     private boolean initialized;
@@ -128,14 +128,14 @@ public final class ShellBootstrap implements AutoCloseable {
         initialized = true; sessionKey = key;
         detachFeature(); navigator.sessionChanged(false);
         if (key == null) { state.setValue(State.NEEDS_SESSION); return; }
-        N4Graph existing = N4Feature.current();
+        SocialGraph existing = SocialFeature.current();
         if (existing != null && !existing.isClosed()) { state.setValue(State.INTEGRATION_UNAVAILABLE); return; }
         try {
-            graph = N4Graph.integration(context, dependencies.session, dependencies.transport,
+            graph = SocialGraph.integration(context, dependencies.session, dependencies.transport,
                     dependencies.realtime, navigator, dependencies.attachments, dependencies.people);
-            feature = N4Feature.install(context, graph, navigator);
+            feature = SocialFeature.install(context, graph, navigator);
             navigator.sessionChanged(true); navigator.picker(feature::pickConversation);
-            N4Graph installed = graph;
+            SocialGraph installed = graph;
             graphObserver = valid -> {
                 if (Boolean.TRUE.equals(valid) || graph != installed || closed) return;
                 detachFeature(); navigator.sessionChanged(false); state.setValue(State.NEEDS_SESSION);
@@ -179,11 +179,11 @@ public final class ShellBootstrap implements AutoCloseable {
     }
 
     private void detachFeature() {
-        N4Graph previous = graph; graph = null; feature = null;
+        SocialGraph previous = graph; graph = null; feature = null;
         if (previous == null) return;
         if (graphObserver != null) previous.valid.removeObserver(graphObserver);
         graphObserver = null;
-        if (N4Feature.current() == previous) N4Feature.uninstall();
+        if (SocialFeature.current() == previous) SocialFeature.uninstall();
         else previous.close();
     }
 

@@ -18,7 +18,7 @@
             <option value="$PROJECT_DIR$/app/feature/identity" />
             <option value="$PROJECT_DIR$/app/foundation" />
             <option value="$PROJECT_DIR$/app/foundation/contracts" />
-            <option value="$PROJECT_DIR$/app/foundation/n4" />
+            <option value="$PROJECT_DIR$/app/foundation/social" />
             <option value="$PROJECT_DIR$/app/foundation/network" />
             <option value="$PROJECT_DIR$/app/foundation/realtime" />
             <option value="$PROJECT_DIR$/app/foundation/ui" />

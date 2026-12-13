@@ -74,12 +74,12 @@ public class LiveMainApplicationTest {
         instrumentation.runOnMainSync(() -> ((AppCompatActivity) activity).getOnBackPressedDispatcher().onBackPressed());
     }
     private void login() throws Exception {
-        click(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth);
+        click(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.social_shell_auth);
         Activity auth = screen(IdentityRouteActivity.class);
         text(auth, com.example.member3.identity.R.id.input0, "launcher@example.invalid");
         text(auth, com.example.member3.identity.R.id.input1, "Integration-test-only");
         click(auth, com.example.member3.identity.R.id.primary);
-        click(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.n4_shell_conversations);
+        click(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.social_shell_conversations);
     }
     private void harness(String path) throws Exception {
         HttpsURLConnection request = (HttpsURLConnection) new java.net.URL("https://localhost:31443/__test/" + path).openConnection();
@@ -141,7 +141,7 @@ public class LiveMainApplicationTest {
         assertFalse("Harness requires clean install", app.sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
             login();
-            Activity list = screen(com.example.androidmessageapp.shell.n4.ui.N4Activity.class);
+            Activity list = screen(com.example.androidmessageapp.shell.social.ui.SocialActivity.class);
             RecyclerView rows = (RecyclerView) view(list, com.example.androidmessageapp.foundation.ui.R.id.list);
             long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
             AtomicReference<View> row = new AtomicReference<>();
@@ -172,9 +172,9 @@ public class LiveMainApplicationTest {
             assertTrue("Send did not clear composer", sent.get());
             harness("peer-send"); received(chat, "Peer live message");
             harness("socket-outage"); received(chat, "Peer reconnect message");
-            back(chat); screen(com.example.androidmessageapp.shell.n4.ui.N4Activity.class); back(list);
+            back(chat); screen(com.example.androidmessageapp.shell.social.ui.SocialActivity.class); back(list);
             Activity shell = screen(ShellActivity.class);
-            click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_profile);
+            click(shell, com.example.androidmessageapp.foundation.ui.R.id.social_shell_profile);
             Activity profile = screen(IdentityRouteActivity.class);
             TextView name = (TextView) view(profile, com.example.member3.identity.R.id.input0);
             long profileDeadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
@@ -186,16 +186,16 @@ public class LiveMainApplicationTest {
             } while (System.nanoTime() < profileDeadline);
             assertEquals("Launcher account", loaded.get());
             back(profile);
-            click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_people);
+            click(shell, com.example.androidmessageapp.foundation.ui.R.id.social_shell_people);
             Activity people = screen(IdentityRouteActivity.class);
             view(people, com.example.member3.identity.R.id.list); back(people);
-            click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_settings);
+            click(shell, com.example.androidmessageapp.foundation.ui.R.id.social_shell_settings);
             Activity settings = screen(DeviceSettingsActivity.class);
             view(settings, com.example.member3.device.R.id.device_settings_content); back(settings);
-            click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_logout);
-            view(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth);
+            click(shell, com.example.androidmessageapp.foundation.ui.R.id.social_shell_logout);
+            view(shell, com.example.androidmessageapp.foundation.ui.R.id.social_shell_auth);
             assertFalse(app.sessionStore().snapshot().authenticated);
-            login(); screen(com.example.androidmessageapp.shell.n4.ui.N4Activity.class);
+            login(); screen(com.example.androidmessageapp.shell.social.ui.SocialActivity.class);
         } finally {
             app.sessionStore().clear();
         }
@@ -205,7 +205,7 @@ public class LiveMainApplicationTest {
         return instrumentation.getTargetContext().getSharedPreferences("live_main_marker", 0);
     }
     private void ready() throws Exception {
-        view(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.n4_shell_conversations);
+        view(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.social_shell_conversations);
         assertEquals(ProductionBootstrap.State.READY, app().startup().state().getValue());
         assertTrue(app().sessionStore().snapshot().authenticated);
     }
@@ -213,7 +213,7 @@ public class LiveMainApplicationTest {
         assertFalse(app().sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
             login();
-            back(screen(com.example.androidmessageapp.shell.n4.ui.N4Activity.class));
+            back(screen(com.example.androidmessageapp.shell.social.ui.SocialActivity.class));
             ready();
             assertTrue(marker().edit().putInt("pid", android.os.Process.myPid())
                     .putString("sid", app().sessionStore().sessionId())
@@ -229,7 +229,7 @@ public class LiveMainApplicationTest {
             assertEquals(marker().getString("sid", null), app().sessionStore().sessionId());
             assertEquals(marker().getString("user", null), app().sessionStore().snapshot().userId);
             Activity shell = screen(ShellActivity.class);
-            click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_profile);
+            click(shell, com.example.androidmessageapp.foundation.ui.R.id.social_shell_profile);
             Activity profile = screen(IdentityRouteActivity.class);
             TextView name = (TextView) view(profile, com.example.member3.identity.R.id.input0);
             long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
@@ -241,8 +241,8 @@ public class LiveMainApplicationTest {
             } while (System.nanoTime() < deadline);
             assertEquals("Restored credentials must reach real backend", "Launcher account", loaded.get());
             back(profile);
-            click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_logout);
-            view(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth);
+            click(shell, com.example.androidmessageapp.foundation.ui.R.id.social_shell_logout);
+            view(shell, com.example.androidmessageapp.foundation.ui.R.id.social_shell_auth);
             assertFalse(app().sessionStore().snapshot().authenticated);
         } finally {
             app().sessionStore().clear();
@@ -252,7 +252,7 @@ public class LiveMainApplicationTest {
     @Test public void connectionFailureThenRetryLogin() throws Exception {
         assertFalse(app().sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
-            click(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth);
+            click(screen(ShellActivity.class), com.example.androidmessageapp.foundation.ui.R.id.social_shell_auth);
             Activity auth = screen(IdentityRouteActivity.class);
             text(auth, com.example.member3.identity.R.id.input0, "launcher@example.invalid");
             text(auth, com.example.member3.identity.R.id.input1, "Integration-test-only");

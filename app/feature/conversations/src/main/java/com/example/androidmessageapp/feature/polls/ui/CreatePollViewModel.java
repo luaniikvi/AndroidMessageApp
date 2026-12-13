@@ -2,17 +2,17 @@ package com.example.androidmessageapp.feature.polls.ui;
 
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
-import com.example.androidmessageapp.feature.n4.core.*;
-import com.example.androidmessageapp.feature.n4.data.Json;
-import com.example.androidmessageapp.feature.n4.model.*;
-import com.example.androidmessageapp.feature.n4.ui.N4ViewModel;
+import com.example.androidmessageapp.feature.social.core.*;
+import com.example.androidmessageapp.feature.social.data.Json;
+import com.example.androidmessageapp.feature.social.model.*;
+import com.example.androidmessageapp.feature.social.ui.SocialViewModel;
 import com.example.androidmessageapp.feature.polls.data.PollRepository;
 import com.example.androidmessageapp.feature.conversations.data.ConversationRepository;
 import com.example.androidmessageapp.foundation.contracts.ApiError;
 import org.json.JSONArray;
 import java.util.*;
 
-public final class CreatePollViewModel extends N4ViewModel {
+public final class CreatePollViewModel extends SocialViewModel {
     public final SavedStateHandle draft;
     public final MutableLiveData<List<String>> options;
     public final MutableLiveData<Poll> created = new MutableLiveData<>();
@@ -20,7 +20,7 @@ public final class CreatePollViewModel extends N4ViewModel {
     private final PollRepository repository;
     private final String conversationId;
     private final IdempotentOperation operation = new IdempotentOperation();
-    public CreatePollViewModel(String conversationId, String actorId, PollRepository repository, ConversationRepository conversations, com.example.androidmessageapp.feature.n4.data.N4Events events, SavedStateHandle draft) {
+    public CreatePollViewModel(String conversationId, String actorId, PollRepository repository, ConversationRepository conversations, com.example.androidmessageapp.feature.social.data.SocialEvents events, SavedStateHandle draft) {
         this.conversationId = conversationId; this.repository = repository; this.draft = draft;
         options = draft.getLiveData("options", new ArrayList<>(Arrays.asList("", "")));
         if (draft.contains("key")) operation.restore(draft.get("key"), draft.get("payload"));

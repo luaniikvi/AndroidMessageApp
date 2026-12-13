@@ -21,7 +21,7 @@ dependencies {
     api(project(":foundation:contracts"))
     implementation(project(":foundation:network"))
     implementation(project(":foundation:realtime"))
-    implementation(project(":foundation:n4"))
+    implementation(project(":foundation:social"))
     api(libs.appcompat)
     api(libs.lifecycle.viewmodel)
     implementation(libs.recyclerview)

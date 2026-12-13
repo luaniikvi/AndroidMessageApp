@@ -5,11 +5,11 @@ import android.os.Looper;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
 import com.example.androidmessageapp.feature.groups.data.PeopleSource;
-import com.example.androidmessageapp.feature.n4.model.*;
-import com.example.androidmessageapp.feature.n4.ui.N4ViewModel;
+import com.example.androidmessageapp.feature.social.model.*;
+import com.example.androidmessageapp.feature.social.ui.SocialViewModel;
 import java.util.*;
 
-public final class PeopleViewModel extends N4ViewModel {
+public final class PeopleViewModel extends SocialViewModel {
     public final MutableLiveData<List<UserPublic>> users = new MutableLiveData<>(Collections.emptyList());
     public final MutableLiveData<List<String>> selected;
     public final Map<String, String> names = new HashMap<>();

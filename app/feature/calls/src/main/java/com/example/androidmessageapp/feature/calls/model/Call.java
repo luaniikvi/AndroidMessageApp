@@ -4,7 +4,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import java.time.Duration;
 import java.time.Instant;
-import com.example.androidmessageapp.feature.n4.data.Json;
+import com.example.androidmessageapp.feature.social.data.Json;
 
 public final class Call {
     public final String id, conversationId, callerId, calleeId, mode, state, createdAt;

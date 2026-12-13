@@ -13,7 +13,7 @@ Mô tả cây tích hợp sau T01–T13 và cấu hình T14. Các kết quả b�
 | `:app` | `app/` | APK chính, manifest/launcher, composition Application, Java/Room v2 và receiver Firebase. |
 | `:app-shell` | `android/app/` | Thư viện shell, startup/session binding và điều phối route; không phải APK độc lập. |
 | `:foundation:contracts` | `android/foundation/contracts/` | Hợp đồng host, session, route và cổng tích hợp feature. |
-| `:foundation:ui`, `:foundation:n4` | `android/foundation/` | UI và nền tảng dùng chung cho feature N4. |
+| `:foundation:ui`, `:foundation:social` | `android/foundation/` | UI và nền tảng dùng chung cho feature social. |
 | `:foundation:network`, `:foundation:realtime` | `android/foundation/` | HTTP, session store/adapter và kết nối realtime. |
 | `:feature:identity`, `:feature:device` | `android/feature/` | Identity/profile/people, đăng ký thiết bị và cài đặt thông báo. |
 | `:feature:conversations`, `:feature:calls`, `:feature:chat` | `android/feature/` | Conversation/group/poll, call và chat qua các cổng dùng chung. |

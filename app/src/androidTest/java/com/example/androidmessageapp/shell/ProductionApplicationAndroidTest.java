@@ -35,11 +35,11 @@ public class ProductionApplicationAndroidTest {
             try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
                 scenario.onActivity(activity -> {
                     assertEquals(android.view.View.VISIBLE, activity.findViewById(
-                            com.example.androidmessageapp.foundation.ui.R.id.n4_shell_retry).getVisibility());
+                            com.example.androidmessageapp.foundation.ui.R.id.social_shell_retry).getVisibility());
                     assertEquals(android.view.View.GONE, activity.findViewById(
-                            com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth).getVisibility());
+                            com.example.androidmessageapp.foundation.ui.R.id.social_shell_auth).getVisibility());
                     assertFalse(activity.findViewById(
-                            com.example.androidmessageapp.foundation.ui.R.id.n4_shell_conversations).isEnabled());
+                            com.example.androidmessageapp.foundation.ui.R.id.social_shell_conversations).isEnabled());
                 });
             }
         } else {
@@ -51,10 +51,10 @@ public class ProductionApplicationAndroidTest {
             assertNull(ShellBootstrap.current());
             try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
                 scenario.onActivity(activity -> assertTrue(activity.findViewById(
-                        com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth).isEnabled()));
+                        com.example.androidmessageapp.foundation.ui.R.id.social_shell_auth).isEnabled()));
                 scenario.recreate();
                 scenario.onActivity(activity -> assertTrue(activity.findViewById(
-                        com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth).isEnabled()));
+                        com.example.androidmessageapp.foundation.ui.R.id.social_shell_auth).isEnabled()));
             }
         }
     }

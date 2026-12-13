@@ -1,15 +1,15 @@
 package com.example.androidmessageapp.feature.calls.data;
 
 import com.example.androidmessageapp.foundation.contracts.*;
-import com.example.androidmessageapp.feature.n4.core.InputRules;
-import com.example.androidmessageapp.feature.n4.data.*;
-import com.example.androidmessageapp.feature.n4.model.Page;
+import com.example.androidmessageapp.feature.social.core.InputRules;
+import com.example.androidmessageapp.feature.social.data.*;
+import com.example.androidmessageapp.feature.social.model.Page;
 import com.example.androidmessageapp.feature.calls.model.Call;
 import org.json.JSONObject;
 
 public final class CallRepository {
-    private final N4Api api;
-    public CallRepository(N4Api api) { this.api = api; }
+    private final SocialApi api;
+    public CallRepository(SocialApi api) { this.api = api; }
     public Subscription create(String conversationId, String mode, String key, Callback<Call> callback) {
         if (!"AUDIO".equals(mode) && !"VIDEO".equals(mode)) throw new IllegalArgumentException("mode");
         return api.request("POST", "/calls", Json.object("conversationId", InputRules.id(conversationId), "mode", mode, "clientRequestId", InputRules.id(key)), Call::new, callback);
@@ -24,7 +24,7 @@ public final class CallRepository {
     }
     public Subscription ice(String id, Callback<JSONObject> callback) { return api.request("GET", path(id) + "/ice-config", null, o -> o, callback); }
     public Subscription history(String conversationId, String cursor, Callback<Page<Call>> callback) {
-        return api.request("GET", "/calls?limit=30" + (conversationId == null ? "" : "&conversationId=" + InputRules.id(conversationId)) + (cursor == null ? "" : "&cursor=" + N4Api.query(cursor)), null, o -> new Page<>(o, Call::new), callback);
+        return api.request("GET", "/calls?limit=30" + (conversationId == null ? "" : "&conversationId=" + InputRules.id(conversationId)) + (cursor == null ? "" : "&cursor=" + SocialApi.query(cursor)), null, o -> new Page<>(o, Call::new), callback);
     }
     private String path(String id) { return "/calls/" + InputRules.id(id); }
     private Call decode(String id, JSONObject o) throws org.json.JSONException {

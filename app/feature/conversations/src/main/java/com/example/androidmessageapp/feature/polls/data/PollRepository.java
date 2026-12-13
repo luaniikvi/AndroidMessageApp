@@ -1,15 +1,15 @@
 package com.example.androidmessageapp.feature.polls.data;
 
 import com.example.androidmessageapp.foundation.contracts.*;
-import com.example.androidmessageapp.feature.n4.core.InputRules;
-import com.example.androidmessageapp.feature.n4.data.*;
-import com.example.androidmessageapp.feature.n4.model.Poll;
+import com.example.androidmessageapp.feature.social.core.InputRules;
+import com.example.androidmessageapp.feature.social.data.*;
+import com.example.androidmessageapp.feature.social.model.Poll;
 import org.json.JSONArray;
 import java.util.List;
 
 public final class PollRepository {
-    private final N4Api api;
-    public PollRepository(N4Api api) { this.api = api; }
+    private final SocialApi api;
+    public PollRepository(SocialApi api) { this.api = api; }
     public Subscription create(String conversationId, String question, List<String> options, String clientMessageId, Callback<Poll> callback) {
         InputRules.poll(question, options);
         return api.request("POST", "/conversations/" + InputRules.id(conversationId) + "/polls",

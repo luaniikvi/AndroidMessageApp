@@ -11,7 +11,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.core.content.ContextCompat;
-import com.example.androidmessageapp.feature.n4.data.Json;
+import com.example.androidmessageapp.feature.social.data.Json;
 import org.json.*;
 import org.webrtc.*;
 import java.time.Instant;
@@ -106,8 +106,8 @@ public final class WebRtcMediaEngine implements MediaEngine {
                     .setOnAudioFocusChangeListener(change -> { if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) emit(listener::failed); }, main).build();
             if (audio.requestAudioFocus(audioFocus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { emit(listener::failed); return; }
             oldMode = audio.getMode(); oldSpeaker = audio.isSpeakerphoneOn(); audio.setMode(AudioManager.MODE_IN_COMMUNICATION); audioConfigured = true;
-            audioSource = factory.createAudioSource(new MediaConstraints()); audioTrack = factory.createAudioTrack("n4_audio", audioSource);
-            peer.addTrack(audioTrack, Collections.singletonList("n4_stream"));
+            audioSource = factory.createAudioSource(new MediaConstraints()); audioTrack = factory.createAudioTrack("call_audio", audioSource);
+            peer.addTrack(audioTrack, Collections.singletonList("call_stream"));
             if (video) {
                 CameraEnumerator enumerator = new Camera2Enumerator(context);
                 String[] names = enumerator.getDeviceNames();
@@ -116,9 +116,9 @@ public final class WebRtcMediaEngine implements MediaEngine {
                 if (device == null) { emit(listener::failed); return; }
                 capturer = enumerator.createCapturer(device, null);
                 if (capturer == null) { emit(listener::failed); return; }
-                videoSource = factory.createVideoSource(false); texture = SurfaceTextureHelper.create("N4Camera", egl.getEglBaseContext());
+                videoSource = factory.createVideoSource(false); texture = SurfaceTextureHelper.create("CallCamera", egl.getEglBaseContext());
                 capturer.initialize(texture, context, videoSource.getCapturerObserver()); capturer.startCapture(640, 480, 30);
-                localTrack = factory.createVideoTrack("n4_video", videoSource); peer.addTrack(localTrack, Collections.singletonList("n4_stream"));
+                localTrack = factory.createVideoTrack("call_video", videoSource); peer.addTrack(localTrack, Collections.singletonList("call_stream"));
             }
             main.post(this::bindRenderers); emit(listener::ready);
         });

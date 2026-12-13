@@ -11,6 +11,6 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application>
-        <service android:name="com.example.androidmessageapp.feature.calls.platform.N4CallService" android:exported="false" android:foregroundServiceType="microphone|camera" />
+        <service android:name="com.example.androidmessageapp.feature.calls.platform.CallService" android:exported="false" android:foregroundServiceType="microphone|camera" />
     </application>
 </manifest>

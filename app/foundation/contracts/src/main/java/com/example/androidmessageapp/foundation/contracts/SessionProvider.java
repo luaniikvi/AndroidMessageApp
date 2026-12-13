@@ -2,7 +2,7 @@ package com.example.androidmessageapp.foundation.contracts;
 
 import androidx.lifecycle.LiveData;
 
-/** N3 implements auth/refresh. N4 never stores or refreshes tokens itself. */
+/** N3 implements auth/refresh. Social never stores or refreshes tokens itself. */
 public interface SessionProvider {
     LiveData<SessionState> observeSession();
     String getAccessToken();

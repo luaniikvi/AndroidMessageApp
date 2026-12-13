@@ -8,8 +8,8 @@ import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.calls.data.CallRepository;
 import com.example.androidmessageapp.feature.calls.media.MediaEngine;
 import com.example.androidmessageapp.feature.calls.model.Call;
-import com.example.androidmessageapp.feature.n4.core.EventDeduplicator;
-import com.example.androidmessageapp.feature.n4.data.*;
+import com.example.androidmessageapp.feature.social.core.EventDeduplicator;
+import com.example.androidmessageapp.feature.social.data.*;
 import org.json.JSONObject;
 import org.webrtc.SurfaceViewRenderer;
 import java.time.Instant;
@@ -59,7 +59,7 @@ public final class CallController implements AutoCloseable {
     private SurfaceViewRenderer localRenderer, remoteRenderer;
     private final Runnable disconnectTimeout = this::failMedia;
     private final Runnable expiryCheck = () -> { Call c = call.getValue(); if (c != null && !c.ended()) refresh(c.id); };
-    public CallController(String actorId, CallRepository repository, RealtimeClient realtime, N4Events events, MediaEngine.Factory mediaFactory, Host host) {
+    public CallController(String actorId, CallRepository repository, RealtimeClient realtime, SocialEvents events, MediaEngine.Factory mediaFactory, Host host) {
         this.actorId = actorId; this.repository = repository; this.realtime = realtime; this.mediaFactory = mediaFactory; this.host = host;
         eventSource = events.changes(); eventSource.observeForever(eventObserver); realtime.connectionState().observeForever(connectionObserver);
     }

@@ -18,7 +18,7 @@ try {
         $ErrorActionPreference = $previousErrorActionPreference
     }
     if ($gitCheckExitCode -ne 0) { throw 'Whitespace validation failed.' }
-    if ($scopeCheckExitCode -ne 0) { throw 'N4 ownership or feature dependency check failed.' }
+    if ($scopeCheckExitCode -ne 0) { throw 'Social ownership or feature dependency check failed.' }
     Get-ChildItem app\build\test-results\testDebugUnitTest -Filter TEST-*.xml | ForEach-Object {
         [xml]$report = Get-Content -LiteralPath $_.FullName
         Write-Output "$($report.testsuite.name): tests=$($report.testsuite.tests), failures=$($report.testsuite.failures), errors=$($report.testsuite.errors)"

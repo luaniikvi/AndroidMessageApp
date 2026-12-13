@@ -1,6 +1,6 @@
 package com.example.androidmessageapp.feature.calls.core;
 
-import com.example.androidmessageapp.feature.n4.core.InputRules;
+import com.example.androidmessageapp.feature.social.core.InputRules;
 import java.util.LinkedHashSet;
 
 /** UUIDs have no order. Remember retired negotiations so a delayed OFFER cannot revive one. */

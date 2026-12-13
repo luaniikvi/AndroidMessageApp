@@ -166,7 +166,7 @@ public final class ChatRealtime implements AutoCloseable {
     public synchronized Presence activity(String userId) {
         return active() && online ? presence.get(userId) : null; // null means UNKNOWN
     }
-    /** Non-replaying events for N4 call/poll/conversation consumers; runs on callback thread.
+    /** Non-replaying events for Social call/poll/conversation consumers; runs on callback thread.
      * Consumers marshal to their lifecycle-aware executor and must not block/reenter other locks. */
     public synchronized Subscription addEventListener(Consumer<Event> listener) {
         if (!active()) throw new IllegalStateException("Inactive session");
@@ -372,7 +372,7 @@ public final class ChatRealtime implements AutoCloseable {
         request(room, cb -> socket.command(name, id, room == null ? null : room.chat.id, typing, signal, cb),
                 (Boolean ok) -> { if (!ok) throw new IllegalArgumentException("Invalid ACK"); success.accept(ok); });
     }
-    /** No replay after reconnect. N4 must GET Call before issuing a fresh negotiation. */
+    /** No replay after reconnect. Social must GET Call before issuing a fresh negotiation. */
     public synchronized Subscription sendCallSignal(CallSignal signal, ChatApi.Callback<Boolean> callback) {
         Objects.requireNonNull(signal); Objects.requireNonNull(callback);
         if (!active() || !online) { callback.onFailure(new ChatFailure("OFFLINE")); return () -> { }; }

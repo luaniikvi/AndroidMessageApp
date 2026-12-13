@@ -26,10 +26,10 @@ rootProject.name = "AndroidMessageApp"
 include(":app")
 
 // Every production module lives beside the application module it ships in, so one
-// directory holds the whole Android build. The demos are gone: :app hosts the N4
+// directory holds the whole Android build. The demos are gone: :app hosts the Social
 // instrumented tests itself, which is why no separate demo app is needed.
 val androidModules = listOf(
-    "foundation:contracts", "foundation:ui", "foundation:n4",
+    "foundation:contracts", "foundation:ui", "foundation:social",
     "foundation:network", "foundation:realtime",
     "feature:identity", "feature:device", "feature:conversations", "feature:calls", "feature:chat"
 )

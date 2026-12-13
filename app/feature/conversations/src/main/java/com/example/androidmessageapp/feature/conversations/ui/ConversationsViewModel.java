@@ -3,15 +3,15 @@ package com.example.androidmessageapp.feature.conversations.ui;
 import androidx.lifecycle.MutableLiveData;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.conversations.data.ConversationRepository;
-import com.example.androidmessageapp.feature.n4.data.*;
-import com.example.androidmessageapp.feature.n4.model.Conversation;
-import com.example.androidmessageapp.feature.n4.model.Page;
-import com.example.androidmessageapp.feature.n4.ui.N4ViewModel;
+import com.example.androidmessageapp.feature.social.data.*;
+import com.example.androidmessageapp.feature.social.model.Conversation;
+import com.example.androidmessageapp.feature.social.model.Page;
+import com.example.androidmessageapp.feature.social.ui.SocialViewModel;
 import android.os.Handler;
 import android.os.Looper;
 import java.util.*;
 
-public final class ConversationsViewModel extends N4ViewModel {
+public final class ConversationsViewModel extends SocialViewModel {
     public final MutableLiveData<List<Conversation>> items = new MutableLiveData<>(Collections.emptyList());
     public final MutableLiveData<Map<String, String>> activity = new MutableLiveData<>(Collections.emptyMap());
     private final Map<String, String> activityTimes = new LinkedHashMap<>();
@@ -24,14 +24,14 @@ public final class ConversationsViewModel extends N4ViewModel {
     private final Runnable searchTask = this::refresh;
     private String q = "", cursor;
     private boolean hidden, hasMore;
-    public ConversationsViewModel(ConversationRepository repository, N4Events events, RealtimeClient realtime, Navigator navigator, String actorId) {
+    public ConversationsViewModel(ConversationRepository repository, SocialEvents events, RealtimeClient realtime, Navigator navigator, String actorId) {
         this.repository = repository; this.navigator = navigator;
         observe("events", events.changes(), e -> {
             if (e == null) return;
             String type = e.optString("type");
             if (type.equals("presence.changed")) {
                 try {
-                    com.example.androidmessageapp.feature.n4.model.Activity value = new com.example.androidmessageapp.feature.n4.model.Activity(e.getJSONObject("data").getJSONObject("activity"));
+                    com.example.androidmessageapp.feature.social.model.Activity value = new com.example.androidmessageapp.feature.social.model.Activity(e.getJSONObject("data").getJSONObject("activity"));
                     String occurred = e.getString("occurredAt"), old = activityTimes.get(value.userId);
                     if (old == null || !java.time.Instant.parse(occurred).isBefore(java.time.Instant.parse(old))) {
                         activityTimes.put(value.userId, occurred);
@@ -109,7 +109,7 @@ public final class ConversationsViewModel extends N4ViewModel {
     private void requestActivity(String id) {
         if (activity.getValue().containsKey(id)) return;
         putActivity(id, "UNKNOWN"); int generation = activityGeneration; String seenTime = activityTimes.get(id);
-        this.<com.example.androidmessageapp.feature.n4.model.Activity>readOptional("presence:" + id, cb -> repository.activity(id, cb), value -> {
+        this.<com.example.androidmessageapp.feature.social.model.Activity>readOptional("presence:" + id, cb -> repository.activity(id, cb), value -> {
             if (generation == activityGeneration && Objects.equals(seenTime, activityTimes.get(id))) putActivity(id, value.state);
         }, failure -> { if (generation == activityGeneration) putActivity(id, "UNKNOWN"); });
     }

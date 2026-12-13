@@ -4,11 +4,11 @@ import android.view.*;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.*;
 import com.example.androidmessageapp.foundation.ui.R;
-import com.example.androidmessageapp.foundation.ui.databinding.N4ConversationRowBinding;
+import com.example.androidmessageapp.foundation.ui.databinding.SocialConversationRowBinding;
 import com.example.androidmessageapp.feature.calls.model.Call;
-import com.example.androidmessageapp.feature.n4.ui.Ui;
-import com.example.androidmessageapp.feature.n4.ui.Avatar;
-import com.example.androidmessageapp.feature.n4.model.Conversation;
+import com.example.androidmessageapp.feature.social.ui.Ui;
+import com.example.androidmessageapp.feature.social.ui.Avatar;
+import com.example.androidmessageapp.feature.social.model.Conversation;
 import com.example.androidmessageapp.foundation.contracts.AttachmentGateway;
 import java.time.Instant;
 import java.util.function.Consumer;
@@ -27,19 +27,19 @@ public final class CallHistoryAdapter extends ListAdapter<CallHistoryAdapter.Row
             public boolean areContentsTheSame(@NonNull Row a, @NonNull Row b) { return a.key().equals(b.key()); }
         }); this.actorId = actorId; this.attachments = attachments; this.redial = redial;
     }
-    @NonNull public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) { Holder h = new Holder(N4ConversationRowBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)); holders.add(h); return h; }
+    @NonNull public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) { Holder h = new Holder(SocialConversationRowBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)); holders.add(h); return h; }
     public void onBindViewHolder(@NonNull Holder h, int position) {
         Row row = getItem(position); Call c = row.call; android.content.Context context = h.b.getRoot().getContext();
-        int direction = c.callerId.equals(actorId) ? R.string.n4_outgoing : R.string.n4_incoming;
-        if (c.calleeId.equals(actorId) && "MISSED".equals(c.endReason)) direction = R.string.n4_missed;
-        else if ("DECLINED".equals(c.endReason)) direction = R.string.n4_declined;
-        h.b.title.setText(row.conversation == null ? context.getString(R.string.n4_unknown_peer) : row.conversation.title); h.b.preview.setText(context.getString(R.string.n4_history_row, context.getString(direction), context.getString(c.mode.equals("VIDEO") ? R.string.n4_video_call : R.string.n4_audio_call), Ui.time(c.createdAt, true)));
+        int direction = c.callerId.equals(actorId) ? R.string.social_outgoing : R.string.social_incoming;
+        if (c.calleeId.equals(actorId) && "MISSED".equals(c.endReason)) direction = R.string.social_missed;
+        else if ("DECLINED".equals(c.endReason)) direction = R.string.social_declined;
+        h.b.title.setText(row.conversation == null ? context.getString(R.string.social_unknown_peer) : row.conversation.title); h.b.preview.setText(context.getString(R.string.social_history_row, context.getString(direction), context.getString(c.mode.equals("VIDEO") ? R.string.social_video_call : R.string.social_audio_call), Ui.time(c.createdAt, true)));
         h.avatar.bind(attachments, h.b.avatar, row.conversation == null ? null : row.conversation.avatarAttachmentId, false);
-        long seconds = c.durationSeconds(Instant.now()); h.b.time.setText(context.getString(R.string.n4_duration, seconds / 60, seconds % 60));
+        long seconds = c.durationSeconds(Instant.now()); h.b.time.setText(context.getString(R.string.social_duration, seconds / 60, seconds % 60));
         Ui.visible(h.b.unread, false); Ui.visible(h.b.pinned, false); Ui.visible(h.b.muted, false);
-        h.b.options.setImageResource(R.drawable.n4_ic_call); h.b.options.setContentDescription(context.getString(R.string.n4_call_back)); h.b.options.setOnClickListener(v -> redial.accept(c)); h.b.getRoot().setOnClickListener(v -> redial.accept(c));
+        h.b.options.setImageResource(R.drawable.social_ic_call); h.b.options.setContentDescription(context.getString(R.string.social_call_back)); h.b.options.setOnClickListener(v -> redial.accept(c)); h.b.getRoot().setOnClickListener(v -> redial.accept(c));
     }
     @Override public void onViewRecycled(@NonNull Holder holder) { holder.avatar.close(); }
     @Override public void onDetachedFromRecyclerView(@NonNull RecyclerView view) { for (Holder holder : holders) holder.avatar.close(); holders.clear(); super.onDetachedFromRecyclerView(view); }
-    static final class Holder extends RecyclerView.ViewHolder { final N4ConversationRowBinding b; final Avatar avatar = new Avatar(); Holder(N4ConversationRowBinding b) { super(b.getRoot()); this.b = b; } }
+    static final class Holder extends RecyclerView.ViewHolder { final SocialConversationRowBinding b; final Avatar avatar = new Avatar(); Holder(SocialConversationRowBinding b) { super(b.getRoot()); this.b = b; } }
 }

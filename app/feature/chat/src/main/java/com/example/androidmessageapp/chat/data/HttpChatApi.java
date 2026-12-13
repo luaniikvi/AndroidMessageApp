@@ -3,7 +3,7 @@ package com.example.androidmessageapp.chat.data;
 import com.example.androidmessageapp.chat.models.*;
 import com.example.androidmessageapp.foundation.contracts.ApiError;
 import com.example.androidmessageapp.foundation.contracts.HttpTransport;
-import com.example.androidmessageapp.feature.n4.model.Conversation;
+import com.example.androidmessageapp.feature.social.model.Conversation;
 import com.example.androidmessageapp.realtime.RealtimePorts;
 import java.net.URLEncoder;
 import java.time.Clock;

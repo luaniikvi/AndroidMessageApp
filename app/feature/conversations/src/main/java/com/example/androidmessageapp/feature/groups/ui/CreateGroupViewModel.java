@@ -3,14 +3,14 @@ package com.example.androidmessageapp.feature.groups.ui;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
 import com.example.androidmessageapp.feature.groups.data.GroupRepository;
-import com.example.androidmessageapp.feature.n4.core.IdempotentOperation;
-import com.example.androidmessageapp.feature.n4.data.Json;
-import com.example.androidmessageapp.feature.n4.model.Conversation;
-import com.example.androidmessageapp.feature.n4.ui.N4ViewModel;
+import com.example.androidmessageapp.feature.social.core.IdempotentOperation;
+import com.example.androidmessageapp.feature.social.data.Json;
+import com.example.androidmessageapp.feature.social.model.Conversation;
+import com.example.androidmessageapp.feature.social.ui.SocialViewModel;
 import org.json.JSONArray;
 import java.util.List;
 
-public final class CreateGroupViewModel extends N4ViewModel {
+public final class CreateGroupViewModel extends SocialViewModel {
     public final SavedStateHandle draft;
     public final MutableLiveData<Conversation> created = new MutableLiveData<>();
     private final GroupRepository repository;

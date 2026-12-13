@@ -3,22 +3,22 @@ package com.example.androidmessageapp.feature.calls.ui;
 import androidx.lifecycle.MutableLiveData;
 import com.example.androidmessageapp.feature.calls.data.CallRepository;
 import com.example.androidmessageapp.feature.calls.model.Call;
-import com.example.androidmessageapp.feature.n4.data.N4Events;
-import com.example.androidmessageapp.feature.n4.data.ConversationLookup;
-import com.example.androidmessageapp.feature.n4.model.Page;
-import com.example.androidmessageapp.feature.n4.ui.N4ViewModel;
+import com.example.androidmessageapp.feature.social.data.SocialEvents;
+import com.example.androidmessageapp.feature.social.data.ConversationLookup;
+import com.example.androidmessageapp.feature.social.model.Page;
+import com.example.androidmessageapp.feature.social.ui.SocialViewModel;
 import com.example.androidmessageapp.foundation.contracts.ApiError;
 import java.util.*;
 
-public final class CallHistoryViewModel extends N4ViewModel {
+public final class CallHistoryViewModel extends SocialViewModel {
     public final MutableLiveData<List<Call>> items = new MutableLiveData<>(Collections.emptyList());
-    public final MutableLiveData<Map<String, com.example.androidmessageapp.feature.n4.model.Conversation>> destinations = new MutableLiveData<>(Collections.emptyMap());
+    public final MutableLiveData<Map<String, com.example.androidmessageapp.feature.social.model.Conversation>> destinations = new MutableLiveData<>(Collections.emptyMap());
     private final CallRepository repository;
     private final String conversationId;
     private String cursor;
     private boolean more;
     private final ConversationLookup conversations;
-    public CallHistoryViewModel(String conversationId, CallRepository repository, ConversationLookup conversations, N4Events events) {
+    public CallHistoryViewModel(String conversationId, CallRepository repository, ConversationLookup conversations, SocialEvents events) {
         this.conversationId = conversationId; this.repository = repository;
         this.conversations = conversations;
         observe("events", events.changes(), e -> { if (e != null && "call.updated".equals(e.optString("type"))) refresh(); });
@@ -39,9 +39,9 @@ public final class CallHistoryViewModel extends N4ViewModel {
     }
     private void name(String id) {
         if (destinations.getValue().containsKey(id)) return;
-        Map<String, com.example.androidmessageapp.feature.n4.model.Conversation> placeholder = new LinkedHashMap<>(destinations.getValue()); placeholder.put(id, null); destinations.setValue(placeholder);
-        this.<com.example.androidmessageapp.feature.n4.model.Conversation>readOptional("name:" + id, cb -> conversations.get(id, cb), value -> {
-                Map<String, com.example.androidmessageapp.feature.n4.model.Conversation> next = new LinkedHashMap<>(destinations.getValue()); next.put(id, value);
+        Map<String, com.example.androidmessageapp.feature.social.model.Conversation> placeholder = new LinkedHashMap<>(destinations.getValue()); placeholder.put(id, null); destinations.setValue(placeholder);
+        this.<com.example.androidmessageapp.feature.social.model.Conversation>readOptional("name:" + id, cb -> conversations.get(id, cb), value -> {
+                Map<String, com.example.androidmessageapp.feature.social.model.Conversation> next = new LinkedHashMap<>(destinations.getValue()); next.put(id, value);
                 if (next.size() > 200) next.remove(next.keySet().iterator().next()); destinations.setValue(next);
         }, failure -> { /* History access is independent of conversation access. */ });
     }

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="social_shell_restoring">Đang khôi phục phiên đăng nhập…</string>
+    <string name="social_shell_startup_failed">Không thể khởi động phiên đăng nhập. Vui lòng thử lại.</string>
+    <string name="social_shell_title">Tin nhắn</string>
+    <string name="social_shell_welcome">Cuộc trò chuyện của bạn</string>
+    <string name="social_shell_ready">Chọn một mục để bắt đầu.</string>
+    <string name="social_shell_needs_session">Đăng nhập để mở các cuộc trò chuyện. Nếu chưa thể đăng nhập, phần tài khoản vẫn đang chờ kết nối.</string>
+    <string name="social_shell_integration_unavailable">Chưa thể mở các cuộc trò chuyện. Vui lòng thử lại sau khi phần kết nối được hoàn tất.</string>
+    <string name="social_shell_entry_unavailable">Màn hình này đang chờ được kết nối. Dữ liệu tài khoản và cuộc trò chuyện của bạn chưa bị thay đổi.</string>
+    <string name="social_shell_auth">Đăng nhập</string>
+    <string name="social_shell_retry">Thử kết nối lại</string>
+    <string name="social_shell_conversations">Cuộc trò chuyện</string>
+    <string name="social_shell_people">Tìm bạn bè</string>
+    <string name="social_shell_profile">Hồ sơ của tôi</string>
+    <string name="social_shell_history">Lịch sử cuộc gọi</string>
+    <string name="social_shell_settings">Cài đặt</string>
+    <string name="social_shell_chat">Trò chuyện</string>
+    <string name="social_shell_logout">Đăng xuất</string>
+    <string name="social_shell_back">Quay lại</string>
+    <string name="social_shell_logout_pending">Đang đăng xuất…</string>
+    <string name="social_shell_logout_failed">Chưa thể xóa phiên đăng nhập khỏi thiết bị. Vui lòng thử lại.</string>
+</resources>

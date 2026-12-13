@@ -1,6 +1,6 @@
 package com.example.androidmessageapp.feature.calls.core;
 
-import com.example.androidmessageapp.feature.n4.data.Json;
+import com.example.androidmessageapp.feature.social.data.Json;
 import org.json.*;
 import java.nio.charset.StandardCharsets;
 

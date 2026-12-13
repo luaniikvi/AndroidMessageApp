@@ -8,7 +8,7 @@ import com.example.androidmessageapp.feature.conversations.data.ConversationRepo
 import com.example.androidmessageapp.feature.groups.data.GroupRepository;
 import com.example.androidmessageapp.feature.groups.data.PeopleSource;
 import com.example.androidmessageapp.feature.polls.data.PollRepository;
-import com.example.androidmessageapp.feature.n4.data.N4Events;
+import com.example.androidmessageapp.feature.social.data.SocialEvents;
 
 /** Feature-facing dependencies. The app shell owns the implementation and composition. */
 public interface ConversationsHost {
@@ -22,7 +22,7 @@ public interface ConversationsHost {
     ConversationRepository conversations();
     GroupRepository groups();
     PollRepository polls();
-    N4Events events();
+    SocialEvents events();
     LiveData<Boolean> valid();
     boolean isClosed();
     void hostVisible(boolean visible);

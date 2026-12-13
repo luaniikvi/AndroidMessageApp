@@ -51,8 +51,8 @@ public class ProductionSessionAndroidTest {
                  ProductionSession scope = new ProductionSession(instrumentation.getTargetContext(),
                          store, api, work::add, Runnable::run)) {
                 dependencies(scope, store, api).people.search("fixture", null, new Callback<>() {
-                    public void onSuccess(com.example.androidmessageapp.feature.n4.model.Page<
-                            com.example.androidmessageapp.feature.n4.model.UserPublic> value) { fail("late result"); }
+                    public void onSuccess(com.example.androidmessageapp.feature.social.model.Page<
+                            com.example.androidmessageapp.feature.social.model.UserPublic> value) { fail("late result"); }
                     public void onError(ApiError error) { fail("late error"); }
                 });
                 store.clear(); assertFalse(scope.isActive()); assertFalse(scope.chat.isActive());

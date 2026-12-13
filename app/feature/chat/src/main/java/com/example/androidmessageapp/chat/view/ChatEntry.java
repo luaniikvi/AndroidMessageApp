@@ -10,7 +10,7 @@ import com.example.androidmessageapp.chat.data.ChatFeatureApi;
 import com.example.androidmessageapp.chat.data.Subscription;
 import com.example.androidmessageapp.realtime.ChatRealtime;
 
-/** Shared UI entry for N4's MAIN route and N3's BUBBLE host. */
+/** Shared UI entry for Social's MAIN route and N3's BUBBLE host. */
 public final class ChatEntry {
     private ChatEntry() { }
 

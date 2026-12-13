@@ -100,7 +100,7 @@ dependencies {
     implementation(project(":feature:identity"))
     implementation(project(":feature:device"))
     implementation(project(":foundation:network"))
-    // N4: declared directly; SDK, Java and existing dependencies are unchanged.
+    // Social: declared directly; SDK, Java and existing dependencies are unchanged.
     implementation(libs.lifecycle.livedata)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.swiperefreshlayout)

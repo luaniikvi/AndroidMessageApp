@@ -5,10 +5,10 @@ import androidx.lifecycle.SavedStateHandle;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.calls.core.CallController;
 import com.example.androidmessageapp.feature.calls.model.Call;
-import com.example.androidmessageapp.feature.n4.ui.N4ViewModel;
+import com.example.androidmessageapp.feature.social.ui.SocialViewModel;
 import java.util.UUID;
 
-public final class CallStartViewModel extends N4ViewModel {
+public final class CallStartViewModel extends SocialViewModel {
     public final MutableLiveData<String> created;
     private final CallController controller;
     private final SavedStateHandle saved;

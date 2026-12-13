@@ -5,7 +5,7 @@ import android.os.Looper;
 import com.example.androidmessageapp.chat.data.ChatSession;
 import com.example.androidmessageapp.chat.view.HostedChatSurfaceFactory;
 import com.example.androidmessageapp.feature.groups.data.HttpPeopleSource;
-import com.example.androidmessageapp.feature.n4.data.N4Api;
+import com.example.androidmessageapp.feature.social.data.SocialApi;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.member3.network.*;
 import java.time.Clock;
@@ -24,7 +24,7 @@ public final class ProductionSession implements AutoCloseable {
     private final AtomicBoolean closed = new AtomicBoolean();
     private final Runnable cleanup = this::close;
     private final HttpTransportAdapter transport;
-    private final N4Api peopleApi;
+    private final SocialApi peopleApi;
     private final HttpPeopleSource people;
     public final ChatSession chat;
     public final AvatarGateway avatars;
@@ -40,7 +40,7 @@ public final class ProductionSession implements AutoCloseable {
             if (ACTIVE.containsKey(sessions)) throw new IllegalStateException("Feature binding already open");
             identity = sessions.identityEpoch();
             transport = new HttpTransportAdapter(api).forCurrentSession();
-            peopleApi = new N4Api(transport, io, main);
+            peopleApi = new SocialApi(transport, io, main);
             people = new HttpPeopleSource(peopleApi);
             avatars = new AvatarGateway(context, api, sessions);
             try { chat = ChatSession.open(sessions, api, io, main, Clock.systemUTC(),
