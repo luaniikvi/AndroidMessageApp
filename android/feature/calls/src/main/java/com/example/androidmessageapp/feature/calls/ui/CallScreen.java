@@ -73,7 +73,7 @@ public final class CallScreen implements N4Screen {
         graph.calls().mediaReady.observe(activity, ready -> render()); graph.calls().ending.observe(activity, ending -> render());
         graph.calls().error.observe(activity, error -> { Ui.error(binding.error, error); render(); if (error != null && error.accessLost()) { binding.name.setText(R.string.n4_unknown_peer); avatar.close(); activity.finish(); } }); vm.error.observe(activity, error -> Ui.error(binding.error, error));
         graph.calls().call.observe(activity, c -> render());
-        vm.created.observe(activity, id -> { if (id != null && route.name == Route.Name.StartCall && vm.consumeNavigation()) { graph.navigator().open(Route.of(Route.Name.Call, id)); activity.finish(); } });
+        vm.created.observe(activity, id -> { if (id != null && !activity.isFinishing() && route.name == Route.Name.StartCall && vm.consumeNavigation()) { graph.navigator().open(Route.of(Route.Name.Call, id)); activity.finish(); } });
         if (route.name == Route.Name.Call) { graph.calls().open(route.id); }
         else loadName(route.id);
         render();

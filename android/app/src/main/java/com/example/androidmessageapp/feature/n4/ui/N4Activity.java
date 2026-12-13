@@ -29,6 +29,14 @@ public final class N4Activity extends AppCompatActivity {
         if (graph == null || graph.isClosed()) { missing(); return; }
         try { route = new Route(Route.Name.valueOf(getIntent().getStringExtra("route")), getIntent().getStringExtra("id"), getIntent().getStringExtra("mode")); }
         catch (RuntimeException e) { finish(); return; }
+        // Re-enter a live call instead of leaving the user at a permanently busy dial button.
+        if (route.name == Route.Name.StartCall) {
+            com.example.androidmessageapp.feature.calls.model.Call current = graph.calls().call.getValue();
+            if (current != null && !current.ended() && current.canControl) {
+                route = Route.of(Route.Name.Call, current.id);
+                setIntent(intent(this, route));
+            }
+        }
         graph.valid.observe(this, valid -> { if (!Boolean.TRUE.equals(valid)) { setContentView(new android.widget.FrameLayout(this)); finish(); } });
         switch (route.name) {
             case Conversations: case PickConversation: screen = new ConversationsScreen(this, graph, route); break;
