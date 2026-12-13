@@ -1,4 +1,4 @@
-package com.example.androidmessageapp.chat;
+﻿package com.example.androidmessageapp.chat;
 
 import android.net.Uri;
 import android.view.ContextThemeWrapper;

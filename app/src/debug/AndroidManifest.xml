@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:usesCleartextTraffic="true">
         <!-- Declared without a MAIN/LAUNCHER filter on purpose. Two launchers in one
@@ -9,8 +9,5 @@
         <activity android:name=".feature.n4.demo.N4DemoActivity" android:exported="false" android:label="N4 Demo" />
         <activity android:name=".demo.ServerChatActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.conversations.ConversationsActivity" android:exported="false" />
-        <activity android:name=".ui.addfriend.AddFriendActivity" android:exported="false" />
-        <activity android:name=".ui.chat.ChatActivity" android:exported="false" />
     </application>
 </manifest>
