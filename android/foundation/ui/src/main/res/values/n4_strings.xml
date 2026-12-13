@@ -68,6 +68,7 @@
   <string name="n4_accept">Chấp nhận</string>
   <string name="n4_reject">Từ chối</string>
   <string name="n4_end_call">Kết thúc</string>
+  <string name="n4_return_call">Quay lại cuộc gọi</string>
   <string name="n4_microphone">Micro</string>
   <string name="n4_speaker">Loa ngoài</string>
   <string name="n4_camera">Camera</string>
