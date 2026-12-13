@@ -11,6 +11,25 @@ import com.example.androidmessageapp.feature.n4.data.Json;
 import java.time.Instant;
 
 public class ModelConsumerContractTest {
+    @Test public void onlyTheControllingCallerHearsRingbackUntilAnswerOrExpiry() throws Exception {
+        JSONObject fixtures = Fixtures.load();
+        JSONObject raw = fixtures.getJSONArray("callStates").getJSONObject(0);
+        Instant now = Instant.parse("2026-12-13T10:00:00Z");
+        raw.put("canControl", true).put("expiresAt", now.plusSeconds(20).toString());
+        for (String mode : new String[]{"AUDIO", "VIDEO"}) {
+            Call call = new Call(raw.put("mode", mode));
+            assertEquals(20_000, call.ringbackMillis(call.callerId, now));
+            assertEquals(0, call.ringbackMillis(call.calleeId, now));
+            assertEquals(0, call.ringbackMillis(call.callerId, now.plusSeconds(20)));
+            assertEquals(45_000, call.ringbackMillis(call.callerId, now.minusSeconds(90)));
+        }
+        Call otherSession = new Call(raw.put("canControl", false));
+        assertEquals(0, otherSession.ringbackMillis(otherSession.callerId, now));
+        for (int i = 1; i < fixtures.getJSONArray("callStates").length(); i++) {
+            Call later = new Call(fixtures.getJSONArray("callStates").getJSONObject(i));
+            assertEquals(0, later.ringbackMillis(later.callerId, now));
+        }
+    }
     @Test public void higherVersionCannotReplaceImmutableCallParticipantsOrMode() throws Exception {
         JSONObject raw = Fixtures.load().getJSONArray("callStates").getJSONObject(1); Call current = new Call(raw);
         for (String field : new String[]{"conversationId", "callerId", "calleeId"}) {
