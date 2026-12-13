@@ -18,6 +18,7 @@ import com.example.androidmessageapp.feature.conversations.ConversationsRuntime;
 import com.example.androidmessageapp.feature.calls.CallsHost;
 import com.example.androidmessageapp.feature.calls.CallsRuntime;
 import com.example.androidmessageapp.feature.n4.ui.N4Activity;
+import com.example.androidmessageapp.feature.n4.ui.CallBar;
 import com.example.androidmessageapp.feature.n4.ui.N4ViewModelFactory;
 import com.example.androidmessageapp.feature.groups.data.*;
 import com.example.androidmessageapp.feature.n4.core.InputRules;
@@ -42,6 +43,7 @@ public final class N4Graph implements AutoCloseable, ConversationsHost, CallsHos
     public final CallRepository callRepository;
     public final N4Events events;
     public final CallController calls;
+    private final CallBar callBar;
     public final VerifiedIncomingCalls incoming;
     public final CallNotifications notifications;
     public final MutableLiveData<Boolean> valid = new MutableLiveData<>(true);
@@ -73,6 +75,7 @@ public final class N4Graph implements AutoCloseable, ConversationsHost, CallsHos
             public void stopService() { app.stopService(new Intent(app, N4CallService.class)); }
             public void dismissIncoming(String id) { notifications.dismiss(id); }
         });
+        callBar = new CallBar((android.app.Application) app, calls, actorId);
         incoming = new VerifiedIncomingCalls(actorId, callRepository, notifications, events);
         sessionObserver = state -> {
             if (state == null || !state.authenticated || !actorId.equals(state.userId) || !initial.sessionId.equals(state.sessionId)) close();
@@ -116,7 +119,7 @@ public final class N4Graph implements AutoCloseable, ConversationsHost, CallsHos
     @Override public void close() {
         if (closed) return; closed = true;
         session.observeSession().removeObserver(sessionObserver); realtime.connectionState().removeObserver(connectionObserver); events.changes().removeObserver(eventObserver);
-        incoming.close(); calls.close(); events.close(); api.close(); worker.shutdown(); valid.setValue(false); N4Feature.graphClosed(this);
+        callBar.close(); incoming.close(); calls.close(); events.close(); api.close(); worker.shutdown(); valid.setValue(false); N4Feature.graphClosed(this);
         ConversationsRuntime.clear(this); CallsRuntime.clear(this);
     }
 }

@@ -51,6 +51,7 @@ public final class N4Activity extends AppCompatActivity {
             @Override public void handleOnBackPressed() { finish(); }
         });
     }
+    boolean showsCall() { return screen instanceof CallScreen; }
     public void content(View view) {
         Ui.content(this, view);
     }
