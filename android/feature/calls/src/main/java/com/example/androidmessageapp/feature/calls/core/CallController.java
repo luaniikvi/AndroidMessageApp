@@ -42,7 +42,7 @@ public final class CallController implements AutoCloseable {
     private final LiveData<JSONObject> eventSource;
     private final Observer<JSONObject> eventObserver = this::event;
     private final Observer<RealtimeClient.ConnectionState> connectionObserver = this::connection;
-    private MediaEngine media;
+    private MediaEngine media, preview;
     private boolean consent, ready, connectedReported, mediaConnected, descriptionAcknowledged, closed, serviceReady;
     private int connectedRetries;
     private Runnable connectedRetry;
@@ -178,13 +178,33 @@ public final class CallController implements AutoCloseable {
     }
     private void maybePrepare() {
         Call c = call.getValue();
-        if (c == null || c.ended() || !c.canControl || c.state.equals("RINGING") || Boolean.TRUE.equals(ending.getValue()) || !consent || !serviceReady || !signalingConnected || media != null) return;
+        if (c == null || c.ended() || !c.canControl || Boolean.TRUE.equals(ending.getValue()) || !consent || !serviceReady || media != null) return;
+        if (c.state.equals("RINGING")) {
+            if (preview == null && localRenderer != null && c.callerId.equals(actorId) && c.mode.equals("VIDEO")) {
+                MediaEngine camera = mediaFactory.create();
+                preview = camera;
+                camera.attach(localRenderer, remoteRenderer);
+                camera.preview(() -> {
+                    if (preview == camera) {
+                        closePreview();
+                        error.setValue(new ApiError("CAMERA_UNAVAILABLE", 0, null));
+                    } else if (media == camera) failMedia();
+                });
+            }
+            return;
+        }
+        if (!signalingConnected || requests.containsKey("ice")) return;
         String callId = c.id;
         requestJson("ice", cb -> repository.ice(callId, cb), new Callback<JSONObject>() {
             public void onSuccess(JSONObject config) {
                 Call current = call.getValue(); if (current == null || !current.id.equals(callId) || current.ended() || !current.canControl || !consent || !signalingConnected || media != null) return;
-                media = mediaFactory.create();
-                if (localRenderer != null) media.attach(localRenderer, remoteRenderer);
+                if (preview != null) {
+                    media = preview;
+                    preview = null;
+                } else {
+                    media = mediaFactory.create();
+                    if (localRenderer != null) media.attach(localRenderer, remoteRenderer);
+                }
                 media.prepare(config, current.mode.equals("VIDEO"), listener(callId, ++mediaGeneration));
             }
             public void onError(ApiError failure) { error.setValue(failure); failMedia(); }
@@ -337,11 +357,20 @@ public final class CallController implements AutoCloseable {
     public void camera(boolean enabled) { if (ready && media != null) { media.camera(enabled); cameraEnabled.setValue(enabled); } }
     public void speaker(boolean enabled) { if (ready && media != null) { media.speaker(enabled); speakerEnabled.setValue(enabled); } }
     public void switchCamera() { if (ready && media != null) media.switchCamera(); }
-    public void attach(SurfaceViewRenderer local, SurfaceViewRenderer remote) { localRenderer = local; remoteRenderer = remote; if (media != null) media.attach(local, remote); }
-    public void detach() { if (media != null) media.detach(); localRenderer = null; remoteRenderer = null; }
+    public void attach(SurfaceViewRenderer local, SurfaceViewRenderer remote) {
+        localRenderer = local; remoteRenderer = remote;
+        if (media != null) media.attach(local, remote);
+        else if (preview != null) preview.attach(local, remote);
+        else maybePrepare();
+    }
+    private void closePreview() {
+        if (preview != null) { preview.close(); preview = null; }
+    }
+    public void detach() { closePreview(); if (media != null) media.detach(); localRenderer = null; remoteRenderer = null; }
     public void detach(SurfaceViewRenderer expected) { if (localRenderer == expected) detach(); }
     private void stopMedia() {
         mediaGeneration++;
+        closePreview();
         for (Subscription request : signalRequests.values()) request.close(); signalRequests.clear();
         cancel("ice"); cancel("ice-refresh"); cancel("connected"); cancelConnectedRetry(); connectedRetries = 0; refreshingIce = false; handler.removeCallbacks(disconnectTimeout);
         consent = false; ready = false; connectedReported = false; mediaConnected = false; negotiationId = null; negotiations.clear(); pendingSignals.clear(); outboundIce.clear(); signals.clear();

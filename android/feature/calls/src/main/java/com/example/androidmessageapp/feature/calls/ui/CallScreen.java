@@ -93,12 +93,14 @@ public final class CallScreen implements N4Screen {
         boolean incoming = matches && c.calleeId.equals(graph.actorId()) && c.state.equals("RINGING") && c.canControl;
         boolean controlling = matches && c.canControl && !c.ended();
         boolean media = controlling && !c.state.equals("RINGING") && graph.calls().hasConsent();
+        boolean preview = !starting && controlling && c.callerId.equals(graph.actorId())
+                && c.state.equals("RINGING") && c.mode.equals("VIDEO") && graph.calls().hasConsent();
         Ui.visible(binding.start, starting || (controlling && !incoming && !graph.calls().hasConsent() && !Boolean.TRUE.equals(graph.calls().ending.getValue()) && !c.state.equals("RINGING")));
         binding.start.setEnabled(!waiting); Ui.fade(binding.incoming, incoming); binding.accept.setEnabled(!waiting && !cExpired(c)); binding.reject.setEnabled(!waiting);
         binding.start.setText(granted() ? R.string.n4_call_start : R.string.n4_grant_permission);
         Ui.visible(binding.mic, media); Ui.visible(binding.speaker, media); Ui.visible(binding.camera, media && c.mode.equals("VIDEO")); Ui.visible(binding.switchCamera, media && c.mode.equals("VIDEO"));
         boolean controlsReady = Boolean.TRUE.equals(graph.calls().mediaReady.getValue()); binding.mic.setEnabled(controlsReady); binding.speaker.setEnabled(controlsReady); binding.camera.setEnabled(controlsReady); binding.switchCamera.setEnabled(controlsReady);
-        Ui.visible(binding.local, media && c.mode.equals("VIDEO")); Ui.visible(binding.remote, media && c.mode.equals("VIDEO")); Ui.visible(binding.avatar, !media || !c.mode.equals("VIDEO"));
+        Ui.visible(binding.local, preview || (media && c.mode.equals("VIDEO"))); Ui.visible(binding.remote, media && c.mode.equals("VIDEO")); Ui.visible(binding.avatar, !media || !c.mode.equals("VIDEO"));
         Ui.visible(binding.end, !incoming && !starting); binding.end.setEnabled(!waiting);
         binding.end.setText(matches && controlling ? (c.state.equals("RINGING") ? R.string.n4_cancel : R.string.n4_end_call) : R.string.n4_back);
         if (starting) binding.status.setText(waiting ? R.string.n4_connection_wait : R.string.n4_permission);
