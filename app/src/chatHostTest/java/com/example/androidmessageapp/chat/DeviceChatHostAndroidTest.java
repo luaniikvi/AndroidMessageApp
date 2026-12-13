@@ -1,4 +1,4 @@
-﻿package com.example.androidmessageapp.chat;
+package com.example.androidmessageapp.chat;
 
 import android.widget.EditText;
 import androidx.lifecycle.Lifecycle;

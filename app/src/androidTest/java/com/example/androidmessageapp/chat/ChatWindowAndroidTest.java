@@ -1,4 +1,4 @@
-﻿package com.example.androidmessageapp.chat;
+package com.example.androidmessageapp.chat;
 
 import android.content.Intent;
 import com.example.androidmessageapp.chat.data.Subscription;

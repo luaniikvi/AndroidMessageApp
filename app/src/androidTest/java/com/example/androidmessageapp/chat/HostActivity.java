@@ -1,4 +1,4 @@
-﻿package com.example.androidmessageapp.chat;
+package com.example.androidmessageapp.chat;
 
 import android.os.Bundle;
 import android.view.View;

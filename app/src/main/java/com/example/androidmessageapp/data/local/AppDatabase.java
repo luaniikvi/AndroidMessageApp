@@ -36,7 +36,7 @@ public abstract class AppDatabase extends RoomDatabase {
 
     /**
      * One connection per process. Main-thread queries stay disabled: every read and write runs on
-     * the executor owned by {@code AppContainer}, so a synchronous DAO call is a programming error
+     * a background executor owned by the process composition, so a synchronous DAO call is a programming error
      * rather than a frame drop.
      */
     @NonNull
