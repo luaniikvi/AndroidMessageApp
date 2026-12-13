@@ -8,6 +8,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.calls.core.CallController;
+import com.example.androidmessageapp.feature.calls.ui.CallStartViewModel;
 import com.example.androidmessageapp.feature.calls.data.CallRepository;
 import com.example.androidmessageapp.feature.calls.media.MediaEngine;
 import com.example.androidmessageapp.feature.calls.media.WebRtcMediaEngine;
@@ -116,6 +117,26 @@ public class N4CallRecoveryInstrumentedTest {
                 onMain(() -> { if (engine[0] != null) engine[0].close(); });
             }
         }
+    }
+    @Test public void minimizedDialStaysControllableUntilExplicitCancelAndAllowsNextCall() {
+        onMain(() -> {
+            try (Harness h = new Harness()) {
+                CallStartViewModel dial = new CallStartViewModel(h.controller, new androidx.lifecycle.SavedStateHandle());
+                dial.start(CONVERSATION, "AUDIO");
+                h.wire.success(h.wire.last("POST", "/calls"), projection("RINGING", 1, false));
+                assertEquals(CALL, dial.created.getValue());
+                assertEquals(0, h.wire.count("POST", "/cancel"));
+                assertTrue(h.controller.hasConsent());
+                h.controller.end();
+                assertEquals(1, h.wire.count("POST", "/cancel"));
+                assertFalse(h.controller.hasConsent());
+                assertEquals(0, h.engines);
+                h.wire.success(h.wire.last("POST", "/cancel"), projection("ENDED", 2, false).put("endReason", "CANCELLED"));
+                new CallStartViewModel(h.controller, new androidx.lifecycle.SavedStateHandle()).start(CONVERSATION, "VIDEO");
+                assertEquals(3, h.wire.count("POST", "/calls"));
+                assertTrue(h.controller.busy.getValue());
+            }
+        });
     }
     @Test public void newerTerminalEventInvalidatesInflightRingingBeforeNotification() {
         Harness[] test = new Harness[1];
