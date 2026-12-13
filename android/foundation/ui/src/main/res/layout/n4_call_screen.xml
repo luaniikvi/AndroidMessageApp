@@ -10,7 +10,21 @@
     android:layout_height="match_parent"
     android:contentDescription="@string/n4_remote_video"
     android:visibility="gone" />
+  <org.webrtc.SurfaceViewRenderer
+    android:id="@+id/local"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/n4_local_video"
+    android:visibility="gone" />
+  <View
+    android:id="@+id/videoShade"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/n4_video_shade"
+    android:importantForAccessibility="no"
+    android:visibility="gone" />
   <LinearLayout
+    android:id="@+id/callControls"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -36,6 +50,7 @@
       android:layout_weight="1"
       android:fillViewport="true">
       <LinearLayout
+        android:id="@+id/callInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -78,13 +93,6 @@
           android:fontFamily="sans-serif"
           android:textSize="@dimen/n4_body"
           android:textColor="@color/n4_call_text" />
-        <org.webrtc.SurfaceViewRenderer
-          android:id="@+id/local"
-          android:layout_width="120dp"
-          android:layout_height="160dp"
-          android:layout_marginTop="@dimen/n4_space_16"
-          android:contentDescription="@string/n4_local_video"
-          android:visibility="gone" />
       </LinearLayout>
     </androidx.core.widget.NestedScrollView>
     <TextView

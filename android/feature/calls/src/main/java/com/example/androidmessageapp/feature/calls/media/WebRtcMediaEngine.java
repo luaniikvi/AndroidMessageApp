@@ -228,7 +228,7 @@ public final class WebRtcMediaEngine implements MediaEngine {
                 }
                 @Override public void onFrameResolutionChanged(int width, int height, int rotation) { }
             });
-            localRenderer.setMirror(true); localRenderer.setZOrderMediaOverlay(true);
+            localRenderer.setMirror(true);
             localRenderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
             remoteRenderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
             renderersInitialized = true;

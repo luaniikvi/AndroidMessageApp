@@ -3,6 +3,9 @@ package com.example.androidmessageapp.feature.calls.ui;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.*;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
@@ -33,7 +36,18 @@ public final class CallScreen implements N4Screen {
     public CallScreen(AppCompatActivity activity, CallsHost graph, Route route) {
         this.activity = activity; this.graph = graph; this.route = route;
         graph.calls().error.setValue(null);
-        binding = N4CallScreenBinding.inflate(activity.getLayoutInflater()); Ui.content(activity, binding.getRoot()); binding.toolbar.setNavigationOnClickListener(v -> activity.finish());
+        binding = N4CallScreenBinding.inflate(activity.getLayoutInflater());
+        binding.local.setZOrderMediaOverlay(true);
+        activity.setContentView(binding.getRoot());
+        // Video extends behind system bars. Only controls and the small self view need safe insets.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (root, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            binding.callControls.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            layoutVideo();
+            return insets;
+        });
+        binding.toolbar.setNavigationOnClickListener(v -> activity.finish());
         activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(ContextCompat.getColor(activity, R.color.n4_call_background)));
         // Calling uses a dark surface in both app themes. Keep system icons readable.
         androidx.core.view.WindowInsetsControllerCompat bars = androidx.core.view.WindowCompat.getInsetsController(activity.getWindow(), binding.getRoot());
@@ -52,7 +66,8 @@ public final class CallScreen implements N4Screen {
         binding.speaker.setOnClickListener(v -> graph.calls().speaker(!Boolean.TRUE.equals(graph.calls().speakerEnabled.getValue())));
         binding.camera.setOnClickListener(v -> graph.calls().camera(!Boolean.TRUE.equals(graph.calls().cameraEnabled.getValue()))); binding.switchCamera.setOnClickListener(v -> graph.calls().switchCamera());
         graph.calls().micEnabled.observe(activity, enabled -> binding.mic.setChecked(Boolean.TRUE.equals(enabled)));
-        graph.calls().cameraEnabled.observe(activity, enabled -> binding.camera.setChecked(Boolean.TRUE.equals(enabled)));
+        graph.calls().cameraEnabled.observe(activity, enabled -> { binding.camera.setChecked(Boolean.TRUE.equals(enabled)); render(); });
+        graph.calls().remoteVideoReady.observe(activity, ready -> { layoutVideo(); render(); });
         graph.calls().speakerEnabled.observe(activity, enabled -> binding.speaker.setChecked(Boolean.TRUE.equals(enabled)));
         graph.calls().busy.observe(activity, busy -> render()); vm.busy.observe(activity, busy -> render());
         graph.calls().mediaReady.observe(activity, ready -> render()); graph.calls().ending.observe(activity, ending -> render());
@@ -86,6 +101,20 @@ public final class CallScreen implements N4Screen {
             public void onError(ApiError error) { binding.name.setText(R.string.n4_unknown_peer); }
         });
     }
+    private int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
+    private void layoutVideo() {
+        boolean inset = Boolean.TRUE.equals(graph.calls().remoteVideoReady.getValue());
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) binding.local.getLayoutParams();
+        int width = inset ? dp(96) : ViewGroup.LayoutParams.MATCH_PARENT;
+        int height = inset ? dp(128) : ViewGroup.LayoutParams.MATCH_PARENT;
+        int top = inset ? binding.callControls.getPaddingTop() + dp(12) : 0;
+        int end = inset ? binding.callControls.getPaddingEnd() + dp(12) : 0;
+        if (params.width == width && params.height == height && params.topMargin == top && params.getMarginEnd() == end) return;
+        params.width = width; params.height = height;
+        params.gravity = Gravity.TOP | Gravity.END;
+        params.topMargin = top; params.setMarginEnd(end);
+        binding.local.setLayoutParams(params);
+    }
     private void render() {
         Call c = graph.calls().call.getValue(); boolean starting = route.name == Route.Name.StartCall;
         boolean matches = c != null && (starting || route.id.equals(c.id)); boolean waiting = Boolean.TRUE.equals(graph.calls().busy.getValue()) || Boolean.TRUE.equals(vm.busy.getValue());
@@ -100,7 +129,14 @@ public final class CallScreen implements N4Screen {
         binding.start.setText(granted() ? R.string.n4_call_start : R.string.n4_grant_permission);
         Ui.visible(binding.mic, media); Ui.visible(binding.speaker, media); Ui.visible(binding.camera, media && c.mode.equals("VIDEO")); Ui.visible(binding.switchCamera, media && c.mode.equals("VIDEO"));
         boolean controlsReady = Boolean.TRUE.equals(graph.calls().mediaReady.getValue()); binding.mic.setEnabled(controlsReady); binding.speaker.setEnabled(controlsReady); binding.camera.setEnabled(controlsReady); binding.switchCamera.setEnabled(controlsReady);
-        Ui.visible(binding.local, preview || (media && c.mode.equals("VIDEO"))); Ui.visible(binding.remote, media && c.mode.equals("VIDEO")); Ui.visible(binding.avatar, !media || !c.mode.equals("VIDEO"));
+        boolean video = preview || (media && c.mode.equals("VIDEO"));
+        Ui.visible(binding.local, video && Boolean.TRUE.equals(graph.calls().cameraEnabled.getValue()));
+        Ui.visible(binding.remote, media && c.mode.equals("VIDEO"));
+        Ui.visible(binding.avatar, !video);
+        Ui.visible(binding.videoShade, video);
+        binding.callInfo.setGravity(video ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
+        binding.callInfo.setPaddingRelative(dp(24), video ? 0 : dp(24),
+                video && Boolean.TRUE.equals(graph.calls().remoteVideoReady.getValue()) ? dp(116) : dp(24), dp(24));
         Ui.visible(binding.end, !incoming && !starting); binding.end.setEnabled(!waiting);
         binding.end.setText(matches && controlling ? (c.state.equals("RINGING") ? R.string.n4_cancel : R.string.n4_end_call) : R.string.n4_back);
         if (starting) binding.status.setText(waiting ? R.string.n4_connection_wait : R.string.n4_permission);
