@@ -2,6 +2,19 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+val appApiBaseUrl = providers.gradleProperty("appApiBaseUrl").orElse("")
+val validateReleaseEndpoint = tasks.register("validateReleaseEndpoint") {
+    inputs.property("endpoint", appApiBaseUrl)
+    doLast {
+        require(inputs.properties["endpoint"] == "https://luaniikvi.online/api/v1/") {
+            "Release requires appApiBaseUrl=https://luaniikvi.online/api/v1/"
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(validateReleaseEndpoint)
+}
+
 android {
     namespace = "com.example.androidmessageapp"
     buildToolsVersion = "36.0.0"
@@ -13,10 +26,28 @@ android {
         applicationId = "com.example.androidmessageapp"
         minSdk = 30
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // Version 2 ships FCM push and the transactional push outbox. Bump both
+        // fields for every artifact handed out: REL-02/REL-03 track them.
+        versionCode = 2
+        versionName = "1.1"
+        val endpoint = appApiBaseUrl.get()
+        require(endpoint.none { it == '"' || it == '\\' || it.isISOControl() })
+        buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
+        val pushMode = providers.gradleProperty("appPushProvider").orElse("disabled").get()
+        require(pushMode in listOf("disabled", "fcm")) { "Invalid appPushProvider" }
+        buildConfigField("boolean", "FCM_ENABLED", (pushMode == "fcm").toString())
+        listOf("appFcmApplicationId" to "FCM_APPLICATION_ID", "appFcmApiKey" to "FCM_API_KEY",
+            "appFcmProjectId" to "FCM_PROJECT_ID", "appFcmSenderId" to "FCM_SENDER_ID").forEach { (property, field) ->
+            val value = providers.gradleProperty(property).orElse("").get()
+            require(value.none { it == '"' || it == '\\' || it.isISOControl() })
+            require(pushMode != "fcm" || value.isNotBlank()) { "FCM requires $property" }
+            require(pushMode != "disabled" || value.isEmpty()) { "FCM configuration requires appPushProvider=fcm" }
+            buildConfigField("String", field, "\"$value\"")
+        }
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunnerArguments["notAnnotation"] = "com.example.androidmessageapp.shell.LiveMainOnly"
+        testInstrumentationRunner = providers.gradleProperty("chatHostRunner").orElse(
+            "androidx.test.runner.AndroidJUnitRunner").get()
         javaCompileOptions {
             annotationProcessorOptions {
                 arguments += mapOf("room.schemaLocation" to "$projectDir/schemas")
@@ -28,7 +59,15 @@ android {
         release {
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // R8 repackaging flattens everything in scope into one package. Kotlin's
+                // stdlib has package-private classes (e.g. kotlin.sequences.d) that are
+                // extended from sibling classes in the same package; moving the subclass
+                // out of that package makes the superclass inaccessible at runtime and
+                // throws IllegalAccessError (seen as "Class kotlin.sequences.d extended by
+                // class kz is inaccessible" on RecyclerView.setAdapter(null) in
+                // ChatSurface.close). Keep kotlin.** out of scope so repackaging cannot
+                // break those package-private links.
+                packageScope = setOf("androidx.**", "kotlinx.**")
             }
         }
     }
@@ -41,19 +80,35 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
     sourceSets.getByName("test").resources.srcDir("src/debug/assets")
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
+    // Isolated Application fixture; opt in without replacing the production app in normal tests.
+    if (providers.gradleProperty("chatHostRunner").isPresent) {
+        sourceSets.getByName("androidTest").java.srcDir("src/chatHostTest/java")
+    }
+    testOptions { animationsDisabled = true }
 
 }
 
 dependencies {
+    // Receiver/token lifecycle requires the provider SDK; no Google Services config file is packaged.
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     implementation(project(":app-shell"))
+    implementation(project(":feature:chat"))
+    implementation(project(":feature:identity"))
+    implementation(project(":feature:device"))
+    implementation(project(":foundation:network"))
     // N4: declared directly; SDK, Java and existing dependencies are unchanged.
-    implementation("androidx.lifecycle:lifecycle-livedata:2.10.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel:2.10.0")
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
-    implementation("io.github.webrtc-sdk:android:150.7871.09")
-    testImplementation("org.json:json:20250517")
+    implementation(libs.lifecycle.livedata)
+    implementation(libs.lifecycle.viewmodel)
+    implementation(libs.swiperefreshlayout)
+    implementation(libs.webrtc)
+    testImplementation(libs.json)
+    debugImplementation(libs.socket.io) {
+        exclude(group = "org.json", module = "json")
+    }
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
@@ -61,8 +116,11 @@ dependencies {
     implementation(libs.recyclerview)
     implementation(libs.room.runtime)
     testImplementation(libs.junit)
+    testImplementation(libs.arch.core.testing)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(project(":feature:device"))
+    androidTestImplementation(project(":feature:identity"))
     annotationProcessor(libs.org.projectlombok.lombok)
     annotationProcessor(libs.room.compiler)
     compileOnly(libs.lombok)

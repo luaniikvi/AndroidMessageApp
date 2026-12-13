@@ -1,0 +1,136 @@
+# Backend stack: `postgres`, `turn` and `server` as three services of one
+# compose project named `android-app-server`.
+#
+# Docker Desktop groups containers by compose project and shows the project name
+# as the collapsible parent row, with each service underneath. Keeping all three
+# services in this single file is what produces that grouping. `name:` below sets
+# the parent label, so it must stay `android-app-server`.
+#
+# Run:
+#   docker compose -f infra/compose.app.yml --env-file ops/.env --env-file infra/app.local.env up -d --build
+name: android-app-server
+
+services:
+  postgres:
+    # 17.7 on Alpine is required, not cosmetic: the data directory was created by
+    # this exact build (x86_64-pc-linux-musl, datcollate=en_US.utf8) and
+    # PostgreSQL refuses to open a cluster written by a different build.
+    image: postgres:17.7-alpine
+    container_name: android-app-server-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-messaging_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-messaging_owner}
+      POSTGRES_PASSWORD: ${N1_DB_PASSWORD:?Set N1_DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      # Bound to loopback only: this is for a desktop client (DBeaver) on the same
+      # machine, not for remote access. Publishing it on 0.0.0.0 would expose the
+      # database to the network, so the host side stays on 127.0.0.1.
+      #
+      # 54311 is the port the previous PostgreSQL container used and the one already
+      # written into DATABASE_URL in ops/.env, so existing tooling keeps working.
+      - "127.0.0.1:54311:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-messaging_owner} -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  turn:
+    image: coturn/coturn:4.6.2
+    container_name: android-app-server-turn
+    command:
+      - --no-cli
+      - --fingerprint
+      - --lt-cred-mech
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:?Set TURN_SECRET}
+      - --realm=${TURN_REALM:-luaniikvi.online}
+      - --server-name=${TURN_REALM:-luaniikvi.online}
+      - --listening-port=3478
+      - --tls-listening-port=5349
+      - --min-port=49160
+      - --max-port=49200
+      - --no-multicast-peers
+      - --stale-nonce=600
+      - --log-file=stdout
+    ports:
+      - "3478:3478/tcp"
+      - "3478:3478/udp"
+      - "5349:5349/tcp"
+      - "5349:5349/udp"
+      - "49160-49200:49160-49200/udp"
+    healthcheck:
+      # coturn runs with `use-auth-secret`, so a probe needs a `<timestamp>:<hmac>`
+      # credential; the old `-u probe -w probe` check hung until the timeout and
+      # reported `unhealthy` on a relay that was relaying fine. The image has no
+      # `nc`, but it does ship bash, so `/dev/tcp` confirms the listener.
+      #
+      # Only 3478 is probed: 5349 is the TLS listener and coturn refuses to open it
+      # without a certificate, which this deployment does not provide. Probing 5349
+      # would report `unhealthy` on a relay that is serving every call it can.
+      test: ["CMD-SHELL", "timeout 2 bash -c 'exec 3<>/dev/tcp/127.0.0.1/3478'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    container_name: android-app-server-api
+    environment:
+      DATABASE_URL: postgresql://${APP_RUN_USER:-messaging_app}:${APP_RUN_PASSWORD:?Set APP_RUN_PASSWORD}@postgres:5432/${POSTGRES_DB:-messaging_dev}
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET}
+      HOST: 0.0.0.0
+      PORT: 3101
+      # Adapters are mounted from the repo instead of baked in, so the FCM private
+      # key never becomes an image layer and the mail adapter stays editable.
+      RESET_DELIVERY_MODULE: file:///work/adapters/reset-delivery.mjs
+      FCM_TOKEN_PROVIDER_MODULE: file:///work/adapters/fcm-token-provider.mjs
+      FCM_SERVICE_ACCOUNT_FILE: /work/adapters/fcm-service-account.json
+      MAILJET_SMTP_HOST: ${MAILJET_SMTP_HOST:-}
+      MAILJET_SMTP_PORT: ${MAILJET_SMTP_PORT:-}
+      MAILJET_API_KEY: ${MAILJET_API_KEY:-}
+      MAILJET_SECRET_KEY: ${MAILJET_SECRET_KEY:-}
+      RESET_FROM: ${RESET_FROM:-}
+      RESET_URL_BASE: ${RESET_URL_BASE:-}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-disabled}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_TTL_SECONDS: ${TURN_TTL_SECONDS:-}
+    volumes:
+      - ../ops/reset-delivery.mjs:/work/adapters/reset-delivery.mjs:ro
+      - ../ops/fcm-token-provider.mjs:/work/adapters/fcm-token-provider.mjs:ro
+      - ../ops/fcm-service-account.json:/work/adapters/fcm-service-account.json:ro
+    ports:
+      - "127.0.0.1:3101:3101"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  postgres-data:
+

@@ -1,0 +1,4 @@
+CREATE TABLE messaging.delivery_cursors(conversation_id uuid REFERENCES domain.conversations(id),user_id uuid REFERENCES domain.users(id),seq bigint NOT NULL CHECK(seq>=0),PRIMARY KEY(conversation_id,user_id));
+CREATE TABLE messaging.read_cursors(LIKE messaging.delivery_cursors INCLUDING ALL);
+ALTER TABLE messaging.read_cursors ADD FOREIGN KEY (conversation_id) REFERENCES domain.conversations(id), ADD FOREIGN KEY (user_id) REFERENCES domain.users(id);
+CREATE TABLE messaging.device_tokens(installation_id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES domain.users(id),session_id uuid NOT NULL,token text UNIQUE NOT NULL,enabled boolean NOT NULL);

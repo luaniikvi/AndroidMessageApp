@@ -1,29 +1,30 @@
 package com.example.androidmessageapp.data.mapper;
 
-import com.example.androidmessageapp.data.entities.UserEntity;
-import com.example.androidmessageapp.models.UserModel;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.example.androidmessageapp.data.local.entity.UserEntity;
+import com.example.androidmessageapp.domain.model.User;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/** Entity to domain conversion for the local user directory. */
 public final class UserMapper {
+
     private UserMapper() {}
 
-    public static UserModel toModel(UserEntity userEntity) {
-        if(userEntity == null) return null;
-        UserModel userModel = new UserModel();
-        userModel.setId(userEntity.getId());
-        userModel.setEmail(userEntity.getEmail());
-        userModel.setName(userEntity.getName());
-        return userModel;
+    @NonNull
+    public static User toDomain(@NonNull UserEntity entity) {
+        return new User(entity.getId(), entity.getEmail(), entity.getName());
     }
 
-    public static List<UserModel> toModel(List<UserEntity> userEntities){
-        List<UserModel> userModels = new ArrayList<>();
-        if (userEntities != null) {
-            for (UserEntity userEntity : userEntities)
-                userModels.add(toModel(userEntity));
-        }
-        return  userModels;
+    @NonNull
+    public static List<User> toDomainList(@Nullable List<UserEntity> entities) {
+        List<User> users = new ArrayList<>();
+        if (entities == null) return users;
+        for (UserEntity entity : entities) users.add(toDomain(entity));
+        return users;
     }
 }
+

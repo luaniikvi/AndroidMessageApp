@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/build
+**/.gradle
+.git
+.ralph
+.ralph.bak
+**/*.local.env
+**/.env
+**/.env.*
+**/local.properties
+**/*.jks
+**/*.keystore

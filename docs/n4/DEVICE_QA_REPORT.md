@@ -1,5 +1,7 @@
 # Kiểm thử N4 trên điện thoại thật — 08/12/2026
 
+> **Báo cáo lịch sử (snapshot 08/12/2026).** Ảnh/log nằm trong `app/build/` bị Git ignore và có thể bị `clean` xóa; các mục ảnh dưới đây ghi đường dẫn thay vì hyperlink để không tạo link hỏng. Hướng dẫn hiện hành: [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md). Kết quả local này không phải nghiệm thu release.
+
 ## Kết quả cuối
 
 Đã cài bản Debug sửa lỗi lên điện thoại của người dùng và chạy **16/16 test Android N4 PASS**, 0 failure/ignored. Lượt cuối mất 132,802 giây, log `app/build/n4-device-qa/instrumentation-final.log`. Debug/Release unsigned/test APK build PASS, 38 test JVM PASS (37 N4 + 1 baseline), Lint 0 error/29 warning/3 note. Đã mở lại N4 Demo sau kiểm thử. Phần thiết bị thứ hai được hoãn đúng yêu cầu.
@@ -61,11 +63,11 @@ Một số ảnh cuối:
 
 | Kiểm tra | Ảnh |
 |---|---|
-| Poll Light Mode, Back có tương phản | [Ảnh](../../app/build/n4-device-qa/screenshots/after/n4-device-qa/light-04-PollDetails.png) |
-| Poll Dark Mode | [Ảnh](../../app/build/n4-device-qa/screenshots/after/n4-device-qa/dark-04-PollDetails.png) |
-| Poll dài, cuộn tới phương án landscape | [Ảnh](../../app/build/n4-device-qa/screenshots/after/n4-device-qa/poll-long-options-reachable.png) |
-| Màn gọi nền tối trong Light Mode | [Ảnh](../../app/build/n4-device-qa/screenshots/after/n4-device-qa/light-09-StartCall-VIDEO.png) |
-| Incoming mô phỏng | [Ảnh](../../app/build/n4-device-qa/screenshots/after/n4-device-qa/incoming-call-demo.png) |
+| Poll Light Mode, Back có tương phản | `../../app/build/n4-device-qa/screenshots/after/n4-device-qa/light-04-PollDetails.png` |
+| Poll Dark Mode | `../../app/build/n4-device-qa/screenshots/after/n4-device-qa/dark-04-PollDetails.png` |
+| Poll dài, cuộn tới phương án landscape | `../../app/build/n4-device-qa/screenshots/after/n4-device-qa/poll-long-options-reachable.png` |
+| Màn gọi nền tối trong Light Mode | `../../app/build/n4-device-qa/screenshots/after/n4-device-qa/light-09-StartCall-VIDEO.png` |
+| Incoming mô phỏng | `../../app/build/n4-device-qa/screenshots/after/n4-device-qa/incoming-call-demo.png` |
 
 ## RAM, hiệu năng và giới hạn
 

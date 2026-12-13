@@ -15,7 +15,7 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** Separate debug-only launcher. Production LoginActivity and account data are untouched. */
+/** Separate debug-only launcher. Uses synthetic data without local authentication. */
 public final class N4DemoActivity extends AppCompatActivity {
     private static FakeHttpTransport transport;
     private N4ListScreenBinding binding;

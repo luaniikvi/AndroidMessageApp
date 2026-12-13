@@ -25,22 +25,27 @@ dependencyResolutionManagement {
 rootProject.name = "AndroidMessageApp"
 include(":app")
 
-// N4 owns module registration. Existing N3/N5 source stays in the legacy app
-// until its owner supplies the corresponding feature implementation.
+// Every production module lives beside the application module it ships in, so one
+// directory holds the whole Android build. The demos are gone: :app hosts the N4
+// instrumented tests itself, which is why no separate demo app is needed.
 val androidModules = listOf(
     "foundation:contracts", "foundation:ui", "foundation:n4",
     "foundation:network", "foundation:realtime",
-    "feature:identity", "feature:device", "feature:conversations", "feature:calls", "feature:chat",
-    "demo:identity", "demo:conversations", "demo:chat"
+    "feature:identity", "feature:device", "feature:conversations", "feature:calls", "feature:chat"
 )
 androidModules.forEach { module ->
     include(":$module")
-    project(":$module").projectDir = file("android/${module.replace(':', '/')}")
-    // Empty external module directories contain no implementation and are not tracked by Git.
-    project(":$module").projectDir.mkdirs()
+    project(":$module").projectDir = file("app/${module.replace(':', '/')}")
+    require(project(":$module").projectDir.resolve("build.gradle.kts").isFile) {
+        "Required Android module :$module is missing build.gradle.kts"
+    }
 }
-listOf("foundation", "feature", "demo").forEach { group ->
-    project(":$group").projectDir = file("android/$group")
+listOf("foundation", "feature").forEach { group ->
+    project(":$group").projectDir = file("app/$group")
 }
 include(":app-shell")
-project(":app-shell").projectDir = file("android/app")
+project(":app-shell").projectDir = file("app/shell")
+
+require(project(":app-shell").projectDir.resolve("build.gradle.kts").isFile) {
+    "Required Android module :app-shell is missing build.gradle.kts"
+}

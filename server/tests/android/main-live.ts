@@ -1,0 +1,168 @@
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import { tmpdir, homedir } from 'node:os';
+import { resolve, join } from 'node:path';
+import { createServer } from 'node:https';
+import { request } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import type { Socket } from 'node:net';
+import { once } from 'node:events';
+import assert from 'node:assert/strict';
+import { withTestDatabase } from '../domain/database-host.js';
+import { migrate, discoverMigrations } from '../../src/foundation/migrations.js';
+import { createApp } from '../../src/bootstrap/app.js';
+import { integratedMessaging } from '../../src/bootstrap/integrated.js';
+import { loadConfig } from '../../src/foundation/config.js';
+
+// Explicit opt-in harness: missing PostgreSQL, SDK, emulator or openssl fails, never skips.
+await withTestDatabase(async database => {
+  const serial = process.env.ANDROID_SERIAL;
+  if (!serial) throw new Error('ANDROID_SERIAL must select one disposable test emulator');
+  await migrate(database.pool, await discoverMigrations(resolve('migrations')));
+  const config = loadConfig({ DATABASE_URL: process.env.TEST_DATABASE_URL,
+    ACCESS_TOKEN_SECRET: 'isolated-android-session-test-secret' });
+  const host = await createApp({ config, database, logger: false, messagingFactory: integratedMessaging() });
+  const directory = await mkdtemp(join(tmpdir(), 'android-main-tls-'));
+  const sdk = process.env.ANDROID_SDK_ROOT ?? process.env.ANDROID_HOME ?? join(homedir(), 'AppData/Local/Android/Sdk');
+  const adb = join(sdk, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
+  const adbArgs = ['-s', serial];
+  let reversed = false;
+  const responses = new Map<string, number>();
+  const proxy = createServer();
+  let conversationId = '';
+  let peerToken = '';
+  let socketBlockedUntil = 0;
+  let outages = 0;
+  let peerMessages = 0;
+  const pollingConnections = new Set<Socket>();
+  let rejectLogin = false;
+  let rejectedLogins = 0;
+  try {
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+      '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost',
+      '-keyout', join(directory, 'key.pem'), '-out', join(directory, 'cert.pem')], { stdio: 'ignore' });
+    proxy.setSecureContext({ key: await readFile(join(directory, 'key.pem')), cert: await readFile(join(directory, 'cert.pem')) });
+    const base = await host.app.listen({ host: '127.0.0.1', port: 0 });
+    proxy.on('request', async (incoming, outgoing) => {
+      if (incoming.url === '/__test/peer-send' || incoming.url === '/__test/socket-outage') {
+        const outage = incoming.url.endsWith('socket-outage');
+        if (outage) {
+          outages++;
+          socketBlockedUntil = Date.now() + 5000;
+          for (const socket of pollingConnections) socket.destroy();
+        }
+        const response = await host.app.inject({ method: 'POST',
+          url: `/api/v1/conversations/${conversationId}/messages`,
+          headers: { authorization: `Bearer ${peerToken}` },
+          payload: { type: 'TEXT', text: outage ? 'Peer reconnect message' : 'Peer live message', clientMessageId: randomUUID() } });
+        peerMessages++;
+        outgoing.writeHead(response.statusCode === 201 ? 204 : 500); outgoing.end(); return;
+      }
+      if (incoming.url?.startsWith('/socket.io/')) {
+        if (!pollingConnections.has(incoming.socket)) {
+          pollingConnections.add(incoming.socket);
+          incoming.socket.once('close', () => pollingConnections.delete(incoming.socket));
+        }
+        if (Date.now() < socketBlockedUntil) { outgoing.writeHead(503); outgoing.end(); return; }
+      }
+      if (incoming.method === 'GET' && incoming.url === '/__test/recover') {
+        assert.ok(rejectLogin && rejectedLogins > 0, 'Recovery must follow a failed login');
+        rejectLogin = false; outgoing.writeHead(204); outgoing.end(); return;
+      }
+      if (rejectLogin && incoming.method === 'POST' && incoming.url === '/api/v1/auth/login') {
+        rejectedLogins++; incoming.socket.destroy(); return;
+      }
+      const upstream = request(new URL(incoming.url!, base), { method: incoming.method, headers: incoming.headers }, response => {
+        const key = `${incoming.method} ${incoming.url} ${response.statusCode}`;
+        responses.set(key, (responses.get(key) ?? 0) + 1);
+        outgoing.writeHead(response.statusCode!, response.headers); response.pipe(outgoing);
+      });
+      upstream.on('error', () => { outgoing.writeHead(502); outgoing.end(); });
+      incoming.on('aborted', () => upstream.destroy()); incoming.pipe(upstream);
+    });
+    proxy.listen(31443, '127.0.0.1'); await once(proxy, 'listening');
+    const existing = execFileSync(adb, [...adbArgs, 'reverse', '--list'], { encoding: 'utf8' });
+    if (existing.includes('tcp:31443')) throw new Error('Test reverse port already in use; existing mapping preserved');
+    execFileSync(adb, [...adbArgs, 'reverse', 'tcp:31443', 'tcp:31443'], { stdio: 'inherit' }); reversed = true;
+    const register = async (email: string, displayName: string) => {
+      const response = await host.app.inject({ method: 'POST', url: '/api/v1/auth/register',
+        payload: { email, displayName, password: 'Integration-test-only' } });
+      assert.equal(response.statusCode, 201);
+      return response.json().data;
+    };
+    const owner = await register('launcher@example.invalid', 'Launcher account');
+    const peer = await register('peer@example.invalid', 'Launcher peer');
+    const direct = await host.app.inject({ method: 'POST', url: '/api/v1/conversations/direct',
+      headers: { authorization: `Bearer ${owner.accessToken}` }, payload: { peerId: peer.user.id } });
+    assert.equal(direct.statusCode, 201);
+    conversationId = direct.json().data.id; peerToken = peer.accessToken;
+    const cert = (await readFile(join(directory, 'cert.pem'))).toString('base64');
+    const args = [':app:assembleDebug', ':app:assembleDebugAndroidTest',
+      '-PappApiBaseUrl=https://localhost:31443/api/v1/',
+      '--max-workers=2', '--console=plain'];
+    const child = process.platform === 'win32'
+      ? spawn('cmd.exe', ['/d', '/s', '/c', `gradlew.bat ${args.join(' ')}`], { cwd: resolve('..'), stdio: 'inherit', timeout: 300000 })
+      : spawn('bash', ['gradlew', ...args], { cwd: resolve('..'), stdio: 'inherit', timeout: 300000 });
+    const [exit] = await once(child, 'exit');
+    if (exit !== 0) throw new Error(`Main APK acceptance failed (${exit})`);
+    const root = resolve('..');
+    const packageName = 'com.example.androidmessageapp';
+    const reports = resolve(root, 'app/build/reports/live-main');
+    await mkdir(reports, { recursive: true });
+    // This harness explicitly requires a disposable emulator; isolate and clean only its app data.
+    execFileSync(adb, [...adbArgs, 'install', '-r', resolve(root, 'app/build/outputs/apk/debug/app-debug.apk')], { stdio: 'inherit' });
+    execFileSync(adb, [...adbArgs, 'install', '-r', resolve(root, 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk')], { stdio: 'inherit' });
+    assert.match(execFileSync(adb, [...adbArgs, 'shell', 'pm', 'clear', packageName], { encoding: 'utf8' }), /Success/);
+    // Keep the installed package and its encrypted session across host-controlled phases.
+    const phase = async (method: string) => {
+      const runner = spawn(adb, [...adbArgs, 'shell', 'am', 'instrument', '-w', '-r',
+        '-e', 'class', `com.example.androidmessageapp.shell.LiveMainApplicationTest#${method}`,
+        '-e', 'notAnnotation', 'org.junit.Ignore', '-e', 'sessionTestCertificate', cert,
+        `${packageName}.test/androidx.test.runner.AndroidJUnitRunner`], { timeout: 120000 });
+      let output = '';
+      runner.stdout.on('data', chunk => { output += chunk.toString(); });
+      runner.stderr.on('data', chunk => { output += chunk.toString(); });
+      const [code] = await once(runner, 'exit');
+      await writeFile(join(reports, `${method}.txt`), output);
+      assert.equal(code, 0, `Instrumentation process failed: ${method}`);
+      assert.match(output, /OK \(1 test\)/, `Expected one passing test: ${method}\n${output}`);
+      assert.doesNotMatch(output, /FAILURES|INSTRUMENTATION_FAILED|Process crashed/);
+      console.log(`PASS main APK phase: ${method}`);
+    };
+    try {
+      await phase('launcherLoginChatIdentitySettingsAndRelogin');
+      await phase('persistSessionBeforeProcessDeath');
+      execFileSync(adb, [...adbArgs, 'shell', 'am', 'force-stop', packageName]);
+      const stopped = execFileSync(adb, [...adbArgs, 'shell', `pidof ${packageName} || true`], { encoding: 'utf8' });
+      assert.equal(stopped.trim(), '', 'OS process must be gone before restore');
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 750));
+      const profileCount = responses.get('GET /api/v1/me 200') ?? 0;
+      const loginCount = responses.get('POST /api/v1/auth/login 200') ?? 0;
+      await phase('restoreSessionAfterProcessDeath');
+      assert.equal(responses.get('POST /api/v1/auth/login 200'), loginCount, 'Restore must not log in again');
+      assert.ok((responses.get('GET /api/v1/me 200') ?? 0) > profileCount, 'Restored session must reach backend');
+      rejectLogin = true;
+      await phase('connectionFailureThenRetryLogin');
+      assert.ok(rejectedLogins > 0 && !rejectLogin, 'Connection error and explicit recovery must run');
+    } finally {
+      execFileSync(adb, [...adbArgs, 'shell', 'am', 'force-stop', packageName]);
+      execFileSync(adb, [...adbArgs, 'shell', 'pm', 'clear', packageName], { stdio: 'ignore' });
+    }
+    // A successful Gradle invocation with an empty/misconfigured test filter is not acceptance.
+    for (const [key, count] of [
+      ['POST /api/v1/auth/login 200', 2], ['GET /api/v1/me 200', 1],
+    ] as const) assert.ok((responses.get(key) ?? 0) >= count, `Missing real HTTPS acceptance: ${key}`);
+    assert.ok([...responses].some(([key]) => key.startsWith('GET /api/v1/conversations?') && key.endsWith(' 200')));
+    assert.ok([...responses].some(([key]) => key.startsWith('POST /api/v1/conversations/') && key.endsWith('/messages 201')));
+    assert.ok([...responses].some(([key]) => key.startsWith('GET /api/v1/users?') && key.endsWith(' 200')));
+    assert.equal(peerMessages, 2); assert.equal(outages, 1);
+    assert.ok([...responses].some(([key]) => key.startsWith('GET /socket.io/') && key.endsWith(' 200')));
+    console.log('PASS main APK HTTPS: launcher journey/process-death restore/connection failure retry');
+  } finally {
+    if (reversed) execFileSync(adb, [...adbArgs, 'reverse', '--remove', 'tcp:31443']);
+    proxy.closeAllConnections();
+    if (proxy.listening) await new Promise<void>((done, reject) => proxy.close(error => error ? reject(error) : done()));
+    await host.app.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

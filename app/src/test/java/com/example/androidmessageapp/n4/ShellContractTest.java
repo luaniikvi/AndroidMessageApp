@@ -85,6 +85,18 @@ public final class ShellContractTest {
         assertNull(selected.get(0));
     }
 
+    @Test public void cancelledQueuedPickerNeverRegistersCallback() {
+        List<Runnable> queued = new ArrayList<>();
+        java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean();
+        ShellNavigator navigator = new ShellNavigator(route -> fail("unexpected route"), queued::add);
+        navigator.sessionChanged(true);
+        navigator.picker((id, callback) -> fail("cancelled picker registered"));
+        navigator.pickConversation(ID, value -> fail("cancelled result"), cancelled::get);
+        cancelled.set(true);
+        queued.remove(0).run();
+        navigator.close();
+    }
+
     @Test public void missingPickerCancelsWithoutOpeningAnUntrackedSelector() {
         AtomicInteger callbacks = new AtomicInteger();
         ShellNavigator navigator = new ShellNavigator(route -> fail("Untracked selector"), Runnable::run);

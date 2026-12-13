@@ -9,4 +9,24 @@
     <string name="hint_username">Username</string>
     <string name="hint_password">Password</string>
     <string name="desc_toggle_visible_password">Toggle visible password</string>
+
+    <string name="btn_add_friend">Add friend</string>
+    <string name="hint_friend_email">Email</string>
+    <string name="btn_add">Add</string>
+    <string name="friend_added">Friend added</string>
+
+    <string name="error_missing_user">Missing current user</string>
+    <string name="error_missing_conversation">Missing conversation</string>
+    <string name="error_user_not_found">User not existed</string>
+    <string name="error_cannot_add_self">Cannot add yourself</string>
+    <string name="error_already_friend">You are already being friend</string>
+    <string name="error_not_found">Không tìm thấy dữ liệu</string>
+    <string name="error_invalid_input">Dữ liệu không hợp lệ</string>
+    <string name="error_invalid_message">Tin nhắn cần có từ 1 đến 4.000 ký tự</string>
+    <string name="error_storage">Không đọc/ghi được dữ liệu cục bộ</string>
+    <string name="error_self_action">Không thể thực hiện trên chính mình</string>
+    <string name="error_already_exists">Dữ liệu đã tồn tại</string>
+    <string name="error_unknown">Đã xảy ra lỗi không mong đợi</string>
+    <string name="desc_avatar">Conversation avatar</string>
 </resources>
+

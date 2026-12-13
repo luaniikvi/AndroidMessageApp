@@ -1,0 +1,66 @@
+{
+  "name": "android-message-app-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "tsx watch src/bootstrap/main.ts",
+    "dev:n1": "tsx watch src/bootstrap/n1.ts",
+    "demo:n1": "tsx tests/domain/demo.ts",
+    "start": "node dist/server/src/bootstrap/main.js",
+    "start:n1": "node dist/server/src/bootstrap/n1.js",
+    "build": "tsc && node scripts/package-runtime.mjs",
+    "lint": "cd .. && eslint --config server/src/foundation/eslint.config.mjs server/src server/tests server/scripts scripts/db",
+    "typecheck": "tsc --noEmit",
+    "test:domain": "node scripts/run-tests.mjs tests/domain/*.unit.test.ts",
+    "test:integration": "node scripts/run-tests.mjs tests/domain/*.integration.test.ts",
+    "test:smoke:n1": "node ../scripts/db/n1-smoke.mjs",
+    "test:migrations": "node scripts/run-tests.mjs tests/domain/migrations.database.test.ts",
+    "test:server": "node scripts/run-tests.mjs tests/server/*.test.ts",
+    "test:artifact": "npm run build && node scripts/run-tests.mjs tests/server/runtime-artifact.test.ts",
+    "test:docker": "npm run build && node scripts/run-tests.mjs tests/runtime/docker.test.ts",
+    "test:android:main": "tsx tests/android/main-live.ts",
+    "test:android:chat": "tsx tests/android/chat-live.ts",
+    "test:android:session": "tsx tests/android/session-live.ts",
+    "test:messaging": "npm --prefix src/messaging test",
+    "test:smoke": "npm run test:server",
+    "contracts:check": "npm --prefix src/messaging run contracts:check",
+    "contracts:mock": "npm --prefix src/messaging run contracts:mock",
+    "db:migrate": "tsx ../scripts/db/migrate.ts",
+    "db:seed": "tsx ../scripts/db/seed.ts",
+    "ownership:check": "tsx ../scripts/db/ownership.ts",
+    "deps:ci": "npm ci && npm ci --prefix src/messaging",
+    "test": "npm run check:offline",
+    "typecheck:messaging": "npm --prefix src/messaging run typecheck",
+    "test:messaging:postgres": "npm --prefix src/messaging run test:postgres",
+    "test:runtime": "node scripts/run-tests.mjs tests/server/*.unit.test.ts tests/push/*.unit.test.ts",
+    "test:scripts": "node scripts/run-tests.mjs tests/scripts/*.test.mjs",
+    "check:offline": "npm run lint && npm run typecheck && npm run typecheck:messaging && npm run contracts:check && npm run test:scripts && npm run test:domain && npm run test:runtime && npm run test:messaging && npm run build",
+    "check:postgres": "npm run test:smoke:n1 && npm run test:migrations && npm run test:messaging:postgres && npm run build && npm run test:server",
+    "check:backend": "npm run check:offline && npm run check:postgres"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "11.3.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "fastify": "5.12.8",
+    "jose": "6.1.3",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/pg": "8.15.6",
+    "eslint": "10.16.0",
+    "socket.io-client": "^4.8.4",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "ws": "^8.23.2"
+  },
+  "overrides": {
+    "ws": "^8.23.2"
+  }
+}

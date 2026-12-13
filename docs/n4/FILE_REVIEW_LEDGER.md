@@ -1,5 +1,7 @@
 # Sổ kiểm tra toàn bộ 114 file mới + 2 file sửa
 
+> **Snapshot lịch sử (08/12/2026).** Các mục `README_N4.md` phản ánh file lúc review; file đã bị người dùng xóa có chủ đích, không khôi phục. Hướng dẫn hiện hành: [README gốc](../../README.md), [ARCHITECTURE](../ARCHITECTURE.md).
+
 Snapshot SHA-256 được lấy ở đầu đợt Final QA trong app/build/n4-final-qa/files-before.json. Bảng bao phủ đúng 116 file đầu vào; review source/XML/tài liệu kết hợp compile, JVM consumer tests và Android Lint. Không đồng nhất static review với kiểm thử UI/media thực tế. Cột thay đổi chỉ so với đầu QA, không so với HEAD.
 
 | # | File | Mục đích / nội dung đã kiểm | Trong QA |

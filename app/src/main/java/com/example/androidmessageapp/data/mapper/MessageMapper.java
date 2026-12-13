@@ -1,32 +1,31 @@
 package com.example.androidmessageapp.data.mapper;
 
-import com.example.androidmessageapp.common.TimeFormatter;
-import com.example.androidmessageapp.data.entities.MessageEntity;
-import com.example.androidmessageapp.models.MessageModel;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.example.androidmessageapp.data.local.entity.MessageEntity;
+import com.example.androidmessageapp.domain.model.Message;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/** Entity to domain conversion. Time formatting is a View concern and is not done here. */
 public final class MessageMapper {
+
     private MessageMapper() {}
 
-    public static MessageModel toModel(MessageEntity entity) {
-        if (entity == null) return null;
-        MessageModel model = new MessageModel();
-        model.setId(entity.getId());
-        model.setSenderId(entity.getSenderId());
-        model.setContent(entity.getContent());
-        model.setFormatTime(TimeFormatter.format(entity.getSentAt()));
-        return model;
+    @NonNull
+    public static Message toDomain(@NonNull MessageEntity entity) {
+        return new Message(entity.getId(), entity.getSenderId(), entity.getContent(),
+                entity.getSentAt());
     }
 
-    public static List<MessageModel> toModelList(List<MessageEntity> entities) {
-        List<MessageModel> models = new ArrayList<>();
-        if (entities != null) {
-            for (MessageEntity entity : entities) {
-                models.add(toModel(entity));
-            }
-        }
-        return models;
+    @NonNull
+    public static List<Message> toDomainList(@Nullable List<MessageEntity> entities) {
+        List<Message> messages = new ArrayList<>();
+        if (entities == null) return messages;
+        for (MessageEntity entity : entities) messages.add(toDomain(entity));
+        return messages;
     }
 }
+

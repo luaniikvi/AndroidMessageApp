@@ -1,65 +1,86 @@
 package com.example.androidmessageapp.data.repository;
 
-import android.content.Context;
+import androidx.annotation.NonNull;
 
-import com.example.androidmessageapp.data.AppDatabase;
-import com.example.androidmessageapp.data.dao.ConversationDao;
-import com.example.androidmessageapp.data.dao.MessageDao;
-import com.example.androidmessageapp.data.entities.ConversationEntity;
-import com.example.androidmessageapp.data.entities.ConversationMemberEntity;
-import com.example.androidmessageapp.data.enums.ConversationType;
+import com.example.androidmessageapp.common.Callback;
+import com.example.androidmessageapp.common.Result;
+import com.example.androidmessageapp.data.local.dao.ConversationDao;
+import com.example.androidmessageapp.data.local.dao.MessageDao;
+import com.example.androidmessageapp.data.local.entity.ConversationEntity;
+import com.example.androidmessageapp.data.local.entity.ConversationMemberEntity;
 import com.example.androidmessageapp.data.mapper.ConversationMapper;
-import com.example.androidmessageapp.models.ConversationModel;
+import com.example.androidmessageapp.domain.ConversationType;
+import com.example.androidmessageapp.domain.ErrorCode;
+import com.example.androidmessageapp.domain.model.Conversation;
+import com.example.androidmessageapp.domain.repository.ConversationRepositoryPort;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+import java.util.concurrent.Executor;
 
-public class ConversationRepository {
+/**
+ * Conversation storage plus its title/last-message projection. The projection used to be a loop in
+ * the Activity; it now runs once, off the main thread, inside a transaction-free read pass.
+ */
+public final class ConversationRepository implements ConversationRepositoryPort {
+
     private final ConversationDao conversationDao;
     private final MessageDao messageDao;
+    private final Executor io;
 
-    public ConversationRepository(Context context) {
-        this.conversationDao = AppDatabase.getInstance(context).conversationDao();
-        this.messageDao = AppDatabase.getInstance(context).messageDao();
+    public ConversationRepository(@NonNull ConversationDao conversationDao,
+            @NonNull MessageDao messageDao, @NonNull Executor io) {
+        this.conversationDao = conversationDao;
+        this.messageDao = messageDao;
+        this.io = io;
     }
 
-    public void insertConversation(ConversationEntity conversationEntity) {
-        conversationDao.insertConversation(conversationEntity);
-    }
-
-    public void insertMember(ConversationMemberEntity conversationMember){
-        conversationDao.insertMember(conversationMember);
-    }
-    public void insertMembers(List<ConversationMemberEntity> members) {
-        conversationDao.insertMembers(members);
-    }
-
-    public List<ConversationModel> getConversationsByUserId(String userId) {
-        if(userId == null || userId.isEmpty()) return new ArrayList<>();
-        List<ConversationModel> conversationModels = ConversationMapper.toModelList(conversationDao.getConversationsByUserId(userId));
-        for (ConversationModel conversationModel : conversationModels) {
-            if(Objects.equals(conversationModel.getType(), ConversationType.DIRECT.getValue()))
-            {
-                String otherName = conversationDao.getOtherMemberName(conversationModel.getId(), userId);
-                String fallbackName = conversationModel.getConversationName();
-                String name = (otherName != null && !otherName.trim().isEmpty())
-                        ? otherName
-                        : (fallbackName != null ? fallbackName : "");
-                conversationModel.setConversationName(name);
+    @Override
+    public void conversationsOf(String userId, Callback<List<Conversation>> callback) {
+        io.execute(() -> {
+            try {
+                callback.onResult(Result.success(project(userId)));
+            } catch (RuntimeException failure) {
+                callback.onResult(Result.failure(ErrorCode.STORAGE));
             }
-            else conversationModel.setConversationName("GROUP");
+        });
+    }
 
-            String lastMessage = messageDao.getLastMessageByConversationId(conversationModel.getId());
-            conversationModel.setLastMessage(lastMessage != null ? lastMessage : "");
+    @Override
+    public void createDirect(String userId, String otherUserId, Callback<Conversation> callback) {
+        io.execute(() -> {
+            try {
+                ConversationEntity conversation = new ConversationEntity();
+                conversation.setType(ConversationType.DIRECT.value());
+                conversationDao.insertConversation(conversation);
+                conversationDao.insertMember(new ConversationMemberEntity(conversation.getId(), userId));
+                conversationDao.insertMember(new ConversationMemberEntity(conversation.getId(), otherUserId));
+                String title = conversationDao.getOtherMemberName(conversation.getId(), userId);
+                callback.onResult(Result.success(
+                        ConversationMapper.toDomain(conversation, title, null)));
+            } catch (RuntimeException failure) {
+                callback.onResult(Result.failure(ErrorCode.STORAGE));
+            }
+        });
+    }
+
+    /** Resolves a display title and the last message preview for every row of one account. */
+    @NonNull
+    private List<Conversation> project(@NonNull String userId) {
+        List<ConversationEntity> entities = conversationDao.getConversationsByUserId(userId);
+        List<Conversation> conversations = new ArrayList<>();
+        if (entities == null) return conversations;
+        for (ConversationEntity entity : entities) {
+            String title;
+            if (ConversationType.fromValue(entity.getType()) == ConversationType.DIRECT) {
+                String other = conversationDao.getOtherMemberName(entity.getId(), userId);
+                title = other != null && !other.trim().isEmpty() ? other : entity.getConversationName();
+            } else {
+                title = entity.getConversationName();
+            }
+            String lastMessage = messageDao.getLastMessageByConversationId(entity.getId());
+            conversations.add(ConversationMapper.toDomain(entity, title, lastMessage));
         }
-
-        return conversationModels;
+        return conversations;
     }
-
-    public List<ConversationModel> getConversationsByEmail(String email) {
-        return ConversationMapper.toModelList(conversationDao.getConversationsByEmail(email));
-    }
-
-
 }

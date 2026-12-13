@@ -1,10 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
-        <activity android:name=".feature.n4.demo.N4DemoActivity" android:exported="true" android:label="N4 Demo">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:usesCleartextTraffic="true">
+        <!-- Declared without a MAIN/LAUNCHER filter on purpose. Two launchers in one
+             debug APK made the IDE's default-activity resolution pick this demo instead
+             of .shell.ShellActivity, so Run installed the synthetic-data preview. The
+             activity stays declared because N4LifecycleInstrumentedTest and
+             N4UiJourneyInstrumentedTest launch it directly with ActivityScenario. -->
+        <activity android:name=".feature.n4.demo.N4DemoActivity" android:exported="false" android:label="N4 Demo" />
+        <activity android:name=".demo.ServerChatActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.conversations.ConversationsActivity" android:exported="false" />
+        <activity android:name=".ui.addfriend.AddFriendActivity" android:exported="false" />
+        <activity android:name=".ui.chat.ChatActivity" android:exported="false" />
     </application>
 </manifest>

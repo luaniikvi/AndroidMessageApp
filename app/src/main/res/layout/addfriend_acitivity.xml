@@ -1,22 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    tools:context=".ui.addfriend.AddFriendActivity">
 
     <EditText
         android:id="@+id/etAddFriendEmail"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_margin="10dp"
+        android:autofillHints="emailAddress"
         android:ems="10"
-        android:hint="Email"
-        android:inputType="text" />
+        android:hint="@string/hint_friend_email"
+        android:inputType="textEmailAddress" />
 
     <Button
         android:id="@+id/btnAddFriend"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Add" />
+        android:text="@string/btn_add" />
 </LinearLayout>

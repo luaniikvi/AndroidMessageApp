@@ -1,0 +1,478 @@
+[
+  {
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/register",
+    "operationId": "identity_post__auth_register",
+    "response": "Session",
+    "status": 201,
+    "public": true,
+    "body": "identity_post__auth_registerBody"
+  },
+  {
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/login",
+    "operationId": "identity_post__auth_login",
+    "response": "Session",
+    "status": 200,
+    "public": true,
+    "body": "identity_post__auth_loginBody"
+  },
+  {
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/refresh",
+    "operationId": "identity_post__auth_refresh",
+    "response": "Session",
+    "status": 200,
+    "public": true,
+    "body": "identity_post__auth_refreshBody"
+  },
+  {
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/logout",
+    "operationId": "identity_post__auth_logout",
+    "response": "Null",
+    "status": 200,
+    "public": false,
+    "body": "identity_post__auth_logoutBody"
+  },
+  {
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/password-reset/request",
+    "operationId": "identity_post__auth_password_reset_request",
+    "response": "Accepted",
+    "status": 200,
+    "public": true,
+    "body": "identity_post__auth_password_reset_requestBody"
+  },
+  {
+    "module": "identity",
+    "method": "POST",
+    "path": "/auth/password-reset/confirm",
+    "operationId": "identity_post__auth_password_reset_confirm",
+    "response": "Null",
+    "status": 200,
+    "public": true,
+    "body": "identity_post__auth_password_reset_confirmBody"
+  },
+  {
+    "module": "identity",
+    "method": "GET",
+    "path": "/me",
+    "operationId": "identity_get__me",
+    "response": "UserSelf",
+    "status": 200,
+    "public": false
+  },
+  {
+    "module": "identity",
+    "method": "PATCH",
+    "path": "/me",
+    "operationId": "identity_patch__me",
+    "response": "UserSelf",
+    "status": 200,
+    "public": false,
+    "body": "identity_patch__meBody"
+  },
+  {
+    "module": "identity",
+    "method": "PUT",
+    "path": "/me/password",
+    "operationId": "identity_put__me_password",
+    "response": "Null",
+    "status": 200,
+    "public": false,
+    "body": "identity_put__me_passwordBody"
+  },
+  {
+    "module": "identity",
+    "method": "PATCH",
+    "path": "/me/privacy",
+    "operationId": "identity_patch__me_privacy",
+    "response": "Privacy",
+    "status": 200,
+    "public": false,
+    "body": "identity_patch__me_privacyBody"
+  },
+  {
+    "module": "social",
+    "method": "GET",
+    "path": "/users",
+    "operationId": "social_get__users",
+    "response": "PageUserPublic",
+    "status": 200,
+    "public": false,
+    "query": "social_get__usersQuery"
+  },
+  {
+    "module": "social",
+    "method": "GET",
+    "path": "/users/{userId}",
+    "operationId": "social_get__users_userId_",
+    "response": "UserPublic",
+    "status": 200,
+    "public": false,
+    "params": "social_get__users_userId_Params"
+  },
+  {
+    "module": "social",
+    "method": "GET",
+    "path": "/users/{userId}/activity",
+    "operationId": "social_get__users_userId_activity",
+    "response": "Activity",
+    "status": 200,
+    "public": false,
+    "params": "social_get__users_userId_activityParams"
+  },
+  {
+    "module": "social",
+    "method": "POST",
+    "path": "/friend-requests",
+    "operationId": "social_post__friend_requests",
+    "response": "FriendRequest",
+    "status": 201,
+    "public": false,
+    "body": "social_post__friend_requestsBody"
+  },
+  {
+    "module": "social",
+    "method": "GET",
+    "path": "/friend-requests",
+    "operationId": "social_get__friend_requests",
+    "response": "PageFriendRequest",
+    "status": 200,
+    "public": false,
+    "query": "social_get__friend_requestsQuery"
+  },
+  {
+    "module": "social",
+    "method": "PUT",
+    "path": "/friend-requests/{id}",
+    "operationId": "social_put__friend_requests_id_",
+    "response": "FriendRequest",
+    "status": 200,
+    "public": false,
+    "body": "social_put__friend_requests_id_Body",
+    "params": "social_put__friend_requests_id_Params"
+  },
+  {
+    "module": "social",
+    "method": "GET",
+    "path": "/friends",
+    "operationId": "social_get__friends",
+    "response": "PageUserPublic",
+    "status": 200,
+    "public": false,
+    "query": "social_get__friendsQuery"
+  },
+  {
+    "module": "social",
+    "method": "DELETE",
+    "path": "/friends/{userId}",
+    "operationId": "social_delete__friends_userId_",
+    "response": "Null",
+    "status": 200,
+    "public": false,
+    "params": "social_delete__friends_userId_Params"
+  },
+  {
+    "module": "social",
+    "method": "GET",
+    "path": "/blocks",
+    "operationId": "social_get__blocks",
+    "response": "PageUserPublic",
+    "status": 200,
+    "public": false,
+    "query": "social_get__blocksQuery"
+  },
+  {
+    "module": "social",
+    "method": "PUT",
+    "path": "/blocks/{userId}",
+    "operationId": "social_put__blocks_userId_",
+    "response": "Null",
+    "status": 200,
+    "public": false,
+    "body": "social_put__blocks_userId_Body",
+    "params": "social_put__blocks_userId_Params"
+  },
+  {
+    "module": "social",
+    "method": "DELETE",
+    "path": "/blocks/{userId}",
+    "operationId": "social_delete__blocks_userId_",
+    "response": "Null",
+    "status": 200,
+    "public": false,
+    "params": "social_delete__blocks_userId_Params"
+  },
+  {
+    "module": "conversations",
+    "method": "POST",
+    "path": "/conversations/direct",
+    "operationId": "conversations_post__conversations_direct",
+    "response": "Conversation",
+    "status": 201,
+    "public": false,
+    "body": "conversations_post__conversations_directBody"
+  },
+  {
+    "module": "conversations",
+    "method": "GET",
+    "path": "/conversations",
+    "operationId": "conversations_get__conversations",
+    "response": "PageConversation",
+    "status": 200,
+    "public": false,
+    "query": "conversations_get__conversationsQuery"
+  },
+  {
+    "module": "conversations",
+    "method": "GET",
+    "path": "/conversations/{id}",
+    "operationId": "conversations_get__conversations_id_",
+    "response": "Conversation",
+    "status": 200,
+    "public": false,
+    "params": "conversations_get__conversations_id_Params"
+  },
+  {
+    "module": "conversations",
+    "method": "PATCH",
+    "path": "/conversations/{id}/preferences",
+    "operationId": "conversations_patch__conversations_id_preferences",
+    "response": "ConversationPreferences",
+    "status": 200,
+    "public": false,
+    "body": "conversations_patch__conversations_id_preferencesBody",
+    "params": "conversations_patch__conversations_id_preferencesParams"
+  },
+  {
+    "module": "groups",
+    "method": "POST",
+    "path": "/groups",
+    "operationId": "groups_post__groups",
+    "response": "Conversation",
+    "status": 201,
+    "public": false,
+    "body": "groups_post__groupsBody"
+  },
+  {
+    "module": "groups",
+    "method": "PATCH",
+    "path": "/groups/{id}",
+    "operationId": "groups_patch__groups_id_",
+    "response": "Conversation",
+    "status": 200,
+    "public": false,
+    "body": "groups_patch__groups_id_Body",
+    "params": "groups_patch__groups_id_Params"
+  },
+  {
+    "module": "groups",
+    "method": "GET",
+    "path": "/groups/{id}/members",
+    "operationId": "groups_get__groups_id_members",
+    "response": "PageMember",
+    "status": 200,
+    "public": false,
+    "query": "groups_get__groups_id_membersQuery",
+    "params": "groups_get__groups_id_membersParams"
+  },
+  {
+    "module": "groups",
+    "method": "POST",
+    "path": "/groups/{id}/members",
+    "operationId": "groups_post__groups_id_members",
+    "response": "Members",
+    "status": 200,
+    "public": false,
+    "body": "groups_post__groups_id_membersBody",
+    "params": "groups_post__groups_id_membersParams"
+  },
+  {
+    "module": "groups",
+    "method": "PATCH",
+    "path": "/groups/{id}/members/{userId}",
+    "operationId": "groups_patch__groups_id_members_userId_",
+    "response": "Member",
+    "status": 200,
+    "public": false,
+    "body": "groups_patch__groups_id_members_userId_Body",
+    "params": "groups_patch__groups_id_members_userId_Params"
+  },
+  {
+    "module": "groups",
+    "method": "DELETE",
+    "path": "/groups/{id}/members/{userId}",
+    "operationId": "groups_delete__groups_id_members_userId_",
+    "response": "Null",
+    "status": 200,
+    "public": false,
+    "params": "groups_delete__groups_id_members_userId_Params"
+  },
+  {
+    "module": "groups",
+    "method": "PUT",
+    "path": "/groups/{id}/owner",
+    "operationId": "groups_put__groups_id_owner",
+    "response": "Members",
+    "status": 200,
+    "public": false,
+    "body": "groups_put__groups_id_ownerBody",
+    "params": "groups_put__groups_id_ownerParams"
+  },
+  {
+    "module": "groups",
+    "method": "POST",
+    "path": "/groups/{id}/leave",
+    "operationId": "groups_post__groups_id_leave",
+    "response": "Null",
+    "status": 200,
+    "public": false,
+    "body": "groups_post__groups_id_leaveBody",
+    "params": "groups_post__groups_id_leaveParams"
+  },
+  {
+    "module": "polls",
+    "method": "POST",
+    "path": "/conversations/{id}/polls",
+    "operationId": "polls_post__conversations_id_polls",
+    "response": "PollAnnouncement",
+    "status": 201,
+    "public": false,
+    "body": "polls_post__conversations_id_pollsBody",
+    "params": "polls_post__conversations_id_pollsParams"
+  },
+  {
+    "module": "polls",
+    "method": "GET",
+    "path": "/polls/{pollId}",
+    "operationId": "polls_get__polls_pollId_",
+    "response": "Poll",
+    "status": 200,
+    "public": false,
+    "params": "polls_get__polls_pollId_Params"
+  },
+  {
+    "module": "polls",
+    "method": "PUT",
+    "path": "/polls/{pollId}/vote",
+    "operationId": "polls_put__polls_pollId_vote",
+    "response": "Poll",
+    "status": 200,
+    "public": false,
+    "body": "polls_put__polls_pollId_voteBody",
+    "params": "polls_put__polls_pollId_voteParams"
+  },
+  {
+    "module": "polls",
+    "method": "POST",
+    "path": "/polls/{pollId}/close",
+    "operationId": "polls_post__polls_pollId_close",
+    "response": "Poll",
+    "status": 200,
+    "public": false,
+    "body": "polls_post__polls_pollId_closeBody",
+    "params": "polls_post__polls_pollId_closeParams"
+  },
+  {
+    "module": "calls",
+    "method": "POST",
+    "path": "/calls",
+    "operationId": "calls_post__calls",
+    "response": "Call",
+    "status": 201,
+    "public": false,
+    "body": "calls_post__callsBody"
+  },
+  {
+    "module": "calls",
+    "method": "GET",
+    "path": "/calls",
+    "operationId": "calls_get__calls",
+    "response": "PageCall",
+    "status": 200,
+    "public": false,
+    "query": "calls_get__callsQuery"
+  },
+  {
+    "module": "calls",
+    "method": "GET",
+    "path": "/calls/{callId}",
+    "operationId": "calls_get__calls_callId_",
+    "response": "Call",
+    "status": 200,
+    "public": false,
+    "params": "calls_get__calls_callId_Params"
+  },
+  {
+    "module": "calls",
+    "method": "POST",
+    "path": "/calls/{callId}/accept",
+    "operationId": "calls_post__calls_callId_accept",
+    "response": "Call",
+    "status": 200,
+    "public": false,
+    "body": "calls_post__calls_callId_acceptBody",
+    "params": "calls_post__calls_callId_acceptParams"
+  },
+  {
+    "module": "calls",
+    "method": "POST",
+    "path": "/calls/{callId}/cancel",
+    "operationId": "calls_post__calls_callId_cancel",
+    "response": "Call",
+    "status": 200,
+    "public": false,
+    "body": "calls_post__calls_callId_cancelBody",
+    "params": "calls_post__calls_callId_cancelParams"
+  },
+  {
+    "module": "calls",
+    "method": "POST",
+    "path": "/calls/{callId}/connected",
+    "operationId": "calls_post__calls_callId_connected",
+    "response": "Call",
+    "status": 200,
+    "public": false,
+    "body": "calls_post__calls_callId_connectedBody",
+    "params": "calls_post__calls_callId_connectedParams"
+  },
+  {
+    "module": "calls",
+    "method": "POST",
+    "path": "/calls/{callId}/reject",
+    "operationId": "calls_post__calls_callId_reject",
+    "response": "Call",
+    "status": 200,
+    "public": false,
+    "body": "calls_post__calls_callId_rejectBody",
+    "params": "calls_post__calls_callId_rejectParams"
+  },
+  {
+    "module": "calls",
+    "method": "POST",
+    "path": "/calls/{callId}/end",
+    "operationId": "calls_post__calls_callId_end",
+    "response": "Call",
+    "status": 200,
+    "public": false,
+    "body": "calls_post__calls_callId_endBody",
+    "params": "calls_post__calls_callId_endParams"
+  },
+  {
+    "module": "calls",
+    "method": "GET",
+    "path": "/calls/{callId}/ice-config",
+    "operationId": "calls_get__calls_callId_ice_config",
+    "response": "IceConfig",
+    "status": 200,
+    "public": false,
+    "params": "calls_get__calls_callId_ice_configParams"
+  }
+]

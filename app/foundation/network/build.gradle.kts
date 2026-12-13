@@ -1,0 +1,20 @@
+plugins { id("com.android.library") }
+android {
+ namespace = "com.example.member3.network"
+ compileSdk = 37
+ defaultConfig { minSdk = 30; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+ compileOptions { sourceCompatibility = JavaVersion.VERSION_11; targetCompatibility = JavaVersion.VERSION_11 }
+ buildFeatures { viewBinding = true }
+}
+dependencies {
+    api(project(":foundation:contracts"))
+    implementation("androidx.appcompat:appcompat:1.8.0")
+    implementation("com.google.android.material:material:1.14.0")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.json)
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+}
+
+layout.buildDirectory.set(layout.projectDirectory.dir("build"))

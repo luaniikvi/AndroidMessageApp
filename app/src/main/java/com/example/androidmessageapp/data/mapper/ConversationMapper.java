@@ -1,30 +1,39 @@
 package com.example.androidmessageapp.data.mapper;
 
-import com.example.androidmessageapp.data.entities.ConversationEntity;
-import com.example.androidmessageapp.models.ConversationModel;
+import android.text.TextUtils;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.example.androidmessageapp.data.local.entity.ConversationEntity;
+import com.example.androidmessageapp.domain.ConversationType;
+import com.example.androidmessageapp.domain.model.Conversation;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/** Entity to domain conversion only; title/last-message resolution stays in the repository. */
 public final class ConversationMapper {
-    private ConversationMapper(){}
 
-    public static ConversationModel toModel(ConversationEntity entity) {
-        if (entity == null) return null;
-        ConversationModel model = new ConversationModel();
-        model.setId(entity.getId());
-        model.setConversationName(entity.getConversationName());
-        model.setType(entity.getType());
-        return model;
+    private ConversationMapper() {}
+
+    @NonNull
+    public static Conversation toDomain(@NonNull ConversationEntity entity, @Nullable String title,
+            @Nullable String lastMessage) {
+        String resolvedTitle = TextUtils.isEmpty(title) ? "" : title;
+        return new Conversation(entity.getId(), resolvedTitle,
+                ConversationType.fromValue(entity.getType()),
+                lastMessage == null ? "" : lastMessage);
     }
 
-    public static List<ConversationModel> toModelList(List<ConversationEntity> entities) {
-        List<ConversationModel> models = new ArrayList<>();
-        if (entities != null) {
-            for (ConversationEntity entity : entities) {
-                models.add(toModel(entity));
-            }
+    @NonNull
+    public static List<Conversation> toDomainList(@Nullable List<ConversationEntity> entities) {
+        List<Conversation> conversations = new ArrayList<>();
+        if (entities == null) return conversations;
+        for (ConversationEntity entity : entities) {
+            conversations.add(toDomain(entity, entity.getConversationName(), null));
         }
-        return models;
+        return conversations;
     }
 }
+

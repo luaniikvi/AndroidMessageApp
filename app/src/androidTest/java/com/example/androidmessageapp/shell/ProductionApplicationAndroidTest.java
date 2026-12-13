@@ -1,0 +1,61 @@
+package com.example.androidmessageapp.shell;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.example.androidmessageapp.BuildConfig;
+import com.example.member3.device.DeviceHost;
+import com.example.member3.identity.IdentityHost;
+import com.example.member3.identity.AvatarHost;
+import java.util.concurrent.TimeUnit;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/** Uses the manifest Application, with no replacement runner or HTTP fixture. */
+public class ProductionApplicationAndroidTest {
+    @Test public void mainApkOwnsStartupAndExposesConfigurationFailure() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Object application = instrumentation.getTargetContext().getApplicationContext();
+        assertTrue(application instanceof ProductionApplication);
+        ProductionApplication app = (ProductionApplication) application;
+        if (!BuildConfig.FCM_ENABLED && !BuildConfig.API_BASE_URL.isEmpty())
+            assertEquals("disabled", app.pushState());
+        assertSame(((IdentityHost) app).sessionStore(), ((DeviceHost) app).sessionStore());
+        assertTrue(app instanceof AvatarHost);
+        java.util.concurrent.CountDownLatch settled = new java.util.concurrent.CountDownLatch(1);
+        ProductionBootstrap.State[] state = {null};
+        androidx.lifecycle.Observer<ProductionBootstrap.State> observer = value -> {
+            if (value != ProductionBootstrap.State.RESTORING) { state[0] = value; settled.countDown(); }
+        };
+        instrumentation.runOnMainSync(() -> app.startup().state().observeForever(observer));
+        try { assertTrue("Startup did not settle", settled.await(10, TimeUnit.SECONDS)); }
+        finally { instrumentation.runOnMainSync(() -> app.startup().state().removeObserver(observer)); }
+        if (BuildConfig.API_BASE_URL.isEmpty()) {
+            assertEquals(ProductionBootstrap.State.FAILED, state[0]);
+            assertNull(ShellBootstrap.current());
+            try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
+                scenario.onActivity(activity -> {
+                    assertEquals(android.view.View.VISIBLE, activity.findViewById(
+                            com.example.androidmessageapp.foundation.ui.R.id.n4_shell_retry).getVisibility());
+                    assertEquals(android.view.View.GONE, activity.findViewById(
+                            com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth).getVisibility());
+                    assertFalse(activity.findViewById(
+                            com.example.androidmessageapp.foundation.ui.R.id.n4_shell_conversations).isEnabled());
+                });
+            }
+        } else {
+            // A clean test install must restore to anonymous, never fabricate a backend identity.
+            assertEquals(ProductionBootstrap.State.ANONYMOUS, state[0]);
+            assertNotNull(app.identityApi());
+            assertSame(app.identityApi(), app.deviceApi());
+            assertNotNull(app.chatSurfaces());
+            assertNull(ShellBootstrap.current());
+            try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
+                scenario.onActivity(activity -> assertTrue(activity.findViewById(
+                        com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth).isEnabled()));
+                scenario.recreate();
+                scenario.onActivity(activity -> assertTrue(activity.findViewById(
+                        com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth).isEnabled()));
+            }
+        }
+    }
+}

@@ -1,0 +1,142 @@
+[
+  {
+    "eventId": "00000000-0000-4000-8000-000000000100",
+    "version": 1,
+    "type": "message.created",
+    "occurredAt": "2026-12-08T08:00:00Z",
+    "conversationId": "00000000-0000-4000-8000-000000000010",
+    "data": {
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "clientMessageId": "00000000-0000-4000-8000-000000000021",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "senderId": "00000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "type": "TEXT",
+        "text": "Xin chào",
+        "attachments": [],
+        "pollId": null,
+        "replyTo": null,
+        "forwarded": false,
+        "recalled": false,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 1,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-08T08:00:00Z",
+        "revision": 1
+      }
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000101",
+    "version": 1,
+    "type": "message.recalled",
+    "occurredAt": "2026-12-08T08:00:00Z",
+    "conversationId": "00000000-0000-4000-8000-000000000010",
+    "data": {
+      "message": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "clientMessageId": "00000000-0000-4000-8000-000000000021",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "senderId": "00000000-0000-4000-8000-000000000001",
+        "seq": 1,
+        "type": "TEXT",
+        "text": null,
+        "attachments": [],
+        "pollId": null,
+        "replyTo": null,
+        "forwarded": false,
+        "recalled": true,
+        "reactions": [],
+        "pinned": false,
+        "receiptCounts": {
+          "recipientCount": 1,
+          "deliveredCount": 0,
+          "readCount": 0
+        },
+        "createdAt": "2026-12-08T08:00:00Z",
+        "revision": 2
+      }
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000102",
+    "version": 1,
+    "type": "message.pinChanged",
+    "occurredAt": "2026-12-08T08:00:00Z",
+    "conversationId": "00000000-0000-4000-8000-000000000010",
+    "data": {
+      "messageId": "00000000-0000-4000-8000-000000000020",
+      "revision": 2,
+      "pinned": true
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000103",
+    "version": 1,
+    "type": "message.reactionChanged",
+    "occurredAt": "2026-12-08T08:00:00Z",
+    "conversationId": "00000000-0000-4000-8000-000000000010",
+    "data": {
+      "messageId": "00000000-0000-4000-8000-000000000020",
+      "revision": 3
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000104",
+    "version": 1,
+    "type": "receipt.updated",
+    "occurredAt": "2026-12-08T08:00:00Z",
+    "conversationId": "00000000-0000-4000-8000-000000000010",
+    "data": {
+      "cursor": {
+        "userId": "00000000-0000-4000-8000-000000000002",
+        "conversationId": "00000000-0000-4000-8000-000000000010",
+        "deliveredUpToSeq": 1,
+        "readUpToSeq": 1,
+        "updatedAt": "2026-12-08T08:00:00Z"
+      }
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000105",
+    "version": 1,
+    "type": "typing.changed",
+    "occurredAt": "2026-12-08T08:00:00Z",
+    "conversationId": "00000000-0000-4000-8000-000000000010",
+    "data": {
+      "conversationId": "00000000-0000-4000-8000-000000000010",
+      "userId": "00000000-0000-4000-8000-000000000001",
+      "isTyping": true,
+      "expiresAt": "2026-12-08T08:00:00Z"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000106",
+    "version": 1,
+    "type": "presence.changed",
+    "occurredAt": "2026-12-08T08:00:00Z",
+    "conversationId": null,
+    "data": {
+      "activity": {
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "state": "ONLINE",
+        "lastSeenAt": null
+      }
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000107",
+    "version": 1,
+    "type": "conversation.updated",
+    "occurredAt": "2026-12-08T08:00:00Z",
+    "conversationId": "00000000-0000-4000-8000-000000000010",
+    "data": {
+      "conversationId": "00000000-0000-4000-8000-000000000010"
+    }
+  }
+]

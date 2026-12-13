@@ -1,0 +1,17 @@
+{
+  "artifact": "app/build/outputs/apk/release/app-release-unsigned.apk",
+  "sha256": "15721e2d8e3745a7f985362abd0fdde89bf8fa85aad94d3b67070b6f090d7828",
+  "bytes": 56726848,
+  "versionCode": "2",
+  "versionName": "1.1",
+  "endpoint": "https://luaniikvi.online/api/v1/",
+  "fcmEnabled": "true",
+  "signingCertSha256": "unknown",
+  "headCommit": "1c6241787964e76035fec7740e0b1dc50d3075fb",
+  "headCommitTime": "2026-12-13T02:35:31+07:00",
+  "branch": "integration",
+  "artifactMtime": "2026-12-12T19:36:27.294Z",
+  "builtAfterHead": true,
+  "caveat": "Artifact was built at or after HEAD.",
+  "signing": "TEST keystore (v3, RSA 3072) — not for Play"
+}

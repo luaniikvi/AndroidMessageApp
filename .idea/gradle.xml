@@ -10,6 +10,19 @@
           <set>
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/app" />
+            <option value="$PROJECT_DIR$/app/feature" />
+            <option value="$PROJECT_DIR$/app/feature/calls" />
+            <option value="$PROJECT_DIR$/app/feature/chat" />
+            <option value="$PROJECT_DIR$/app/feature/conversations" />
+            <option value="$PROJECT_DIR$/app/feature/device" />
+            <option value="$PROJECT_DIR$/app/feature/identity" />
+            <option value="$PROJECT_DIR$/app/foundation" />
+            <option value="$PROJECT_DIR$/app/foundation/contracts" />
+            <option value="$PROJECT_DIR$/app/foundation/n4" />
+            <option value="$PROJECT_DIR$/app/foundation/network" />
+            <option value="$PROJECT_DIR$/app/foundation/realtime" />
+            <option value="$PROJECT_DIR$/app/foundation/ui" />
+            <option value="$PROJECT_DIR$/app/shell" />
           </set>
         </option>
       </GradleProjectSettings>

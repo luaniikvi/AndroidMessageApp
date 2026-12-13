@@ -1,0 +1,6 @@
+{
+  "id": "M_0003_receipts_push",
+  "dependsOn": [
+    "M_0001_messages"
+  ]
+}
