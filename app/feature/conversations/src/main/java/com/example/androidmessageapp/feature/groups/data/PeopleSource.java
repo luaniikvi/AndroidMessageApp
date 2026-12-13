@@ -1,4 +1,4 @@
-package com.example.androidmessageapp.feature.`groups.data;
+package com.example.androidmessageapp.feature.groups.data;
 
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.n4.model.*;

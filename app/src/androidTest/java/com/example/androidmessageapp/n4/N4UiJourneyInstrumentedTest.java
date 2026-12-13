@@ -19,7 +19,7 @@ import androidx.test.runner.lifecycle.Stage;
 import com.example.androidmessageapp.foundation.ui.R;
 import com.example.androidmessageapp.foundation.ui.databinding.*;
 import com.example.androidmessageapp.feature.groups.ui.*;
-import com.example.androidmessageapp.feature.n4.*;
+import com.example.androidmessageapp.shell.n4.*;
 import com.example.androidmessageapp.feature.n4.demo.N4DemoActivity;
 import com.example.androidmessageapp.shell.n4.ui.N4Activity;
 import com.example.androidmessageapp.foundation.contracts.Route;

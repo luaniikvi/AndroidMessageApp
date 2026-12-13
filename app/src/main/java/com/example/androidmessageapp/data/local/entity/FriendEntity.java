@@ -7,8 +7,6 @@ import androidx.room.ForeignKey;
 import androidx.room.Ignore;
 import androidx.room.Index;
 
-import com.example.androidmessageapp.common.TimeFormatter;
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -50,14 +48,14 @@ public class FriendEntity {
     private long createdAt;
 
     public FriendEntity() {
-        this.createdAt = TimeFormatter.getCurrentLongTimeStamp();
+        this.createdAt = System.currentTimeMillis();
     }
 
     @Ignore
     public FriendEntity (@NonNull String userId, @NonNull String friendId) {
         this.userId = userId;
         this.friendId = friendId;
-        this.createdAt = TimeFormatter.getCurrentLongTimeStamp();
+        this.createdAt = System.currentTimeMillis();
     }
 
     @Ignore

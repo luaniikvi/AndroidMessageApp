@@ -1,4 +1,4 @@
-package com.example.androidmessageapp.feature.`polls.ui;
+package com.example.androidmessageapp.feature.polls.ui;
 
 import androidx.lifecycle.ViewModelProvider;
 import androidx.appcompat.app.AppCompatActivity;
