@@ -116,7 +116,7 @@ await withTestDatabase(async database => {
     // Keep the installed package and its encrypted session across host-controlled phases.
     const phase = async (method: string) => {
       const runner = spawn(adb, [...adbArgs, 'shell', 'am', 'instrument', '-w', '-r',
-        '-e', 'class', `com.example.androidmessageapp.shell.LiveMainApplicationTest#${method}`,
+        '-e', 'class', `com.example.androidmessageapp.di.LiveMainApplicationTest#${method}`,
         '-e', 'notAnnotation', 'org.junit.Ignore', '-e', 'sessionTestCertificate', cert,
         `${packageName}.test/androidx.test.runner.AndroidJUnitRunner`], { timeout: 120000 });
       let output = '';

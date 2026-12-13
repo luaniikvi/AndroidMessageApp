@@ -1,4 +1,18 @@
-# AndroidMessageApp — Backend
+# AndroidMessageApp
+
+## Android
+
+Ứng dụng dùng một Gradle module `:app`, Java/XML/ViewBinding/LiveData và MVVM theo
+package tính năng. Source nằm trong `app/src/main/java/com/example/androidmessageapp/`.
+Xem [cấu trúc và quy tắc kiến trúc](docs/ARCHITECTURE.md).
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
+
+APK debug: `app/build/outputs/apk/debug/app-debug.apk`.
+Endpoint lấy từ `appApiBaseUrl` trong `gradle.properties`; bản debug mặc định tắt
+FCM, bật riêng bằng các Gradle property `appPushProvider` và `appFcm*`.
 
 ## Chạy server
 

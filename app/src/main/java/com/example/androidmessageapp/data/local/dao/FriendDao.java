@@ -5,10 +5,8 @@ import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
-
 import com.example.androidmessageapp.data.local.entity.FriendEntity;
 import com.example.androidmessageapp.data.local.entity.UserEntity;
-
 import java.util.List;
 
 @Dao

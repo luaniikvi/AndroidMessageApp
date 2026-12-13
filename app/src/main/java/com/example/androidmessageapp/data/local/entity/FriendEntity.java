@@ -6,7 +6,6 @@ import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Ignore;
 import androidx.room.Index;
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;

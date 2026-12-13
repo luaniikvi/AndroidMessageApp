@@ -2,11 +2,11 @@ package com.example.androidmessageapp.feature.social.demo;
 
 import android.os.Handler;
 import android.os.Looper;
-import com.example.androidmessageapp.foundation.contracts.*;
-import com.example.androidmessageapp.feature.groups.data.PeopleSource;
-import com.example.androidmessageapp.feature.social.core.InputRules;
-import com.example.androidmessageapp.feature.social.data.Json;
-import com.example.androidmessageapp.feature.social.model.*;
+import com.example.androidmessageapp.core.contracts.*;
+import com.example.androidmessageapp.feature.conversations.groups.data.PeopleSource;
+import com.example.androidmessageapp.data.social.rules.InputRules;
+import com.example.androidmessageapp.data.social.Json;
+import com.example.androidmessageapp.data.social.model.*;
 import org.json.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -45,7 +45,7 @@ public final class FakeHttpTransport implements HttpTransport, PeopleSource, Aut
         }); return () -> cancelled.set(true);
     }
     @Override public Subscription search(String q, String cursor, Callback<Page<UserPublic>> callback) {
-        return execute(new Request("GET", "/api/v1/users?q=" + com.example.androidmessageapp.feature.social.data.SocialApi.query(q) + (cursor == null ? "" : "&cursor=" + cursor), null), SessionPolicy.AUTHENTICATED, new Callback<Response>() {
+        return execute(new Request("GET", "/api/v1/users?q=" + com.example.androidmessageapp.data.social.SocialApi.query(q) + (cursor == null ? "" : "&cursor=" + cursor), null), SessionPolicy.AUTHENTICATED, new Callback<Response>() {
             public void onSuccess(Response response) {
                 try { JSONObject envelope = new JSONObject(response.body); Page<UserPublic> page = new Page<>(envelope.getJSONObject("data"), UserPublic::new); main.post(() -> { if (!closed) callback.onSuccess(page); }); }
                 catch (Exception e) { main.post(() -> callback.onError(new ApiError("INVALID_RESPONSE", 0, null))); }

@@ -3,11 +3,11 @@ package com.example.androidmessageapp.social;
 import org.json.*;
 import org.junit.Test;
 import static org.junit.Assert.*;
-import com.example.androidmessageapp.feature.social.model.*;
+import com.example.androidmessageapp.data.social.model.*;
 import com.example.androidmessageapp.feature.calls.model.Call;
 import com.example.androidmessageapp.feature.calls.core.SignalRules;
 import com.example.androidmessageapp.feature.calls.core.NegotiationWindow;
-import com.example.androidmessageapp.feature.social.data.Json;
+import com.example.androidmessageapp.data.social.Json;
 import java.time.Instant;
 
 public class ModelConsumerContractTest {

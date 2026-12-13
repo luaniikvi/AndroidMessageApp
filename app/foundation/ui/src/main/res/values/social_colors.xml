@@ -1,7 +1,0 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<resources>
-  <color name="social_call_background">#121212</color>
-  <color name="social_call_text">#FFFFFF</color>
-  <color name="social_error">#DC2626</color>
-  <color name="social_success">#16A34A</color>
-</resources>

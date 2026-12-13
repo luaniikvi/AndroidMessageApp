@@ -1,11 +1,11 @@
 package com.example.androidmessageapp.social;
 
-import com.example.androidmessageapp.feature.groups.data.HttpPeopleSource;
-import com.example.androidmessageapp.feature.social.data.Json;
-import com.example.androidmessageapp.feature.social.data.SocialApi;
-import com.example.androidmessageapp.feature.social.model.Page;
-import com.example.androidmessageapp.feature.social.model.UserPublic;
-import com.example.androidmessageapp.foundation.contracts.*;
+import com.example.androidmessageapp.feature.conversations.groups.data.HttpPeopleSource;
+import com.example.androidmessageapp.data.social.Json;
+import com.example.androidmessageapp.data.social.SocialApi;
+import com.example.androidmessageapp.data.social.model.Page;
+import com.example.androidmessageapp.data.social.model.UserPublic;
+import com.example.androidmessageapp.core.contracts.*;
 import com.example.androidmessageapp.social.ApiConsumerContractTest.Capture;
 import com.example.androidmessageapp.social.ApiConsumerContractTest.Queue;
 import com.example.androidmessageapp.social.ApiConsumerContractTest.Wire;

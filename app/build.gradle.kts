@@ -45,7 +45,11 @@ android {
             buildConfigField("String", field, "\"$value\"")
         }
 
-        testInstrumentationRunnerArguments["notAnnotation"] = "com.example.androidmessageapp.shell.LiveMainOnly"
+        testInstrumentationRunnerArguments["notAnnotation"] = listOf(
+            "com.example.androidmessageapp.di.LiveMainOnly",
+            "com.example.androidmessageapp.core.network.LiveBackendOnly",
+            "com.example.androidmessageapp.core.network.LiveChatOnly"
+        ).joinToString(",")
         testInstrumentationRunner = providers.gradleProperty("chatHostRunner").orElse(
             "androidx.test.runner.AndroidJUnitRunner").get()
         javaCompileOptions {
@@ -75,14 +79,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    dataBinding {
-        enable = true
-    }
     buildFeatures {
         viewBinding = true
         buildConfig = true
     }
-    sourceSets.getByName("test").resources.srcDir("src/debug/assets")
+    sourceSets.getByName("test").resources.srcDirs(
+        "src/debug/assets",
+        rootProject.file("contracts/fixtures/messaging"),
+        rootProject.file("contracts/fixtures/domain")
+    )
     sourceSets.getByName("androidTest").assets.srcDir("schemas")
     // Isolated Application fixture; opt in without replacing the production app in normal tests.
     if (providers.gradleProperty("chatHostRunner").isPresent) {
@@ -94,19 +99,14 @@ android {
 
 dependencies {
     // Receiver/token lifecycle requires the provider SDK; no Google Services config file is packaged.
-    implementation("com.google.firebase:firebase-messaging:26.0.3")
-    implementation(project(":app-shell"))
-    implementation(project(":feature:chat"))
-    implementation(project(":feature:identity"))
-    implementation(project(":feature:device"))
-    implementation(project(":foundation:network"))
-    // Social: declared directly; SDK, Java and existing dependencies are unchanged.
+    implementation(libs.firebase.messaging)
+    implementation(libs.lifecycle.viewmodel.savedstate)
     implementation(libs.lifecycle.livedata)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.swiperefreshlayout)
     implementation(libs.webrtc)
     testImplementation(libs.json)
-    debugImplementation(libs.socket.io) {
+    implementation(libs.socket.io) {
         exclude(group = "org.json", module = "json")
     }
     implementation(libs.activity.ktx)
@@ -119,9 +119,7 @@ dependencies {
     testImplementation(libs.arch.core.testing)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
-    androidTestImplementation(project(":feature:device"))
-    androidTestImplementation(project(":feature:identity"))
-    annotationProcessor(libs.org.projectlombok.lombok)
+    annotationProcessor(libs.lombok)
     annotationProcessor(libs.room.compiler)
     compileOnly(libs.lombok)
 }

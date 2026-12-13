@@ -3,11 +3,12 @@
     <application android:usesCleartextTraffic="true">
         <!-- Declared without a MAIN/LAUNCHER filter on purpose. Two launchers in one
              debug APK made the IDE's default-activity resolution pick this demo instead
-             of .shell.ShellActivity, so Run installed the synthetic-data preview. The
+             of .navigation.ShellActivity, so Run installed the synthetic-data preview. The
              activity stays declared because SocialLifecycleInstrumentedTest and
              SocialUiJourneyInstrumentedTest launch it directly with ActivityScenario. -->
         <activity android:name=".feature.social.demo.SocialDemoActivity" android:exported="false" android:label="Social Demo" />
         <activity android:name=".demo.ServerChatActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.example.androidmessageapp.feature.chat.HostActivity" android:exported="false" />
     </application>
 </manifest>

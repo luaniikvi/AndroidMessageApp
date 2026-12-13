@@ -16,13 +16,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
-import com.example.androidmessageapp.foundation.ui.R;
-import com.example.androidmessageapp.foundation.ui.databinding.*;
-import com.example.androidmessageapp.feature.groups.ui.*;
-import com.example.androidmessageapp.shell.social.*;
+import com.example.androidmessageapp.R;
+import com.example.androidmessageapp.databinding.*;
+import com.example.androidmessageapp.feature.conversations.groups.ui.*;
+import com.example.androidmessageapp.di.*;
 import com.example.androidmessageapp.feature.social.demo.SocialDemoActivity;
-import com.example.androidmessageapp.shell.social.ui.SocialActivity;
-import com.example.androidmessageapp.foundation.contracts.Route;
+import com.example.androidmessageapp.navigation.SocialActivity;
+import com.example.androidmessageapp.core.contracts.Route;
 import com.google.android.material.appbar.MaterialToolbar;
 import org.junit.*;
 import org.junit.runner.RunWith;
@@ -239,7 +239,7 @@ public class SocialUiJourneyInstrumentedTest {
     private static void main(Runnable run) { InstrumentationRegistry.getInstrumentation().runOnMainSync(run); }
     private static Activity current() {
         for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))
-            if (a.getClass().getName().startsWith("com.example.androidmessageapp.feature.")) return a;
+            if (a instanceof SocialActivity || a instanceof SocialDemoActivity || a instanceof CreateGroupActivity) return a;
         return null;
     }
     private static MaterialToolbar toolbar(Activity a) { return a.findViewById(R.id.toolbar); }

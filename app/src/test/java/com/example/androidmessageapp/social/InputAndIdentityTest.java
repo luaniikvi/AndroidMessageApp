@@ -2,8 +2,8 @@ package com.example.androidmessageapp.social;
 
 import org.junit.Test;
 import static org.junit.Assert.*;
-import com.example.androidmessageapp.feature.social.core.*;
-import com.example.androidmessageapp.foundation.contracts.Route;
+import com.example.androidmessageapp.data.social.rules.*;
+import com.example.androidmessageapp.core.contracts.Route;
 import java.util.*;
 
 public class InputAndIdentityTest {

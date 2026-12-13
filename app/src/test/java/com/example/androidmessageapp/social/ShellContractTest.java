@@ -1,7 +1,7 @@
 package com.example.androidmessageapp.social;
 
-import com.example.androidmessageapp.foundation.contracts.*;
-import com.example.androidmessageapp.shell.ShellNavigator;
+import com.example.androidmessageapp.core.contracts.*;
+import com.example.androidmessageapp.navigation.ShellNavigator;
 import org.json.JSONObject;
 import org.junit.Test;
 import java.util.ArrayList;

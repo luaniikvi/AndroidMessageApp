@@ -47,8 +47,8 @@ await withTestDatabase(async database => {
     if (existing.includes('tcp:31443')) throw new Error('Test reverse port already in use; existing mapping preserved');
     execFileSync(adb, [...adbArgs, 'reverse', 'tcp:31443', 'tcp:31443'], { stdio: 'inherit' }); reversed = true;
     const cert = (await readFile(join(directory, 'cert.pem'))).toString('base64');
-    const args = [':feature:identity:connectedDebugAndroidTest',
-      '-Pandroid.testInstrumentationRunnerArguments.class=com.example.member3.network.LiveSessionIntegrationTest',
+    const args = [':app:connectedDebugAndroidTest',
+      '-Pandroid.testInstrumentationRunnerArguments.class=com.example.androidmessageapp.core.network.LiveSessionIntegrationTest',
       '-Pandroid.testInstrumentationRunnerArguments.notAnnotation=org.junit.Ignore',
       `-Pandroid.testInstrumentationRunnerArguments.sessionTestCertificate=${cert}`,
       '--max-workers=2', '--console=plain'];
