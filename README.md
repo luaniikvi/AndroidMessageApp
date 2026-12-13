@@ -76,6 +76,30 @@ Dữ liệu nằm trong volume `android-app-server_postgres-data`, không mất 
 
 Server đọc cấu hình từ `ops\.env`. File này chứa secret nên **đã bị gitignore** — không commit.
 
+## Kết nối database từ DBeaver
+
+PostgreSQL publish ra `127.0.0.1:54311` để client trên máy host kết nối trực tiếp.
+
+Tạo connection mới trong DBeaver:
+
+| Trường | Giá trị |
+| --- | --- |
+| Host | `127.0.0.1` |
+| Port | `54311` |
+| Database | `chianv_n1_dev` |
+| Username | `chianv_app` (role app) hoặc `chianv_n1` (superuser) |
+| Password | giá trị `APP_RUN_PASSWORD` / `N1_DB_PASSWORD` trong `ops\.env` |
+
+Cấu hình này mặc định chỉ mở trên loopback nên **không ai từ ngoài máy truy cập được**. Nếu cần đổi port, sửa dòng `ports` của service `postgres` trong `infra/compose.app.yml` rồi chạy lại lệnh `up -d`.
+
+Hai schema chính trong database:
+
+| Schema | Nội dung |
+| --- | --- |
+| `domain` | user, credentials, conversations, password resets |
+| `messaging` | messages, outbox, device tokens, read cursors |
+
+
 ## Tính năng tuỳ chọn
 
 Các provider dưới đây mặc định tắt. Server vẫn khởi động bình thường nếu không cấu hình; chỉ tính năng tương ứng bị tắt.

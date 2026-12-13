@@ -23,6 +23,14 @@ services:
       POSTGRES_PASSWORD: ${N1_DB_PASSWORD:?Set N1_DB_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    ports:
+      # Bound to loopback only: this is for a desktop client (DBeaver) on the same
+      # machine, not for remote access. Publishing it on 0.0.0.0 would expose the
+      # database to the network, so the host side stays on 127.0.0.1.
+      #
+      # 54311 is the port the previous PostgreSQL container used and the one already
+      # written into DATABASE_URL in ops/.env, so existing tooling keeps working.
+      - "127.0.0.1:54311:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chianv_n1} -d postgres"]
       interval: 3s
