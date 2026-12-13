@@ -26,14 +26,15 @@ public final class WebRtcMediaEngine implements MediaEngine {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService serial = Executors.newSingleThreadExecutor();
     private final AtomicBoolean closed = new AtomicBoolean();
-    private Listener listener;
+    private volatile Listener listener;
     private PeerConnectionFactory factory;
     private PeerConnection peer;
-    private EglBase egl;
+    private volatile EglBase egl;
     private AudioSource audioSource;
     private AudioTrack audioTrack;
     private VideoSource videoSource;
-    private VideoTrack localTrack, remoteTrack;
+    private volatile VideoTrack localTrack;
+    private VideoTrack remoteTrack;
     private CameraVideoCapturer capturer;
     private SurfaceTextureHelper texture;
     private SurfaceViewRenderer localRenderer, remoteRenderer;
@@ -49,6 +50,42 @@ public final class WebRtcMediaEngine implements MediaEngine {
     }
     private void post(Runnable task) { if (!closed.get()) { try { serial.execute(() -> { if (!closed.get()) { try { task.run(); } catch (RuntimeException e) { emit(() -> listener.failed()); } } }); } catch (java.util.concurrent.RejectedExecutionException ignored) { } } }
     private void emit(Runnable task) { main.post(() -> { if (!closed.get() && listener != null) task.run(); }); }
+    private void ensureFactory() {
+        if (factory != null) return;
+        PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions());
+        egl = EglBase.create();
+        factory = PeerConnectionFactory.builder().setVideoEncoderFactory(new DefaultVideoEncoderFactory(egl.getEglBaseContext(), true, true))
+                .setVideoDecoderFactory(new DefaultVideoDecoderFactory(egl.getEglBaseContext())).createPeerConnectionFactory();
+    }
+    private void ensureCamera() {
+        if (localTrack != null || closed.get()) return;
+        CameraEnumerator enumerator = new Camera2Enumerator(context);
+        String[] names = enumerator.getDeviceNames();
+        String device = null;
+        for (String name : names) if (enumerator.isFrontFacing(name)) { device = name; break; }
+        if (device == null && names.length > 0) device = names[0];
+        if (device == null) throw new IllegalStateException("No camera available");
+        capturer = enumerator.createCapturer(device, null);
+        if (capturer == null) throw new IllegalStateException("Camera unavailable");
+        videoSource = factory.createVideoSource(false);
+        texture = SurfaceTextureHelper.create("N4Camera", egl.getEglBaseContext());
+        capturer.initialize(texture, context, videoSource.getCapturerObserver());
+        localTrack = factory.createVideoTrack("n4_video", videoSource);
+        if (!closed.get()) capturer.startCapture(640, 480, 30);
+    }
+    @Override public void preview(Runnable failed) {
+        post(() -> {
+            try {
+                if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+                    throw new SecurityException("Camera permission required");
+                ensureFactory();
+                ensureCamera();
+                main.post(this::bindRenderers);
+            } catch (RuntimeException failure) {
+                main.post(() -> { if (!closed.get()) failed.run(); });
+            }
+        });
+    }
     @Override public void prepare(JSONObject config, boolean video, Listener listener) {
         this.listener = listener;
         post(() -> {
@@ -59,10 +96,7 @@ public final class WebRtcMediaEngine implements MediaEngine {
             try {
                 servers = iceServers(config);
             } catch (Exception e) { emit(listener::failed); return; }
-            PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions());
-            egl = EglBase.create();
-            factory = PeerConnectionFactory.builder().setVideoEncoderFactory(new DefaultVideoEncoderFactory(egl.getEglBaseContext(), true, true))
-                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(egl.getEglBaseContext())).createPeerConnectionFactory();
+            ensureFactory();
             PeerConnection.RTCConfiguration rtc = new PeerConnection.RTCConfiguration(servers);
             rtc.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
             peer = factory.createPeerConnection(rtc, new PeerConnection.Observer() {
@@ -97,16 +131,9 @@ public final class WebRtcMediaEngine implements MediaEngine {
             audioSource = factory.createAudioSource(new MediaConstraints()); audioTrack = factory.createAudioTrack("n4_audio", audioSource);
             peer.addTrack(audioTrack, Collections.singletonList("n4_stream"));
             if (video) {
-                CameraEnumerator enumerator = new Camera2Enumerator(context);
-                String[] names = enumerator.getDeviceNames();
-                String device = null; for (String name : names) if (enumerator.isFrontFacing(name)) { device = name; break; }
-                if (device == null && names.length > 0) device = names[0];
-                if (device == null) { emit(listener::failed); return; }
-                capturer = enumerator.createCapturer(device, null);
-                if (capturer == null) { emit(listener::failed); return; }
-                videoSource = factory.createVideoSource(false); texture = SurfaceTextureHelper.create("N4Camera", egl.getEglBaseContext());
-                capturer.initialize(texture, context, videoSource.getCapturerObserver()); capturer.startCapture(640, 480, 30);
-                localTrack = factory.createVideoTrack("n4_video", videoSource); peer.addTrack(localTrack, Collections.singletonList("n4_stream"));
+                ensureCamera();
+                if (closed.get()) return;
+                peer.addTrack(localTrack, Collections.singletonList("n4_stream"));
             }
             main.post(this::bindRenderers); emit(listener::ready);
         });

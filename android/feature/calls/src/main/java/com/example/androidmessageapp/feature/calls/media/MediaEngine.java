@@ -5,6 +5,8 @@ import org.webrtc.SurfaceViewRenderer;
 
 /** Only feature/calls implementations may create a PeerConnection. */
 public interface MediaEngine extends AutoCloseable {
+    /** Local camera only. No microphone, peer connection or outgoing tracks before acceptance. */
+    default void preview(Runnable failed) { }
     void prepare(JSONObject iceConfig, boolean video, Listener listener);
     void updateIceConfig(JSONObject iceConfig, Runnable ready);
     void offer(boolean iceRestart);
