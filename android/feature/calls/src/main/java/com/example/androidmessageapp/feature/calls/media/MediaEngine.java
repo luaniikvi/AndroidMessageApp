@@ -21,6 +21,7 @@ public interface MediaEngine extends AutoCloseable {
     @Override void close();
     interface Listener {
         void ready();
+        void remoteVideoReady();
         void description(String type, String sdp);
         void candidate(JSONObject candidate);
         void connected();

@@ -30,6 +30,7 @@ public final class CallController implements AutoCloseable {
     public final MutableLiveData<Boolean> cameraEnabled = new MutableLiveData<>(true);
     public final MutableLiveData<Boolean> speakerEnabled = new MutableLiveData<>(false);
     public final MutableLiveData<Boolean> mediaReady = new MutableLiveData<>(false);
+    public final MutableLiveData<Boolean> remoteVideoReady = new MutableLiveData<>(false);
     public final MutableLiveData<Boolean> ending = new MutableLiveData<>(false);
     private final CallRepository repository;
     private final RealtimeClient realtime;
@@ -219,6 +220,7 @@ public final class CallController implements AutoCloseable {
             List<JSONObject> queue = new ArrayList<>(pendingSignals); pendingSignals.clear(); for (JSONObject signal : queue) receive(signal);
         }
         public void description(String type, String sdp) { if (valid() && negotiationId != null) send(type, "sdp", sdp); }
+        public void remoteVideoReady() { if (valid()) remoteVideoReady.setValue(true); }
         public void candidate(JSONObject candidate) {
             if (!valid() || negotiationId == null) return;
             if (descriptionAcknowledged) send("ICE", "candidate", candidate);
@@ -371,6 +373,7 @@ public final class CallController implements AutoCloseable {
     private void stopMedia() {
         mediaGeneration++;
         closePreview();
+        remoteVideoReady.setValue(false);
         for (Subscription request : signalRequests.values()) request.close(); signalRequests.clear();
         cancel("ice"); cancel("ice-refresh"); cancel("connected"); cancelConnectedRetry(); connectedRetries = 0; refreshingIce = false; handler.removeCallbacks(disconnectTimeout);
         consent = false; ready = false; connectedReported = false; mediaConnected = false; negotiationId = null; negotiations.clear(); pendingSignals.clear(); outboundIce.clear(); signals.clear();

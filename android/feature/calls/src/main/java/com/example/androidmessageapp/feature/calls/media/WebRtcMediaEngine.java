@@ -220,8 +220,18 @@ public final class WebRtcMediaEngine implements MediaEngine {
     private void bindRenderers() {
         if (closed.get() || egl == null || localRenderer == null || remoteRenderer == null) return;
         if (!renderersInitialized) {
-            localRenderer.init(egl.getEglBaseContext(), null); remoteRenderer.init(egl.getEglBaseContext(), null);
-            localRenderer.setMirror(true); localRenderer.setZOrderMediaOverlay(true); renderersInitialized = true;
+            localRenderer.init(egl.getEglBaseContext(), null);
+            SurfaceViewRenderer target = remoteRenderer;
+            remoteRenderer.init(egl.getEglBaseContext(), new RendererCommon.RendererEvents() {
+                @Override public void onFirstFrameRendered() {
+                    emit(() -> { if (remoteRenderer == target) listener.remoteVideoReady(); });
+                }
+                @Override public void onFrameResolutionChanged(int width, int height, int rotation) { }
+            });
+            localRenderer.setMirror(true); localRenderer.setZOrderMediaOverlay(true);
+            localRenderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
+            remoteRenderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
+            renderersInitialized = true;
         }
         if (localTrack != null) { localTrack.removeSink(localRenderer); localTrack.addSink(localRenderer); }
         if (remoteTrack != null) { remoteTrack.removeSink(remoteRenderer); remoteTrack.addSink(remoteRenderer); }
