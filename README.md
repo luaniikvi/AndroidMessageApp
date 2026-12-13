@@ -86,8 +86,8 @@ Tạo connection mới trong DBeaver:
 | --- | --- |
 | Host | `127.0.0.1` |
 | Port | `54311` |
-| Database | `chianv_n1_dev` |
-| Username | `chianv_app` (role app) hoặc `chianv_n1` (superuser) |
+| Database | `messaging_dev` |
+| Username | `messaging_app` (role app) hoặc `messaging_owner` (superuser) |
 | Password | giá trị `APP_RUN_PASSWORD` / `N1_DB_PASSWORD` trong `ops\.env` |
 
 Cấu hình này mặc định chỉ mở trên loopback nên **không ai từ ngoài máy truy cập được**. Nếu cần đổi port, sửa dòng `ports` của service `postgres` trong `infra/compose.app.yml` rồi chạy lại lệnh `up -d`.

@@ -57,7 +57,7 @@ record('message send', sent.status === 201 || sent.status === 200, `status=${sen
 // The worker runs every second; give it a couple of passes to classify the token.
 await new Promise(resolve => setTimeout(resolve, 5000));
 console.log('CHECK the outbox with:');
-console.log('  docker exec chianv-n1-postgres-1 psql -U chianv_app -d chianv_n1_dev -At \\');
+console.log('  docker exec android-app-server-postgres psql -U messaging_app -d messaging_dev -At \\');
 console.log(`    -c "SELECT status,last_error FROM messaging.push_outbox ORDER BY updated_at DESC LIMIT 3"`);
 console.log(`installation=${installationId}`);
 

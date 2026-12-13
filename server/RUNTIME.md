@@ -44,8 +44,8 @@ relative imports under `dist/`. A standalone runtime needs `dist/server/src`,
 at the root and at `dist/server/src/messaging`. Docker performs these steps and
 includes migrations. Do not copy development `node_modules` into the image.
 
-With `TEST_DATABASE_URL` pointing only to `chianv_n1_test` or
-`chianv_server_test`, run `npm run test:artifact`. It creates its own database,
+With `TEST_DATABASE_URL` pointing only to `messaging_test` or
+`messaging_server_test`, run `npm run test:artifact`. It creates its own database,
 stages runtime-only files and production dependencies outside the checkout,
 then checks the default entrypoint, auth, messages, Socket.IO and shutdown.
 Offline lifecycle tests: `npm run test:runtime`.

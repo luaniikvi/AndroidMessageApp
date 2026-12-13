@@ -8,9 +8,9 @@ Docker. Đây là hồ sơ tái lập cho `OPS-01`/`NET-09`; các mục đo back
 | Thành phần | Vị trí | Ghi chú |
 | --- | --- | --- |
 | Backend (N1+N2 tích hợp) | `F:\AndroidStudioProjects\AndroidMessageApp\server` | artifact `dist/server/src/bootstrap/main.js` |
-| PostgreSQL 17 | Docker container `chianv-n1-postgres-1` | `127.0.0.1:54311`, DB `chianv_n1_dev` |
+| PostgreSQL 17 | Docker container `android-app-server-postgres` | `127.0.0.1:54311`, DB `messaging_dev` |
 | Connector | `cloudflared` chạy cùng máy | ingress `http://localhost:3101` → `luaniikvi.online` |
-| Secret/env | `ops/.env` (gitignored) | `DATABASE_URL` (role `chianv_app`), `ACCESS_TOKEN_SECRET`, `HOST`, `PORT` |
+| Secret/env | `ops/.env` (gitignored) | `DATABASE_URL` (role `messaging_app`), `ACCESS_TOKEN_SECRET`, `HOST`, `PORT` |
 | APK | `:app` release, endpoint mặc định domain | `gradle.properties: appApiBaseUrl` |
 
 ## 2. Lệnh thường dùng
@@ -63,10 +63,10 @@ node ops\api-matrix.cjs         # 62 API + IDOR, in "69/69 PASS"
 
 ## 5. Quyền database
 
-- Role phục vụ app là **`chianv_app`**: `LOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`;
+- Role phục vụ app là **`messaging_app`**: `LOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`;
   chỉ `SELECT/INSERT/UPDATE/DELETE` trên `domain`, `messaging`, `public` + `USAGE/SELECT` trên
   sequence, `EXECUTE` trên function. Default privileges đã set để bảng mới tự có quyền.
-- Role `chianv_n1` (owner superuser) chỉ dùng cho migration/backup, không cấp cho runtime.
+- Role `messaging_owner` (owner superuser) chỉ dùng cho migration/backup, không cấp cho runtime.
 - Migration chạy bằng role owner: `npm run db:migrate` với `DATABASE_URL` của owner.
 
 ## 6. Sự cố thường gặp
@@ -97,7 +97,7 @@ node ops\realtime-soak.mjs --idle 90          # WebSocket sống qua idle proxy 
 node ops\reconnect-check.mjs                   # restart backend thật, đo thời gian phục hồi
 node ops\soak.cjs                              # tài nguyên dài hạn (SOAK_MINUTES=15)
 node ops\backup-drill.mjs                      # backup + restore + checksum
-node ops\fault-drill.mjs http://127.0.0.1:3102 chianv-staging-pg   # DB mất/nối lại trên staging
+node ops\fault-drill.mjs http://127.0.0.1:3102 android-app-server-staging-pg   # DB mất/nối lại trên staging
 ```
 
 ## 9. Giám sát ngoài host

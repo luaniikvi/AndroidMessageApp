@@ -21,7 +21,7 @@ test('every N1 endpoint has valid schema/fixture and rejects unauthenticated pro
   ajv.addSchema(spec.common); ajv.addSchema(spec.domain);
   const scenarios: { schema: string; value: unknown }[] = JSON.parse(await readFile('../contracts/fixtures/domain/scenarios.json', 'utf8'));
   for (const scenario of scenarios) {
-    assert.ok(ajv.validate({ $ref: `https://chianv.local/contracts/domain/schema.json#/$defs/${scenario.schema}` }, scenario.value), JSON.stringify(ajv.errors));
+    assert.ok(ajv.validate({ $ref: `https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/${scenario.schema}` }, scenario.value), JSON.stringify(ajv.errors));
   }
   const { app, auth } = await createTestHost();
   const authorization = `Bearer ${await auth.issue({ userId: ids.alice, sessionId: ids.bob }, 900)}`;
@@ -30,9 +30,9 @@ test('every N1 endpoint has valid schema/fixture and rejects unauthenticated pro
     for (const operation of spec.operations) await t.test(operation.operationId, async () => {
       const fixture = fixtures.find(item => item.operationId === operation.operationId)!;
       assert.ok(fixture);
-      const valid = ajv.compile({ $ref: `https://chianv.local/contracts/domain/schema.json#/$defs/${operation.response}` });
+      const valid = ajv.compile({ $ref: `https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/${operation.response}` });
       assert.ok(valid(fixture.contractSuccess.body.data), JSON.stringify(valid.errors));
-      assert.ok(ajv.validate({ $ref: 'https://chianv.local/contracts/common/schema.json#/$defs/Error' }, fixture.dependencyError.body));
+      assert.ok(ajv.validate({ $ref: 'https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Error' }, fixture.dependencyError.body));
       const url = `${fixture.request.path}?${new URLSearchParams(Object.entries(fixture.request.query ?? {}).map(([key, value]) => [key, String(value)]))}`;
       // Success nghiệp vụ được kiểm thử bằng PostgreSQL ở *.integration.test.ts, không gọi DB giả ở unit host.
       assert.ok(authorization);

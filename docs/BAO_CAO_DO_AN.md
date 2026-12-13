@@ -76,7 +76,7 @@ Xem `docs/qa/RUNBOOK.md`. Tóm tắt:
 
 ```powershell
 # Backend
-docker start chianv-n1-postgres-1
+docker start android-app-server-postgres
 .\ops\start-server.ps1 -Background
 # Ứng dụng
 .\gradlew.bat :app:assembleRelease      # endpoint cố định luaniikvi.online

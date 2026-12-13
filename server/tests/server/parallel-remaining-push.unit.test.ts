@@ -6,7 +6,7 @@ import { loadConfig } from '../../src/foundation/config.js';
 import { loadPushSender } from '../../src/push/provider.js';
 import { firebaseSender } from '../../src/push/delivery.mjs';
 
-const env = { DATABASE_URL: 'postgresql://unused@localhost/chianv_server_test', ACCESS_TOKEN_SECRET: 'test-only-secret-at-least-32-bytes' };
+const env = { DATABASE_URL: 'postgresql://unused@localhost/messaging_server_test', ACCESS_TOKEN_SECRET: 'test-only-secret-at-least-32-bytes' };
 const enabled = { mode: 'fcm' as const, projectId: 'test-project', tokenProviderModule: 'file:///test-provider.mjs' };
 test('push config defaults disabled and rejects partial, ambiguous or unknown configuration', () => {
   assert.deepEqual(loadConfig(env).push, { mode: 'disabled' });

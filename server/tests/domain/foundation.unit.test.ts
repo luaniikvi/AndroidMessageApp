@@ -84,7 +84,7 @@ test('config defaults proxy trust to loopback only and parses explicit narrow ra
   assert.throws(() => loadConfig({ ...base, DB_LOCK_TIMEOUT_MS: '0' }), /millisecond/);
 });
 test('pool applies statement, lock and idle-in-transaction budgets', async () => {
-  const pool = createPool('postgres://unused:unused@127.0.0.1:1/chianv_n1_test', {
+  const pool = createPool('postgres://unused:unused@127.0.0.1:1/messaging_test', {
     statementTimeoutMs: 15000, lockTimeoutMs: 5000, idleInTransactionTimeoutMs: 15000,
   });
   assert.equal(pool.options.statement_timeout, 15000);

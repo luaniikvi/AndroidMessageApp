@@ -43,10 +43,10 @@ chỉ thiếu bản sao của hành vi đó; server không có lỗi.
 ## Cách chạy lại
 
 ```powershell
-docker run -d --name chianv-test-pg -e POSTGRES_PASSWORD=testpass `
-  -e POSTGRES_DB=chianv_n1_test -p 127.0.0.1:56359:5432 postgres:16-alpine
+docker run -d --name android-app-server-test-pg -e POSTGRES_PASSWORD=testpass `
+  -e POSTGRES_DB=messaging_test -p 127.0.0.1:56359:5432 postgres:16-alpine
 cd server
-$env:TEST_DATABASE_URL = 'postgresql://postgres:testpass@127.0.0.1:56359/chianv_n1_test'
+$env:TEST_DATABASE_URL = 'postgresql://postgres:testpass@127.0.0.1:56359/messaging_test'
 $env:LOAD_DURATION_SECONDS = '1800'
 node --import tsx tests/load/harness.ts
 ```
@@ -96,10 +96,10 @@ apiP95 177 ms, peerP95 49 ms, 1.995 sends, 0 lỗi, 0×429 — xem lịch sử c
 ## Cách chạy
 
 ```powershell
-docker run -d --name chianv-test-pg -e POSTGRES_PASSWORD=testpass `
-  -e POSTGRES_DB=chianv_n1_test -p 127.0.0.1:56359:5432 postgres:16-alpine
+docker run -d --name android-app-server-test-pg -e POSTGRES_PASSWORD=testpass `
+  -e POSTGRES_DB=messaging_test -p 127.0.0.1:56359:5432 postgres:16-alpine
 cd server
-$env:TEST_DATABASE_URL = 'postgresql://postgres:testpass@127.0.0.1:56359/chianv_n1_test'
+$env:TEST_DATABASE_URL = 'postgresql://postgres:testpass@127.0.0.1:56359/messaging_test'
 $env:LOAD_DURATION_SECONDS = '1800'
 node --import tsx tests/load/harness.ts
 ```
@@ -114,7 +114,7 @@ node --import tsx tests/load/harness.ts
 
 
 Chạy `node --import tsx tests/load/harness.ts` với `LOAD_DURATION_SECONDS=300` trên PostgreSQL test
-riêng (`chianv-test-pg`, cổng 56359). Harness tự gắn nhãn **SMOKE** — đây **không** phải claim
+riêng (`android-app-server-test-pg`, cổng 56359). Harness tự gắn nhãn **SMOKE** — đây **không** phải claim
 DONE-05 30 phút.
 
 | Chỉ số | Giá trị | Ngưỡng DONE-05 |
@@ -137,12 +137,12 @@ DONE-05 30 phút.
 
 ```powershell
 # 1. PostgreSQL test riêng (không dùng DB triển khai)
-docker run -d --name chianv-test-pg -e POSTGRES_PASSWORD=testpass `
-  -e POSTGRES_DB=chianv_n1_test -p 127.0.0.1:56359:5432 postgres:16-alpine
+docker run -d --name android-app-server-test-pg -e POSTGRES_PASSWORD=testpass `
+  -e POSTGRES_DB=messaging_test -p 127.0.0.1:56359:5432 postgres:16-alpine
 
 # 2. URL test (gitignored)
 cd server
-$env:TEST_DATABASE_URL = 'postgresql://postgres:testpass@127.0.0.1:56359/chianv_n1_test'
+$env:TEST_DATABASE_URL = 'postgresql://postgres:testpass@127.0.0.1:56359/messaging_test'
 $env:LOAD_DURATION_SECONDS = '1800'    # 30 phút cho DONE-05 đầy đủ
 node --import tsx tests/load/harness.ts
 ```

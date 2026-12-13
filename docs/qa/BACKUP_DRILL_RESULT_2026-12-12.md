@@ -2,8 +2,8 @@
 
 ## Kết quả 12/12 đêm
 
-Chạy `node ops/backup-drill.mjs` trên DB triển khai `chianv_n1_dev` (container
-`chianv-n1-postgres-1`), restore vào **DB riêng** `chianv_restore_check`.
+Chạy `node ops/backup-drill.mjs` trên DB triển khai `messaging_dev` (container
+`android-app-server-postgres`), restore vào **DB riêng** `messaging_restore_check`.
 
 | Pha | Thời gian đo |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Chạy và kiểm thử N1 trên Windows
 
-Node24.17.0/npm/Docker Desktop Linux engine; không cần psql. DB dev chianv_n1_dev, test chianv_n1_test; PostgreSQL host54311, server3101. Không reset DB nhóm/xóa volume.
+Node24.17.0/npm/Docker Desktop Linux engine; không cần psql. DB dev messaging_dev, test messaging_test; PostgreSQL host54311, server3101. Không reset DB nhóm/xóa volume.
 
 ## Chuẩn bị
 
@@ -23,12 +23,12 @@ npm run db:migrate
 npm run db:seed
 ```
 
-Seed bốn account @example.invalid, charlie block outsider, DIRECT, nhóm OWNER/ADMIN/MEMBER, poll mẫu. Seed lại không overwrite password; CLI chỉ chấp nhận chianv_n1_dev. Tests tạo DB tạm chianv_n1_test_UUID rồi chỉ drop DB tạm của nó; cần account CREATEDB trên PostgreSQL riêng.
+Seed bốn account @example.invalid, charlie block outsider, DIRECT, nhóm OWNER/ADMIN/MEMBER, poll mẫu. Seed lại không overwrite password; CLI chỉ chấp nhận messaging_dev. Tests tạo DB tạm messaging_test_UUID rồi chỉ drop DB tạm của nó; cần account CREATEDB trên PostgreSQL riêng.
 
 ## Hai chế độ server
 
 - Integrated/production: `npm run dev`, hoặc `npm run build` rồi `npm start`. MESSAGING_FACTORY_MODULE trỏ fileURL implementation N2; RESET_DELIVERY_MODULE trỏ createResetDelivery adapter thật. Thiếu N2, dependent writes503 trước mutation; summary/avatar/presence503 qua port. Không fallback fake. TURN_URLS/TURN_SECRET/TURN_TTL_SECONDS cho credential thật.
-- Demo độc lập: `npm run demo:n1`. Chỉ DB chianv_n1_dev/test và NODE_ENV khácproduction, log rõ DEMO MODE. PostgreSQL domain/auth thật, fakeN2 rõ ràng; không message/relay/media/email thật. Reset demo không log/trả token; confirm kiểm bằng automated fake delivery tests. Message fake trong RAM mất khi restart; không dùng production.
+- Demo độc lập: `npm run demo:n1`. Chỉ DB messaging_dev/test và NODE_ENV khácproduction, log rõ DEMO MODE. PostgreSQL domain/auth thật, fakeN2 rõ ràng; không message/relay/media/email thật. Reset demo không log/trả token; confirm kiểm bằng automated fake delivery tests. Message fake trong RAM mất khi restart; không dùng production.
 
 Chỉ một server port3101. Dừng Docker server cũ để chạy demo, giữ DB:
 

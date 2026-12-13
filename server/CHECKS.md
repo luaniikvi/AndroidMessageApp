@@ -27,8 +27,8 @@ and stops on the first failure. PostgreSQL is required for the complete gate.
 | `npm run contracts:mock` | Starts the messaging fixture demo server (default port 3102); stop with Ctrl+C. Uses fixture tokens, never production auth. |
 
 Before PostgreSQL checks, set `TEST_DATABASE_URL` in the process environment to
-an isolated test PostgreSQL admin database named `chianv_n1_test` or
-`chianv_server_test`. The harness rejects other database names, creates a distinct
+an isolated test PostgreSQL admin database named `messaging_test` or
+`messaging_server_test`. The harness rejects other database names, creates a distinct
 database for each test and drops only that generated database. The role needs
 CREATE DATABASE permission. Never use the application's local env file or its
 development database for these checks. Messaging's PostgreSQL tests instead

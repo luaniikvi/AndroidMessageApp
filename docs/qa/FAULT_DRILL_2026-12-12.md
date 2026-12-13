@@ -1,6 +1,6 @@
 # Diễn tập sự cố — 12/12 đêm (OPS-06)
 
-Chạy trên **staging riêng** (`chianv-staging-pg` cổng 54312, server cổng 3102), không chạm hệ thống
+Chạy trên **staging riêng** (`android-app-server-staging-pg` cổng 54312, server cổng 3102), không chạm hệ thống
 triển khai. Script: `ops/fault-drill.mjs`.
 
 ## Kết quả
@@ -45,12 +45,12 @@ Sau khi sửa, cùng kịch bản cho `status=500 in 4ms` và server ở lại `
 ## Cách chạy lại
 
 ```powershell
-docker run -d --name chianv-staging-pg -e POSTGRES_PASSWORD=stagingpass `
-  -e POSTGRES_DB=chianv_n1_dev -p 127.0.0.1:54312:5432 postgres:17.7-alpine
-cd server; $env:DATABASE_URL='postgresql://postgres:stagingpass@127.0.0.1:54312/chianv_n1_dev'
+docker run -d --name android-app-server-staging-pg -e POSTGRES_PASSWORD=stagingpass `
+  -e POSTGRES_DB=messaging_dev -p 127.0.0.1:54312:5432 postgres:17.7-alpine
+cd server; $env:DATABASE_URL='postgresql://postgres:stagingpass@127.0.0.1:54312/messaging_dev'
 npx tsx ..\scripts\db\migrate.ts
 # server staging trên 3102, rồi:
-node ops\fault-drill.mjs http://127.0.0.1:3102 chianv-staging-pg
+node ops\fault-drill.mjs http://127.0.0.1:3102 android-app-server-staging-pg
 ```
 
 ## Giới hạn

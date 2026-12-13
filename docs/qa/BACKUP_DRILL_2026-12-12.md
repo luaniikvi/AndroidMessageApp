@@ -89,7 +89,7 @@ uses `--exit-on-error`; on failure the newly created target is dropped again.
 ## Measured result (2026-12-12, container `completion-checklist-pg-20261212`)
 
 - Source/target databases: random `backupdrill_src_*` / `backupdrill_dst_*`, both dropped
-  after verification. `chianv_server_test` and pre-existing databases were not modified.
+  after verification. `messaging_server_test` and pre-existing databases were not modified.
 - Migrations: 9 applied through the existing runner (`domain` 6, `messaging` 3).
 - Verified tables: 29 (`domain`/`messaging` plus `public.schema_migrations`), row counts
   and per-table md5 checksums identical between source and restored target.

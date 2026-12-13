@@ -47,8 +47,8 @@ node --import tsx tests/load/harness.ts
 
 When `TEST_DATABASE_URL` is unset the harness reads
 `.git/codex-orchestrator/test-database.url` directly; the value is never printed.
-The URL must target a named `chianv_n1_test` or `chianv_server_test` database:
-`withTestDatabase` creates and drops a per-run `chianv_n1_test_<uuid>` database.
+The URL must target a named `messaging_test` or `messaging_server_test` database:
+`withTestDatabase` creates and drops a per-run `messaging_test_<uuid>` database.
 
 Default measured workload is 30 minutes. A shorter run is a development smoke
 and is labelled as such; a smoke result is never a 30-minute DONE-05 claim.

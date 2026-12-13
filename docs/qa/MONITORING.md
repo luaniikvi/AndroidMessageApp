@@ -64,7 +64,7 @@ tới hộp thư** phụ thuộc hộp thư của người trực (tôi không �
 ```powershell
 # Chạy tay hoặc đặt Task Scheduler mỗi 15 phút
 node ops\env-audit.mjs                 # secret/cấu hình còn đúng
-docker ps --filter name=chianv         # postgres + turn còn chạy
+docker ps --filter name=android-app-server         # postgres + turn còn chạy
 ```
 
 - Khi mất điện cả PC: monitor báo DOWN, nhưng người trực phải có cách bật lại máy (xem `OPS-02`).

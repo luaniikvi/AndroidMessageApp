@@ -1,4 +1,4 @@
-name: chianv-n1-turn
+name: android-app-server-turn
 services:
   turn:
     image: coturn/coturn:4.6.3

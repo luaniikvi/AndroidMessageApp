@@ -23,7 +23,7 @@ export class Authenticator {
   }
   async issue(actor: ActorSession, lifetimeSeconds: number): Promise<string> {
     return new SignJWT({ sid: actor.sessionId }).setProtectedHeader({ alg: 'HS256' })
-      .setSubject(actor.userId).setIssuer('chianv').setAudience('chianv-v1')
+      .setSubject(actor.userId).setIssuer('android-message-app').setAudience('android-message-app-v1')
       .setIssuedAt().setExpirationTime(`${lifetimeSeconds}s`).sign(this.key);
   }
   async authenticate(header: string | undefined, includeExpiry = false): Promise<ActorSession> {
@@ -31,7 +31,7 @@ export class Authenticator {
     let actor: ActorSession;
     try {
       const { payload } = await jwtVerify(header.slice(7), this.key, {
-        algorithms: ['HS256'], issuer: 'chianv', audience: 'chianv-v1', requiredClaims: ['exp', 'iat', 'sub', 'sid'],
+        algorithms: ['HS256'], issuer: 'android-message-app', audience: 'android-message-app-v1', requiredClaims: ['exp', 'iat', 'sub', 'sid'],
       });
       if (typeof payload.sub !== 'string' || typeof payload.sid !== 'string'
         || !uuid.test(payload.sub) || !uuid.test(payload.sid)) throw new Error('Invalid claims');

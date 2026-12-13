@@ -24,7 +24,7 @@ export function createModule(name: string, handlers: Handlers): DomainModule {
       if (!handler) throw new Error(`Missing domain handler: ${op.operationId}`);
       const schema: Record<string, unknown> = {};
       for (const [key, part] of [['body', 'body'], ['query', 'querystring'], ['params', 'params']] as const) {
-        if (op[key]) schema[part] = { $ref: `https://chianv.local/contracts/domain/schema.json#/$defs/${op[key]}` };
+        if (op[key]) schema[part] = { $ref: `https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/${op[key]}` };
       }
       app.route({ method: op.method, url: `/api/v1${op.path.replace(/\{(\w+)\}/g, ':$1')}`, schema,
         config: { public: op.public, ...(op.public ? { rateLimit: { max: 20, timeWindow: '1 minute' } } : {}) }, handler: async (request, reply) => {

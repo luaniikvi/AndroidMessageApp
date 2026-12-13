@@ -12,14 +12,14 @@ import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const dumpFile = process.env.DUMP_FILE ?? 'ops/backup-drill.dump';
-const sourceDb = process.env.SOURCE_DB ?? 'chianv_n1_dev';
-const targetDb = process.env.TARGET_DB ?? 'chianv_restore_check';
-const container = process.env.PG_CONTAINER ?? 'chianv-n1-postgres-1';
+const sourceDb = process.env.SOURCE_DB ?? 'messaging_dev';
+const targetDb = process.env.TARGET_DB ?? 'messaging_restore_check';
+const container = process.env.PG_CONTAINER ?? 'android-app-server-postgres';
 
 const docker = (...args) => spawnSync('docker', args, { encoding: 'utf8' });
 
 function psql(db, sql) {
-  const result = docker('exec', container, 'psql', '-U', 'chianv_n1', '-d', db, '-At', '-c', sql);
+  const result = docker('exec', container, 'psql', '-U', 'messaging_owner', '-d', db, '-At', '-c', sql);
   if (result.status !== 0) {
     const detail = `${result.stderr ?? ''}${result.stdout ?? ''}`.trim().split('\n').slice(-1)[0] ?? '';
     return { ok: false, out: detail.slice(0, 160) };
@@ -29,7 +29,7 @@ function psql(db, sql) {
 
 /** DDL statements do not return rows, so they skip the -At tuple flag. */
 function psqlExec(db, sql) {
-  const result = docker('exec', container, 'psql', '-U', 'chianv_n1', '-d', db, '-c', sql);
+  const result = docker('exec', container, 'psql', '-U', 'messaging_owner', '-d', db, '-c', sql);
   if (result.status !== 0) {
     const detail = `${result.stderr ?? ''}${result.stdout ?? ''}`.trim().split('\n').slice(-1)[0] ?? '';
     console.log(`exec failed: ${sql.slice(0, 40)} -> ${detail.slice(0, 120)}`);
@@ -78,7 +78,7 @@ console.log('phase backup');
 // Dump inside the container: piping a binary custom-format dump through a Windows
 // process boundary corrupts it, so the file is created server-side then copied out.
 const backupOk = await timed('backupMs', async () => {
-  const dump = docker('exec', container, 'pg_dump', '-U', 'chianv_n1', '-d', sourceDb,
+  const dump = docker('exec', container, 'pg_dump', '-U', 'messaging_owner', '-d', sourceDb,
     '-Fc', '-f', '/tmp/backup-drill.dump');
   if (dump.status !== 0) {
     console.log(`pg_dump failed: ${(dump.stderr ?? '').trim().slice(0, 160)}`);
@@ -109,7 +109,7 @@ const restored = await timed('restoreMs', async () => {
   if (!psqlExec('postgres', `CREATE DATABASE ${targetDb}`)) return false;
   // Copy the dump back in and restore server-side, mirroring the backup path.
   if (docker('cp', dumpFile, `${container}:/tmp/restore.dump`).status !== 0) return false;
-  const result = docker('exec', container, 'pg_restore', '-U', 'chianv_n1', '-d', targetDb,
+  const result = docker('exec', container, 'pg_restore', '-U', 'messaging_owner', '-d', targetDb,
     '--no-owner', '--no-privileges', '/tmp/restore.dump');
   docker('exec', container, 'rm', '-f', '/tmp/restore.dump');
   if (result.status !== 0) {

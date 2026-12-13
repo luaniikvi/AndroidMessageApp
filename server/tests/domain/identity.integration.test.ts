@@ -26,7 +26,7 @@ test('M1 PostgreSQL provider: identity/session/reset/profile and concurrent DIRE
       const response = await app.inject({ method, url: '/api/v1' + path, payload, headers: session ? { authorization: `Bearer ${session.accessToken}` } : {} });
       assert.equal(response.statusCode, status, response.body);
       const result = response.json();
-      if (dto) assert.ok(ajv.validate({ $ref: `https://chianv.local/contracts/domain/schema.json#/$defs/${dto}` }, result.data), JSON.stringify(ajv.errors));
+      if (dto) assert.ok(ajv.validate({ $ref: `https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/${dto}` }, result.data), JSON.stringify(ajv.errors));
       if(status<300){
         const op=spec.operations.find(op=>op.method===method&&new RegExp('^'+op.path.replace(/\{\w+\}/g,'[^/]+')+'$').test(path.split('?')[0]!));
         if(op)recordProviderOperation(op.operationId);

@@ -13,7 +13,7 @@ triển khai thật qua tunnel, không phải kết quả test cục bộ. Phạ
 | Boot thất bại nhưng không rõ nguyên nhân | `runBackend()` nuốt exception (`catch {}`), chỉ in một dòng chung | `72f34d7`: in lỗi đã redact `postgres://` và `process.exit(1)` |
 | Process có thể treo giữ holder socket | Chỉ set `process.exitCode` mà không exit | `72f34d7`: fail-fast + regression `runtime.unit.test.ts` |
 
-Migration trên DB triển khai (`chianv-n1-postgres-1`, `chianv_n1_dev`) sau khi áp:
+Migration trên DB triển khai (`android-app-server-postgres`, `messaging_dev`) sau khi áp:
 `D_0001…D_0006` và `M_0001…M_0004` = **10 migration**, checksum verified.
 
 ## 2. Kiểm chứng HTTP qua public domain
@@ -96,7 +96,7 @@ chưa có hai điện thoại thật, FCM/TURN thật, 100 vòng chat hay 20 cu�
 
 ## 8. Role database least-privilege (SRV-05)
 
-Runtime ban đầu dùng `chianv_n1` (superuser + createdb). Đã tạo role riêng **`chianv_app`**:
+Runtime ban đầu dùng `messaging_owner` (superuser + createdb). Đã tạo role riêng **`messaging_app`**:
 `LOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, chỉ `SELECT/INSERT/UPDATE/DELETE` trên
 `domain`/`messaging`/`public` + `USAGE/SELECT` sequence + `EXECUTE` function, kèm default
 privileges. Chuyển `ops/.env` sang role này, restart server: `/health` ok, `/ready` connected,

@@ -18,8 +18,8 @@ services:
     image: postgres:17.7-alpine
     container_name: android-app-server-postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-chianv_n1_dev}
-      POSTGRES_USER: ${POSTGRES_USER:-chianv_n1}
+      POSTGRES_DB: ${POSTGRES_DB:-messaging_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-messaging_owner}
       POSTGRES_PASSWORD: ${N1_DB_PASSWORD:?Set N1_DB_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -32,7 +32,7 @@ services:
       # written into DATABASE_URL in ops/.env, so existing tooling keeps working.
       - "127.0.0.1:54311:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chianv_n1} -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-messaging_owner} -d postgres"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -94,7 +94,7 @@ services:
       dockerfile: server/Dockerfile
     container_name: android-app-server-api
     environment:
-      DATABASE_URL: postgresql://${APP_RUN_USER:-chianv_app}:${APP_RUN_PASSWORD:?Set APP_RUN_PASSWORD}@postgres:5432/${POSTGRES_DB:-chianv_n1_dev}
+      DATABASE_URL: postgresql://${APP_RUN_USER:-messaging_app}:${APP_RUN_PASSWORD:?Set APP_RUN_PASSWORD}@postgres:5432/${POSTGRES_DB:-messaging_dev}
       ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET}
       HOST: 0.0.0.0
       PORT: 3101

@@ -2,7 +2,7 @@
 
 Phương án B ngày08/12/2026: hiện18 bảng domain; D_0001–4 giữ nguyên như đã push, D_0005/D_0006 bổ sung bên dưới. Service đã thực thi transaction/owner/member/poll/call policy, không còn stub nghiệp vụ.
 
-Development: `chianv_n1_dev`, server 3101, PostgreSQL host port riêng 54311. Test admin: `chianv_n1_test`. Mỗi DB test case tạo DB tạm tên `chianv_n1_test_<UUID hex>` rồi chỉ xóa DB tạm chính nó đã tạo; không drop/reset DB gốc hoặc DB nhóm. Test cần quyền CREATEDB trên PostgreSQL local/CI riêng. Chưa tạo bất kỳ bảng messaging nào.
+Development: `messaging_dev`, server 3101, PostgreSQL host port riêng 54311. Test admin: `messaging_test`. Mỗi DB test case tạo DB tạm tên `messaging_test_<UUID hex>` rồi chỉ xóa DB tạm chính nó đã tạo; không drop/reset DB gốc hoặc DB nhóm. Test cần quyền CREATEDB trên PostgreSQL local/CI riêng. Chưa tạo bất kỳ bảng messaging nào.
 
 ```mermaid
 erDiagram
@@ -72,4 +72,4 @@ Mỗi thư mục chứa `migration.json` và `up.sql`. Runner đọc cả domain
 
 Không sửa migration đã merge; dùng D_0005 trở đi. N2 thêm M_0001… theo contract, FK tới domain do migration bảng con N2 sở hữu. Chưa tạo messaging thư mục để làm thay N2. Test runner từ DB rỗng và tập migration thật đọc từ Git `origin/main`; hiện main không có migration nên test upgrade bảo toàn sentinel public, chưa thể chứng minh nâng cấp dữ liệu domain từ một release cũ có thật.
 
-Seed ở `scripts/db/demo.ts`/`seed.ts`: bốn user email `.invalid`, charlie chặn outsider, DIRECT rỗng, nhóm OWNER/ADMIN/MEMBER, poll hai lựa chọn. Password nhận qua DEMO_PASSWORD, hash scrypt; seed lại không đổi hash có sẵn. Seed CLI chỉ chấp nhận chianv_n1_dev, không tự migrate/drop DB.
+Seed ở `scripts/db/demo.ts`/`seed.ts`: bốn user email `.invalid`, charlie chặn outsider, DIRECT rỗng, nhóm OWNER/ADMIN/MEMBER, poll hai lựa chọn. Password nhận qua DEMO_PASSWORD, hash scrypt; seed lại không đổi hash có sẵn. Seed CLI chỉ chấp nhận messaging_dev, không tự migrate/drop DB.

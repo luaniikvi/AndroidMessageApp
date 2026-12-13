@@ -44,7 +44,7 @@ test('real N1+N2 PostgreSQL HTTP/socket integration: auth, messages, files, poli
    assert.equal(r.statusCode,status,`${method} ${path}: ${r.body}`);
    const result=r.json();assert.equal(typeof result.requestId,'string');
    const op=spec.operations.find(op=>op.method===method&&new RegExp('^'+op.path.replace(/\{\w+\}/g,'[^/]+')+'$').test(path.split('?')[0]!));
-   if(status<300&&op){assert.ok(ajv.validate({$ref:'https://chianv.local/contracts/domain/schema.json#/$defs/'+op.response},result.data),JSON.stringify(ajv.errors));covered.add(op.operationId);}
+   if(status<300&&op){assert.ok(ajv.validate({$ref:'https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/'+op.response},result.data),JSON.stringify(ajv.errors));covered.add(op.operationId);}
    return result.data;
   }
   const register=(name:string)=>req<Session>('POST','/auth/register',{email:name+'@example.invalid',password:'Integration-test-only',displayName:name},undefined,201);

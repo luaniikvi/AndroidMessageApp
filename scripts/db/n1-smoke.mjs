@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, globSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-const directory=mkdtempSync(join(tmpdir(),'chianv-n1-provider-'));
+const directory=mkdtempSync(join(tmpdir(),'android-app-server-provider-'));
 try {
   const files=globSync('tests/domain/*.integration.test.ts');
   if(!files.length)throw new Error('No N1 integration tests');

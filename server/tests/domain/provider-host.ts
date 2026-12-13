@@ -20,10 +20,10 @@ export async function providerClient(app: FastifyInstance) {
     if (expected < 300) {
       const operation = spec.operations.find(op => op.method === method && new RegExp('^' + op.path.replace(/\{\w+\}/g, '[^/]+') + '$').test(path.split('?')[0]!));
       assert.ok(operation, 'Unknown operation');
-      assert.ok(ajv.validate({ $ref: `https://chianv.local/contracts/domain/schema.json#/$defs/${operation.response}` }, result.data), JSON.stringify(ajv.errors));
+      assert.ok(ajv.validate({ $ref: `https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/${operation.response}` }, result.data), JSON.stringify(ajv.errors));
       covered.add(operation.operationId);
       recordProviderOperation(operation.operationId);
-    } else assert.ok(ajv.validate({ $ref: 'https://chianv.local/contracts/common/schema.json#/$defs/Error' }, result));
+    } else assert.ok(ajv.validate({ $ref: 'https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Error' }, result));
     return result.data as T;
   }
   return { request, covered };

@@ -11,11 +11,11 @@ The owner authorized creating disposable test resources because no provider TURN
 - Image id: `sha256:71c3c990283385567f11794ee692e3a47b66fd9b0bb39e42afbe776e331dd888`
 - Image digest: `coturn/coturn@sha256:71c3c990283385567f11794ee692e3a47b66fd9b0bb39e42afbe776e331dd888`
 - Host: Docker Engine 29.10.1 on Windows; the container itself is Linux coturn.
-- Network: a throwaway bridge network named `chianv-turn-test-net`; the server container publishes no host ports and the client containers join the same bridge.
+- Network: a throwaway bridge network named `android-app-server-turn-test-net`; the server container publishes no host ports and the client containers join the same bridge.
 - Config: generated at runtime into `.git/codex-orchestrator/turn/turnserver.conf` and mounted read-only into the container. The random `static-auth-secret` is written only to `.git/codex-orchestrator/turn/authsecret`; it is not embedded in the script and is not printed.
 - Credentials: `username = "<unix-expiry>:<user>:<session>"`, `credential = base64(HMAC-SHA1(secret, username))`, matching `server/src/domain/calls/ice.ts`. Lifetime used by the run: 300 seconds.
 
-The script refuses to run if the exact `chianv-turn-test-*` container or network name already exists, and only removes names it created in that run. It performs no `docker system prune`, no volume/network prune, and no deletion of unrelated containers.
+The script refuses to run if the exact `android-app-server-turn-test-*` container or network name already exists, and only removes names it created in that run. It performs no `docker system prune`, no volume/network prune, and no deletion of unrelated containers.
 
 ## Executed checks and actual results
 
@@ -34,7 +34,7 @@ Command:
 | TCP client transport to TURN | PASS: same self-peer run with `-t`, `sent=20 recv=20 lost=0`, attempt 1. UDP relay remained the media transport. |
 | Invalid credential rejected | PASS: valid expiry/username shape with a credential HMAC'd over a different scope; allocation failed (`Cannot complete Allocation`), exit 255, no packets received. |
 | Expired credential rejected | PASS: correct HMAC for a username whose expiry was 60 seconds in the past; allocation failed, exit 255, no packets received. |
-| Cleanup | PASS: only `chianv-turn-test-*` containers/network removed; no leftovers confirmed after the run. |
+| Cleanup | PASS: only `android-app-server-turn-test-*` containers/network removed; no leftovers confirmed after the run. |
 
 Full run duration: **16.8 s**. Self-check mode (`-SelfCheck`) also exits 0 and creates nothing.
 

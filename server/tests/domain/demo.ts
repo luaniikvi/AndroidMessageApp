@@ -2,7 +2,7 @@ import { createApp } from '../../src/bootstrap/app.js';
 import { loadConfig } from '../../src/foundation/config.js';
 import { runtimePorts } from './runtime-ports.js';
 const config=loadConfig();
-if(process.env.NODE_ENV==='production'||!['/chianv_n1_dev','/chianv_n1_test'].includes(new URL(config.databaseUrl).pathname))throw new Error('N1 demo is restricted to local N1 dev/test DB; production is forbidden');
+if(process.env.NODE_ENV==='production'||!['/messaging_dev','/messaging_test'].includes(new URL(config.databaseUrl).pathname))throw new Error('N1 demo is restricted to local N1 dev/test DB; production is forbidden');
 console.warn('N1 DEMO MODE: PostgreSQL domain thật, fake N2 ports, không messaging/relay/media/email thật. Auth vẫn bật.');
 const {app,calls}=await createApp({config,
   delivery:{async send(){console.warn('DEMO reset delivery received (token is never returned/logged); use automated tests for confirm flow.');}},

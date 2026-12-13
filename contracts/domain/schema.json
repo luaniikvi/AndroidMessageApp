@@ -1,12 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://chianv.local/contracts/domain/schema.json",
+  "$id": "https://contracts.androidmessageapp.local/contracts/domain/schema.json",
   "$defs": {
     "UserPublic": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "displayName": {
           "type": "string",
@@ -17,7 +17,7 @@
         "avatarAttachmentId": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             {
               "type": "null"
@@ -89,12 +89,12 @@
       "type": "object",
       "properties": {
         "conversationId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "lastMessageId": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             {
               "type": "null"
@@ -120,7 +120,7 @@
         "lastMessageAt": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             {
               "type": "null"
@@ -147,13 +147,13 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "from": {
-          "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/UserPublic"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/UserPublic"
         },
         "to": {
-          "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/UserPublic"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/UserPublic"
         },
         "status": {
           "type": "string",
@@ -165,7 +165,7 @@
           ]
         },
         "createdAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         }
       },
       "required": [
@@ -181,7 +181,7 @@
       "type": "object",
       "properties": {
         "user": {
-          "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/UserPublic"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/UserPublic"
         },
         "role": {
           "type": "string",
@@ -192,7 +192,7 @@
           ]
         },
         "joinedAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         }
       },
       "required": [
@@ -206,7 +206,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "text": {
           "type": "string",
@@ -231,13 +231,13 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "conversationId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "creatorId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "question": {
           "type": "string",
@@ -248,7 +248,7 @@
         "options": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/PollOption"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/PollOption"
           },
           "minItems": 2,
           "maxItems": 10
@@ -256,7 +256,7 @@
         "myOptionId": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             {
               "type": "null"
@@ -277,7 +277,7 @@
           "maximum": 9007199254740991
         },
         "createdAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         }
       },
       "required": [
@@ -298,7 +298,7 @@
       "type": "object",
       "properties": {
         "userId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "state": {
           "type": "string",
@@ -311,7 +311,7 @@
         "lastSeenAt": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             {
               "type": "null"
@@ -330,7 +330,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "purpose": {
           "type": "string",
@@ -354,7 +354,7 @@
           "maximum": 9007199254740991
         },
         "createdAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         }
       },
       "required": [
@@ -371,16 +371,16 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "conversationId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "callerId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "calleeId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "mode": {
           "type": "string",
@@ -404,12 +404,12 @@
           "maximum": 9007199254740991
         },
         "createdAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         },
         "answeredAt": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             {
               "type": "null"
@@ -419,7 +419,7 @@
         "connectedAt": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             {
               "type": "null"
@@ -429,7 +429,7 @@
         "endedAt": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             {
               "type": "null"
@@ -439,7 +439,7 @@
         "expiresAt": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             {
               "type": "null"
@@ -470,7 +470,7 @@
         "endedBy": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             {
               "type": "null"
@@ -533,7 +533,7 @@
           "minItems": 1
         },
         "expiresAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         }
       },
       "required": [
@@ -546,7 +546,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "displayName": {
           "type": "string",
@@ -557,7 +557,7 @@
         "avatarAttachmentId": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             {
               "type": "null"
@@ -581,10 +581,10 @@
           "format": "email"
         },
         "privacy": {
-          "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/Privacy"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/Privacy"
         },
         "createdAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         }
       },
       "required": [
@@ -602,21 +602,21 @@
       "type": "object",
       "properties": {
         "user": {
-          "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/UserSelf"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/UserSelf"
         },
         "accessToken": {
           "type": "string",
           "minLength": 1
         },
         "accessExpiresAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         },
         "refreshToken": {
           "type": "string",
           "minLength": 1
         },
         "refreshExpiresAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         }
       },
       "required": [
@@ -632,7 +632,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "type": {
           "type": "string",
@@ -648,7 +648,7 @@
         "avatarAttachmentId": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             {
               "type": "null"
@@ -658,7 +658,7 @@
         "peer": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/UserPublic"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/UserPublic"
             },
             {
               "type": "null"
@@ -681,13 +681,13 @@
           ]
         },
         "preferences": {
-          "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/ConversationPreferences"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/ConversationPreferences"
         },
         "summary": {
-          "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/ConversationSummary"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/ConversationSummary"
         },
         "createdAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         }
       },
       "required": [
@@ -707,16 +707,16 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "clientMessageId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "conversationId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "senderId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "seq": {
           "type": "integer",
@@ -746,7 +746,7 @@
         "attachments": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/Attachment"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/Attachment"
           },
           "minItems": 0,
           "maxItems": 5
@@ -754,7 +754,7 @@
         "pollId": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             {
               "type": "null"
@@ -767,10 +767,10 @@
               "type": "object",
               "properties": {
                 "messageId": {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 "senderId": {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 "textPreview": {
                   "anyOf": [
@@ -879,7 +879,7 @@
           "additionalProperties": false
         },
         "createdAt": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
         },
         "revision": {
           "type": "integer",
@@ -912,10 +912,10 @@
       "type": "object",
       "properties": {
         "poll": {
-          "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/Poll"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/Poll"
         },
         "message": {
-          "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/MessageProjection"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/MessageProjection"
         }
       },
       "required": [
@@ -930,7 +930,7 @@
         "members": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/Member"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/Member"
           },
           "minItems": 0
         }
@@ -961,7 +961,7 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/UserPublic"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/UserPublic"
           },
           "minItems": 0
         },
@@ -989,7 +989,7 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/Conversation"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/Conversation"
           },
           "minItems": 0
         },
@@ -1017,7 +1017,7 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/FriendRequest"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/FriendRequest"
           },
           "minItems": 0
         },
@@ -1045,7 +1045,7 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/Member"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/Member"
           },
           "minItems": 0
         },
@@ -1073,7 +1073,7 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/domain/schema.json#/$defs/Call"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/Call"
           },
           "minItems": 0
         },
@@ -1221,7 +1221,7 @@
         "avatarAttachmentId": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             {
               "type": "null"
@@ -1297,7 +1297,7 @@
       "type": "object",
       "properties": {
         "userId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1309,7 +1309,7 @@
       "type": "object",
       "properties": {
         "userId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1321,7 +1321,7 @@
       "type": "object",
       "properties": {
         "targetUserId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1376,7 +1376,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1405,7 +1405,7 @@
       "type": "object",
       "properties": {
         "userId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1440,7 +1440,7 @@
       "type": "object",
       "properties": {
         "userId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1452,7 +1452,7 @@
       "type": "object",
       "properties": {
         "userId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1464,7 +1464,7 @@
       "type": "object",
       "properties": {
         "peerId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1502,7 +1502,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1531,7 +1531,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1549,14 +1549,14 @@
         "memberIds": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
           },
           "minItems": 0,
           "maxItems": 99,
           "uniqueItems": true
         },
         "clientRequestId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1576,7 +1576,7 @@
         "avatarAttachmentId": {
           "anyOf": [
             {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             {
               "type": "null"
@@ -1592,7 +1592,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1621,7 +1621,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1635,7 +1635,7 @@
         "userIds": {
           "type": "array",
           "items": {
-            "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+            "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
           },
           "minItems": 1,
           "maxItems": 99,
@@ -1651,7 +1651,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1679,10 +1679,10 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "userId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1695,10 +1695,10 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "userId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1711,7 +1711,7 @@
       "type": "object",
       "properties": {
         "userId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1723,7 +1723,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1741,7 +1741,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1770,7 +1770,7 @@
           "maxItems": 10
         },
         "clientMessageId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1784,7 +1784,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1796,7 +1796,7 @@
       "type": "object",
       "properties": {
         "pollId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1808,7 +1808,7 @@
       "type": "object",
       "properties": {
         "optionId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1820,7 +1820,7 @@
       "type": "object",
       "properties": {
         "pollId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1838,7 +1838,7 @@
       "type": "object",
       "properties": {
         "pollId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1850,7 +1850,7 @@
       "type": "object",
       "properties": {
         "conversationId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         },
         "mode": {
           "type": "string",
@@ -1860,7 +1860,7 @@
           ]
         },
         "clientRequestId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1884,7 +1884,7 @@
           "default": 30
         },
         "conversationId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [],
@@ -1894,7 +1894,7 @@
       "type": "object",
       "properties": {
         "callId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1912,7 +1912,7 @@
       "type": "object",
       "properties": {
         "callId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1930,7 +1930,7 @@
       "type": "object",
       "properties": {
         "callId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1948,7 +1948,7 @@
       "type": "object",
       "properties": {
         "callId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -1976,7 +1976,7 @@
       "type": "object",
       "properties": {
         "callId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -2004,7 +2004,7 @@
       "type": "object",
       "properties": {
         "callId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -2016,7 +2016,7 @@
       "type": "object",
       "properties": {
         "callId": {
-          "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+          "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
         }
       },
       "required": [
@@ -2034,13 +2034,13 @@
               "minLength": 1
             },
             "signalId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "callId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "negotiationId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "type": {
               "type": "string",
@@ -2073,13 +2073,13 @@
               "minLength": 1
             },
             "signalId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "callId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "negotiationId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "type": {
               "const": "ICE"
@@ -2143,7 +2143,7 @@
           "type": "object",
           "properties": {
             "eventId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "version": {
               "const": 1
@@ -2152,12 +2152,12 @@
               "const": "conversation.updated"
             },
             "occurredAt": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             "conversationId": {
               "anyOf": [
                 {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 {
                   "type": "null"
@@ -2168,7 +2168,7 @@
               "type": "object",
               "properties": {
                 "conversationId": {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 }
               },
               "required": [
@@ -2191,7 +2191,7 @@
           "type": "object",
           "properties": {
             "eventId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "version": {
               "const": 1
@@ -2200,12 +2200,12 @@
               "const": "membership.changed"
             },
             "occurredAt": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             "conversationId": {
               "anyOf": [
                 {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 {
                   "type": "null"
@@ -2216,10 +2216,10 @@
               "type": "object",
               "properties": {
                 "conversationId": {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 "userId": {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 "action": {
                   "type": "string",
@@ -2252,7 +2252,7 @@
           "type": "object",
           "properties": {
             "eventId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "version": {
               "const": 1
@@ -2261,12 +2261,12 @@
               "const": "poll.updated"
             },
             "occurredAt": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             "conversationId": {
               "anyOf": [
                 {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 {
                   "type": "null"
@@ -2277,7 +2277,7 @@
               "type": "object",
               "properties": {
                 "pollId": {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 "version": {
                   "type": "integer",
@@ -2306,7 +2306,7 @@
           "type": "object",
           "properties": {
             "eventId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "version": {
               "const": 1
@@ -2315,12 +2315,12 @@
               "const": "session.revoked"
             },
             "occurredAt": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             "conversationId": {
               "anyOf": [
                 {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 {
                   "type": "null"
@@ -2331,7 +2331,7 @@
               "type": "object",
               "properties": {
                 "sessionId": {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 }
               },
               "required": [
@@ -2354,7 +2354,7 @@
           "type": "object",
           "properties": {
             "eventId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "version": {
               "const": 1
@@ -2363,12 +2363,12 @@
               "const": "call.invited"
             },
             "occurredAt": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             "conversationId": {
               "anyOf": [
                 {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 {
                   "type": "null"
@@ -2379,7 +2379,7 @@
               "type": "object",
               "properties": {
                 "callId": {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 "version": {
                   "type": "integer",
@@ -2408,7 +2408,7 @@
           "type": "object",
           "properties": {
             "eventId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "version": {
               "const": 1
@@ -2417,12 +2417,12 @@
               "const": "call.updated"
             },
             "occurredAt": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             "conversationId": {
               "anyOf": [
                 {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 {
                   "type": "null"
@@ -2433,7 +2433,7 @@
               "type": "object",
               "properties": {
                 "callId": {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 "version": {
                   "type": "integer",
@@ -2462,7 +2462,7 @@
           "type": "object",
           "properties": {
             "eventId": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
             },
             "version": {
               "const": 1
@@ -2471,12 +2471,12 @@
               "const": "call.signal"
             },
             "occurredAt": {
-              "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/Timestamp"
+              "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
             },
             "conversationId": {
               "anyOf": [
                 {
-                  "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                  "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                 },
                 {
                   "type": "null"
@@ -2489,13 +2489,13 @@
                   "type": "object",
                   "properties": {
                     "signalId": {
-                      "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                      "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                     },
                     "callId": {
-                      "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                      "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                     },
                     "negotiationId": {
-                      "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                      "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                     },
                     "type": {
                       "type": "string",
@@ -2510,7 +2510,7 @@
                       "maxLength": 65536
                     },
                     "fromUserId": {
-                      "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                      "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                     }
                   },
                   "required": [
@@ -2527,13 +2527,13 @@
                   "type": "object",
                   "properties": {
                     "signalId": {
-                      "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                      "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                     },
                     "callId": {
-                      "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                      "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                     },
                     "negotiationId": {
-                      "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                      "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                     },
                     "type": {
                       "const": "ICE"
@@ -2578,7 +2578,7 @@
                       "additionalProperties": false
                     },
                     "fromUserId": {
-                      "$ref": "https://chianv.local/contracts/common/schema.json#/$defs/UUID"
+                      "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/UUID"
                     }
                   },
                   "required": [

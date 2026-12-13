@@ -12,7 +12,7 @@ import type { CallService } from './service.js';
 
 export async function createCallSignaling(calls:CallService):Promise<CallSignalingPort> {
   const spec=await loadSpecification(),ajv=new Ajv({strict:false});addFormats.default(ajv);ajv.addSchema(spec.common);ajv.addSchema(spec.domain);
-  const validate=ajv.compile({$ref:'https://chianv.local/contracts/domain/schema.json#/$defs/CallSignal'});
+  const validate=ajv.compile({$ref:'https://contracts.androidmessageapp.local/contracts/domain/schema.json#/$defs/CallSignal'});
   return {async authorizeAndRoute(actor:ActorSession,signal:CallSignal) {
     if(!validate(signal))throw new AppError(422,'VALIDATION_ERROR','Signal schema không hợp lệ');
     if(('sdp' in signal && Buffer.byteLength(signal.sdp??'','utf8')>65536)||('candidate' in signal && Buffer.byteLength(signal.candidate?.candidate??'','utf8')>4096))throw new AppError(422,'VALIDATION_ERROR','Signal vượt giới hạn byte');

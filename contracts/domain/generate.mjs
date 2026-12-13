@@ -1,8 +1,8 @@
 // Nguồn đặc tả Mốc 0, sinh JSON Schema/OpenAPI/fixture. Không sinh implementation nghiệp vụ.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-const commonId = 'https://chianv.local/contracts/common/schema.json';
-const domainId = 'https://chianv.local/contracts/domain/schema.json';
+const commonId = 'https://contracts.androidmessageapp.local/contracts/common/schema.json';
+const domainId = 'https://contracts.androidmessageapp.local/contracts/domain/schema.json';
 const str = (maxLength, minLength = 1) => ({ type: 'string', minLength, ...(maxLength ? { maxLength } : {}) });
 const text = max => ({ ...str(max), pattern: '\\S' });
 const enumeration = (...values) => ({ type: 'string', enum: values });

@@ -1,10 +1,10 @@
-name: chianv-n1
+name: android-app-server
 services:
   postgres:
     image: postgres:17.7-alpine
     environment:
-      POSTGRES_DB: chianv_n1_dev
-      POSTGRES_USER: chianv_n1
+      POSTGRES_DB: messaging_dev
+      POSTGRES_USER: messaging_owner
       POSTGRES_PASSWORD: ${N1_DB_PASSWORD:?Set N1_DB_PASSWORD in a local env file}
     ports:
       - "127.0.0.1:54311:5432"
@@ -12,7 +12,7 @@ services:
       - n1-postgres:/var/lib/postgresql/data
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-n1-test.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U chianv_n1 -d chianv_n1_dev"]
+      test: ["CMD-SHELL", "pg_isready -U messaging_owner -d messaging_dev"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -22,7 +22,7 @@ services:
       context: ..
       dockerfile: server/Dockerfile
     environment:
-      DATABASE_URL: postgresql://chianv_n1:${N1_DB_PASSWORD}@postgres:5432/chianv_n1_dev
+      DATABASE_URL: postgresql://messaging_owner:${N1_DB_PASSWORD}@postgres:5432/messaging_dev
       ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET}
       HOST: 0.0.0.0
       PORT: 3101

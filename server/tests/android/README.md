@@ -3,7 +3,7 @@
 Run from `server/` after `npm run deps:ci`. Requires Node 24, OpenSSL on PATH,
 the configured Android SDK/JDK, and a running disposable emulator. Set
 `ANDROID_SERIAL` to its adb serial and `TEST_DATABASE_URL` to a PostgreSQL admin
-connection targeting `chianv_n1_test` or `chianv_server_test`. Keep credentials
+connection targeting `messaging_test` or `messaging_server_test`. Keep credentials
 outside the repository. The shared database harness creates, migrates and drops
 only its own UUID-named database; it never resets the named base database.
 

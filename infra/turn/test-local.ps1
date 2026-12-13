@@ -15,7 +15,7 @@
   This is local protocol evidence only. It is not a WebRTC selected candidate
   pair, not two physical networks, not a public VPS and not Internet acceptance.
 
-  Safe defaults: only exact names under chianv-turn-test-* are created or
+  Safe defaults: only exact names under android-app-server-turn-test-* are created or
   removed. No prune, no global cleanup, no host port publishing. If a named
   resource already exists the script aborts instead of deleting it.
 
@@ -40,9 +40,9 @@ $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $WorkDir = Join-Path $RepoRoot '.git\codex-orchestrator\turn'
 $ConfigPath = Join-Path $WorkDir 'turnserver.conf'
 $SecretPath = Join-Path $WorkDir 'authsecret'
-$NetworkName = 'chianv-turn-test-net'
-$ServerName = 'chianv-turn-test-server'
-$ClientNameRoot = 'chianv-turn-test-client'
+$NetworkName = 'android-app-server-turn-test-net'
+$ServerName = 'android-app-server-turn-test-server'
+$ClientNameRoot = 'android-app-server-turn-test-client'
 $Realm = 'turn.test.invalid'
 $RunId = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 $StartedAt = Get-Date
@@ -289,7 +289,7 @@ log-file=stdout
         }
     }
     if ($CreatedNetwork -or $CreatedServer) {
-        if ($script:Failures.Count -eq 0) { Write-Step 'cleanup' 'PASS' 'removed only chianv-turn-test-* resources' }
+        if ($script:Failures.Count -eq 0) { Write-Step 'cleanup' 'PASS' 'removed only android-app-server-turn-test-* resources' }
     }
 }
 
