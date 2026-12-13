@@ -1,9 +1,9 @@
-package com.example.androidmessageapp.feature.n4;
+package com.example.androidmessageapp.shell.n4;
 
 import android.content.Context;
 import android.content.Intent;
 import com.example.androidmessageapp.foundation.contracts.*;
-import com.example.androidmessageapp.feature.n4.ui.N4Activity;
+import com.example.androidmessageapp.shell.n4.ui.N4Activity;
 import com.example.androidmessageapp.feature.conversations.ConversationsRuntime;
 import com.example.androidmessageapp.feature.calls.CallsRuntime;
 import java.util.EnumSet;

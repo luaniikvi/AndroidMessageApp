@@ -9,7 +9,7 @@ import com.example.androidmessageapp.foundation.ui.R;
 import com.example.androidmessageapp.foundation.ui.databinding.N4ListScreenBinding;
 import com.example.androidmessageapp.foundation.contracts.*;
 import com.example.androidmessageapp.feature.n4.*;
-import com.example.androidmessageapp.feature.n4.ui.*;
+import com.example.androidmessageapp.shell.n4.ui.*;
 import org.json.JSONObject;
 import java.io.*;
 import java.util.*;

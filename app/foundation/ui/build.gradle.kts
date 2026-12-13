@@ -13,6 +13,7 @@ android {
 }
 dependencies {
     api(project(":foundation:n4"))
+    api(libs.lifecycle.viewmodel)
     api("androidx.appcompat:appcompat:1.8.0")
     api("androidx.activity:activity-ktx:1.13.0")
     api("com.google.android.material:material:1.14.0")

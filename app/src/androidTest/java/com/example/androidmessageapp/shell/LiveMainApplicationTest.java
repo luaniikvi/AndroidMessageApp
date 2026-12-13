@@ -141,7 +141,7 @@ public class LiveMainApplicationTest {
         assertFalse("Harness requires clean install", app.sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
             login();
-            Activity list = screen(com.example.androidmessageapp.feature.n4.ui.N4Activity.class);
+            Activity list = screen(com.example.androidmessageapp.shell.n4.ui.N4Activity.class);
             RecyclerView rows = (RecyclerView) view(list, com.example.androidmessageapp.foundation.ui.R.id.list);
             long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
             AtomicReference<View> row = new AtomicReference<>();
@@ -172,7 +172,7 @@ public class LiveMainApplicationTest {
             assertTrue("Send did not clear composer", sent.get());
             harness("peer-send"); received(chat, "Peer live message");
             harness("socket-outage"); received(chat, "Peer reconnect message");
-            back(chat); screen(com.example.androidmessageapp.feature.n4.ui.N4Activity.class); back(list);
+            back(chat); screen(com.example.androidmessageapp.shell.n4.ui.N4Activity.class); back(list);
             Activity shell = screen(ShellActivity.class);
             click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_profile);
             Activity profile = screen(IdentityRouteActivity.class);
@@ -195,7 +195,7 @@ public class LiveMainApplicationTest {
             click(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_logout);
             view(shell, com.example.androidmessageapp.foundation.ui.R.id.n4_shell_auth);
             assertFalse(app.sessionStore().snapshot().authenticated);
-            login(); screen(com.example.androidmessageapp.feature.n4.ui.N4Activity.class);
+            login(); screen(com.example.androidmessageapp.shell.n4.ui.N4Activity.class);
         } finally {
             app.sessionStore().clear();
         }
@@ -213,7 +213,7 @@ public class LiveMainApplicationTest {
         assertFalse(app().sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
             login();
-            back(screen(com.example.androidmessageapp.feature.n4.ui.N4Activity.class));
+            back(screen(com.example.androidmessageapp.shell.n4.ui.N4Activity.class));
             ready();
             assertTrue(marker().edit().putInt("pid", android.os.Process.myPid())
                     .putString("sid", app().sessionStore().sessionId())

@@ -2,6 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity android:name="com.example.androidmessageapp.shell.ShellActivity" android:exported="false" />
-        <activity android:name="com.example.androidmessageapp.feature.n4.ui.N4Activity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.example.androidmessageapp.shell.n4.ui.N4Activity" android:exported="false" android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

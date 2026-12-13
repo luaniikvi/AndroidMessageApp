@@ -1,4 +1,4 @@
-package com.example.androidmessageapp.feature.n4.ui;
+package com.example.androidmessageapp.shell.n4.ui;
 
 import android.content.*;
 import android.os.Bundle;
@@ -9,7 +9,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.androidmessageapp.foundation.ui.R;
 import com.example.androidmessageapp.foundation.ui.databinding.N4ListScreenBinding;
 import com.example.androidmessageapp.foundation.contracts.Route;
-import com.example.androidmessageapp.feature.n4.*;
+import com.example.androidmessageapp.feature.n4.ui.N4Screen;
+import com.example.androidmessageapp.feature.n4.ui.Ui;
+import com.example.androidmessageapp.shell.n4.*;
 import com.example.androidmessageapp.feature.conversations.ui.ConversationsScreen;
 import com.example.androidmessageapp.feature.groups.ui.GroupScreen;
 import com.example.androidmessageapp.feature.polls.ui.*;

@@ -9,7 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.androidmessageapp.foundation.contracts.Route;
 import com.example.androidmessageapp.feature.n4.*;
 import com.example.androidmessageapp.feature.n4.demo.N4DemoActivity;
-import com.example.androidmessageapp.feature.n4.ui.N4Activity;
+import com.example.androidmessageapp.shell.n4.ui.N4Activity;
 import com.example.androidmessageapp.foundation.ui.databinding.N4OptionInputBinding;
 import com.example.androidmessageapp.foundation.ui.databinding.N4FormScreenBinding;
 import com.example.androidmessageapp.foundation.ui.R;

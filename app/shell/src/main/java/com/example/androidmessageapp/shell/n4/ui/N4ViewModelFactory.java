@@ -1,11 +1,11 @@
-package com.example.androidmessageapp.feature.n4.ui;
+package com.example.androidmessageapp.shell.n4.ui;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.*;
 import androidx.savedstate.SavedStateRegistryOwner;
 import androidx.lifecycle.viewmodel.CreationExtras;
 import com.example.androidmessageapp.foundation.contracts.Route;
-import com.example.androidmessageapp.feature.n4.N4Graph;
+import com.example.androidmessageapp.shell.n4.N4Graph;
 import com.example.androidmessageapp.feature.conversations.ui.ConversationsViewModel;
 import com.example.androidmessageapp.feature.groups.ui.*;
 import com.example.androidmessageapp.feature.polls.ui.*;

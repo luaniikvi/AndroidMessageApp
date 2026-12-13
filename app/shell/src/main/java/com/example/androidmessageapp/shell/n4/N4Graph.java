@@ -1,4 +1,4 @@
-package com.example.androidmessageapp.feature.n4;
+package com.example.androidmessageapp.shell.n4;
 
 import android.content.Context;
 import android.content.Intent;
@@ -17,8 +17,8 @@ import com.example.androidmessageapp.feature.conversations.ConversationsHost;
 import com.example.androidmessageapp.feature.conversations.ConversationsRuntime;
 import com.example.androidmessageapp.feature.calls.CallsHost;
 import com.example.androidmessageapp.feature.calls.CallsRuntime;
-import com.example.androidmessageapp.feature.n4.ui.N4Activity;
-import com.example.androidmessageapp.feature.n4.ui.N4ViewModelFactory;
+import com.example.androidmessageapp.shell.n4.ui.N4Activity;
+import com.example.androidmessageapp.shell.n4.ui.N4ViewModelFactory;
 import com.example.androidmessageapp.feature.groups.data.*;
 import com.example.androidmessageapp.feature.n4.core.InputRules;
 import com.example.androidmessageapp.feature.n4.data.*;
