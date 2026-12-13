@@ -25,10 +25,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Install pinned Android SDK
         run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
-      - name: Build app shell and all demos; lint and test every Android module
-        run: bash gradlew :app:assembleDebug :app:assembleRelease :demo:identity:assembleDebug :demo:conversations:assembleDebug :demo:chat:assembleDebug lint testDebugUnitTest --max-workers=2 --console=plain
+      - name: Build the app and every production module; lint and test all of them
+        run: bash gradlew :app:assembleDebug :app:assembleRelease lint testDebugUnitTest --max-workers=2 --console=plain
       - name: Compile N4 device regressions
-        run: bash gradlew :demo:conversations:assembleDebugAndroidTest --max-workers=2 --console=plain
+        run: bash gradlew :app:assembleDebugAndroidTest --max-workers=2 --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -60,12 +60,12 @@ jobs:
           api-level: 34
           arch: x86_64
           disable-animations: true
-          script: bash gradlew :demo:conversations:connectedDebugAndroidTest --max-workers=2 --console=plain
+          script: bash gradlew :app:connectedDebugAndroidTest --max-workers=2 --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: n4-device-reports
-          path: android/demo/conversations/build/reports/androidTests/
+          path: app/build/reports/androidTests/
 
   android-main-apk:
     runs-on: ubuntu-latest
