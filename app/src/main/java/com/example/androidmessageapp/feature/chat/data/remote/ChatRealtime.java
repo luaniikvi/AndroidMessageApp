@@ -294,16 +294,18 @@ public final class ChatRealtime implements AutoCloseable {
             return;
         }
         Room room = rooms.get(event.conversationId);
-        if (room == null) return;
         if (event.data instanceof Membership) {
             Membership member = (Membership) event.data;
             if (scope.userId.equals(member.userId) && member.action == Membership.Action.REMOVED) {
-                revoke(room, new ChatFailure("ACCESS_DENIED")); return;
+                if (room == null) repository.revokeConversation(scope, event.conversationId);
+                else revoke(room, new ChatFailure("ACCESS_DENIED"));
+                return;
             }
+            if (room == null) return;
             request(room, cb -> http.conversation(scope, room.chat.id, cb), (Boolean ok) -> {
                 if (!ok) throw new IllegalArgumentException("Invalid metadata ACK");
             });
-        } else if (!room.subscribed || room.surfaces.isEmpty()) return;
+        } else if (room == null || !room.subscribed || room.surfaces.isEmpty()) return;
         else if (event.data instanceof Message) {
             ChatMessage message = ((Message) event.data).message;
             if (room.chat.id.equals(message.conversationId)) {

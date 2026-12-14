@@ -30,6 +30,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     }
     private Actions actions;
     private String selfUserId = "";
+    private List<MessageRow> submittedRows = java.util.Collections.emptyList();
     ChatMessageAdapter() {
         super(new DiffUtil.ItemCallback<MessageRow>() {
             @Override public boolean areItemsTheSame(@NonNull MessageRow a, @NonNull MessageRow b) {
@@ -41,6 +42,24 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         });
     }
     void setActions(Actions actions) { this.actions = actions; }
+    boolean hasSameRows(List<MessageRow> rows) {
+        if (submittedRows.size() != rows.size()) return false;
+        for (int i = 0; i < rows.size(); i++) {
+            MessageRow old = submittedRows.get(i);
+            MessageRow next = rows.get(i);
+            if (!old.stableKey.equals(next.stableKey) || !same(old, next)) return false;
+        }
+        return true;
+    }
+
+    @Override public void submitList(List<MessageRow> rows, Runnable onCommit) {
+        submittedRows = rows;
+        super.submitList(rows, onCommit);
+    }
+
+    @Override public void submitList(List<MessageRow> rows) {
+        submitList(rows, null);
+    }
     void setSelfUserId(String selfUserId) { this.selfUserId = selfUserId == null ? "" : selfUserId; }
     int positionOf(String key) {
         List<MessageRow> rows = getCurrentList();

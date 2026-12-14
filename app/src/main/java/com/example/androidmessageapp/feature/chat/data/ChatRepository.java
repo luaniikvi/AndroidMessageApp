@@ -170,6 +170,7 @@ public final class ChatRepository implements AutoCloseable {
         private String draft = "";
         private boolean valid = true;
         private boolean historyLoaded;
+        private final Map<String, ChatMessage> cachedMessages = new LinkedHashMap<>();
         private String olderCursor;
         private RequestSlot<MessagePage> historyRequest;
         private ChatFailure historyFailure;
@@ -222,20 +223,18 @@ public final class ChatRepository implements AutoCloseable {
                 com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Snapshot value) {
             synchronized (ChatRepository.this) {
                 if (!active() || value == null) return;
-                // Fresh server rows always win: recovery only fills gaps, never overwrites.
-                if (!historyLoaded) {
-                    ArrayList<ChatMessage> recovered = new ArrayList<>();
-                    for (com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message message
-                            : value.history) {
-                        recovered.add(toChatMessage(message));
-                    }
-                    if (!recovered.isEmpty()) ledger.merge(recovered);
+                // Legacy snapshots lack the full server revision and receipt cohort.
+                for (com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message message
+                        : value.history) {
+                    if (ledger.byId(message.id) == null) cachedMessages.put(message.id, toChatMessage(message));
                 }
                 if (draft.isEmpty() && !value.draft.isEmpty()) draft = value.draft;
                 for (com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Command command
                         : value.pending) {
                     if (outbox.containsKey(command.clientMessageId)
                             || fileOutbox.containsKey(command.clientMessageId)) continue;
+                    if (ledger.ordered().stream().anyMatch(message -> scope.userId.equals(message.senderId)
+                            && command.clientMessageId.equals(message.clientMessageId))) continue;
                     if (command.kind == com.example.androidmessageapp.feature.chat.data.offline
                             .OfflineChatStore.Kind.TEXT) {
                         outbox.put(command.clientMessageId, new Outgoing(new SendTextRequest(
@@ -297,7 +296,10 @@ public final class ChatRepository implements AutoCloseable {
                     return ChatSnapshot.inactive();
                 }
                 List<MessageRow> rows = new ArrayList<>();
-                for (ChatMessage message : ledger.ordered()) {
+                List<ChatMessage> messages = new ArrayList<>(cachedMessages.values());
+                messages.addAll(ledger.ordered());
+                messages.sort(Comparator.comparingLong(message -> message.seq));
+                for (ChatMessage message : messages) {
                     rows.add(MessageRow.sent(message));
                 }
                 for (Outgoing outgoing : outbox.values()) {
@@ -770,6 +772,7 @@ public final class ChatRepository implements AutoCloseable {
         private void merge(List<ChatMessage> incoming) {
             ledger.merge(incoming);
             for (ChatMessage message : incoming) {
+                cachedMessages.remove(message.id);
                 if (scope.userId.equals(message.senderId)) {
                     Outgoing outgoing = outbox.remove(message.clientMessageId);
                     if (outgoing != null && outgoing.requestSlot != null) {
@@ -793,17 +796,8 @@ public final class ChatRepository implements AutoCloseable {
                     new ArrayList<>();
             for (ChatMessage message : incoming) {
                 com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message row =
-                        com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message.of(message);
+                        com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message.of(ledger.byId(message.id));
                 if (row != null) rows.add(row);
-                if (scope.userId.equals(message.senderId)) {
-                    offline.acknowledge(key, message.clientMessageId,
-                            new com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Callback<
-                                    Void>() {
-                                @Override public void onSuccess(Void ignored) { }
-                                @Override public void onFailure(com.example.androidmessageapp.feature.chat.data
-                                        .offline.OfflineChatStore.Failure failure) { }
-                            });
-                }
             }
             if (rows.isEmpty()) return;
             offline.cache(key, rows, new com.example.androidmessageapp.feature.chat.data.offline
@@ -834,6 +828,7 @@ public final class ChatRepository implements AutoCloseable {
                 request.cancel();
             }
             ledger = new MessageLedger(id);
+            cachedMessages.clear();
             outbox.clear();
             fileOutbox.clear();
             searchIds.clear();

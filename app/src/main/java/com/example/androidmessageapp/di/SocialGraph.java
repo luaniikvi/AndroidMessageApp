@@ -61,7 +61,11 @@ public final class SocialGraph implements AutoCloseable, ConversationsHost, Call
         this.attachments = attachments; this.people = people;
         Handler main = new Handler(Looper.getMainLooper());
         api = new SocialApi(transport, worker, main::post);
-        conversations = new ConversationRepository(api); groups = new GroupRepository(api, actorId);
+        java.net.URI endpoint = java.net.URI.create(com.example.androidmessageapp.BuildConfig.API_BASE_URL);
+        conversations = demo ? new ConversationRepository(api) : new ConversationRepository(api,
+                com.example.androidmessageapp.data.local.AppDatabase.getInstance(context).chatCacheDao(),
+                endpoint.getScheme() + "://" + endpoint.getRawAuthority(), actorId, worker);
+        groups = new GroupRepository(api, actorId);
         polls = new PollRepository(api); callRepository = new CallRepository(api); events = new SocialEvents(realtime, main::post);
         notifications = new CallNotifications(context);
         Context app = context.getApplicationContext();
@@ -78,7 +82,14 @@ public final class SocialGraph implements AutoCloseable, ConversationsHost, Call
             if (state == null || !state.authenticated || !actorId.equals(state.userId) || !initial.sessionId.equals(state.sessionId)) close();
         };
         connectionObserver = state -> { if (state == RealtimeClient.ConnectionState.CONNECTED) events.reconnect(); };
-        eventObserver = e -> { if (e != null && "session.revoked".equals(e.optString("type")) && initial.sessionId.equals(e.optJSONObject("data").optString("sessionId"))) close(); };
+        eventObserver = e -> {
+            if (e == null) return;
+            org.json.JSONObject data = e.optJSONObject("data");
+            if (data == null) return;
+            if ("session.revoked".equals(e.optString("type")) && initial.sessionId.equals(data.optString("sessionId"))) close();
+            if ("membership.changed".equals(e.optString("type")) && actorId.equals(data.optString("userId"))
+                    && "REMOVED".equals(data.optString("action"))) conversations.invalidateInbox();
+        };
         session.observeSession().observeForever(sessionObserver); realtime.connectionState().observeForever(connectionObserver); events.changes().observeForever(eventObserver);
     }
     public static SocialGraph integration(Context context, SessionProvider session, HttpTransport transport, RealtimeClient realtime,

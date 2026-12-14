@@ -1,5 +1,8 @@
 package com.example.androidmessageapp.feature.chat.data.offline;
 
+import com.example.androidmessageapp.data.local.AppDatabase;
+import com.example.androidmessageapp.data.local.dao.ChatCacheDao;
+import com.example.androidmessageapp.data.local.entity.ChatCacheEntity;
 import com.example.androidmessageapp.feature.chat.model.ChatValues;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -29,10 +32,8 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * App-private file store: one JSON snapshot per (server, user, conversation), written with
- * temp-file + fsync + atomic rename. Reads and writes run on the caller's io executor; callbacks
- * never run under the internal lock. Corruption is quarantined and surfaced, never silently
- * repaired into different content.
+ * Stores one versioned snapshot per (server, user, conversation). The Room-backed store
+ * imports an existing file on first read. Callbacks run outside the storage lock.
  */
 public final class FileOfflineChatStore implements OfflineChatStore {
     private static final int VERSION = 1;
@@ -40,12 +41,21 @@ public final class FileOfflineChatStore implements OfflineChatStore {
 
     private final File root;
     private final Executor io;
+    private final ChatCacheDao room;
     private final Object lock = new Object();
     private final AtomicBoolean closed = new AtomicBoolean();
+    private final AtomicBoolean closing = new AtomicBoolean();
 
     public FileOfflineChatStore(File root, Executor io) {
         this.root = Objects.requireNonNull(root);
         this.io = Objects.requireNonNull(io);
+        this.room = null;
+    }
+
+    public FileOfflineChatStore(File legacyRoot, AppDatabase database) {
+        this.root = Objects.requireNonNull(legacyRoot);
+        this.room = database.chatCacheDao();
+        this.io = database.getTransactionExecutor();
     }
 
     @Override
@@ -120,6 +130,9 @@ public final class FileOfflineChatStore implements OfflineChatStore {
             for (Message message : messages) {
                 if (message == null) throw new Signal(Failure.INVALID_INPUT);
                 merged.put(message.id, message);
+                if (scope.userId.equals(message.senderId)) {
+                    state.pending.removeIf(command -> command.clientMessageId.equals(message.clientMessageId));
+                }
             }
             List<Message> ordered = new ArrayList<>(merged.values());
             ordered.sort(Comparator.comparingLong(message -> message.sequence));
@@ -155,7 +168,8 @@ public final class FileOfflineChatStore implements OfflineChatStore {
         Objects.requireNonNull(scope);
         submit(callback, () -> {
             File conversation = conversationDir(scope);
-            deleteTree(conversation);
+            if (conversation.exists() && !deleteTree(conversation)) throw new IOException("Conversation cache");
+            if (room != null) room.remove(scope.serverId, scope.userId, scope.conversationId);
             return null;
         });
     }
@@ -165,14 +179,18 @@ public final class FileOfflineChatStore implements OfflineChatStore {
         submit(callback, () -> {
             String server = Scope.server(serverId);
             String user = ChatValues.id(userId);
-            deleteTree(new File(new File(root, "server-" + hash(server)), "user-" + user));
+            File account = new File(new File(root, "server-" + hash(server)), "user-" + user);
+            if (account.exists() && !deleteTree(account)) throw new IOException("Account cache");
+            if (room != null) room.clearAccount(server, user);
             return null;
         });
     }
 
     @Override
     public void close() {
-        closed.set(true);
+        if (!closing.compareAndSet(false, true)) return;
+        if (room == null) closed.set(true);
+        else io.execute(() -> closed.set(true));
     }
 
     /** Visible for corrupt-store tests: the exact snapshot path for a scope. */
@@ -192,7 +210,7 @@ public final class FileOfflineChatStore implements OfflineChatStore {
 
     private <T> void submit(Callback<T> callback, Work<T> work) {
         Objects.requireNonNull(callback);
-        if (closed.get()) {
+        if (closing.get()) {
             callback.onFailure(Failure.CLOSED);
             return;
         }
@@ -232,10 +250,11 @@ public final class FileOfflineChatStore implements OfflineChatStore {
 
     private State read(Scope scope) throws IOException {
         File file = stateFile(scope);
-        if (!file.isFile()) return new State();
-        byte[] bytes = Files.readAllBytes(file.toPath());
+        String cached = room == null ? null : room.load(scope.serverId, scope.userId, scope.conversationId);
+        if (cached == null && !file.isFile()) return new State();
         try {
-            JSONObject root = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+            JSONObject root = new JSONObject(cached == null
+                    ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : cached);
             if (root.optInt("version", -1) != VERSION
                     || !scope.serverId.equals(root.optString("server", null))
                     || !scope.userId.equals(root.optString("user", null))
@@ -265,15 +284,26 @@ public final class FileOfflineChatStore implements OfflineChatStore {
                 state.history = new ArrayList<>(state.history.subList(
                         state.history.size() - MAX_HISTORY, state.history.size()));
             }
+            if (cached == null && room != null) write(scope, state);
             return state;
         } catch (JSONException | IllegalArgumentException exception) {
-            quarantine(file);
+            if (cached == null) quarantine(file);
             throw new Signal(Failure.CORRUPT_STORE);
         }
     }
 
     private void write(Scope scope, State state) throws IOException {
         File file = stateFile(scope);
+        if (room != null) {
+            try {
+                room.save(new ChatCacheEntity(scope.serverId, scope.userId, scope.conversationId,
+                        encode(scope, state).toString()));
+            } catch (JSONException invalid) {
+                throw new IOException("Unencodable snapshot", invalid);
+            }
+            Files.deleteIfExists(file.toPath());
+            return;
+        }
         File directory = file.getParentFile();
         if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) {
             throw new IOException("Unwritable store");

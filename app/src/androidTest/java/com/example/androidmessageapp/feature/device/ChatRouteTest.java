@@ -34,6 +34,14 @@ public class ChatRouteTest {
         assertFalse(launched[0].getBooleanExtra("bubble", false));
     }
 
+    @Test public void chatOpensInTheApplicationTask() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.pm.ActivityInfo info = context.getPackageManager().getActivityInfo(
+                ChatRoute.intent(context, UUID.randomUUID().toString()).getComponent(), 0);
+        assertEquals(android.content.pm.ActivityInfo.DOCUMENT_LAUNCH_NONE, info.documentLaunchMode);
+        assertEquals(info.applicationInfo.taskAffinity, info.taskAffinity);
+    }
+
     @Test public void wrongRouteNeverLaunches() {
         Context context = new ContextWrapper(InstrumentationRegistry.getInstrumentation().getTargetContext()) {
             @Override public Context getApplicationContext() { return this; }

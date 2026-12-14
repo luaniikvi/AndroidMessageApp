@@ -632,28 +632,35 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (!messageInput.getText().toString().equals(state.draft)) messageInput.setText(state.draft);
         if (!messageInput.hasFocus()) messageInput.setSelection(messageInput.length());
         List<MessageRow> rows = state.searchQuery.isEmpty() ? state.messages : searchRows(state);
+        if (!adapter.hasSameRows(rows)) updateMessageList(rows);
+        renderStatus(state);
+        if (pinsList.getVisibility() == View.VISIBLE) renderPins(state);
+    }
+
+    private void updateMessageList(List<MessageRow> rows) {
         int first = layoutManager.findFirstVisibleItemPosition();
         int offset = 0;
         String anchor = null;
         View firstView = layoutManager.findViewByPosition(first);
         if (firstView != null && first >= 0 && first < adapter.getCurrentList().size()) {
             anchor = adapter.getCurrentList().get(first).stableKey;
-            offset = firstView.getTop();
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            layoutManager.getDecoratedBoundsWithMargins(firstView, bounds);
+            offset = bounds.top - list.getPaddingTop();
         }
         String preservedAnchor = anchor;
         int preservedOffset = offset;
         adapter.submitList(rows, () -> {
             if (closed) return;
-            if (firstRender && !rows.isEmpty()) list.scrollToPosition(rows.size() - 1);
-            else if (preservedAnchor != null) {
+            if (firstRender && !rows.isEmpty()) {
+                firstRender = false;
+                list.scrollToPosition(rows.size() - 1);
+            } else if (preservedAnchor != null) {
                 int position = adapter.positionOf(preservedAnchor);
                 if (position >= 0) layoutManager.scrollToPositionWithOffset(position, preservedOffset);
             }
-            firstRender = false;
             publishVisibleRows();
         });
-        renderStatus(state);
-        if (pinsList.getVisibility() == View.VISIBLE) renderPins(state);
     }
 
     /** Offline is always retryable; a denied/failed room is retried only when transient. */

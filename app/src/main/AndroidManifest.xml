@@ -30,7 +30,7 @@
         <service android:name="com.example.androidmessageapp.feature.calls.platform.CallService" android:exported="false" android:foregroundServiceType="microphone|camera" />
         <activity android:name="com.example.androidmessageapp.feature.conversations.groups.ui.CreateGroupActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name="com.example.androidmessageapp.feature.device.ui.DeviceSettingsActivity" android:exported="false" />
-        <activity android:name="com.example.androidmessageapp.feature.device.ui.DeviceChatActivity" android:exported="false" android:resizeableActivity="true" android:allowEmbedded="true" android:documentLaunchMode="always" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.example.androidmessageapp.feature.device.ui.DeviceChatActivity" android:exported="false" android:resizeableActivity="true" android:allowEmbedded="true" android:windowSoftInputMode="adjustResize" />
         <activity android:name="com.example.androidmessageapp.feature.identity.IdentityRouteActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name="com.example.androidmessageapp.navigation.SocialActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
     </application>

@@ -82,10 +82,11 @@ public class LegacyCredentialMigrationAndroidTest {
             old.execSQL("INSERT INTO friend_requests VALUES ('request','bob','alice','PENDING',789)");
             helper.close();
             upgraded = Room.databaseBuilder(context, AppDatabase.class, name)
-                    .addMigrations(LegacyCredentialMigration.FROM_1_TO_2).build();
+                    .addMigrations(LegacyCredentialMigration.FROM_1_TO_2,
+                            LegacyCredentialMigration.FROM_2_TO_3).build();
             SupportSQLiteDatabase db = upgraded.getOpenHelper().getWritableDatabase();
             LegacyCredentialMigration.truncateJournal(db);
-            assertEquals(2, db.getVersion());
+            assertEquals(3, db.getVersion());
             assertEquals("alice|alice@example.invalid|Alice;bob|bob@example.invalid|Bob", rows(db, "SELECT id,email,name FROM users ORDER BY id"));
             assertEquals("room|Retained room|GROUP", rows(db, "SELECT * FROM conversations"));
             assertEquals("message|alice|room|Retained message|123", rows(db, "SELECT * FROM messages"));

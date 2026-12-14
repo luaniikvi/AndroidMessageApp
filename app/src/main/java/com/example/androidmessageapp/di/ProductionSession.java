@@ -2,6 +2,8 @@ package com.example.androidmessageapp.di;
 
 import android.content.Context;
 import android.os.Looper;
+import com.example.androidmessageapp.data.local.AppDatabase;
+import com.example.androidmessageapp.feature.chat.data.offline.FileOfflineChatStore;
 import com.example.androidmessageapp.feature.chat.data.ChatSession;
 import com.example.androidmessageapp.feature.chat.ui.HostedChatSurfaceFactory;
 import com.example.androidmessageapp.feature.conversations.groups.data.HttpPeopleSource;
@@ -44,7 +46,8 @@ public final class ProductionSession implements AutoCloseable {
             people = new HttpPeopleSource(peopleApi);
             avatars = new AvatarGateway(context, api, sessions);
             try { chat = ChatSession.open(sessions, api, io, main, Clock.systemUTC(),
-                    new java.io.File(context.getApplicationContext().getNoBackupFilesDir(), "chat-offline")); }
+                    new FileOfflineChatStore(new java.io.File(context.getNoBackupFilesDir(), "chat-offline"),
+                            AppDatabase.getInstance(context))); }
             catch (RuntimeException failure) {
                 peopleApi.close(); avatars.close(); throw failure;
             }

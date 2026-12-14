@@ -8,6 +8,7 @@ import com.example.androidmessageapp.feature.chat.data.remote.SessionChatSocket;
 import com.example.androidmessageapp.core.network.HttpApi;
 import com.example.androidmessageapp.core.network.HttpTransportAdapter;
 import com.example.androidmessageapp.core.network.SessionStore;
+import com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,7 +35,7 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
     private final HttpChatApi http;
     private final HttpAttachmentApi attachments;
     private final SessionChatSocket socket;
-    private final com.example.androidmessageapp.feature.chat.data.offline.FileOfflineChatStore offline;
+    private final OfflineChatStore offline;
     public final ChatRepository repository;
     public final SessionScope scope;
     public final ChatRealtime realtime;
@@ -47,10 +48,9 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
         return open(store, api, io, main, clock, null);
     }
 
-    /** Same graph, plus a durable per-account cache root (an app-private directory). A null
-     * root keeps the previous RAM-only behaviour, which tests and the demo rely on. */
+    /** Same graph, with an optional durable per-account store. */
     public static ChatSession open(SessionStore store, HttpApi api, Executor io,
-            Executor main, Clock clock, java.io.File offlineRoot) {
+            Executor main, Clock clock, OfflineChatStore offline) {
         Objects.requireNonNull(store); Objects.requireNonNull(api);
         Objects.requireNonNull(io); Objects.requireNonNull(main); Objects.requireNonNull(clock);
         api.sessionOrigin(store); // Reject mismatched HTTP/socket identities even on reuse.
@@ -63,7 +63,7 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
                     throw new IllegalStateException("Chat session disposal required");
                 return value;
             }
-            value = new ChatSession(store, api, io, main, clock, offlineRoot);
+            value = new ChatSession(store, api, io, main, clock, offline);
             ACTIVE.put(store, value);
             store.addCleanup(value.cleanup);
         }
@@ -78,12 +78,10 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
     }
 
     private ChatSession(SessionStore store, HttpApi api, Executor io, Executor main, Clock clock,
-            java.io.File offlineRoot) {
+            OfflineChatStore offline) {
         this.store = store; this.network = api; identity = store.identityEpoch();
         http = new HttpChatApi(new HttpTransportAdapter(api).forCurrentSession(), clock);
-        // One application-private file store; each conversation owns a namespaced snapshot.
-        offline = offlineRoot == null ? null
-                : new com.example.androidmessageapp.feature.chat.data.offline.FileOfflineChatStore(offlineRoot, io);
+        this.offline = offline;
         repository = new ChatRepository(http, io, main, clock, offline,
                 api.sessionOrigin(store).toString());
         scope = repository.activateSession(store.userId());

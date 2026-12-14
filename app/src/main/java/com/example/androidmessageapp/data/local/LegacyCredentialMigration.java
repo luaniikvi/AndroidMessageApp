@@ -37,4 +37,11 @@ public final class LegacyCredentialMigration {
             }
         }
     };
+
+    public static final Migration FROM_2_TO_3 = new Migration(2, 3) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE chat_cache (serverId TEXT NOT NULL, userId TEXT NOT NULL, "
+                    + "cacheKey TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(serverId, userId, cacheKey))");
+        }
+    };
 }
