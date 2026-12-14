@@ -2,6 +2,7 @@ import { cp, mkdir, readdir } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const output = new URL('dist/', root);
+await cp(new URL('schema.sql', root), new URL('server/schema.sql', output));
 // Preserve source-relative imports, including gateway's Node 24 type-stripped signal.ts.
 for (const directory of ['messaging', 'realtime', 'push']) {
   const source = new URL(`src/${directory}/`, root);

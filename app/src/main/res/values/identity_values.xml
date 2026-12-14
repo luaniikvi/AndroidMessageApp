@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="id_accept">Chấp nhận</string>
+    <string name="id_accept">Đồng ý</string>
+    <string name="id_all">Tất cả</string>
+    <string name="id_requests">Yêu cầu</string>
+    <string name="id_no_requests">Bạn chưa có lời mời kết bạn nào.</string>
+    <string name="id_no_friends">Bạn chưa có bạn bè. Mở tab Tìm để gửi lời mời kết bạn.</string>
+    <string name="id_no_results">Không tìm thấy người dùng phù hợp.</string>
+    <string name="id_sent">Đã gửi lời mời</string>
+    <string name="id_already_friends">Đã là bạn bè</string>
+    <string name="id_received">Đã gửi lời mời cho bạn</string>
+    <string name="id_refresh">Làm mới</string>
+    <string name="id_cached">Đang hiển thị danh sách đã lưu. Kết nối mạng để cập nhật.</string>
+    <string name="id_username">Tên người dùng</string>
+    <string name="id_username_optional">Tên người dùng (không bắt buộc)</string>
+    <string name="id_username_hint">Dùng 3–30 chữ cái a–z, chữ số, dấu gạch dưới hoặc dấu chấm. Không bắt đầu bằng dấu chấm.</string>
+    <string name="id_invalid_query">Nhập từ 1 đến 100 ký tự để tìm kiếm.</string>
+    <string name="id_action_person">%1$s · %2$s</string>
     <string name="id_activity">Hiển thị trạng thái hoạt động</string>
     <string name="id_add">Gửi lời mời</string>
     <string name="id_auth_hint">Dùng tài khoản của bạn để tiếp tục.</string>
@@ -38,21 +53,19 @@
     <string name="id_outgoing">Đã gửi</string>
     <string name="id_password">Mật khẩu</string>
     <string name="id_password_change">Đổi mật khẩu</string>
-    <string name="id_people">Mọi người</string>
-    <string name="id_people_hint">Tìm người quen và quản lý kết nối của bạn.</string>
     <string name="id_privacy">Quyền riêng tư</string>
     <string name="id_profile">Hồ sơ</string>
-    <string name="id_query">Tên người dùng</string>
+    <string name="id_query">Tên người dùng hoặc tên hiển thị</string>
     <string name="id_rate">Quá nhiều yêu cầu. Vui lòng đợi trước khi thử lại.</string>
     <string name="id_register">Tạo tài khoản</string>
-    <string name="id_reject">Từ chối</string>
+    <string name="id_reject">Xóa</string>
     <string name="id_remove">Hủy kết bạn</string>
     <string name="id_reset">Quên mật khẩu</string>
     <string name="id_reset_success">Nếu email tồn tại, hướng dẫn đặt lại đã được gửi.</string>
     <string name="id_reset_token">Mã đặt lại từ email</string>
     <string name="id_retry">Thử lại</string>
     <string name="id_save">Lưu thay đổi</string>
-    <string name="id_search">Tìm người</string>
+    <string name="id_search">Tìm</string>
     <string name="id_self">Hồ sơ của tôi</string>
     <string name="id_settings">Cài đặt</string>
     <string name="id_success">Đã lưu thay đổi.</string>

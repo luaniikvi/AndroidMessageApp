@@ -64,14 +64,14 @@ npm run test:migrations
 npm run test:smoke:n1
 ```
 
-smoke:n1 chạy mọi *.integration.test.ts, coverage riêng trong TEMP, yêu cầu đủ46API có success thực và validateDTO; thiếu một API fail. Không thay test:smoke N2. Unit giữ auth/validation/rate/Tx/graph/policy/cursor; PostgreSQL provider bao phủ identity/social/group/poll/security/calls/races. FakeN2 có fail/deny/record/rollback; fake clock kiểm timeout nhanh.
+smoke:n1 chạy mọi *.integration.test.ts, coverage riêng trong TEMP, yêu cầu đủ46API có success thực và validateDTO; thiếu một API fail. Không thay test:smoke N2. Unit giữ auth/validation/rate/Tx/policy/cursor; PostgreSQL provider bao phủ identity/social/group/poll/security/calls/races. FakeN2 có fail/deny/record/rollback; fake clock kiểm timeout nhanh.
 
-Hiện58 unit/schema/auth subtests,6 PostgreSQL scenarios,3 migration scenarios, smoke46/46. Mỗi scenario gồm nhiều HTTP/assertion; không chứng minh WebRTC. Missing TEST_DATABASE_URL fail BLOCKED, không skip. Upgrade từ Git main thực và D_0001–4 có user/hash/member thật lên D_0005/6.
+`test:migrations` kiểm tra khởi tạo đồng thời, ràng buộc dữ liệu, chạy lại, checksum và rollback khi SQL lỗi. Các test PostgreSQL yêu cầu `TEST_DATABASE_URL`.
 
 ## Docker server
 
 ```powershell
-# Root; migrate trước, startup không tự migrate.
+# Khởi tạo schema trước khi bật server.
 docker compose --env-file infra/n1.local.env -f infra/compose.yml --profile server up -d --build server
 Invoke-RestMethod http://127.0.0.1:3101/health
 Invoke-RestMethod http://127.0.0.1:3101/ready
@@ -85,9 +85,9 @@ Production image không có demo/tests. Health là liveness, ready kiểmDB, kh�
 
 - Docker daemon unavailable: mở Docker Desktop/Linux engine; không xóa volume.
 - Port3101 bị dùng: dừng server cũ/service server, giữDB.
-- Migration checksum: không sửa migration cũ/xóa ledger; dùng D_0007trở đi qua review.
+- Nếu checksum khác hoặc DB dùng migration cũ, hãy dùng DB trống để thử [schema.sql](../../server/schema.sql).
 - 503N2/TURN: kiểm moduleURL/config; chọn demo:n1 có chủ đích, không tắt auth.
 - INVALID_CURSOR: cursor5phút gắn actor/query; tải trang đầu lại khi hết hạn.
 - ACTIVE hết30s: gateway chưa gọi signalingActivity heartbeat; media không thay heartbeat.
-- Candidate N1 hiện có 63 domain unit/provider tests, 6 PostgreSQL integration scenarios, 3 migration scenarios và smoke 46/46. Đây là số test cases, không phải tổng assertion hay coverage statement. Bộ test tích hợp N1+N2 chạy riêng trên PostgreSQL, xem `MERGE_VALIDATION_REPORT.md`. Không test nào chứng minh WebRTC media qua Internet. Thiếu TEST_DATABASE_URL phải fail BLOCKED, không skip. Upgrade từ main và từ D_0001–4 có user/hash/member thật lên D_0005/6.
+- Bộ test tích hợp N1+N2 chạy riêng trên PostgreSQL. Các test này chưa kiểm tra WebRTC qua Internet.
 - CI branch N1 chạy độc lập. Gate tích hợp chạy trên merge-group hoặc sau khi N1 và N2 cùng có mặt trên main; ownership PR vẫn cần rules tin cậy trong base. Báo cáo phân biệt PASS, BLOCKED và NOT RUN; không tắt gate để đổi trạng thái.

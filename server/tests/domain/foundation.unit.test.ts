@@ -5,7 +5,6 @@ import { createPool, runTransaction } from '../../src/foundation/db.js';
 import { loadConfig } from '../../src/foundation/config.js';
 import { hashPassword, verifyPassword, hashToken, newOpaqueToken } from '../../src/foundation/security.js';
 import { Authenticator } from '../../src/foundation/auth.js';
-import { orderMigrations, type Migration } from '../../src/foundation/migrations.js';
 import { assertOwnership } from '../../../scripts/db/ownership.js';
 import { ids } from '../../../scripts/db/demo.js';
 import { testConfig } from './test-host.js';
@@ -54,13 +53,6 @@ test('Tx commit flushes callbacks after release; rollback discards; callback fai
   }, () => {}));
   assert.deepEqual(trace, ['BEGIN', 'ROLLBACK', 'release']);
   assert.equal(await runTransaction(client,async tx=>{tx.afterCommit(()=>{throw new Error('transport failed');});return 'committed';},()=>{throw new Error('reporter failed');}),'committed');
-});
-const migration = (id: string, dependsOn: string[] = []): Migration => ({ id, dependsOn, checksum: id, sql: '' });
-test('migration graph detects duplicate/missing/cyclic dependencies and sorts deterministically', () => {
-  assert.deepEqual(orderMigrations([migration('B', ['A']), migration('A')]).map(item => item.id), ['A', 'B']);
-  assert.throws(() => orderMigrations([migration('A'), migration('A')]), /Duplicate/);
-  assert.throws(() => orderMigrations([migration('A', ['B'])]), /Missing/);
-  assert.throws(() => orderMigrations([migration('A', ['B']), migration('B', ['A'])]), /Cyclic/);
 });
 test('ownership rejects edits outside owner and unknown branch (including rename source)', () => {
   const rules = { version: 1, rules: [{ branches: ['akhoa'], paths: ['server/src/domain/**'] }] };

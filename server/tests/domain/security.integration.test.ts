@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 import { withTestDatabase } from './database-host.js';
-import { migrate, discoverMigrations } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { testConfig } from './test-host.js';
 import { runtimePorts } from './runtime-ports.js';
@@ -12,7 +10,6 @@ import type { Conversation, FriendRequest, Page, Poll, Session, UserPublic } fro
 
 test('M3 PostgreSQL adversarial security/concurrency/snapshot/rollback and missing production dependencies', async () => {
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(resolve('migrations')));
     let fake!: ReturnType<typeof runtimePorts>;
     const deliveries: { token: string }[] = [];
     const { app, access } = await createApp({ config: testConfig, database: db, logger: false, delivery: { async send(input) { deliveries.push(input); } },

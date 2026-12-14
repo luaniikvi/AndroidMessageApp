@@ -116,7 +116,7 @@ export async function runBackend(n1Only = false,
     const raw = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     const safe = raw.replace(/postgres(?:ql)?:\/\/[^\s]+/gi, '[redacted]');
     console.error(`Server startup failed: ${safe}`);
-    console.error('Verify environment, PostgreSQL and migrations.');
+    console.error('Verify environment, PostgreSQL and schema.sql.');
     // A failed boot must not linger with an open pool/listener: exit non-zero promptly so a
     // supervisor sees the dead child and restarts instead of a hung bound-but-silent port.
     process.exitCode = 1;

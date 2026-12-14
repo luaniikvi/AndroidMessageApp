@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 import { withTestDatabase } from '../domain/database-host.js';
-import { migrate, discoverMigrations } from '../../src/foundation/migrations.js';
 import { loadConfig } from '../../src/foundation/config.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { productionMessaging } from '../../src/bootstrap/runtime.js';
@@ -18,7 +16,6 @@ test('production composition sends existing call payload through configured FCM 
     return new Response('{}');
   });
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(resolve('migrations')));
     const moduleUrl = 'data:text/javascript,' + encodeURIComponent('export async function createAccessTokenProvider() { return async () => "stub-oauth"; }');
     const config = loadConfig({ DATABASE_URL: process.env.TEST_DATABASE_URL, ACCESS_TOKEN_SECRET: 'test-only-secret-at-least-32-bytes',
       PUSH_PROVIDER: 'fcm', FCM_PROJECT_ID: 'stub-project', FCM_TOKEN_PROVIDER_MODULE: moduleUrl });

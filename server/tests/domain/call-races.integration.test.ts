@@ -1,9 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {resolve} from 'node:path';
 import {withTestDatabase} from './database-host.js';
-import {migrate,discoverMigrations} from '../../src/foundation/migrations.js';
 import {createApp} from '../../src/bootstrap/app.js';
 import {testConfig} from './test-host.js';
 import {runtimePorts} from './runtime-ports.js';
@@ -11,7 +9,6 @@ import {providerClient} from './provider-host.js';
 import type {Call,Conversation,Session} from '../../src/foundation/dto.js';
 test('call reverse-create/end/timeout races, restart sweep and signaling rate guard',async()=>{
   await withTestDatabase(async db=>{
-    await migrate(db.pool,await discoverMigrations(resolve('migrations')));
     let now=Date.now();
     const {app,auth,calls,callSignaling}=await createApp({config:testConfig,database:db,clock:()=>now,logger:false,
       messagingFactory:async d=>({ports:runtimePorts(d.access).ports,async register(){},async close(){}})});

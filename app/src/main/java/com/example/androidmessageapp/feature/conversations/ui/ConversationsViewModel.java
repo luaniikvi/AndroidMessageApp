@@ -57,7 +57,21 @@ public final class ConversationsViewModel extends SocialViewModel {
             activityGeneration++; activity.setValue(Collections.emptyMap()); activityTimes.clear();
             if (state == RealtimeClient.ConnectionState.CONNECTED) scheduleRefresh();
         });
-        refresh();
+        loading.setValue(true);
+        read("page", repository::cachedInbox, inbox -> {
+            if (inbox != null) {
+                List<Conversation> cached = new ArrayList<>(inbox.page.items);
+                cached.removeIf(c -> c.preferences.hidden || revoked.containsKey(c.id));
+                items.setValue(Collections.unmodifiableList(cached));
+                if (inbox.fresh) {
+                    cursor = inbox.page.nextCursor;
+                    hasMore = cursor != null;
+                    loading.setValue(false);
+                    return;
+                }
+            }
+            refresh();
+        });
     }
     private void scheduleRefresh() { handler.removeCallbacks(searchTask); handler.postDelayed(searchTask, 150); }
     public void search(String value) {

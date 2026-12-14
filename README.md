@@ -71,8 +71,34 @@ docker compose -f infra\compose.app.yml --env-file ops\.env restart
 
 # Dừng và xoá container (giữ nguyên dữ liệu)
 docker compose -f infra\compose.app.yml --env-file ops\.env down
+```
 
-# Xoá sạch, kể cả database
+## Xóa dữ liệu PostgreSQL, giữ nguyên cấu trúc bảng
+
+**Chỉ dùng cho môi trường phát triển.** Các lệnh sau xóa vĩnh viễn mọi tài khoản,
+phiên đăng nhập, tin nhắn, tệp đính kèm và dữ liệu ứng dụng khác trong `messaging_dev`.
+Hãy sao lưu trước nếu cần khôi phục.
+
+Khi các container đang chạy, dùng PowerShell để tạm dừng API, xóa dữ liệu rồi bật lại API.
+
+```powershell
+docker stop android-app-server-api
+docker exec android-app-server-postgres psql -X -U messaging_owner -d messaging_dev -v ON_ERROR_STOP=1 -c "TRUNCATE TABLE domain.users CASCADE;"
+docker start android-app-server-api
+```
+
+Trong [schema hiện tại](server/schema.sql), `CASCADE` đi theo các khóa ngoại và xóa
+dữ liệu ở cả 29 bảng thuộc `domain` và `messaging`. Các dòng `NOTICE` liệt kê bảng
+liên quan là bình thường. Khi thấy `TRUNCATE TABLE`, bạn có thể đăng ký tài khoản mới
+sau khi API khởi động. Lệnh giữ nguyên bảng, quyền truy cập và `public.schema_migrations`.
+
+### Xóa cả volume PostgreSQL
+
+**Chỉ dùng khi muốn bỏ toàn bộ cụm PostgreSQL.** Lệnh dưới đây xóa các container
+và volume chứa mọi database, cấu trúc bảng và role PostgreSQL của dự án.
+Bạn sẽ phải khởi tạo lại schema và cấp lại quyền cho `messaging_app`.
+
+```powershell
 docker compose -f infra\compose.app.yml --env-file ops\.env down -v
 ```
 

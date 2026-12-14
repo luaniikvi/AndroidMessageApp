@@ -24,7 +24,7 @@ node ops\env-audit.mjs        # phải in RESULT env_audit=ok
 ```
 
 ```powershell
-# Áp migration (idempotent, verify checksum)
+# Khởi tạo từ schema.sql trên DB trống hoặc kiểm tra checksum khi chạy lại
 cd server
 $env:DATABASE_URL = '<từ ops/.env>'
 npm run db:migrate
@@ -66,8 +66,8 @@ node ops\api-matrix.cjs         # 62 API + IDOR, in "69/69 PASS"
 - Role phục vụ app là **`messaging_app`**: `LOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`;
   chỉ `SELECT/INSERT/UPDATE/DELETE` trên `domain`, `messaging`, `public` + `USAGE/SELECT` trên
   sequence, `EXECUTE` trên function. Default privileges đã set để bảng mới tự có quyền.
-- Role `messaging_owner` (owner superuser) chỉ dùng cho migration/backup, không cấp cho runtime.
-- Migration chạy bằng role owner: `npm run db:migrate` với `DATABASE_URL` của owner.
+- Role `messaging_owner` (owner superuser) chỉ dùng để khởi tạo schema và sao lưu, không cấp cho runtime.
+- Khởi tạo schema bằng role owner qua `npm run db:migrate` với `DATABASE_URL` của owner.
 
 ## 6. Sự cố thường gặp
 
@@ -117,6 +117,6 @@ một lần dừng backend để xác nhận email cảnh báo thật sự tới
 | --- | --- | --- |
 | public 502, local không listener | backend chưa chạy / boot fail | xem `ops/server-prod.err.log`; sửa env rồi start lại |
 | boot log "DATABASE_URL is required" | thiếu env | kiểm `ops/.env` nạp đúng |
-| `/ready` 500 | DB/migration lỗi | `npm run db:migrate`, kiểm container `docker ps` |
+| `/ready` 500 | DB/schema lỗi | `npm run db:migrate`, kiểm container `docker ps` |
 | 502 dù local 200 | connector chết | khởi động lại `cloudflared` |
 | 401 sau login | token hết hạn | app tự refresh; nếu refresh lỗi thì đăng nhập lại |

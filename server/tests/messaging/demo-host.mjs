@@ -27,29 +27,16 @@ export async function demoHost() {
       ]),
     ),
     sent = [];
-  await db.exec(
-    "CREATE SCHEMA domain;CREATE TABLE domain.users(id uuid PRIMARY KEY);CREATE TABLE domain.conversations(id uuid PRIMARY KEY);CREATE TABLE domain.polls(id uuid PRIMARY KEY);",
-  );
+  await db.exec(readFileSync(new URL("../../schema.sql", import.meta.url), "utf8"));
   for (const u of users)
-    await db.query("INSERT INTO domain.users VALUES($1)", [u]);
-  await db.query("INSERT INTO domain.conversations VALUES($1)", [
-    f.conversationId,
-  ]);
-  for (const id of [
-    "M_0001_messages",
-    "M_0002_media_engagement",
-    "M_0003_receipts_push",
-    "M_0004_push_outbox",
-  ])
-    await db.exec(
-      readFileSync(
-        new URL(
-          "../../migrations/messaging/" + id + "/up.sql",
-          import.meta.url,
-        ),
-        "utf8",
-      ),
+    await db.query(
+      "INSERT INTO domain.users(id, email, display_name) VALUES($1, $2, $3)",
+      [u, `${u}@example.invalid`, u],
     );
+  await db.query(
+    "INSERT INTO domain.conversations(id, type, direct_pair_key, creator_id) VALUES($1, 'DIRECT', $2, $3)",
+    [f.conversationId, [...members].sort().join(":"), f.alice],
+  );
   const deny = () => {
     throw Object.assign(new Error("Access denied"), {
       status: 403,

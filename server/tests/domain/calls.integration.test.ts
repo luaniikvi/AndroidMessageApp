@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 import { withTestDatabase } from './database-host.js';
-import { migrate, discoverMigrations } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { testConfig } from './test-host.js';
 import { runtimePorts } from './runtime-ports.js';
@@ -13,7 +11,6 @@ import type { ActorSession } from '../../src/foundation/auth.js';
 
 test('M4 PostgreSQL calls lifecycle/provider/signaling: sessions, races, timeout, busy, TURN and revocation', async () => {
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(resolve('migrations')));
     let now=Date.now(),fake!:ReturnType<typeof runtimePorts>;
     const config={...testConfig,turnUrls:['turn:turn.example.invalid:3478?transport=udp'],turnSecret:'test-only-turn-secret-not-deployed'};
     const {app,auth,calls,callSignaling}=await createApp({config,database:db,logger:false,clock:()=>now,

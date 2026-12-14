@@ -44,7 +44,9 @@ public class ChatCacheAndroidTest {
                         "createdAt", Instant.now().toString())),
                 "nextCursor", "server-cursor")).toString();
         ApiError[] error = {null};
+        int[] requests = {0};
         HttpTransport transport = (request, policy, callback) -> {
+            requests[0]++;
             if (error[0] == null) callback.onSuccess(new HttpTransport.Response(200, body));
             else callback.onError(error[0]);
             return Subscription.NONE;
@@ -54,6 +56,15 @@ public class ChatCacheAndroidTest {
             assertEquals("server-cursor", list(online).nextCursor);
             error[0] = new ApiError("OFFLINE", 0, null);
             ConversationRepository reopened = new ConversationRepository(api, db.chatCacheDao(), server, user, Runnable::run);
+            reopened.cachedInbox(new Callback<ConversationRepository.Inbox>() {
+                @Override public void onSuccess(ConversationRepository.Inbox inbox) {
+                    assertTrue(inbox.fresh);
+                    assertEquals(id, inbox.page.items.get(0).id);
+                    assertEquals("server-cursor", inbox.page.nextCursor);
+                }
+                @Override public void onError(ApiError error) { fail(error.code); }
+            });
+            assertEquals(1, requests[0]);
             Page<Conversation> cached = list(reopened);
             assertEquals(id, cached.items.get(0).id);
             assertNull(cached.nextCursor);

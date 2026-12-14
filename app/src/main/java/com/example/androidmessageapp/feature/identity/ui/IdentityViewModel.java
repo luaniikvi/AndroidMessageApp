@@ -10,7 +10,13 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.example.androidmessageapp.core.network.Api;
 import com.example.androidmessageapp.core.network.ApiFailure;
+import com.example.androidmessageapp.data.local.AppDatabase;
+import com.example.androidmessageapp.data.social.Json;
+import com.example.androidmessageapp.feature.identity.data.PeopleCache;
+import static com.example.androidmessageapp.feature.identity.data.PeopleCache.*;
 import java.net.URLEncoder;
+import java.util.LinkedHashMap;
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -24,15 +30,22 @@ extends ViewModel {
     private int version;
     private String next;
     private boolean lastPageMore;
-    private final List<Person> people = new ArrayList<Person>();
+    private PeopleCache cache;
+    private String userId, kind, query;
+    private boolean writing;
+    private boolean filterPending = true;
+    private long savedAt;
+    private List<Person> people = Collections.emptyList();
 
     public LiveData<State> state() {
         return this.state;
     }
 
-    public void attach(IdentityHost host) {
+    public void attach(IdentityHost host, AppDatabase db) {
         if (this.repository == null) {
             this.repository = new IdentityRepository(host.identityApi(), host.sessionStore());
+            userId = host.sessionStore().userId();
+            if (userId != null) cache = new PeopleCache(db, host.sessionStore());
         }
     }
 
@@ -45,10 +58,6 @@ extends ViewModel {
         if (((State)this.state.getValue()).loading) {
             return;
         }
-        this.execute(method, path, body, auth, login, false, null);
-    }
-
-    private void execute(String method, String path, JSONObject body, boolean auth, boolean login, boolean page, String direction) {
         int request = ++this.version;
         Object previous = ((State)this.state.getValue()).data;
         this.state.setValue(new State(true, previous, null, false));
@@ -56,27 +65,15 @@ extends ViewModel {
             if (request != this.version) {
                 return;
             }
-            if (error == null && page) {
+            if (error == null && path.equals("friend-requests")) {
                 try {
-                    JSONObject result = (JSONObject)data;
-                    JSONArray items = result.getJSONArray("items");
-                    ArrayList<Person> parsed = new ArrayList<Person>();
-                    for (int i = 0; i < items.length(); ++i) {
-                        parsed.add(new Person(items.getJSONObject(i), direction));
-                    }
-                    if (!result.has("nextCursor")) throw new IllegalArgumentException();
-                    String cursor = result.isNull("nextCursor") ? null : result.getString("nextCursor");
-                    if (cursor != null && cursor.equals(this.next)) throw new IllegalArgumentException();
-                    for (Person p : parsed) {
-                        this.people.removeIf(old -> old.id.equals(p.id));
-                        this.people.add(p);
-                    }
-                    this.next = cursor;
-                    data = new ArrayList<Person>(this.people);
-                }
-                catch (Exception e) {
-                    error = new ApiFailure("INVALID_RESPONSE");
-                }
+                    cache.changed("SEND", requestPerson((JSONObject) data, "SEND", body.getString("targetUserId"), null), null);
+                } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
+            }
+            if (error == null && path.startsWith("blocks/")) {
+                cache.invalidate(FRIENDS);
+                cache.invalidate(INCOMING);
+                cache.invalidate(OUTGOING);
             }
             this.state.setValue(new State(false, error == null ? data : previous, error, error == null && !method.equals("GET")));
         };
@@ -106,32 +103,159 @@ extends ViewModel {
         });
     }
 
-    public boolean failedPageWasMore() { return lastPageMore; }
+    public boolean hasMore() { return next != null; }
+    public boolean writing() { return writing; }
+    List<Person> people() { return people; }
+    boolean hasSavedList() { return cachedList() && (!people.isEmpty() || savedAt > 0); }
 
-    public boolean hasMore() {
-        return this.next != null;
-    }
-
-    public void list(String kind, String query, boolean more) {
-        String path;
-        if (((State)this.state.getValue()).loading) {
+    public void list(String kind, String query, boolean force) {
+        if (writing) return;
+        int request = ++version;
+        if (task != null) task.cancel();
+        boolean changed = !kind.equals(this.kind) || !query.equals(this.query);
+        this.kind = kind;
+        this.query = query;
+        if (changed) {
+            people = Collections.emptyList();
+            savedAt = 0;
+            next = null;
+        }
+        lastPageMore = false;
+        if (kind.equals("users") && query.isEmpty()) {
+            state.setValue(new State(false, people, null, false));
             return;
         }
-        lastPageMore = more;
-        if (more && next == null) return;
-        if (!more) {
-            this.people.clear();
-            this.next = null;
+        state.setValue(new State(true, people, null, false));
+        if (!cachedList() || force) {
+            fetch(request, null);
+            return;
         }
-        path = kind.equals("users") ? "users?q=" + IdentityViewModel.encode(query) : (path = kind.startsWith("requests:") ? "friend-requests?direction=" + kind.substring(9) : kind + "?");
-        if (!path.endsWith("?") && !path.endsWith("&")) {
-            path = path + "&";
-        }
-        path = path + "limit=30";
-        if (more && this.next != null) {
-            path = path + "&cursor=" + IdentityViewModel.encode(this.next);
-        }
-        this.execute("GET", path, null, true, false, true, kind.startsWith("requests:") ? kind.substring(9) : null);
+        cache.load(kind, saved -> {
+            if (version != request) return;
+            if (saved != null) {
+                people = saved.people;
+                savedAt = saved.savedAt;
+                next = saved.next;
+                boolean fresh = saved.fresh();
+                state.setValue(new State(!fresh, people, null, false));
+                if (fresh) return;
+            }
+            fetch(request, null);
+        });
+    }
+
+    private boolean cachedList() {
+        return FRIENDS.equals(kind) || INCOMING.equals(kind) || OUTGOING.equals(kind);
+    }
+
+    public void more() {
+        if (state.getValue().loading || next == null) return;
+        lastPageMore = true;
+        state.setValue(new State(true, people, null, false));
+        fetch(++version, next);
+    }
+
+    public void retry() {
+        if (lastPageMore && next != null) more();
+        else list(kind, query, true);
+    }
+
+    private void fetch(int request, String cursor) {
+        String direction = kind.startsWith("requests:") ? kind.substring(9) : null;
+        String path = kind.equals("users") ? "users?q=" + encode(query) + "&"
+                : direction != null ? "friend-requests?direction=" + direction + (filterPending ? "&status=PENDING&" : "&") : kind + "?";
+        path += "limit=30" + (cursor == null ? "" : "&cursor=" + encode(cursor));
+        task = repository.call("GET", path, null, true, (data, error) -> {
+            if (version != request) return;
+            // Older servers reject the status parameter and return the full request history.
+            if (error != null && error.status == 422 && direction != null && filterPending && cursor == null) {
+                filterPending = false;
+                fetch(request, null);
+                return;
+            }
+            if (error == null) {
+                try {
+                    JSONObject result = (JSONObject) data;
+                    String following = Json.nullable(result, "nextCursor");
+                    if (following != null && (following.isEmpty() || following.equals(cursor))) throw new IllegalArgumentException();
+                    LinkedHashMap<String, Person> merged = new LinkedHashMap<>();
+                    if (cursor != null) for (Person p : people) merged.put(p.id, p);
+                    JSONArray items = result.getJSONArray("items");
+                    for (int i = 0; i < items.length(); i++) {
+                        JSONObject row = items.getJSONObject(i);
+                        if (direction != null) {
+                            if (!"PENDING".equals(Json.oneOf(row, "status", "PENDING", "ACCEPTED", "REJECTED", "CANCELLED"))) continue;
+                            String owner = INCOMING.equals(kind) ? "to" : "from";
+                            if (!userId.equals(Json.id(row.getJSONObject(owner), "id"))) throw new IllegalArgumentException();
+                        }
+                        Person p = new Person(row, direction);
+                        if (!userId.equals(p.id)) merged.put(p.id, p);
+                    }
+                    people = new ArrayList<>(merged.values());
+                    next = following;
+                    if (cursor == null) savedAt = System.currentTimeMillis();
+                    if (direction != null && people.isEmpty() && next != null) {
+                        fetch(request, next);
+                        return;
+                    }
+                    if (cachedList()) cache.save(kind, new Snapshot(people, next, savedAt));
+                } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
+            }
+            if (error != null) {
+                if (error.status == 401 || error.status == 403 || "SESSION_REVOKED".equals(error.code)) {
+                    people = Collections.emptyList();
+                    next = null;
+                    if (cachedList()) cache.invalidate(kind);
+                }
+                if ("INVALID_CURSOR".equals(error.code)) next = null;
+            }
+            state.setValue(new State(false, people, error, false));
+        });
+    }
+
+    private Person requestPerson(JSONObject result, String action, String peer, String requestId) throws Exception {
+        boolean incoming = action.equals("ACCEPT") || action.equals("REJECT");
+        String expected = action.equals("SEND") ? "PENDING" : action.equals("ACCEPT") ? "ACCEPTED"
+                : action.equals("REJECT") ? "REJECTED" : "CANCELLED";
+        Person person = new Person(result, incoming ? "incoming" : "outgoing");
+        if (!expected.equals(result.getString("status")) || !person.id.equals(peer)
+                || !userId.equals(Json.id(result.getJSONObject(incoming ? "to" : "from"), "id"))
+                || (requestId != null && !requestId.equals(person.requestId))) throw new IllegalArgumentException();
+        return person;
+    }
+
+    public void change(Person peer, String action) {
+        if (writing || !people.contains(peer)) return;
+        if (task != null) task.cancel();
+        int request = ++version;
+        writing = true;
+        lastPageMore = false;
+        state.setValue(new State(true, people, null, false));
+        boolean send = "SEND".equals(action), remove = "REMOVE".equals(action);
+        String path = send ? "friend-requests" : remove ? "friends/" + peer.id : "friend-requests/" + peer.requestId;
+        JSONObject body = send ? IdentityRepository.body("targetUserId", peer.id)
+                : remove ? null : IdentityRepository.body("action", action);
+        task = repository.call(send ? "POST" : remove ? "DELETE" : "PUT", path, body, true, (data, error) -> {
+            if (version != request) return;
+            writing = false;
+            if (error == null) {
+                try {
+                    Person person = remove ? peer : requestPerson((JSONObject) data, action, peer.id, peer.requestId);
+                    Person friend = "ACCEPT".equals(action) ? new Person(person.user(), null) : null;
+                    List<Person> updated = new ArrayList<>(people);
+                    if (send) updated.set(updated.indexOf(peer), new Person(peer.user().put("relationship", "OUTGOING"), null));
+                    else updated.remove(peer);
+                    cache.changed(action, person, friend);
+                    people = updated;
+                } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
+            }
+            if (error != null && (error.status == 409 || error.status == 404)) {
+                if (cachedList()) cache.invalidate(kind);
+                list(kind, query, true);
+                return;
+            }
+            state.setValue(new State(false, people, error, false));
+        });
     }
 
     private static String encode(String text) {

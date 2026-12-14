@@ -31,6 +31,37 @@ public final class ConversationRepository implements ConversationLookup {
         this.worker = worker;
     }
 
+    public static final class Inbox {
+        public final Page<Conversation> page;
+        public final boolean fresh;
+
+        Inbox(JSONObject value) throws JSONException {
+            page = new Page<>(value, Conversation::new);
+            long age = System.currentTimeMillis() - value.optLong("savedAt", 0);
+            fresh = age >= 0 && age < 60_000;
+        }
+    }
+
+    public Subscription cachedInbox(Callback<Inbox> callback) {
+        if (cache == null) {
+            callback.onSuccess(null);
+            return Subscription.NONE;
+        }
+        long generation = cacheGeneration;
+        AtomicBoolean cancelled = new AtomicBoolean();
+        worker.execute(() -> {
+            Inbox inbox = null;
+            try {
+                String payload = cache.load(server, user, INBOX);
+                if (payload != null) inbox = new Inbox(new JSONObject(payload));
+            } catch (JSONException | android.database.sqlite.SQLiteException invalid) {
+                android.util.Log.w("ConversationRepository", "Could not read inbox");
+            }
+            if (!cancelled.get()) callback.onSuccess(generation == cacheGeneration ? inbox : null);
+        });
+        return () -> cancelled.set(true);
+    }
+
     public Subscription list(String q, boolean includeHidden, String cursor, Callback<Page<Conversation>> callback) {
         if (q.codePointCount(0, q.length()) > 100) throw new IllegalArgumentException("q");
         String path = "/conversations?q=" + SocialApi.query(q) + "&includeHidden=" + includeHidden + "&limit=30" + (cursor == null ? "" : "&cursor=" + SocialApi.query(cursor));
@@ -76,11 +107,13 @@ public final class ConversationRepository implements ConversationLookup {
 
     private void saveInbox(String cursor, Page<Conversation> page) throws JSONException {
         LinkedHashMap<String, JSONObject> items = new LinkedHashMap<>();
+        long savedAt = System.currentTimeMillis();
         if (cursor != null) {
             String payload = cache.load(server, user, INBOX);
             if (payload == null) return;
             JSONObject prior = new JSONObject(payload);
             if (!Objects.equals(cursor, prior.optString("nextCursor"))) return;
+            savedAt = prior.optLong("savedAt", 0);
             JSONArray priorItems = prior.getJSONArray("items");
             for (int i = 0; i < priorItems.length(); i++) {
                 JSONObject item = priorItems.getJSONObject(i);
@@ -88,7 +121,7 @@ public final class ConversationRepository implements ConversationLookup {
             }
         }
         for (Conversation conversation : page.items) items.put(conversation.id, new JSONObject(conversation.contentKey));
-        JSONObject snapshot = new JSONObject().put("items", new JSONArray(items.values()))
+        JSONObject snapshot = new JSONObject().put("items", new JSONArray(items.values())).put("savedAt", savedAt)
                 .put("nextCursor", page.nextCursor == null ? JSONObject.NULL : page.nextCursor);
         cache.save(new ChatCacheEntity(server, user, INBOX, snapshot.toString()));
     }

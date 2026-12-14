@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 import { withTestDatabase } from './database-host.js';
-import { migrate, discoverMigrations } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { testConfig } from './test-host.js';
 import { runtimePorts } from './runtime-ports.js';
@@ -12,7 +10,6 @@ import type { Conversation, FriendRequest, Member, Page, Poll, Session, UserPubl
 
 test('M2 PostgreSQL provider: social/group/poll endpoints, policy, rollback, idempotency and concurrency', async () => {
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(resolve('migrations')));
     let fake!: ReturnType<typeof runtimePorts>;
     const { app, access } = await createApp({ config: testConfig, database: db, logger: false,
       messagingFactory: async d => { fake = runtimePorts(d.access); return { ports: fake.ports, async register() {}, async close() {} }; } });
@@ -21,22 +18,34 @@ test('M2 PostgreSQL provider: social/group/poll endpoints, policy, rollback, ide
       const users: Session[] = [];
       for (const name of ['Alice', 'Bob', 'Charlie', 'Outsider']) users.push(await req<Session>('POST', '/auth/register', { email: `${name}@example.invalid`, password: 'test-password', displayName: name }, undefined, 201));
       const [alice, bob, charlie, outsider] = users as [Session, Session, Session, Session];
-      await req('GET', '/users?q=Ali', undefined, alice);
+      const found = async (q: string) => (await req<Page<UserPublic>>('GET', '/users?q=' + encodeURIComponent(q), undefined, alice)).items;
+      assert.equal((await found('Ali'))[0]?.id, alice.user.id);
+      await req('PATCH', '/me', { username: 'River.42' }, bob);
+      await req('PATCH', '/me', { username: 'RIVER.42' }, alice, 409);
+      await req('PATCH', '/me', { username: 'a b' }, alice, 422);
+      assert.equal((await found('@RIVER.42'))[0]?.id, bob.user.id);
+      assert.equal((await found('river.42'))[0]?.username, 'river.42');
       await req('GET', `/users/${bob.user.id}`, undefined, alice);
       await req('GET', `/users/${bob.user.id}/activity`, undefined, alice);
       const friend: FriendRequest = await req('POST', '/friend-requests', { targetUserId: bob.user.id }, alice, 201);
+      assert.equal((await found('river.42'))[0]?.relationship, 'OUTGOING');
+      assert.equal((await req<UserPublic>('GET', '/users/' + alice.user.id, undefined, bob)).relationship, 'INCOMING');
       await req('POST', '/friend-requests', { targetUserId: alice.user.id }, bob, 409);
       await req('GET', '/friend-requests?direction=incoming', undefined, bob);
       await req('GET', '/friend-requests?direction=outgoing', undefined, alice);
       await req('PUT', `/friend-requests/${friend.id}`, { action: 'ACCEPT' }, alice, 403);
       await req('PUT', `/friend-requests/${friend.id}`, { action: 'ACCEPT' }, bob);
-      await req('GET', '/friends', undefined, alice);
+      assert.equal((await found('river.42'))[0]?.relationship, 'FRIENDS');
+      assert.equal((await req<Page<UserPublic>>('GET', '/friends', undefined, alice)).items[0]?.id, bob.user.id);
       await req('DELETE', `/friends/${bob.user.id}`, undefined, alice);
       await req('DELETE', `/friends/${bob.user.id}`, undefined, alice);
       const reject: FriendRequest = await req('POST', '/friend-requests', { targetUserId: bob.user.id }, alice, 201);
       await req('PUT', `/friend-requests/${reject.id}`, { action: 'REJECT' }, bob);
       const cancel: FriendRequest = await req('POST', '/friend-requests', { targetUserId: bob.user.id }, alice, 201);
+      const pending = () => req<Page<FriendRequest>>('GET', '/friend-requests?direction=incoming&status=PENDING', undefined, bob);
+      assert.deepEqual((await pending()).items.map(row => row.id), [cancel.id]);
       await req('PUT', `/friend-requests/${cancel.id}`, { action: 'CANCEL' }, alice);
+      assert.deepEqual((await pending()).items, []);
       const direct: Conversation = await req('POST', '/conversations/direct', { peerId: bob.user.id }, alice, 201);
       await req('PUT', `/blocks/${bob.user.id}`, {}, alice);
       await req('PUT', `/blocks/${bob.user.id}`, {}, alice);

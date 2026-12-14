@@ -52,7 +52,7 @@ public final class IdentityRouteActivity extends AppCompatActivity implements Id
         });
         if (saved == null) {
             String screen = route.name == Route.Name.Auth ? "login" : route.name == Route.Name.People
-                    ? "users" : route.id.equals(sessionStore().userId()) ? "self" : "profile";
+                    ? "friends" : route.id.equals(sessionStore().userId()) ? "self" : "profile";
             getSupportFragmentManager().beginTransaction().replace(content.getId(),
                     IdentityFragment.create(screen, route.id)).commit();
         }

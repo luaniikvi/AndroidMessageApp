@@ -22,6 +22,7 @@ public final class ChatHostTestApplication extends Application implements Device
     private SessionStore store;
     private ChatSurfaceFactory factory;
     final java.util.List<String> identityRequests = new java.util.ArrayList<>();
+    Api identityBackend;
     int authenticatedCount;
     int preferencesChangedCount;
     int closeBubblesCount;
@@ -30,12 +31,13 @@ public final class ChatHostTestApplication extends Application implements Device
     void prepareIdentity(boolean authenticated) throws Exception {
         store = HostTestSession.create(UUID.randomUUID().toString());
         if (!authenticated) store.clear();
-        identityRequests.clear(); authenticatedCount = 0;
+        identityRequests.clear(); authenticatedCount = 0; identityBackend = null;
     }
 
     @Override public Api identityApi() {
         return (method, path, body, authenticated, callback) -> {
             identityRequests.add(method + " " + path);
+            if (identityBackend != null) return identityBackend.request(method, path, body, authenticated, callback);
             java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean();
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 if (!cancelled.get()) callback.complete(null, new com.example.androidmessageapp.core.network.ApiFailure("NETWORK"));

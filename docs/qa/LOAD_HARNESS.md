@@ -3,12 +3,12 @@
 `server/tests/load/harness.ts` is an isolated, executable load and data-integrity
 harness for the messaging backend. It boots the real integrated Fastify +
 Socket.IO server in-process and runs every read/write through the public HTTP and
-socket API. Only history seeding uses SQL, and it uses the real migrated schema.
+socket API. Only history seeding uses SQL, and it uses the server schema.
 
 ## What it does
 
 - Creates a fresh temporary PostgreSQL database through `withTestDatabase`,
-  applies every migration, and drops the database afterwards.
+  applies `server/schema.sql`, and drops the database afterwards.
 - Registers 10 users through `POST /api/v1/auth/register` and connects 20
   sockets (2 devices per user) to the `/v1` namespace.
 - Creates 5 DIRECT conversations through the public API and one real GROUP

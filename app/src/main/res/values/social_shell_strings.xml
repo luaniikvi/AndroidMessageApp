@@ -11,7 +11,7 @@
     <string name="social_shell_auth">Đăng nhập</string>
     <string name="social_shell_retry">Thử kết nối lại</string>
     <string name="social_shell_conversations">Cuộc trò chuyện</string>
-    <string name="social_shell_people">Tìm bạn bè</string>
+    <string name="social_shell_people">@string/id_friends</string>
     <string name="social_shell_profile">Hồ sơ của tôi</string>
     <string name="social_shell_history">Lịch sử cuộc gọi</string>
     <string name="social_shell_settings">Cài đặt</string>

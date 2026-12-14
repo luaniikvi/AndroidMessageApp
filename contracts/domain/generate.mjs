@@ -14,6 +14,7 @@ const nullable = schema => ({ anyOf: [schema, { type: 'null' }] });
 const integer = minimum => ({ type: 'integer', minimum, maximum: Number.MAX_SAFE_INTEGER });
 const boolean = { type: 'boolean' };
 const uuid = scalar('UUID'), time = scalar('Timestamp');
+const username = { ...str(30, 3), pattern: '^[a-zA-Z0-9_][a-zA-Z0-9_.]{2,29}$' };
 const patch = properties => ({ ...obj(properties, []), minProperties: 1 });
 const page = item => obj({ items: array(ref(item)), nextCursor: nullable(str()) });
 const empty = obj({});
@@ -41,6 +42,9 @@ const defs = {
   IceConfig: obj({ iceServers: array(obj({ urls: array(str(), 1), username: str(), credential: str() }, ['urls']), 1), expiresAt: time }),
 };
 defs.UserSelf = obj({ ...defs.UserPublic.properties, email: { type: 'string', format: 'email' }, privacy: ref('Privacy'), createdAt: time });
+defs.UserSelf.properties.username = username;
+defs.UserPublic.properties.username = username;
+defs.UserPublic.properties.relationship = enumeration('FRIENDS', 'INCOMING', 'OUTGOING');
 defs.Session = obj({ user: ref('UserSelf'), accessToken: str(), accessExpiresAt: time, refreshToken: str(), refreshExpiresAt: time });
 defs.Conversation = obj({ id: uuid, type: enumeration('DIRECT', 'GROUP'), title: str(), avatarAttachmentId: nullable(uuid), peer: nullable(ref('UserPublic')), myRole: nullable(enumeration('OWNER', 'ADMIN', 'MEMBER')), preferences: ref('ConversationPreferences'), summary: ref('ConversationSummary'), createdAt: time });
 // Bản chiếu Message cho response poll, sao chép nguyên trường từ bảng DTO v1; N2 review.
@@ -68,21 +72,21 @@ function add(module, method, path, request, response, status = 200, isPublic = f
     ...(search ? { query: `${operationId}Query` } : {}),
     ...(params.length ? { params: `${operationId}Params` } : {}) });
 }
-add('identity', 'POST', '/auth/register', obj({ email, password, displayName: text(50) }), 'Session', 201, true);
+add('identity', 'POST', '/auth/register', obj({ email, password, displayName: text(50), username }, ['email', 'password', 'displayName']), 'Session', 201, true);
 add('identity', 'POST', '/auth/login', obj({ email, password }), 'Session', 200, true);
 add('identity', 'POST', '/auth/refresh', obj({ refreshToken: str() }), 'Session', 200, true);
 add('identity', 'POST', '/auth/logout', empty, 'Null');
 add('identity', 'POST', '/auth/password-reset/request', obj({ email }), 'Accepted', 200, true);
 add('identity', 'POST', '/auth/password-reset/confirm', obj({ token: str(), newPassword: password }), 'Null', 200, true);
 add('identity', 'GET', '/me', null, 'UserSelf');
-add('identity', 'PATCH', '/me', patch({ displayName: text(50), bio: nullable(str(200, 0)), avatarAttachmentId: nullable(uuid) }), 'UserSelf');
+add('identity', 'PATCH', '/me', patch({ displayName: text(50), username, bio: nullable(str(200, 0)), avatarAttachmentId: nullable(uuid) }), 'UserSelf');
 add('identity', 'PUT', '/me/password', obj({ currentPassword: password, newPassword: password }), 'Null');
 add('identity', 'PATCH', '/me/privacy', patch(defs.Privacy.properties), 'Privacy');
 add('social', 'GET', '/users', null, 'PageUserPublic', 200, false, query({ ...paging, q: str(100, 0) }));
 add('social', 'GET', '/users/{userId}', null, 'UserPublic');
 add('social', 'GET', '/users/{userId}/activity', null, 'Activity');
 add('social', 'POST', '/friend-requests', obj({ targetUserId: uuid }), 'FriendRequest', 201);
-add('social', 'GET', '/friend-requests', null, 'PageFriendRequest', 200, false, obj({ ...paging, direction: enumeration('incoming', 'outgoing') }, ['direction']));
+add('social', 'GET', '/friend-requests', null, 'PageFriendRequest', 200, false, obj({ ...paging, direction: enumeration('incoming', 'outgoing'), status: enumeration('PENDING') }, ['direction']));
 add('social', 'PUT', '/friend-requests/{id}', obj({ action: enumeration('ACCEPT', 'REJECT', 'CANCEL') }), 'FriendRequest');
 add('social', 'GET', '/friends', null, 'PageUserPublic', 200, false, queryPage);
 add('social', 'DELETE', '/friends/{userId}', null, 'Null');

@@ -16,7 +16,9 @@ if resource close does not finish within 10 seconds, the process exits with code
 Run it under a supervisor that restarts failed processes.
 
 Provide `DATABASE_URL` and an `ACCESS_TOKEN_SECRET` of at least 32 bytes through
-the environment. Apply migrations first (`npm run db:migrate`). Local commands
+the environment. Initialize an empty database with `npm run db:migrate` as the database owner.
+This applies [schema.sql](schema.sql) in one transaction. Running it again checks
+the file checksum. For changes or older migration histories, use a fresh database. Local commands
 can load the existing env file through Node's `--env-file`, for example:
 
 ```powershell
@@ -42,7 +44,7 @@ The build preserves MJS, Node type-stripped messaging TS, contracts and their
 relative imports under `dist/`. A standalone runtime needs `dist/server/src`,
 `dist/contracts`, the root package manifests and production dependencies installed
 at the root and at `dist/server/src/messaging`. Docker performs these steps and
-includes migrations. Do not copy development `node_modules` into the image.
+includes `dist/server/schema.sql`. Do not copy development `node_modules` into the image.
 
 With `TEST_DATABASE_URL` pointing only to `messaging_test` or
 `messaging_server_test`, run `npm run test:artifact`. It creates its own database,

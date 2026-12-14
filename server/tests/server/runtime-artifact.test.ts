@@ -9,7 +9,6 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
 import { withTestDatabase } from '../domain/database-host.js';
-import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
 
 function socketEvent(socket: Socket, name: string) {
   const emitter = new EventEmitter();
@@ -21,7 +20,6 @@ function socketEvent(socket: Socket, name: string) {
 
 test('production runtime artifact supports auth, messaging and Socket.IO outside source checkout', { timeout: 180000 }, async () => {
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(resolve('migrations')));
     const staging = await mkdtemp(join(tmpdir(), 'message-runtime-'));
     let child: ReturnType<typeof spawn> | undefined;
     const sockets: ReturnType<typeof io>[] = [];

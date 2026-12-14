@@ -1,8 +1,8 @@
-# Database và migration
+# Cấu trúc PostgreSQL
 
-Phương án B ngày08/12/2026: hiện18 bảng domain; D_0001–4 giữ nguyên như đã push, D_0005/D_0006 bổ sung bên dưới. Service đã thực thi transaction/owner/member/poll/call policy, không còn stub nghiệp vụ.
+[server/schema.sql](../../server/schema.sql) định nghĩa 18 bảng trong `domain` và 11 bảng trong `messaging`. Các chỉ mục nằm cạnh bảng tương ứng.
 
-Development: `messaging_dev`, server 3101, PostgreSQL host port riêng 54311. Test admin: `messaging_test`. Mỗi DB test case tạo DB tạm tên `messaging_test_<UUID hex>` rồi chỉ xóa DB tạm chính nó đã tạo; không drop/reset DB gốc hoặc DB nhóm. Test cần quyền CREATEDB trên PostgreSQL local/CI riêng. Chưa tạo bất kỳ bảng messaging nào.
+Development: `messaging_dev`, server 3101, PostgreSQL host port riêng 54311. Test admin: `messaging_test`. Mỗi DB test case tạo DB tạm tên `messaging_test_<UUID hex>` rồi chỉ xóa DB tạm chính nó đã tạo; không drop/reset DB gốc hoặc DB nhóm. Test cần quyền CREATEDB trên PostgreSQL local/CI riêng.
 
 ```mermaid
 erDiagram
@@ -55,21 +55,12 @@ erDiagram
 | list_snapshots | UUID PK; actor FK; scope(query), ordered_ids uuid[], expires_at; TTL5phút; cursor không chứa hồ sơ |
 | call_signaling_state | call_id PK/FK; negotiation/retired UUIDs, signal hash JSON, answered/rate window/count; không SDP/ICE; xóa khi ENDED |
 
-`public.schema_migrations(id,checksum,applied_at)` là ledger chung của runner. ID/timestamp thực thể dùng UUID/timestamptz. Không cascade xóa lịch sử. Những constraint liên bảng như đúng một OWNER của nhóm active, đủ hai member DIRECT, giới hạn 100, 2–10 options, timeout và hai busy lock phải được service thực thi trong transaction ở mốc tương ứng; Mốc 0 không tuyên bố DB CHECK tự giải quyết hết.
+Service kiểm tra các quy tắc liên bảng trong giao dịch, gồm số thành viên, quyền chủ nhóm, số lựa chọn của bình chọn và khóa cuộc gọi.
 
-## Thứ tự migration
+## Khởi tạo
 
-| ID | Dependency |
-|---|---|
-| D_0001_identity | [] |
-| D_0002_conversations | D_0001_identity |
-| D_0003_social_polls | D_0001_identity, D_0002_conversations |
-| D_0004_calls | D_0001_identity, D_0002_conversations |
-| D_0005_pagination | D_0001–4 |
-| D_0006_call_signaling | D_0004_calls, D_0005_pagination |
+Từ thư mục `server`, đặt `DATABASE_URL` trỏ đến PostgreSQL bằng tài khoản chủ sở hữu và chạy `npm run db:migrate` trước khi bật API. Lệnh này đọc toàn bộ `schema.sql`, tạo bảng và ghi một dòng vào `public.schema_migrations` trong cùng giao dịch. Khóa giao dịch PostgreSQL ngăn hai tiến trình khởi tạo đồng thời.
 
-Mỗi thư mục chứa `migration.json` và `up.sql`. Runner đọc cả domain/messaging, phát hiện ID trùng, metadata sai, dependency thiếu/vòng; DFS thứ tự ID ổn định. SHA-256 gồm metadata + SQL; chuẩn hóa CRLF thành LF để clone Windows/Linux không gây checksum giả. Mọi thay đổi nội dung còn lại đều bị phát hiện. Advisory lock `(713101,1)` trên connection riêng giữ suốt lượt chạy; migration + ledger chung một transaction. Các migration hiện tại chỉ có SQL cho phép transaction; migration tương lai dùng CREATE INDEX CONCURRENTLY cần thống nhất cơ chế trước, không tự chạy ngoài transaction.
-
-Không sửa migration đã merge; dùng D_0005 trở đi. N2 thêm M_0001… theo contract, FK tới domain do migration bảng con N2 sở hữu. Chưa tạo messaging thư mục để làm thay N2. Test runner từ DB rỗng và tập migration thật đọc từ Git `origin/main`; hiện main không có migration nên test upgrade bảo toàn sentinel public, chưa thể chứng minh nâng cấp dữ liệu domain từ một release cũ có thật.
+Chạy lại sẽ kiểm tra SHA-256 của file sau khi chuẩn hóa xuống dòng. Nếu checksum khớp với bản `schema.sql` ngay trước khi có username, lệnh bổ sung cột `domain.users.username` và cấp tên duy nhất cho từng tài khoản trong cùng giao dịch. Người dùng có thể đổi tên này trong hồ sơ. Với checksum khác hoặc lịch sử migration cũ, lệnh dừng và giữ nguyên dữ liệu.
 
 Seed ở `scripts/db/demo.ts`/`seed.ts`: bốn user email `.invalid`, charlie chặn outsider, DIRECT rỗng, nhóm OWNER/ADMIN/MEMBER, poll hai lựa chọn. Password nhận qua DEMO_PASSWORD, hash scrypt; seed lại không đổi hash có sẵn. Seed CLI chỉ chấp nhận messaging_dev, không tự migrate/drop DB.
