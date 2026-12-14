@@ -1,5 +1,11 @@
 package com.example.androidmessageapp.chat;
 
+import android.content.res.Configuration;
+import android.text.method.PasswordTransformationMethod;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -7,6 +13,7 @@ import com.example.androidmessageapp.foundation.contracts.Route;
 import com.example.member3.identity.IdentityFragment;
 import com.example.member3.identity.IdentityRoute;
 import com.example.member3.identity.IdentityRouteActivity;
+import com.example.member3.identity.R;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -22,23 +29,92 @@ public class IdentityRouteAndroidTest {
         return app;
     }
 
+    @Test public void loginResourcesFitBothOrientationsAndThemes() {
+        ChatHostTestApplication app = prepare(false);
+        try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
+                IdentityRoute.intent(app, Route.of(Route.Name.Auth, null)))) {
+            scenario.onActivity(activity -> {
+                for (int mode : new int[]{Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES}) {
+                    for (float scale : new float[]{1f, 1.5f}) {
+                        checkLoginLayout(activity, mode, scale, 390, 844);
+                        checkLoginLayout(activity, mode, scale, 844, 390);
+                    }
+                }
+            });
+        }
+    }
+
+    private static void checkLoginLayout(IdentityRouteActivity activity, int mode, float scale, int w, int h) {
+        Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.orientation = w > h ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
+        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | mode;
+        config.fontScale = scale;
+        config.screenWidthDp = w;
+        config.screenHeightDp = h;
+        android.content.Context themed = new androidx.appcompat.view.ContextThemeWrapper(
+                activity.createConfigurationContext(config), com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar);
+        float density = themed.getResources().getDisplayMetrics().density;
+        View root = LayoutInflater.from(themed).inflate(R.layout.id_login_screen, null);
+        root.measure(View.MeasureSpec.makeMeasureSpec(Math.round(w * density), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(Math.round(h * density), View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
+        assertEquals(w < h, root instanceof android.widget.ScrollView);
+        for (int id : new int[]{R.id.input0, R.id.input1, R.id.primary, R.id.forgot, R.id.register}) {
+            TextView control = root.findViewById(id);
+            assertTrue(control.getWidth() >= Math.round(48 * density));
+            assertTrue(control.getHeight() >= Math.round(48 * density));
+            assertTrue(control.getLayout().getHeight() <= control.getHeight());
+        }
+    }
+
     @Test public void authRecreationRetainsFormAndDelegatesCompletion() {
         ChatHostTestApplication app = prepare(false);
         try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
                 IdentityRoute.intent(app, Route.of(Route.Name.Auth, null)))) {
             scenario.onActivity(activity -> {
                 assertEquals("login", fragment(activity).requireArguments().getString("screen"));
-                ((android.widget.EditText) activity.findViewById(com.example.member3.identity.R.id.input0))
-                        .setText("synthetic@example.test");
+                activity.<EditText>findViewById(R.id.input0).setText("synthetic@example.test");
+                EditText password = activity.findViewById(R.id.input1);
+                password.setText("synthetic-only");
+                assertTrue(password.getTransformationMethod() instanceof PasswordTransformationMethod);
+                activity.findViewById(R.id.field1)
+                        .findViewById(com.google.android.material.R.id.text_input_end_icon).performClick();
+                assertFalse(password.getTransformationMethod() instanceof PasswordTransformationMethod);
             });
             scenario.recreate();
             scenario.onActivity(activity -> {
-                assertEquals("synthetic@example.test", ((android.widget.EditText) activity.findViewById(
-                        com.example.member3.identity.R.id.input0)).getText().toString());
+                assertEquals("synthetic@example.test", activity.<EditText>findViewById(R.id.input0).getText().toString());
+                EditText password = activity.findViewById(R.id.input1);
+                assertEquals("", password.getText().toString());
+                assertTrue(password.getTransformationMethod() instanceof PasswordTransformationMethod);
                 activity.authenticated();
                 assertEquals(1, app.authenticatedCount);
                 assertTrue(activity.isFinishing());
             });
+        }
+    }
+
+    @Test public void loginValidatesLocallyAndOpensExistingRoutes() {
+        ChatHostTestApplication app = prepare(false);
+        try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
+                IdentityRoute.intent(app, Route.of(Route.Name.Auth, null)))) {
+            scenario.onActivity(activity -> {
+                activity.findViewById(R.id.primary).performClick();
+                TextView status = activity.findViewById(R.id.status);
+                assertEquals(View.VISIBLE, status.getVisibility());
+                assertEquals(activity.getString(R.string.id_invalid), status.getText().toString());
+                assertTrue(app.identityRequests.isEmpty());
+                activity.findViewById(R.id.forgot).performClick();
+            });
+            instrumentation.waitForIdleSync();
+            scenario.onActivity(activity -> {
+                assertEquals("reset", fragment(activity).requireArguments().getString("screen"));
+                assertTrue(activity.getSupportFragmentManager().popBackStackImmediate());
+                activity.findViewById(R.id.register).performClick();
+            });
+            instrumentation.waitForIdleSync();
+            scenario.onActivity(activity ->
+                    assertEquals("register", fragment(activity).requireArguments().getString("screen")));
         }
     }
 

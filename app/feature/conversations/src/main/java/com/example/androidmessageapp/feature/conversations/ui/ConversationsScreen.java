@@ -2,6 +2,7 @@ package com.example.androidmessageapp.feature.conversations.ui;
 
 import android.content.Intent;
 import android.view.*;
+import com.example.androidmessageapp.foundation.ui.databinding.MessyInboxBinding;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
@@ -17,10 +18,27 @@ import java.util.ArrayList;
 public final class ConversationsScreen implements N4Screen {
     private final N4ListScreenBinding binding;
     public ConversationsScreen(AppCompatActivity activity, ConversationsHost graph, Route route) {
-        binding = N4ListScreenBinding.inflate(activity.getLayoutInflater()); Ui.content(activity, binding.getRoot());
+        binding = N4ListScreenBinding.inflate(activity.getLayoutInflater());
+        if (route.name == Route.Name.PickConversation) {
+            Ui.content(activity, binding.getRoot());
+        } else {
+            MessyInboxBinding inbox = MessyInboxBinding.inflate(activity.getLayoutInflater());
+            inbox.listHost.addView(binding.getRoot());
+            inbox.destinations.setOnItemSelectedListener(item -> {
+                int id = item.getItemId();
+                if (id == R.id.nav_contacts) graph.navigator().open(Route.of(Route.Name.People, null));
+                if (id == R.id.nav_calls) graph.navigator().open(Route.of(Route.Name.CallHistory, null));
+                if (id == R.id.nav_me) graph.navigator().open(Route.of(Route.Name.Profile, graph.actorId()));
+                return id == R.id.nav_inbox;
+            });
+            Ui.content(activity, inbox.getRoot());
+            binding.toolbar.setTitleTextColor(activity.getColor(R.color.messy_ink));
+            binding.toolbar.getMenu().add(0, 15, 5, R.string.messy_contacts);
+            binding.toolbar.getMenu().add(0, 16, 6, R.string.messy_me);
+        }
         ConversationsViewModel vm = new ViewModelProvider(activity, graph.factory(activity, route)).get(ConversationsViewModel.class);
         boolean picker = route.name == Route.Name.PickConversation;
-        binding.toolbar.setTitle(picker ? R.string.n4_pick_conversation : vm.isHidden() ? R.string.n4_hidden : R.string.n4_conversations); binding.toolbar.setNavigationOnClickListener(v -> activity.finish());
+        binding.toolbar.setTitle(picker ? R.string.n4_pick_conversation : vm.isHidden() ? R.string.n4_hidden : R.string.messy_brand_name); binding.toolbar.setNavigationOnClickListener(v -> activity.finish());
         if (graph.demo() && !picker) binding.toolbar.setSubtitle(R.string.n4_demo);
         ConversationAdapter adapter = new ConversationAdapter(graph.attachments(), new ConversationAdapter.Actions() {
             public void open(Conversation c) { if (picker) { graph.deliverPicker(route.id, c.id); activity.finish(); } else vm.open(c); }
@@ -50,21 +68,26 @@ public final class ConversationsScreen implements N4Screen {
         Runnable render = () -> {
             java.util.List<ConversationAdapter.Row> rows = new java.util.ArrayList<>();
             for (Conversation c : vm.items.getValue()) rows.add(new ConversationAdapter.Row(c, c.peer == null ? null : vm.activity.getValue().get(c.peer.id)));
-            adapter.submitList(rows); Ui.visible(binding.empty, rows.isEmpty() && !Boolean.TRUE.equals(vm.loading.getValue())); binding.empty.setText(vm.isSearching() ? R.string.n4_no_results : R.string.n4_empty_conversations);
+            adapter.submitList(rows); Ui.visible(binding.empty, rows.isEmpty() && vm.error.getValue() == null && !Boolean.TRUE.equals(vm.loading.getValue())); binding.empty.setText(vm.isSearching() ? R.string.n4_no_results : R.string.n4_empty_conversations);
         };
+        vm.loading.observe(activity, loading -> render.run());
         vm.items.observe(activity, rows -> render.run()); vm.activity.observe(activity, values -> render.run());
         Ui.textChange(binding.search, text -> { binding.searchBox.setError(text.codePointCount(0, text.length()) > 100 ? activity.getString(R.string.n4_search_limit) : null); vm.search(text); });
         binding.toolbar.getMenu().add(0, 10, 0, R.string.n4_more);
         if (!picker) {
-            binding.toolbar.getMenu().add(0, 11, 1, R.string.n4_new_direct); binding.toolbar.getMenu().add(0, 12, 2, R.string.n4_new_group);
-            binding.toolbar.getMenu().add(0, 13, 3, R.string.n4_hidden); binding.toolbar.getMenu().add(0, 14, 4, R.string.n4_history);
+            binding.toolbar.getMenu().add(0, 11, 1, R.string.n4_new_direct)
+                    .setIcon(R.drawable.messy_ic_plus).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+            binding.toolbar.getMenu().add(0, 12, 2, R.string.n4_new_group);
+            binding.toolbar.getMenu().add(0, 13, 3, vm.isHidden() ? R.string.n4_show_all : R.string.n4_hidden); binding.toolbar.getMenu().add(0, 14, 4, R.string.n4_history);
         }
         binding.toolbar.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
+                case 15: graph.navigator().open(Route.of(Route.Name.People, null)); break;
+                case 16: graph.navigator().open(Route.of(Route.Name.Profile, graph.actorId())); break;
                 case 10: vm.more(); break;
                 case 11: if (activity.getSupportFragmentManager().findFragmentByTag("n4_direct") == null) PeopleDialog.create("n4_direct_result", false, 1, new ArrayList<>(), new ArrayList<>()).show(activity.getSupportFragmentManager(), "n4_direct"); break;
                 case 12: activity.startActivity(new Intent(activity, CreateGroupActivity.class)); break;
-                case 13: vm.hidden(!vm.isHidden()); binding.toolbar.setTitle(vm.isHidden() ? R.string.n4_hidden : R.string.n4_conversations); item.setTitle(vm.isHidden() ? R.string.n4_show_all : R.string.n4_hidden); break;
+                case 13: vm.hidden(!vm.isHidden()); binding.toolbar.setTitle(vm.isHidden() ? R.string.n4_hidden : R.string.messy_brand_name); item.setTitle(vm.isHidden() ? R.string.n4_show_all : R.string.n4_hidden); break;
                 case 14: graph.navigator().open(Route.of(Route.Name.CallHistory, null)); break;
             } return true;
         });

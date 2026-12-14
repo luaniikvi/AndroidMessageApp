@@ -1,5 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="72dp" android:padding="16dp" android:foreground="?attr/selectableItemBackground" android:orientation="vertical" android:focusable="true" android:clickable="true">
-    <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="?attr/textAppearanceTitleMedium"/>
-    <TextView android:id="@+id/bio" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:textAppearance="?attr/textAppearanceBodyMedium"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:baselineAligned="false"
+    android:layout_marginVertical="@dimen/n4_space_4"
+    android:padding="@dimen/n4_space_12"
+    android:gravity="center_vertical"
+    android:foreground="?attr/selectableItemBackground"
+    android:focusable="true"
+    android:clickable="true">
+
+    <TextView
+        android:id="@+id/initial"
+        android:layout_width="@dimen/n4_space_48"
+        android:layout_height="@dimen/n4_space_48"
+        android:background="@drawable/messy_initial"
+        android:textAppearance="@style/Messy.Text.Title"
+        android:textColor="@color/messy_ink"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        tools:text="M" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_weight="1"
+        android:layout_marginStart="@dimen/n4_space_12">
+
+        <TextView
+            android:id="@+id/name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Messy.Text.Label"
+            tools:text="@tools:sample/full_names" />
+
+        <TextView
+            android:id="@+id/bio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Messy.Text.Note"
+            android:maxLines="2"
+            android:ellipsize="end"
+            tools:text="@tools:sample/lorem" />
+    </LinearLayout>
 </LinearLayout>

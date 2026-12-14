@@ -131,7 +131,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         ActivityResultLauncher<String> permission = null;
         if (context instanceof ComponentActivity) {
-            permission = ((ComponentActivity) context).registerForActivityResult(
+            permission = ((ComponentActivity) context).getActivityResultRegistry().register(
+                    "chat-record-" + java.util.UUID.randomUUID(),
                     new ActivityResultContracts.RequestPermission(), granted -> {
                         if (closed) return;
                         if (granted) startRecording();
@@ -158,6 +159,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         attach.setVisibility(features != null && navigation != null ? View.VISIBLE : View.GONE);
         layoutManager = new LinearLayoutManager(context);
         layoutManager.setStackFromEnd(true);
+        list.setSaveEnabled(false);
         list.setLayoutManager(layoutManager);
         list.setAdapter(adapter);
         adapter.setSelfUserId(model.conversationScope().userId);
@@ -643,12 +645,16 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         int preservedOffset = offset;
         adapter.submitList(rows, () -> {
             if (closed) return;
-            if (firstRender && !rows.isEmpty()) list.scrollToPosition(rows.size() - 1);
+            if (firstRender && !rows.isEmpty()) {
+                int position = model.scrollAnchor == null ? -1 : adapter.positionOf(model.scrollAnchor);
+                if (position >= 0) layoutManager.scrollToPositionWithOffset(position, model.scrollOffset);
+                else list.scrollToPosition(rows.size() - 1);
+            }
             else if (preservedAnchor != null) {
                 int position = adapter.positionOf(preservedAnchor);
                 if (position >= 0) layoutManager.scrollToPositionWithOffset(position, preservedOffset);
             }
-            firstRender = false;
+            if (!rows.isEmpty()) firstRender = false;
             publishVisibleRows();
         });
         renderStatus(state);
@@ -912,6 +918,13 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
 
     @Override public void close() {
         if (closed) return;
+        int first = layoutManager.findFirstVisibleItemPosition();
+        View row = layoutManager.findViewByPosition(first);
+        if (row != null && first >= 0 && first < adapter.getItemCount()) {
+            model.scrollAnchor = adapter.getCurrentList().get(first).stableKey;
+            model.scrollOffset = row.getTop() - list.getPaddingTop();
+        }
+        if (recordPermission != null) recordPermission.unregister();
         closed = true;
         if (voiceTransfer != null) { voiceTransfer.close(); voiceTransfer = null; }
         cancelVoice();

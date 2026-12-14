@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:baselineAligned="false">
+
+    <LinearLayout
+        android:id="@+id/master"
+        android:layout_width="@dimen/messy_sidebar"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/listHost"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/destinations"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/Messy.Navigation"
+            android:saveEnabled="false"
+            app:menu="@menu/messy_navigation"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:padding="@dimen/n4_space_24"
+        android:background="@color/messy_surface">
+
+        <ImageView
+            android:layout_width="@dimen/messy_logo_size"
+            android:layout_height="@dimen/messy_logo_size"
+            android:background="@drawable/messy_logo_background"
+            android:scaleType="center"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/messy_ic_chat"
+            app:tint="@color/messy_on_primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Messy.Text.Title"
+            android:text="@string/messy_select_thread"
+            android:gravity="center"
+            android:layout_marginTop="@dimen/n4_space_16" />
+    </LinearLayout>
+</LinearLayout>

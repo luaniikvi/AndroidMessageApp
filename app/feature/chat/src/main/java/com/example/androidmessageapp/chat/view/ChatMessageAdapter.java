@@ -56,6 +56,8 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         holder.message.setText(label(holder.message.getContext(), row));
         boolean mine = row.message != null
                 ? ChatMessageFormat.isMine(row.message.senderId, selfUserId) : true;
+        holder.message.setBackgroundResource(mine ? com.example.androidmessageapp.foundation.ui.R.drawable.messy_bubble_sent : com.example.androidmessageapp.foundation.ui.R.drawable.messy_bubble_received);
+        holder.message.setTextColor(holder.message.getContext().getColor(mine ? com.example.androidmessageapp.foundation.ui.R.color.messy_on_primary : com.example.androidmessageapp.foundation.ui.R.color.messy_text));
         holder.message.setTextAlignment(mine
                 ? View.TEXT_ALIGNMENT_VIEW_END : View.TEXT_ALIGNMENT_VIEW_START);
         holder.retry.setVisibility(row.sendState == MessageRow.SendState.FAILED ? View.VISIBLE : View.GONE);

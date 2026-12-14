@@ -8,6 +8,7 @@ android {
 }
 dependencies {
     implementation(project(":feature:chat"))
+    implementation(project(":feature:conversations"))
     api(project(":foundation:network"))
     api(project(":foundation:contracts"))
     implementation("androidx.appcompat:appcompat:1.8.0")

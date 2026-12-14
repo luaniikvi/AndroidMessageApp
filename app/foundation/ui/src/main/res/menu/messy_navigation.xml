@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_inbox"
+        android:icon="@drawable/messy_ic_chat"
+        android:title="@string/messy_inbox" />
+    <item android:id="@+id/nav_contacts"
+        android:icon="@drawable/n4_ic_group"
+        android:title="@string/messy_contacts" />
+    <item android:id="@+id/nav_calls"
+        android:icon="@drawable/n4_ic_call"
+        android:title="@string/messy_calls" />
+    <item android:id="@+id/nav_me"
+        android:icon="@drawable/n4_ic_person"
+        android:title="@string/messy_me" />
+</menu>

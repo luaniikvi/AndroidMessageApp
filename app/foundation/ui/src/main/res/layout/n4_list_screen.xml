@@ -29,7 +29,9 @@
     android:visibility="gone" />
   <com.google.android.material.textfield.TextInputLayout
     android:id="@+id/searchBox"
-    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+    style="@style/Messy.Field"
+    app:startIconDrawable="@drawable/messy_ic_search"
+    app:startIconTint="@color/messy_sub"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="@dimen/n4_space_16"
@@ -40,6 +42,7 @@
       android:id="@+id/search"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
+      android:minHeight="@dimen/messy_button_height"
       android:inputType="text"
       android:maxLines="1"
       android:imeOptions="actionSearch"
@@ -86,6 +89,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
+        android:paddingHorizontal="@dimen/n4_space_12"
         android:paddingBottom="@dimen/n4_space_16" />
       <TextView
         android:id="@+id/empty"

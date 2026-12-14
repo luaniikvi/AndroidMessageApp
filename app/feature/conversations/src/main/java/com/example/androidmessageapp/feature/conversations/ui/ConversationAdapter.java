@@ -25,10 +25,21 @@ public final class ConversationAdapter extends ListAdapter<ConversationAdapter.R
             public boolean areItemsTheSame(@NonNull Row a, @NonNull Row b) { return a.conversation.id.equals(b.conversation.id); }
             public boolean areContentsTheSame(@NonNull Row a, @NonNull Row b) { return a.conversation.contentKey.equals(b.conversation.contentKey) && Objects.equals(a.activity, b.activity); }
         }); this.attachments = attachments; this.actions = actions; this.picker = picker;
+        setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
+    }
+    private String selected;
+    public void select(String id) {
+        String previous = selected;
+        selected = id;
+        for (int i = 0; i < getItemCount(); i++) {
+            String row = getItem(i).conversation.id;
+            if (row.equals(previous) || row.equals(id)) notifyItemChanged(i);
+        }
     }
     @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) { Holder h = new Holder(N4ConversationRowBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)); holders.add(h); return h; }
     @Override public void onBindViewHolder(@NonNull Holder h, int position) {
         Row row = getItem(position); Conversation c = row.conversation; N4ConversationRowBinding b = h.binding;
+        b.getRoot().setSelected(c.id.equals(selected));
         h.avatar.bind(attachments, b.avatar, c.avatarAttachmentId, c.type.equals("GROUP"));
         b.title.setText(c.title); b.preview.setText(c.summary.lastMessagePreview == null ? b.getRoot().getContext().getString(R.string.n4_no_message) : c.summary.lastMessagePreview);
         b.time.setText(Ui.time(c.summary.lastMessageAt, false));

@@ -9,6 +9,8 @@
   android:gravity="center_vertical"
   android:paddingStart="@dimen/n4_space_16"
   android:paddingVertical="@dimen/n4_space_8"
+  android:layout_marginVertical="@dimen/n4_space_4"
+  android:background="@drawable/messy_card"
   android:foreground="?attr/selectableItemBackground"
   android:paddingEnd="@dimen/n4_space_4">
   <com.google.android.material.imageview.ShapeableImageView

@@ -4,15 +4,15 @@
     android:id="@+id/n4_shell_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="?attr/colorSurface">
+    android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/n4_shell_toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         app:navigationIconTint="?attr/colorOnSurface"
-        app:title="@string/n4_shell_title" />
+        app:title="@string/messy_brand_name"
+        app:titleTextColor="@color/messy_ink" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -33,7 +33,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/n4_shell_welcome"
-                android:textAppearance="?attr/textAppearanceHeadlineMedium"
+                android:textAppearance="@style/Messy.Text.Display"
                 android:textColor="?attr/colorOnSurface" />
 
             <TextView
@@ -74,28 +74,32 @@
                     android:text="@string/n4_shell_conversations" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/n4_shell_people"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Messy.Button.Quiet"
+                    android:layout_marginTop="@dimen/n4_space_8"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
                     android:text="@string/n4_shell_people" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/n4_shell_profile"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Messy.Button.Quiet"
+                    android:layout_marginTop="@dimen/n4_space_8"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
                     android:text="@string/n4_shell_profile" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/n4_shell_history"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Messy.Button.Quiet"
+                    android:layout_marginTop="@dimen/n4_space_8"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
                     android:text="@string/n4_shell_history" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/n4_shell_settings"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Messy.Button.Quiet"
+                    android:layout_marginTop="@dimen/n4_space_8"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"

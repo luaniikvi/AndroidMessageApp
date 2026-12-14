@@ -66,3 +66,4 @@ dist/
 # Documentation is not published from this branch. Files already tracked keep
 # their history; new .md files are ignored and must be force-added on purpose.
 *.md
+!/docs/ui-handover/*.md

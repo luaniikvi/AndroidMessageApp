@@ -6,7 +6,9 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContract;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -15,6 +17,8 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.ViewModelStoreOwner;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.example.member3.identity.databinding.IdLoginFormBinding;
+import com.example.member3.identity.databinding.IdLoginScreenBinding;
 import com.example.member3.identity.databinding.IdScreenBinding;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -30,6 +34,7 @@ import org.json.JSONObject;
 public final class IdentityFragment
 extends Fragment {
     private IdScreenBinding b;
+    private IdLoginFormBinding login;
     private IdentityViewModel vm;
     private AvatarViewModel avatars;
     private IdentityHost host;
@@ -62,6 +67,12 @@ extends Fragment {
     }
 
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
+        screen = requireArguments().getString("screen", "login");
+        if ("login".equals(screen)) {
+            IdLoginScreenBinding page = IdLoginScreenBinding.inflate(inflater, container, false);
+            login = page.loginForm;
+            return page.getRoot();
+        }
         this.b = IdScreenBinding.inflate(inflater, container, false);
         return this.b.getRoot();
     }
@@ -69,33 +80,22 @@ extends Fragment {
     public void onViewCreated(View view, Bundle saved) {
         int i;
         this.host = (IdentityHost)this.requireActivity();
-        this.screen = this.requireArguments().getString("screen", "login");
         this.target = this.requireArguments().getString("userId");
         this.vm = (IdentityViewModel)new ViewModelProvider((ViewModelStoreOwner)this).get(IdentityViewModel.class);
         this.vm.attach(this.host);
-        this.avatars = (AvatarViewModel)new ViewModelProvider((ViewModelStoreOwner)this).get(AvatarViewModel.class);
-        this.avatars.image().observe(this.getViewLifecycleOwner(), bitmap -> {
-            this.b.avatar.setImageBitmap(bitmap);
-            this.b.avatar.setVisibility(bitmap == null ? View.GONE : View.VISIBLE);
-        });
-        this.b.toolbar.setTitle(this.title());
-        this.b.toolbar.setNavigationIcon(R.drawable.id_back);
-        this.b.toolbar.setNavigationContentDescription(R.string.id_back);
-        this.b.toolbar.setNavigationOnClickListener(v -> this.requireActivity().getOnBackPressedDispatcher().onBackPressed());
-        for (i = 0; i < 4; ++i) {
-            this.field(i).setVisibility(View.GONE);
-        }
-        this.b.privacy.setVisibility(View.GONE);
-        this.b.activity.setVisibility(View.GONE);
-        this.b.primary.setVisibility(View.GONE);
-        this.b.intro.setVisibility(View.GONE);
-        this.b.detail.setVisibility(View.GONE);
-        if (this.isList()) {
-            this.setupList();
+        if (login != null) {
+            login.primary.setOnClickListener(v -> submit());
+            login.forgot.setOnClickListener(v -> open("reset", null));
+            login.register.setOnClickListener(v -> open("register", null));
+            login.input1.setOnEditorActionListener((input, action, event) -> {
+                if (action != EditorInfo.IME_ACTION_DONE) return false;
+                if (login.primary.isEnabled()) login.primary.performClick();
+                return true;
+            });
         } else {
-            this.setupForm();
+            setupIdentityScreen();
         }
-        this.b.retry.setOnClickListener(v -> {
+        retry().setOnClickListener(v -> {
             if (((IdentityViewModel.State)this.vm.state().getValue()).error != null && ((IdentityViewModel.State)this.vm.state().getValue()).error.status == 401) {
                 this.open("login", null);
             } else if (Arrays.asList("login", "register", "reset", "confirm-reset", "password").contains(this.screen)) {
@@ -108,7 +108,7 @@ extends Fragment {
         });
 
         if (saved != null) {
-            for (i = 0; i < 4; ++i) {
+            for (i = 0; i < inputCount(); ++i) {
                 String value = saved.getString("input" + i);
                 if (value == null) continue;
                 if (this.secret(i)) continue;
@@ -117,13 +117,13 @@ extends Fragment {
             this.filled = saved.getBoolean("filled");
             this.query = saved.getString("query", "");
         }
-        for (int field = 0; field < retainedInputs.length; field++) {
+        for (int field = 0; field < inputCount(); field++) {
             if (retainedInputs[field] != null) input(field).setText(retainedInputs[field]);
         }
-        if (saved != null) {
+        if (b != null && saved != null) {
             b.privacy.setChecked(saved.getBoolean("privacy"));
             b.activity.setChecked(saved.getBoolean("activity"));
-        } else if (filled) {
+        } else if (b != null && filled) {
             b.privacy.setChecked(retainedPrivacy);
             b.activity.setChecked(retainedActivity);
         }
@@ -134,6 +134,45 @@ extends Fragment {
                 this.load();
             }
         }
+    }
+
+    private void setupIdentityScreen() {
+        this.avatars = (AvatarViewModel)new ViewModelProvider((ViewModelStoreOwner)this).get(AvatarViewModel.class);
+        this.avatars.image().observe(this.getViewLifecycleOwner(), bitmap -> {
+            this.b.avatar.setImageBitmap(bitmap);
+            this.b.avatar.setVisibility(bitmap == null ? View.GONE : View.VISIBLE);
+        });
+        boolean auth = Arrays.asList("register", "reset", "confirm-reset", "password").contains(screen);
+        b.brandPanel.setVisibility(auth ? View.VISIBLE : View.GONE);
+        this.b.toolbar.setTitle(this.title());
+        this.b.toolbar.setNavigationIcon(R.drawable.id_back);
+        this.b.toolbar.setNavigationContentDescription(R.string.id_back);
+        this.b.toolbar.setNavigationOnClickListener(v -> this.requireActivity().getOnBackPressedDispatcher().onBackPressed());
+        for (int i = 0; i < 4; ++i) {
+            this.field(i).setVisibility(View.GONE);
+        }
+        this.b.privacy.setVisibility(View.GONE);
+        this.b.activity.setVisibility(View.GONE);
+        this.b.primary.setVisibility(View.GONE);
+        this.b.intro.setVisibility(View.GONE);
+        this.b.detail.setVisibility(View.GONE);
+        if (this.isList()) {
+            this.setupList();
+        } else {
+            this.setupForm();
+        }
+    }
+
+    private int inputCount() {
+        return login == null ? retainedInputs.length : 2;
+    }
+
+    private TextView status() {
+        return login == null ? b.status : login.status;
+    }
+
+    private MaterialButton retry() {
+        return login == null ? b.retry : login.retry;
     }
 
     private int title() {
@@ -183,10 +222,12 @@ extends Fragment {
     }
 
     private TextInputLayout field(int i) {
+        if (login != null) return i == 0 ? login.field0 : login.field1;
         return (new TextInputLayout[]{this.b.field0, this.b.field1, this.b.field2, this.b.field3})[i];
     }
 
     private TextInputEditText input(int i) {
+        if (login != null) return i == 0 ? login.input0 : login.input1;
         return (new TextInputEditText[]{this.b.input0, this.b.input1, this.b.input2, this.b.input3})[i];
     }
 
@@ -196,6 +237,7 @@ extends Fragment {
         this.input(i).setInputType(password ? 129 : 1 | (label == R.string.id_email ? 32 : 16384));
         if (password) {
             this.field(i).setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
+            this.field(i).setEndIconDrawable(com.example.androidmessageapp.foundation.ui.R.drawable.messy_ic_eye);
             this.input(i).setAutofillHints(new String[]{"password"});
         } else {
             this.input(i).setAutofillHints(new String[]{label == R.string.id_email ? "emailAddress" : "name"});
@@ -219,7 +261,6 @@ extends Fragment {
     private void action(int label, Runnable callback) {
         MaterialButton button = (MaterialButton)this.getLayoutInflater().inflate(R.layout.id_action, (ViewGroup)this.b.actions, false);
         button.setText(label);
-        button.setMinHeight((int)(48.0f * this.getResources().getDisplayMetrics().density));
         this.b.actions.addView((View)button);
         button.setOnClickListener(v -> callback.run());
     }
@@ -235,14 +276,17 @@ extends Fragment {
     }
 
     private void setupForm() {
-        if (this.screen.equals("login") || this.screen.equals("register")) {
+        if (this.screen.equals("register")) {
             this.show(0, R.string.id_email, false);
             this.show(1, R.string.id_password, true);
-            if (this.screen.equals("register")) {
-                this.show(2, R.string.id_name, false);
-            }
-            this.action(this.screen.equals("login") ? R.string.id_register : R.string.id_login, () -> this.open(this.screen.equals("login") ? "register" : "login", null));
+            this.show(2, R.string.id_name, false);
+            this.action(R.string.id_have_account, () -> this.open("login", null));
             this.action(R.string.id_reset, () -> this.open("reset", null));
+        }
+        if (screen.equals("reset") || screen.equals("confirm-reset") || screen.equals("password")) {
+            b.detail.setText(screen.equals("reset") ? R.string.id_send_hint
+                    : screen.equals("password") ? R.string.id_password_hint : R.string.id_token_hint);
+            b.detail.setVisibility(View.VISIBLE);
         }
         if (this.screen.equals("reset")) {
             this.show(0, R.string.id_email, false);
@@ -272,7 +316,7 @@ extends Fragment {
         }
         if (!this.screen.equals("profile")) {
             this.b.primary.setVisibility(View.VISIBLE);
-            this.b.primary.setText(this.screen.equals("login") ? R.string.id_login : (this.screen.equals("register") ? R.string.id_register : (this.screen.equals("reset") ? R.string.id_reset : (this.screen.equals("confirm-reset") ? R.string.id_confirm_reset : R.string.id_save))));
+            this.b.primary.setText(this.screen.equals("register") ? R.string.id_register : (this.screen.equals("reset") ? R.string.id_send_code : (this.screen.equals("confirm-reset") ? R.string.id_confirm_reset : R.string.id_save)));
             this.b.primary.setOnClickListener(v -> this.submit());
         } else {
             if (!java.util.Objects.equals(this.target, this.host.sessionStore().userId())) this.action(R.string.id_add, () -> this.vm.submit("POST", "friend-requests", IdentityRepository.body("targetUserId", this.target), true, false));
@@ -419,8 +463,8 @@ extends Fragment {
             this.vm.submit(method, path, body, auth, login);
         }
         catch (Exception error) {
-            this.b.status.setVisibility(View.VISIBLE);
-            this.b.status.setText(R.string.id_invalid);
+            status().setVisibility(View.VISIBLE);
+            status().setText(R.string.id_invalid);
         }
     }
 
@@ -430,18 +474,19 @@ extends Fragment {
 
     private void render(IdentityViewModel.State state) {
         int i;
-        if (this.b == null) {
-            return;
+        if (b == null && login == null) return;
+        View progress = login == null ? b.progress : login.progress;
+        MaterialButton primary = login == null ? b.primary : login.primary;
+        ViewGroup actions = login == null ? b.actions : login.actions;
+        progress.setVisibility(state.loading ? View.VISIBLE : View.GONE);
+        primary.setEnabled(!state.loading);
+        if (b != null) b.more.setEnabled(!state.loading);
+        for (i = 0; i < actions.getChildCount(); ++i) {
+            actions.getChildAt(i).setEnabled(!state.loading);
         }
-        this.b.progress.setVisibility(state.loading ? View.VISIBLE : View.GONE);
-        this.b.primary.setEnabled(!state.loading);
-        this.b.more.setEnabled(!state.loading);
-        for (i = 0; i < this.b.actions.getChildCount(); ++i) {
-            this.b.actions.getChildAt(i).setEnabled(!state.loading);
-        }
-        this.b.status.setVisibility(state.error != null || state.success ? View.VISIBLE : View.GONE);
-        this.b.retry.setVisibility(state.error != null && !state.loading ? View.VISIBLE : View.GONE);
-        for (i = 0; i < 4; ++i) {
+        status().setVisibility(state.error != null || state.success ? View.VISIBLE : View.GONE);
+        retry().setVisibility(state.error != null && !state.loading ? View.VISIBLE : View.GONE);
+        for (i = 0; i < inputCount(); ++i) {
             this.field(i).setError(null);
         }
         if (state.error != null && state.error.fields != null) {
@@ -458,7 +503,7 @@ extends Fragment {
                 }
             }
             catch (JSONException errors) {
-                this.b.status.setText(R.string.id_error);
+                status().setText(R.string.id_error);
             }
         }
         if (state.error != null) {
@@ -471,12 +516,12 @@ extends Fragment {
                 // Prefer the server's own wording: it distinguishes a duplicate email from
                 // a wrong password, which a status-only mapping cannot.
                 if (state.error.message != null && !state.error.message.isEmpty()) {
-                    this.b.status.setText(state.error.message);
+                    status().setText(state.error.message);
                 } else {
-                    this.b.status.setText(state.error.status == 409 ? R.string.id_email_taken : R.string.id_login_rejected);
+                    status().setText(state.error.status == 409 ? R.string.id_email_taken : R.string.id_login_rejected);
                 }
             } else {
-                this.b.status.setText(code.equals("OFFLINE") || code.equals("TIMEOUT") ? R.string.id_offline : (code.equals("AUTH_REQUIRED") || code.equals("SESSION_REVOKED") ? R.string.id_unauthorized : (state.error.status == 403 ? R.string.id_denied : (state.error.status == 409 ? R.string.id_conflict : (state.error.status == 429 ? R.string.id_rate : R.string.id_error)))));
+                status().setText(code.equals("OFFLINE") || code.equals("TIMEOUT") ? R.string.id_offline : (code.equals("AUTH_REQUIRED") || code.equals("SESSION_REVOKED") ? R.string.id_unauthorized : (state.error.status == 403 ? R.string.id_denied : (state.error.status == 409 ? R.string.id_conflict : (state.error.status == 429 ? R.string.id_rate : R.string.id_error)))));
             }
         }
         if (state.success) this.vm.consumeSuccess();
@@ -489,7 +534,7 @@ extends Fragment {
             return;
         }
         if (state.success) {
-            this.b.status.setText(this.screen.equals("reset") ? R.string.id_reset_success : R.string.id_success);
+            status().setText(this.screen.equals("reset") ? R.string.id_reset_success : R.string.id_success);
             if (this.screen.equals("login") || this.screen.equals("register")) {
                 this.input(1).setText((CharSequence)"");
                 this.host.authenticated();
@@ -512,9 +557,9 @@ extends Fragment {
             }
             this.b.more.setVisibility(this.vm.hasMore() ? View.VISIBLE : View.GONE);
             if (items.isEmpty() && !state.loading && state.error == null) {
-                this.b.status.setVisibility(View.VISIBLE);
-                this.b.status.setText(R.string.id_empty);
-                this.b.retry.setVisibility(View.VISIBLE);
+                status().setVisibility(View.VISIBLE);
+                status().setText(R.string.id_empty);
+                retry().setVisibility(View.VISIBLE);
             }
         }
         if (state.data instanceof JSONObject) {
@@ -541,14 +586,15 @@ extends Fragment {
             }
         }
         if (!state.loading && ValueAnimator.areAnimatorsEnabled()) {
-            this.b.status.animate().cancel();
-            this.b.status.setAlpha(0.7f);
-            this.b.status.animate().alpha(1.0f).setDuration(180L).start();
+            status().animate().cancel();
+            status().setAlpha(0.7f);
+            status().animate().alpha(1.0f).setDuration(180L).start();
         }
     }
 
     public void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        if (login != null) out.putString("input0", value(0));
         if (this.b != null) {
             for (int i = 0; i < 4; ++i) {
                 if ((this.input(i).getInputType() & 0x80) == 128) continue;
@@ -562,13 +608,18 @@ extends Fragment {
     }
 
     public void onDestroyView() {
+        if (login != null) {
+            retainedInputs[0] = value(0);
+            login.status.animate().cancel();
+            login = null;
+        }
         if (this.b != null) {
             for (int field = 0; field < retainedInputs.length; field++) {
                 retainedInputs[field] = (input(field).getInputType() & 0x80) == 128 ? null : value(field);
             }
             retainedPrivacy = b.privacy.isChecked();
             retainedActivity = b.activity.isChecked();
-            this.b.status.animate().cancel();
+            status().animate().cancel();
             this.b.list.setAdapter(null);
         }
         this.b = null;
@@ -578,4 +629,3 @@ extends Fragment {
         super.onDestroyView();
     }
 }
-

@@ -10,6 +10,7 @@ android {
  buildFeatures { viewBinding = true }
 }
 dependencies {
+    implementation(project(":foundation:ui"))
     api(project(":foundation:network"))
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("com.google.android.material:material:1.14.0")

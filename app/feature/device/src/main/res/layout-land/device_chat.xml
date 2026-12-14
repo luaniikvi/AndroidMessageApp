@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:baselineAligned="false">
+    <FrameLayout android:id="@+id/threads" android:layout_width="@dimen/messy_sidebar"
+        android:layout_height="match_parent" android:background="@color/messy_surface"
+        tools:layout="@layout/n4_list_screen" />
+    <FrameLayout android:id="@+id/chat_detail" android:layout_width="0dp"
+        android:layout_height="match_parent" android:layout_weight="1"
+        tools:layout="@layout/chat_surface" />
+</LinearLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="id_login_gutter">36dp</dimen>
+    <dimen name="id_login_gap">@dimen/n4_space_8</dimen>
+    <dimen name="id_login_heading_height">@dimen/n4_space_48</dimen>
+    <dimen name="id_login_heading_size">@dimen/n4_title</dimen>
+</resources>

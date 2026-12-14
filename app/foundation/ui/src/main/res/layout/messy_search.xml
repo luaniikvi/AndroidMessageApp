@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/searchBox"
+    style="@style/Messy.Field"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:theme="@style/ThemeOverlay.Messy"
+    app:endIconMode="clear_text"
+    app:hintEnabled="false"
+    tools:background="@color/messy_background">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/search"
+        style="@style/Messy.Input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/n4_search"
+        android:imeOptions="actionSearch"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:minHeight="@dimen/messy_button_height" />
+</com.google.android.material.textfield.TextInputLayout>

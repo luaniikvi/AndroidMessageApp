@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="id_login_gutter">@dimen/messy_space_20</dimen>
+    <dimen name="id_login_gap">@dimen/n4_space_12</dimen>
+    <dimen name="id_login_heading_height">@dimen/n4_space_64</dimen>
+    <dimen name="id_login_heading_size">@dimen/messy_text_display</dimen>
+    <string name="id_sign_up">Đăng ký</string>
+</resources>

@@ -33,6 +33,8 @@ extends ListAdapter<Person, PeopleAdapter.Holder> {
 
     public void onBindViewHolder(Holder holder, int position) {
         Person p = (Person)this.getItem(position);
+        holder.binding.initial.setText(p.name == null || p.name.isEmpty() ? ""
+                : p.name.substring(0, p.name.offsetByCodePoints(0, 1)).toUpperCase(java.util.Locale.ROOT));
         holder.binding.name.setText((CharSequence)p.name);
         holder.binding.bio.setText((CharSequence)p.bio);
         holder.binding.bio.setVisibility(p.bio == null ? View.GONE : View.VISIBLE);
@@ -53,4 +55,3 @@ extends ListAdapter<Person, PeopleAdapter.Holder> {
         }
     }
 }
-

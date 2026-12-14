@@ -4,11 +4,13 @@
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:minHeight="80dp"
+  android:minHeight="76dp"
   android:gravity="center_vertical"
   android:orientation="horizontal"
   android:paddingStart="@dimen/n4_space_16"
   android:paddingVertical="@dimen/n4_space_8"
+  android:layout_marginVertical="@dimen/n4_space_4"
+  android:background="@drawable/messy_thread"
   android:foreground="?attr/selectableItemBackground"
   android:paddingEnd="@dimen/n4_space_4">
   <com.google.android.material.imageview.ShapeableImageView
@@ -36,7 +38,7 @@
       android:ellipsize="end"
       android:textSize="@dimen/n4_body"
       android:textColor="?attr/colorOnSurface"
-      android:fontFamily="sans-serif-medium" />
+      android:textAppearance="@style/Messy.Text.Label" />
     <TextView
       android:id="@+id/preview"
       android:layout_width="match_parent"
@@ -74,8 +76,12 @@
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/n4_space_4"
       android:textSize="@dimen/n4_caption"
-      android:textColor="?attr/colorPrimary"
-      android:fontFamily="sans-serif-medium" />
+      android:textColor="@color/messy_on_primary"
+      android:gravity="center"
+      android:minWidth="@dimen/n4_space_24"
+      android:minHeight="@dimen/n4_space_24"
+      android:paddingHorizontal="@dimen/n4_space_4"
+      android:background="@drawable/messy_badge" />
     <LinearLayout
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
