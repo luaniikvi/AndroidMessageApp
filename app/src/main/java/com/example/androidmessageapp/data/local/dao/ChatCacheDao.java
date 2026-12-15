@@ -29,5 +29,14 @@ public interface ChatCacheDao {
     void remove(String server, String user, String key);
 
     @Query("DELETE FROM chat_cache WHERE serverId = :server AND userId = :user")
-    void clearAccount(String server, String user);
+    void clearChats(String server, String user);
+
+    @Query("DELETE FROM people_lists WHERE serverId = :server AND userId = :user")
+    void clearPeople(String server, String user);
+
+    @Transaction
+    default void clearAccount(String server, String user) {
+        clearPeople(server, user);
+        clearChats(server, user);
+    }
 }

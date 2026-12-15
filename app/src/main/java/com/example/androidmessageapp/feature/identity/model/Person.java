@@ -15,6 +15,19 @@ public final class Person {
     public final String requestId;
     public final String direction;
 
+    public Person(String id, String name, String username, String bio, String avatar,
+            String requestId, String direction, String relationship) {
+        this.id = Validation.id(id);
+        this.name = Validation.text(name, 50, true);
+        this.username = username;
+        this.bio = bio;
+        this.avatar = avatar == null ? null : Validation.id(avatar);
+        if (direction != null && requestId == null) throw new IllegalArgumentException("Missing request id");
+        this.requestId = direction == null ? null : Validation.id(requestId);
+        this.direction = direction;
+        this.relationship = relationship;
+    }
+
     public Person(JSONObject object, String direction) throws JSONException {
         JSONObject user = direction == null ? object : object.getJSONObject(direction.equals("incoming") ? "from" : "to");
         this.id = Json.id(user, "id");

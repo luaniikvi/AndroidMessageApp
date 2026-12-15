@@ -384,8 +384,8 @@ extends Fragment {
             vm.change(person, action);
         } else if (kind.equals(OUTGOING)) {
             confirm(R.string.id_cancel, () -> vm.change(person, "CANCEL"));
-        } else if (kind.equals("blocks")) {
-            confirm(R.string.id_unblock, () -> vm.submit("DELETE", "blocks/" + person.id, null, true, false));
+        } else if (kind.equals(BLOCKS)) {
+            confirm(R.string.id_unblock, () -> vm.change(person, "UNBLOCK"));
         } else if (kind.equals(FRIENDS)) {
             new MaterialAlertDialogBuilder(requireContext()).setTitle(person.name)
                     .setItems(new String[]{getString(R.string.id_profile), getString(R.string.id_remove)}, (d, index) -> {
@@ -400,8 +400,10 @@ extends Fragment {
     private void load() {
         if (this.isList()) {
             vm.list(kind, query, false);
-        } else if (Arrays.asList("self", "privacy", "profile").contains(this.screen)) {
-            this.vm.submit("GET", this.screen.equals("profile") ? "users/" + Validation.id(this.target) : "me", null, true, false);
+        } else if (screen.equals("profile")) {
+            vm.profile(Validation.id(target));
+        } else if (screen.equals("self") || screen.equals("privacy")) {
+            vm.submit("GET", "me", null, true, false);
         }
     }
 
@@ -578,9 +580,16 @@ extends Fragment {
                 b.status.setText(kind.equals(FRIENDS) ? R.string.id_no_friends : kind.equals(INCOMING) ? R.string.id_no_requests
                         : kind.equals("users") ? R.string.id_no_results : R.string.id_empty);
             }
-            if (vm.hasSavedList() && state.error != null && Arrays.asList("OFFLINE", "TIMEOUT", "NETWORK").contains(state.error.code)) {
-                b.status.setText(R.string.id_cached);
+            if (IdentityViewModel.offline(state.error)) {
+                if ("users".equals(kind)) b.status.setText(R.string.id_local_search);
+                else if (vm.hasSavedList()) b.status.setText(R.string.id_cached);
             }
+        }
+        if (screen.equals("profile") && state.data == null) {
+            b.intro.setVisibility(View.GONE);
+            b.detail.setVisibility(View.GONE);
+            b.actions.removeAllViews();
+            if (host instanceof AvatarHost) avatars.load((AvatarHost) host, null);
         }
         if (state.data instanceof JSONObject) {
             JSONObject privacy;
@@ -605,8 +614,9 @@ extends Fragment {
                 this.b.intro.setText((CharSequence)data.optString("displayName", this.getString(R.string.id_no_profile)));
                 String username = data.isNull("username") ? "" : "@" + data.optString("username");
                 b.detail.setText(data.isNull("bio") ? username : username + "\n" + data.optString("bio"));
-                if (data.has("displayName") && !state.loading && !target.equals(host.sessionStore().userId())) {
-                    b.actions.removeAllViews();
+                b.actions.removeAllViews();
+                if (IdentityViewModel.offline(state.error)) b.status.setText(R.string.id_cached_profile);
+                if (data.has("displayName") && !state.loading && state.error == null && !target.equals(host.sessionStore().userId())) {
                     if (data.isNull("relationship")) {
                         action(R.string.id_add, () -> vm.submit("POST", "friend-requests", IdentityRepository.body("targetUserId", target), true, false));
                     }

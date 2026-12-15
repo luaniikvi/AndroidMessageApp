@@ -3,6 +3,7 @@ package com.example.androidmessageapp.data.local;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.room.AutoMigration;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
@@ -13,12 +14,15 @@ import com.example.androidmessageapp.data.local.entity.ChatCacheEntity;
 import com.example.androidmessageapp.data.local.dao.FriendDao;
 import com.example.androidmessageapp.data.local.dao.FriendRequestDao;
 import com.example.androidmessageapp.data.local.dao.MessageDao;
+import com.example.androidmessageapp.data.local.dao.PeopleCacheDao;
 import com.example.androidmessageapp.data.local.dao.UserDao;
+import com.example.androidmessageapp.data.local.entity.CachedPersonEntity;
 import com.example.androidmessageapp.data.local.entity.ConversationEntity;
 import com.example.androidmessageapp.data.local.entity.ConversationMemberEntity;
 import com.example.androidmessageapp.data.local.entity.FriendEntity;
 import com.example.androidmessageapp.data.local.entity.FriendRequestEntity;
 import com.example.androidmessageapp.data.local.entity.MessageEntity;
+import com.example.androidmessageapp.data.local.entity.PeopleListEntity;
 import com.example.androidmessageapp.data.local.entity.UserEntity;
 
 @Database(
@@ -29,9 +33,12 @@ import com.example.androidmessageapp.data.local.entity.UserEntity;
                 ConversationMemberEntity.class,
                 FriendEntity.class,
                 FriendRequestEntity.class,
-                ChatCacheEntity.class
+                ChatCacheEntity.class,
+                PeopleListEntity.class,
+                CachedPersonEntity.class
         },
-        version = 3
+        autoMigrations = @AutoMigration(from = 3, to = 4),
+        version = 4
 )
 public abstract class AppDatabase extends RoomDatabase {
     private static final String DATABASE_NAME = "app.db";
@@ -72,6 +79,7 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract MessageDao messageDao();
     public abstract ChatCacheDao chatCacheDao();
+    public abstract PeopleCacheDao peopleCacheDao();
     public abstract UserDao userDao();
     public abstract ConversationDao conversationDao();
     public abstract FriendDao friendDao();

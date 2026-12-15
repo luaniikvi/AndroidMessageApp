@@ -1,6 +1,7 @@
 package com.example.androidmessageapp.di;
 
 import com.example.androidmessageapp.App;
+import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.navigation.ShellActivity;
 import android.app.Activity;
 import android.app.Instrumentation;
@@ -15,6 +16,7 @@ import androidx.test.runner.lifecycle.Stage;
 import com.example.androidmessageapp.feature.identity.IdentityRouteActivity;
 import com.example.androidmessageapp.feature.device.ui.DeviceChatActivity;
 import com.example.androidmessageapp.feature.device.ui.DeviceSettingsActivity;
+import com.google.android.material.tabs.TabLayout;
 import java.io.ByteArrayInputStream;
 import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
@@ -190,7 +192,20 @@ public class LiveMainApplicationTest {
             back(profile);
             click(shell, com.example.androidmessageapp.R.id.social_shell_people);
             Activity people = screen(IdentityRouteActivity.class);
-            view(people, com.example.androidmessageapp.R.id.list); back(people);
+            TabLayout tabs = (TabLayout) view(people, R.id.friendTabs);
+            TextView status = (TextView) view(people, R.id.status);
+            instrumentation.runOnMainSync(() -> {
+                assertEquals(0, tabs.getSelectedTabPosition());
+                assertEquals(people.getString(R.string.id_no_friends), status.getText().toString());
+                tabs.getTabAt(1).select();
+            });
+            String username = InstrumentationRegistry.getArguments().getString("peerUsername");
+            assertNotNull("Missing test peer username", username);
+            text(people, R.id.input0, "@" + username);
+            click(people, R.id.primary);
+            TextView result = (TextView) view(people, R.id.name);
+            instrumentation.runOnMainSync(() -> assertEquals("Launcher peer", result.getText().toString()));
+            back(people);
             click(shell, com.example.androidmessageapp.R.id.social_shell_settings);
             Activity settings = screen(DeviceSettingsActivity.class);
             view(settings, com.example.androidmessageapp.R.id.device_settings_content); back(settings);

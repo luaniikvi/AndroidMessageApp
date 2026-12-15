@@ -7,23 +7,27 @@ import android.util.Log;
 import com.example.androidmessageapp.BuildConfig;
 import com.example.androidmessageapp.core.network.SessionStore;
 import com.example.androidmessageapp.data.local.AppDatabase;
-import com.example.androidmessageapp.data.local.dao.ChatCacheDao;
-import com.example.androidmessageapp.data.local.entity.ChatCacheEntity;
+import com.example.androidmessageapp.data.local.dao.PeopleCacheDao;
+import com.example.androidmessageapp.data.local.entity.CachedPersonEntity;
+import com.example.androidmessageapp.data.local.entity.PeopleListEntity;
 import com.example.androidmessageapp.data.social.Json;
 import com.example.androidmessageapp.feature.identity.model.Person;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Consumer;
-import org.json.JSONArray;
+import java.util.function.Supplier;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 public final class PeopleCache {
     public static final String FRIENDS = "friends", INCOMING = "requests:incoming", OUTGOING = "requests:outgoing";
+    public static final String BLOCKS = "blocks";
     private static final long FRESH_MS = 60_000;
     private final AppDatabase db;
-    private final ChatCacheDao dao;
+    private final PeopleCacheDao dao;
     private final SessionStore sessions;
     private final String server, user;
     private final long epoch;
@@ -31,7 +35,7 @@ public final class PeopleCache {
 
     public PeopleCache(AppDatabase db, SessionStore sessions) {
         this.db = db;
-        dao = db.chatCacheDao();
+        dao = db.peopleCacheDao();
         this.sessions = sessions;
         URI endpoint = URI.create(BuildConfig.API_BASE_URL);
         server = endpoint.getScheme() + "://" + endpoint.getRawAuthority();
@@ -58,43 +62,100 @@ public final class PeopleCache {
         }
     }
 
-    private Snapshot read(String kind) {
-        try {
-            String raw = dao.load(server, user, kind);
-            if (raw == null) return null;
-            JSONObject value = new JSONObject(raw);
-            String direction = kind.startsWith("requests:") ? kind.substring(9) : null;
-            return new Snapshot(Json.list(value.getJSONArray("items"), item -> new Person(item, direction)),
-                    Json.nullable(value, "nextCursor"), value.getLong("savedAt"));
-        } catch (JSONException | IllegalArgumentException | SQLiteException invalid) {
-            return null;
+    private static String direction(String kind) {
+        return INCOMING.equals(kind) ? "incoming" : OUTGOING.equals(kind) ? "outgoing" : null;
+    }
+
+    // Import v3 snapshots once, in the same transaction as the first read or edit for this account.
+    private void importLegacy() {
+        for (String kind : dao.legacyLists(server, user)) {
+            if (dao.list(server, user, kind) == null) {
+                try {
+                    JSONObject value = new JSONObject(db.chatCacheDao().load(server, user, kind));
+                    List<Person> people = Json.list(value.getJSONArray("items"), item -> new Person(item, direction(kind)));
+                    write(kind, new Snapshot(people, Json.nullable(value, "nextCursor"), value.getLong("savedAt")));
+                } catch (JSONException | IllegalArgumentException malformed) {
+                    Log.w("PeopleCache", "Ignoring malformed legacy list");
+                }
+            }
+            db.chatCacheDao().remove(server, user, kind);
         }
     }
 
-    public void load(String kind, Consumer<Snapshot> callback) {
+    private <T> void read(Supplier<T> query, Consumer<T> callback) {
         db.getTransactionExecutor().execute(() -> {
-            Snapshot saved = read(kind);
+            if (epoch != sessions.identityEpoch()) return;
+            T result;
+            try {
+                result = db.runInTransaction(() -> {
+                    importLegacy();
+                    return query.get();
+                });
+            } catch (SQLiteException | IllegalArgumentException invalid) {
+                result = null;
+            }
+            T saved = result;
             main.post(() -> {
                 if (epoch == sessions.identityEpoch()) callback.accept(saved);
             });
         });
     }
 
+    private static Person person(CachedPersonEntity row) {
+        String relationship = FRIENDS.equals(row.kind) ? "FRIENDS" : INCOMING.equals(row.kind) ? "INCOMING"
+                : OUTGOING.equals(row.kind) ? "OUTGOING" : null;
+        return new Person(row.peerId, row.displayName, row.username, row.bio, row.avatarAttachmentId,
+                row.requestId, direction(row.kind), relationship);
+    }
+
+    public void load(String kind, Consumer<Snapshot> callback) {
+        read(() -> {
+            PeopleListEntity list = dao.list(server, user, kind);
+            if (list == null) return null;
+            List<Person> people = new ArrayList<>();
+            for (CachedPersonEntity row : dao.people(server, user, kind)) people.add(person(row));
+            return new Snapshot(people, list.nextCursor, list.savedAt);
+        }, callback);
+    }
+
+    public void search(String query, Consumer<List<Person>> callback) {
+        read(() -> {
+            String username = query.startsWith("@") ? query.substring(1) : query;
+            LinkedHashMap<String, Person> matches = new LinkedHashMap<>();
+            for (CachedPersonEntity row : dao.search(server, user, username)) matches.put(row.peerId, person(row));
+            return new ArrayList<>(matches.values());
+        }, callback);
+    }
+
+    public void profile(String peer, Consumer<JSONObject> callback) {
+        read(() -> {
+            CachedPersonEntity row = dao.profile(server, user, peer);
+            return row == null ? null : person(row).user();
+        }, callback);
+    }
+
+    private CachedPersonEntity row(String kind, Person p, long position) {
+        return new CachedPersonEntity(server, user, kind, p.id, position, direction(kind) == null ? null : p.requestId,
+                p.name, p.username, BLOCKS.equals(kind) ? null : p.bio, p.avatar);
+    }
+
     private void write(String kind, Snapshot snapshot) {
-        JSONArray rows = new JSONArray();
-        for (Person p : snapshot.people) {
-            rows.put(p.requestId == null ? p.user() : Json.object("id", p.requestId,
-                    INCOMING.equals(kind) ? "from" : "to", p.user()));
-        }
-        JSONObject value = Json.object("savedAt", snapshot.savedAt, "nextCursor", snapshot.next, "items", rows);
-        dao.save(new ChatCacheEntity(server, user, kind, value.toString()));
+        dao.removeList(server, user, kind);
+        dao.saveList(new PeopleListEntity(server, user, kind, snapshot.next, snapshot.savedAt));
+        List<CachedPersonEntity> rows = new ArrayList<>();
+        for (Person p : snapshot.people) rows.add(row(kind, p, rows.size()));
+        dao.savePeople(rows);
     }
 
     private void transaction(Runnable change) {
         db.getTransactionExecutor().execute(() -> {
             if (epoch != sessions.identityEpoch()) return;
-            try { db.runInTransaction(change); }
-            catch (SQLiteException failure) { Log.w("PeopleCache", "Could not save contacts"); }
+            try {
+                db.runInTransaction(() -> {
+                    importLegacy();
+                    change.run();
+                });
+            } catch (SQLiteException failure) { Log.w("PeopleCache", "Could not save contacts"); }
         });
     }
 
@@ -102,32 +163,41 @@ public final class PeopleCache {
         transaction(() -> write(kind, snapshot));
     }
 
-    // Keep the last successful sync time: a single change cannot refresh the entire list.
-    private void update(String kind, Person person, boolean add) {
-        Snapshot old = read(kind);
-        if (old == null && !add) return;
-        List<Person> rows = old == null ? new ArrayList<>() : new ArrayList<>(old.people);
-        rows.removeIf(p -> p.id.equals(person.id));
-        if (add) rows.add(0, person);
-        write(kind, new Snapshot(rows, old == null ? null : old.next, old == null ? 0 : old.savedAt));
+    // A single change doesn't make the rest of the list fresh.
+    private void prepend(String kind, Person p) {
+        if (dao.list(server, user, kind) == null) dao.saveList(new PeopleListEntity(server, user, kind, null, 0));
+        dao.savePeople(Collections.singletonList(row(kind, p, dao.beforeFirst(server, user, kind))));
     }
 
-    public void changed(String action, Person person, Person friend) {
+    public void changed(String action, Person person) {
         transaction(() -> {
             switch (action) {
                 case "ACCEPT":
-                    update(FRIENDS, friend, true);
-                    update(INCOMING, person, false);
+                    prepend(FRIENDS, person);
+                    dao.remove(server, user, INCOMING, person.id);
                     break;
-                case "REJECT": update(INCOMING, person, false); break;
-                case "SEND": update(OUTGOING, person, true); break;
-                case "CANCEL": update(OUTGOING, person, false); break;
-                case "REMOVE": update(FRIENDS, person, false); break;
+                case "REJECT": dao.remove(server, user, INCOMING, person.id); break;
+                case "SEND": prepend(OUTGOING, person); break;
+                case "CANCEL": dao.remove(server, user, OUTGOING, person.id); break;
+                case "REMOVE": dao.remove(server, user, FRIENDS, person.id); break;
+                case "BLOCK":
+                    dao.clearBio(server, user, person.id);
+                    prepend(BLOCKS, person);
+                    break;
+                case "UNBLOCK": dao.remove(server, user, BLOCKS, person.id); break;
             }
         });
     }
 
+    public void updateProfile(Person person) {
+        transaction(() -> dao.updateProfile(server, user, person.id, person.name, person.username, person.bio, person.avatar));
+    }
+
+    public void removeProfile(String peer) {
+        transaction(() -> dao.removeProfile(server, user, peer));
+    }
+
     public void invalidate(String kind) {
-        transaction(() -> dao.remove(server, user, kind));
+        transaction(() -> dao.removeList(server, user, kind));
     }
 }

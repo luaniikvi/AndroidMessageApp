@@ -116,6 +116,7 @@ await withTestDatabase(async database => {
       const runner = spawn(adb, [...adbArgs, 'shell', 'am', 'instrument', '-w', '-r',
         '-e', 'class', `com.example.androidmessageapp.di.LiveMainApplicationTest#${method}`,
         '-e', 'notAnnotation', 'org.junit.Ignore', '-e', 'sessionTestCertificate', cert,
+        '-e', 'peerUsername', peer.user.username,
         `${packageName}.test/androidx.test.runner.AndroidJUnitRunner`], { timeout: 120000 });
       let output = '';
       runner.stdout.on('data', chunk => { output += chunk.toString(); });
@@ -152,7 +153,10 @@ await withTestDatabase(async database => {
     ] as const) assert.ok((responses.get(key) ?? 0) >= count, `Missing real HTTPS acceptance: ${key}`);
     assert.ok([...responses].some(([key]) => key.startsWith('GET /api/v1/conversations?') && key.endsWith(' 200')));
     assert.ok([...responses].some(([key]) => key.startsWith('POST /api/v1/conversations/') && key.endsWith('/messages 201')));
-    assert.ok([...responses].some(([key]) => key.startsWith('GET /api/v1/users?') && key.endsWith(' 200')));
+    for (const path of ['friends', 'users']) {
+      assert.ok([...responses.keys()].some(key => key.startsWith(`GET /api/v1/${path}?`) && key.endsWith(' 200')),
+        `Missing real HTTPS acceptance: GET /api/v1/${path}`);
+    }
     assert.equal(peerMessages, 2); assert.equal(outages, 1);
     assert.ok([...responses].some(([key]) => key.startsWith('GET /socket.io/') && key.endsWith(' 200')));
     console.log('PASS main APK HTTPS: launcher journey/process-death restore/connection failure retry');

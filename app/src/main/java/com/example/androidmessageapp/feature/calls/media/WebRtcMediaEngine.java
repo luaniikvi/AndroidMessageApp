@@ -7,13 +7,17 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
+import android.media.MediaRecorder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.core.content.ContextCompat;
+import com.example.androidmessageapp.BuildConfig;
 import com.example.androidmessageapp.data.social.Json;
 import org.json.*;
 import org.webrtc.*;
+import org.webrtc.audio.AudioProcessingOptions;
+import org.webrtc.audio.JavaAudioDeviceModule;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
@@ -45,6 +49,7 @@ public final class WebRtcMediaEngine implements MediaEngine {
     private boolean oldSpeaker;
     private boolean audioConfigured;
     private AudioFocusRequest audioFocus;
+    private final Runnable audioCheck = this::checkAudio;
     private final List<IceCandidate> bufferedIce = new ArrayList<>();
     private final boolean diagnostics, relayOnly;
     public WebRtcMediaEngine(Context context) {
@@ -74,13 +79,31 @@ public final class WebRtcMediaEngine implements MediaEngine {
             } catch (Exception e) { emit(listener::failed); return; }
             PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions());
             egl = EglBase.create();
-            factory = PeerConnectionFactory.builder().setVideoEncoderFactory(new DefaultVideoEncoderFactory(egl.getEglBaseContext(), true, true))
-                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(egl.getEglBaseContext())).createPeerConnectionFactory();
+            // Avoid stacking vendor voice processing on WebRTC's echo and noise filters.
+            JavaAudioDeviceModule devices = JavaAudioDeviceModule.builder(context)
+                    .setAudioSource(MediaRecorder.AudioSource.MIC)
+                    .setUseHardwareAcousticEchoCanceler(false)
+                    .setUseHardwareNoiseSuppressor(false)
+                    .createAudioDeviceModule();
+            try {
+                factory = PeerConnectionFactory.builder().setAudioDeviceModule(devices)
+                        .setVideoEncoderFactory(new DefaultVideoEncoderFactory(egl.getEglBaseContext(), true, true))
+                        .setVideoDecoderFactory(new DefaultVideoDecoderFactory(egl.getEglBaseContext())).createPeerConnectionFactory();
+            } finally {
+                devices.release();
+            }
             PeerConnection.RTCConfiguration rtc = configuration(servers);
             peer = factory.createPeerConnection(rtc, new PeerConnection.Observer() {
                 public void onSignalingChange(PeerConnection.SignalingState state) { }
                 public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
-                    if (state == PeerConnection.IceConnectionState.CONNECTED || state == PeerConnection.IceConnectionState.COMPLETED) emit(listener::connected);
+                    if (state == PeerConnection.IceConnectionState.CONNECTED || state == PeerConnection.IceConnectionState.COMPLETED) emit(() -> {
+                        listener.connected();
+                        if (BuildConfig.DEBUG && !closed.get()) {
+                            main.removeCallbacks(audioCheck);
+                            main.postDelayed(audioCheck, 3000);
+                            main.postDelayed(audioCheck, 10000);
+                        }
+                    });
                     else if (state == PeerConnection.IceConnectionState.DISCONNECTED) emit(listener::disconnected);
                     else if (state == PeerConnection.IceConnectionState.FAILED) emit(listener::failed);
                 }
@@ -93,8 +116,13 @@ public final class WebRtcMediaEngine implements MediaEngine {
                 public void onDataChannel(DataChannel channel) { channel.close(); }
                 public void onRenegotiationNeeded() { }
                 public void onAddTrack(RtpReceiver receiver, MediaStream[] streams) {
-                    if (receiver.track() instanceof VideoTrack) {
-                        VideoTrack track = (VideoTrack) receiver.track();
+                    MediaStreamTrack received = receiver.track();
+                    if (received instanceof AudioTrack) {
+                        // The receiver owns this track. Playout is independent of video surfaces.
+                        received.setEnabled(true);
+                        ((AudioTrack) received).setVolume(1.0);
+                    } else if (received instanceof VideoTrack) {
+                        VideoTrack track = (VideoTrack) received;
                         main.post(() -> { if (closed.get()) return; if (remoteTrack != null && remoteRenderer != null) remoteTrack.removeSink(remoteRenderer); remoteTrack = track; bindRenderers(); });
                     }
                 }
@@ -106,7 +134,12 @@ public final class WebRtcMediaEngine implements MediaEngine {
                     .setOnAudioFocusChangeListener(change -> { if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) emit(listener::failed); }, main).build();
             if (audio.requestAudioFocus(audioFocus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { emit(listener::failed); return; }
             oldMode = audio.getMode(); oldSpeaker = audio.isSpeakerphoneOn(); audio.setMode(AudioManager.MODE_IN_COMMUNICATION); audioConfigured = true;
-            audioSource = factory.createAudioSource(new MediaConstraints()); audioTrack = factory.createAudioTrack("call_audio", audioSource);
+            peer.setAudioPlayout(true);
+            peer.setAudioRecording(true);
+            audioSource = factory.createAudioSource(new MediaConstraints());
+            audioTrack = factory.createAudioTrack("call_audio", audioSource);
+            audioTrack.setAudioProcessingOptions(AudioProcessingOptions.communication());
+            audioTrack.setEnabled(true);
             peer.addTrack(audioTrack, Collections.singletonList("call_stream"));
             if (video) {
                 CameraEnumerator enumerator = new Camera2Enumerator(context);
@@ -122,6 +155,19 @@ public final class WebRtcMediaEngine implements MediaEngine {
             }
             main.post(this::bindRenderers); emit(listener::ready);
         });
+    }
+    private void checkAudio() {
+        if (!BuildConfig.DEBUG || closed.get()) return;
+        try {
+            serial.execute(() -> {
+                if (closed.get() || peer == null) return;
+                try {
+                    peer.getStats(report -> {
+                        if (!closed.get()) android.util.Log.d("CallAudio", CallAudioStats.summary(report));
+                    });
+                } catch (RuntimeException ignored) { /* Diagnostics must not interrupt a call. */ }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) { /* Call closed. */ }
     }
     private List<PeerConnection.IceServer> iceServers(JSONObject config) throws JSONException {
         com.example.androidmessageapp.feature.calls.model.IceConfiguration parsed = new com.example.androidmessageapp.feature.calls.model.IceConfiguration(config, Instant.now());
@@ -245,6 +291,7 @@ public final class WebRtcMediaEngine implements MediaEngine {
     }
     @Override public void close() {
         if (!closed.compareAndSet(false, true)) return;
+        main.removeCallbacks(audioCheck);
         detach();
         serial.execute(() -> {
             if (capturer != null) {

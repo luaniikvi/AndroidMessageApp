@@ -14,7 +14,7 @@ import org.json.JSONObject;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-/** Upgrades the exported v1 schema, with real FK cascades and Room v2 validation. */
+/** Upgrades exported Room schemas with real foreign key cascades and schema validation. */
 public class LegacyCredentialMigrationAndroidTest {
     @Test public void backupAndTransferOnlyAllowReservedAppearanceFile() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -37,21 +37,18 @@ public class LegacyCredentialMigrationAndroidTest {
         }
     }
 
-    @Test public void upgradeRemovesCredentialsAndPreservesEveryRelatedRow() throws Exception {
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        String name = "legacy-credential-migration-test.db";
+    static SupportSQLiteOpenHelper createDatabase(Context context, String name, int version) {
         context.deleteDatabase(name);
-        String marker = "synthetic-legacy-secret-marker";
-        SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(
+        return new FrameworkSQLiteOpenHelperFactory().create(
                 SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
-                .callback(new SupportSQLiteOpenHelper.Callback(1) {
+                .callback(new SupportSQLiteOpenHelper.Callback(version) {
                     @Override public void onConfigure(SupportSQLiteDatabase db) {
                         db.setForeignKeyConstraintsEnabled(true);
                     }
                     @Override public void onCreate(SupportSQLiteDatabase db) {
                         try (java.io.InputStream input = InstrumentationRegistry.getInstrumentation()
                                 .getContext().getAssets().open(
-                                "com.example.androidmessageapp.data.local.AppDatabase/1.json")) {
+                                "com.example.androidmessageapp.data.local.AppDatabase/" + version + ".json")) {
                             JSONObject schema = new JSONObject(new String(input.readAllBytes(), StandardCharsets.UTF_8))
                                     .getJSONObject("database");
                             JSONArray entities = schema.getJSONArray("entities");
@@ -69,6 +66,13 @@ public class LegacyCredentialMigrationAndroidTest {
                         throw new AssertionError("Fixture only");
                     }
                 }).build());
+    }
+
+    @Test public void upgradeRemovesCredentialsAndPreservesEveryRelatedRow() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String name = "legacy-credential-migration-test.db";
+        String marker = "synthetic-legacy-secret-marker";
+        SupportSQLiteOpenHelper helper = createDatabase(context, name, 1);
         AppDatabase upgraded = null;
         try {
             helper.setWriteAheadLoggingEnabled(true);
@@ -86,7 +90,7 @@ public class LegacyCredentialMigrationAndroidTest {
                             LegacyCredentialMigration.FROM_2_TO_3).build();
             SupportSQLiteDatabase db = upgraded.getOpenHelper().getWritableDatabase();
             LegacyCredentialMigration.truncateJournal(db);
-            assertEquals(3, db.getVersion());
+            assertEquals(4, db.getVersion());
             assertEquals("alice|alice@example.invalid|Alice;bob|bob@example.invalid|Bob", rows(db, "SELECT id,email,name FROM users ORDER BY id"));
             assertEquals("room|Retained room|GROUP", rows(db, "SELECT * FROM conversations"));
             assertEquals("message|alice|room|Retained message|123", rows(db, "SELECT * FROM messages"));

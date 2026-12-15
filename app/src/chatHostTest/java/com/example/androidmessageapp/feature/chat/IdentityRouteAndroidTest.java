@@ -173,6 +173,26 @@ public class IdentityRouteAndroidTest {
             });
             await(scenario, a -> a.getString(R.string.id_no_requests).contentEquals(((TextView) a.findViewById(R.id.status)).getText()));
             assertEquals(java.util.Collections.singletonList("GET friends?limit=30"), app.identityRequests);
+            scenario.onActivity(a -> {
+                tab(a, 1);
+                ((TextView) a.findViewById(R.id.input0)).setText("@ALI");
+                a.findViewById(R.id.primary).performClick();
+            });
+            await(scenario, a -> firstName(a, "Alice") && a.findViewById(R.id.retry).isShown());
+            scenario.onActivity(a -> {
+                assertFalse(first(a).findViewById(R.id.positive).isEnabled());
+                assertEquals(a.getString(R.string.id_sent), ((TextView) first(a).findViewById(R.id.positive)).getText().toString());
+                assertEquals(a.getString(R.string.id_local_search), ((TextView) a.findViewById(R.id.status)).getText().toString());
+            });
+        }
+        try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
+                IdentityRoute.intent(app, Route.of(Route.Name.Profile, bob.optString("id"))))) {
+            await(scenario, a -> a.findViewById(R.id.retry).isShown());
+            scenario.onActivity(a -> {
+                assertEquals("Bob", ((TextView) a.findViewById(R.id.intro)).getText().toString());
+                assertEquals("@bob", ((TextView) a.findViewById(R.id.detail)).getText().toString());
+                assertEquals(0, ((android.view.ViewGroup) a.findViewById(R.id.actions)).getChildCount());
+            });
         }
     }
 

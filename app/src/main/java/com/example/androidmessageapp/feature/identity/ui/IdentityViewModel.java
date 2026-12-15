@@ -54,6 +54,32 @@ extends ViewModel {
         if (current != null && current.success) state.setValue(new State(false, current.data, null, false));
     }
 
+    public void profile(String peer) {
+        int request = ++version;
+        state.setValue(new State(true, null, null, false));
+        cache.profile(peer, saved -> {
+            if (request != version) return;
+            state.setValue(new State(true, saved, null, false));
+            task = repository.call("GET", "users/" + peer, null, true, (data, error) -> {
+                if (request != version) return;
+                if (error == null) {
+                    try {
+                        Person person = new Person((JSONObject) data, null);
+                        if (!peer.equals(person.id)) throw new IllegalArgumentException();
+                        cache.updateProfile(person);
+                    } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
+                } else if (error.status == 401 || error.status == 403 || error.status == 404) {
+                    cache.removeProfile(peer);
+                }
+                state.setValue(new State(false, error == null ? data : offline(error) ? saved : null, error, false));
+            });
+        });
+    }
+
+    static boolean offline(ApiFailure error) {
+        return error != null && ("OFFLINE".equals(error.code) || "TIMEOUT".equals(error.code) || "NETWORK".equals(error.code));
+    }
+
     public void submit(String method, String path, JSONObject body, boolean auth, boolean login) {
         if (((State)this.state.getValue()).loading) {
             return;
@@ -67,13 +93,13 @@ extends ViewModel {
             }
             if (error == null && path.equals("friend-requests")) {
                 try {
-                    cache.changed("SEND", requestPerson((JSONObject) data, "SEND", body.getString("targetUserId"), null), null);
+                    cache.changed("SEND", requestPerson((JSONObject) data, "SEND", body.getString("targetUserId"), null));
                 } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
             }
             if (error == null && path.startsWith("blocks/")) {
-                cache.invalidate(FRIENDS);
-                cache.invalidate(INCOMING);
-                cache.invalidate(OUTGOING);
+                try {
+                    cache.changed("BLOCK", new Person((JSONObject) previous, null));
+                } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
             }
             this.state.setValue(new State(false, error == null ? data : previous, error, error == null && !method.equals("GET")));
         };
@@ -106,7 +132,7 @@ extends ViewModel {
     public boolean hasMore() { return next != null; }
     public boolean writing() { return writing; }
     List<Person> people() { return people; }
-    boolean hasSavedList() { return cachedList() && (!people.isEmpty() || savedAt > 0); }
+    boolean hasSavedList() { return !people.isEmpty() || savedAt > 0; }
 
     public void list(String kind, String query, boolean force) {
         if (writing) return;
@@ -145,7 +171,7 @@ extends ViewModel {
     }
 
     private boolean cachedList() {
-        return FRIENDS.equals(kind) || INCOMING.equals(kind) || OUTGOING.equals(kind);
+        return FRIENDS.equals(kind) || INCOMING.equals(kind) || OUTGOING.equals(kind) || BLOCKS.equals(kind);
     }
 
     public void more() {
@@ -193,7 +219,7 @@ extends ViewModel {
                     }
                     people = new ArrayList<>(merged.values());
                     next = following;
-                    if (cursor == null) savedAt = System.currentTimeMillis();
+                    if (cursor == null && cachedList()) savedAt = System.currentTimeMillis();
                     if (direction != null && people.isEmpty() && next != null) {
                         fetch(request, next);
                         return;
@@ -202,6 +228,16 @@ extends ViewModel {
                 } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
             }
             if (error != null) {
+                if ("users".equals(kind) && cursor == null && offline(error)) {
+                    ApiFailure failure = error;
+                    cache.search(query, saved -> {
+                        if (request != version) return;
+                        people = saved == null ? Collections.emptyList() : saved;
+                        next = null;
+                        state.setValue(new State(false, people, failure, false));
+                    });
+                    return;
+                }
                 if (error.status == 401 || error.status == 403 || "SESSION_REVOKED".equals(error.code)) {
                     people = Collections.emptyList();
                     next = null;
@@ -231,8 +267,8 @@ extends ViewModel {
         writing = true;
         lastPageMore = false;
         state.setValue(new State(true, people, null, false));
-        boolean send = "SEND".equals(action), remove = "REMOVE".equals(action);
-        String path = send ? "friend-requests" : remove ? "friends/" + peer.id : "friend-requests/" + peer.requestId;
+        boolean send = "SEND".equals(action), remove = "REMOVE".equals(action) || "UNBLOCK".equals(action);
+        String path = send ? "friend-requests" : remove ? kind + "/" + peer.id : "friend-requests/" + peer.requestId;
         JSONObject body = send ? IdentityRepository.body("targetUserId", peer.id)
                 : remove ? null : IdentityRepository.body("action", action);
         task = repository.call(send ? "POST" : remove ? "DELETE" : "PUT", path, body, true, (data, error) -> {
@@ -241,11 +277,10 @@ extends ViewModel {
             if (error == null) {
                 try {
                     Person person = remove ? peer : requestPerson((JSONObject) data, action, peer.id, peer.requestId);
-                    Person friend = "ACCEPT".equals(action) ? new Person(person.user(), null) : null;
                     List<Person> updated = new ArrayList<>(people);
                     if (send) updated.set(updated.indexOf(peer), new Person(peer.user().put("relationship", "OUTGOING"), null));
                     else updated.remove(peer);
-                    cache.changed(action, person, friend);
+                    cache.changed(action, person);
                     people = updated;
                 } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
             }
