@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="messy_brand_blue">#2563EB</color>
+    <color name="messy_primary">@color/messy_brand_blue</color>
+    <color name="messy_background">#F8FAFC</color>
+    <color name="messy_surface">#FFFFFF</color>
+    <color name="messy_text">#0F172A</color>
+    <color name="messy_muted">#64748B</color>
+    <color name="messy_online">#22C55E</color>
+    <color name="messy_secondary">#EFF6FF</color>
+    <color name="messy_outline">#E2E8F0</color>
+    <color name="messy_ink">#2157CB</color>
+    <color name="messy_on_primary">#FFFFFF</color>
+    <color name="messy_sub">#52647B</color>
+    <color name="messy_danger">#BA243C</color>
+    <color name="messy_accept">#08775F</color>
+    <color name="messy_mint">#D7F5EB</color>
+    <color name="messy_lilac">#EDE6FF</color>
+    <color name="messy_plum">#6840B0</color>
+    <color name="messy_red">#C62540</color>
+    <color name="messy_green">#08775F</color>
+    <color name="messy_white">#FFFFFF</color>
+    <color name="messy_video">#162337</color>
+</resources>

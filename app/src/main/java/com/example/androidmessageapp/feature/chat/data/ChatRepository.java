@@ -168,6 +168,8 @@ public final class ChatRepository implements AutoCloseable {
         private final Set<RequestSlot<?>> requests = new LinkedHashSet<>();
         private final List<Observation> observations = new ArrayList<>();
         private String draft = "";
+        // An empty composer can mean the user cleared or sent a message while restore was pending.
+        private boolean draftEdited;
         private boolean valid = true;
         private boolean historyLoaded;
         private final Map<String, ChatMessage> cachedMessages = new LinkedHashMap<>();
@@ -228,7 +230,9 @@ public final class ChatRepository implements AutoCloseable {
                         : value.history) {
                     if (ledger.byId(message.id) == null) cachedMessages.put(message.id, toChatMessage(message));
                 }
-                if (draft.isEmpty() && !value.draft.isEmpty()) draft = value.draft;
+                if (!draftEdited && draft.isEmpty() && !value.draft.isEmpty()) draft = value.draft;
+                List<Outgoing> resumed = new ArrayList<>();
+                List<FileOutgoing> resumedFiles = new ArrayList<>();
                 for (com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Command command
                         : value.pending) {
                     if (outbox.containsKey(command.clientMessageId)
@@ -237,15 +241,24 @@ public final class ChatRepository implements AutoCloseable {
                             && command.clientMessageId.equals(message.clientMessageId))) continue;
                     if (command.kind == com.example.androidmessageapp.feature.chat.data.offline
                             .OfflineChatStore.Kind.TEXT) {
-                        outbox.put(command.clientMessageId, new Outgoing(new SendTextRequest(
-                                command.clientMessageId, command.text, command.replyToMessageId)));
+                        Outgoing outgoing = new Outgoing(new SendTextRequest(
+                                command.clientMessageId, command.text, command.replyToMessageId));
+                        outbox.put(command.clientMessageId, outgoing);
+                        resumed.add(outgoing);
                     } else if (api instanceof ChatFileApi) {
-                        fileOutbox.put(command.clientMessageId, new FileOutgoing((ChatFileApi) api,
+                        FileOutgoing outgoing = new FileOutgoing((ChatFileApi) api,
                                 new SendFileRequest(command.clientMessageId, command.attachmentIds,
-                                        command.text, command.replyToMessageId)));
+                                        command.text, command.replyToMessageId));
+                        fileOutbox.put(command.clientMessageId, outgoing);
+                        resumedFiles.add(outgoing);
                     }
                 }
                 publish();
+                // A pending command that is only rendered would spin on "sending" forever: nothing
+                // else drives it and only an explicit user retry leaves that state. The server
+                // deduplicates on clientMessageId, so restarting the durable command is idempotent.
+                for (Outgoing outgoing : resumed) startSend(outgoing);
+                for (FileOutgoing outgoing : resumedFiles) startFileSend(outgoing);
             }
         }
 
@@ -340,6 +353,7 @@ public final class ChatRepository implements AutoCloseable {
             synchronized (ChatRepository.this) {
                 requireActive();
                 draft = ChatValues.text(text, 4000, false);
+                draftEdited = true;
                 if (draft == null) {
                     draft = "";
                 }
@@ -407,6 +421,7 @@ public final class ChatRepository implements AutoCloseable {
                 SendTextRequest request = new SendTextRequest(UUID.randomUUID().toString(), text,
                         replyToMessageId);
                 Outgoing outgoing = new Outgoing(request);
+                draftEdited = true;
                 outbox.put(request.clientMessageId, outgoing);
                 final boolean clearDraft = draft.equals(text);
                 // Keep the draft visible until the send is durably accepted; a storage failure

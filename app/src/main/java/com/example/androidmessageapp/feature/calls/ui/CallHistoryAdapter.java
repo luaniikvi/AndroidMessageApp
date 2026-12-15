@@ -33,11 +33,22 @@ public final class CallHistoryAdapter extends ListAdapter<CallHistoryAdapter.Row
         int direction = c.callerId.equals(actorId) ? R.string.social_outgoing : R.string.social_incoming;
         if (c.calleeId.equals(actorId) && "MISSED".equals(c.endReason)) direction = R.string.social_missed;
         else if ("DECLINED".equals(c.endReason)) direction = R.string.social_declined;
-        h.b.title.setText(row.conversation == null ? context.getString(R.string.social_unknown_peer) : row.conversation.title); h.b.preview.setText(context.getString(R.string.social_history_row, context.getString(direction), context.getString(c.mode.equals("VIDEO") ? R.string.social_video_call : R.string.social_audio_call), Ui.time(c.createdAt, true)));
+        boolean video = "VIDEO".equals(c.mode);
+        boolean missed = direction == R.string.social_missed;
+        h.b.title.setText(row.conversation == null ? context.getString(R.string.social_unknown_peer) : row.conversation.title);
+        h.b.title.setTextColor(context.getColor(missed ? R.color.messy_danger : R.color.messy_text));
+        h.b.preview.setMaxLines(2);
+        h.b.preview.setText(context.getString(R.string.social_history_row, context.getString(direction),
+                context.getString(video ? R.string.social_video_call : R.string.social_audio_call), Ui.time(c.createdAt, true)));
         h.avatar.bind(attachments, h.b.avatar, row.conversation == null ? null : row.conversation.avatarAttachmentId, false);
         long seconds = c.durationSeconds(Instant.now()); h.b.time.setText(context.getString(R.string.social_duration, seconds / 60, seconds % 60));
+        Ui.visible(h.b.time, c.connectedAt != null);
         Ui.visible(h.b.unread, false); Ui.visible(h.b.pinned, false); Ui.visible(h.b.muted, false);
-        h.b.options.setImageResource(R.drawable.social_ic_call); h.b.options.setContentDescription(context.getString(R.string.social_call_back)); h.b.options.setOnClickListener(v -> redial.accept(c)); h.b.getRoot().setOnClickListener(v -> redial.accept(c));
+        h.b.options.setImageResource(video ? R.drawable.social_ic_video : R.drawable.social_ic_call);
+        h.b.options.setImageTintList(android.content.res.ColorStateList.valueOf(context.getColor(R.color.messy_ink)));
+        h.b.options.setContentDescription(context.getString(c.ended() ? R.string.social_call_back : R.string.call_in_progress_action));
+        h.b.options.setOnClickListener(v -> redial.accept(c));
+        h.b.getRoot().setOnClickListener(v -> redial.accept(c));
     }
     @Override public void onViewRecycled(@NonNull Holder holder) { holder.avatar.close(); }
     @Override public void onDetachedFromRecyclerView(@NonNull RecyclerView view) { for (Holder holder : holders) holder.avatar.close(); holders.clear(); super.onDetachedFromRecyclerView(view); }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<android.widget.Button xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/ChatAction"
+    android:layout_width="match_parent"
+    android:gravity="start|center_vertical"
+    android:textAppearance="@style/Messy.Text.Body"
+    android:textColor="@color/messy_text" />

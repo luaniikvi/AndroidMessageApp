@@ -12,6 +12,9 @@ import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.core.contracts.ChatSurfaceFactory;
 import com.example.androidmessageapp.feature.device.ChatRoute;
 import com.example.androidmessageapp.feature.device.ui.DeviceChatActivity;
+import com.example.androidmessageapp.di.SocialFeature;
+import com.example.androidmessageapp.feature.social.demo.SocialDemoActivity;
+import com.example.androidmessageapp.feature.conversations.ConversationsRuntime;
 import java.util.Collections;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -23,6 +26,62 @@ public class DeviceChatHostAndroidTest {
         final ViewModelStore models = new ViewModelStore();
         @Override public Lifecycle getLifecycle() { return lifecycle; }
         @Override public ViewModelStore getViewModelStore() { return models; }
+    }
+
+    @Test public void resumedSwitchIsolatesDraftsAndReusesCurrentSurface() {
+        android.app.Instrumentation inst = InstrumentationRegistry.getInstrumentation();
+        ChatHostTestApplication app = (ChatHostTestApplication) inst.getTargetContext().getApplicationContext();
+        String a = "00000000-0000-4000-8000-000000000101";
+        String b = "00000000-0000-4000-8000-000000000100";
+        inst.runOnMainSync(() -> {
+            try { app.prepare(a); } catch (Exception failure) { throw new AssertionError(failure); }
+        });
+        try (ActivityScenario<SocialDemoActivity> hub = ActivityScenario.launch(SocialDemoActivity.class)) {
+            long until = android.os.SystemClock.uptimeMillis() + 12000;
+            while (ConversationsRuntime.current() == null && android.os.SystemClock.uptimeMillis() < until)
+                android.os.SystemClock.sleep(50);
+            assertNotNull("Expected a real list graph backed by the demo transport", ConversationsRuntime.current());
+            try (ActivityScenario<DeviceChatActivity> scenario = ActivityScenario.launch(
+                    ChatRoute.intent(app, a).setAction("test.notification"))) {
+                scenario.onActivity(activity -> {
+                    assertEquals(Lifecycle.State.RESUMED, activity.getLifecycle().getCurrentState());
+                    android.view.ViewGroup threads = activity.findViewById(com.example.androidmessageapp.R.id.threads);
+                    if (threads.getVisibility() == android.view.View.GONE) assertEquals(0, threads.getChildCount());
+                    else assertTrue(threads.getChildCount() > 0);
+                    assertEquals("test.notification", activity.getIntent().getAction());
+                    EditText first = activity.findViewById(R.id.chat_message_input);
+                    first.setText("Mình mang laptop");
+                    int count = app.created.size();
+                    inst.callActivityOnNewIntent(activity, ChatRoute.intent(app, a));
+                    assertSame(first, activity.findViewById(R.id.chat_message_input));
+                    assertEquals(count, app.created.size());
+                    inst.callActivityOnNewIntent(activity, ChatRoute.intent(app, b));
+                    assertEquals(Collections.singletonList(b), new java.util.ArrayList<>(app.visible.values()));
+                    EditText second = activity.findViewById(R.id.chat_message_input);
+                    assertNotSame(first, second);
+                    assertEquals("", second.getText().toString());
+                    second.setText("Chốt lịch họp");
+                    // Re-enter through the original notification so ActivityScenario can
+                    // follow the same launch intent through recreation.
+                    inst.callActivityOnNewIntent(activity, ChatRoute.intent(app, a).setAction("test.notification"));
+                    assertEquals(count + 2, app.created.size());
+                    assertEquals(Collections.singletonList(a), new java.util.ArrayList<>(app.visible.values()));
+                    assertEquals("Mình mang laptop", activity.<EditText>findViewById(R.id.chat_message_input).getText().toString());
+                    assertEquals(1, activity.<android.view.ViewGroup>findViewById(com.example.androidmessageapp.R.id.chat_detail).getChildCount());
+                    assertTrue(app.demo.httpApi.messages().isEmpty());
+                });
+                scenario.recreate();
+                scenario.onActivity(activity -> {
+                    assertEquals(a, activity.getIntent().getStringExtra(ChatRoute.CONVERSATION_ID));
+                    assertEquals("test.notification", activity.getIntent().getAction());
+                    assertEquals("Mình mang laptop", activity.<EditText>findViewById(R.id.chat_message_input).getText().toString());
+                    assertEquals(1, app.visible.size());
+                });
+            }
+            inst.runOnMainSync(() -> assertTrue(app.visible.isEmpty()));
+        } finally {
+            inst.runOnMainSync(() -> { SocialFeature.uninstall(); app.sessionStore().clear(); });
+        }
     }
 
     @Test public void recreationStopAndLogoutPreserveOtherLease() throws Exception {

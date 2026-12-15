@@ -15,6 +15,9 @@ import java.util.List;
 /** One instance per conversation/session, shared by surfaces via their host's ViewModelStore.
  * Holds no View, Activity, navigation callback or LifecycleOwner. */
 public final class ChatViewModel extends ViewModel {
+    // Scoped by ChatEntry to this room and session generation.
+    String scrollAnchor;
+    int scrollOffset;
     private final ChatRepository.Conversation conversation;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final MutableLiveData<ChatSnapshot> state = new MutableLiveData<>();
@@ -220,7 +223,15 @@ public final class ChatViewModel extends ViewModel {
         if (snapshot().active) conversation.saveDraft(text);
     }
     public void send(String text, String replyTo) {
-        if (snapshot().active) conversation.sendText(text, replyTo);
+        sendFromComposer(text, replyTo);
+    }
+
+    /** Match an intentional send to the row's stable key across pending and acknowledged states. */
+    String sendFromComposer(String text, String replyTo) {
+        if (!snapshot().active) return null;
+        String sender = conversationScope().userId;
+        String clientId = conversation.sendText(text, replyTo);
+        return sender + ":" + clientId;
     }
     public void refresh() {
         if (snapshot().active) conversation.refreshLatest();

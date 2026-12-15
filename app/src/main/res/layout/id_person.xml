@@ -8,8 +8,8 @@
         android:id="@+id/initial"
         android:layout_width="48dp" android:layout_height="48dp"
         android:gravity="center" android:importantForAccessibility="no"
-        android:background="@drawable/social_avatar_background" android:backgroundTint="?attr/colorPrimaryContainer"
-        android:textColor="?attr/colorOnPrimaryContainer" android:textAppearance="?attr/textAppearanceTitleLarge"/>
+        android:background="@drawable/messy_initial"
+        android:textColor="@color/messy_ink" android:textAppearance="@style/Messy.Text.Title"/>
     <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:layout_marginStart="14dp" android:orientation="vertical">
         <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"

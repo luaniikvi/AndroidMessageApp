@@ -47,7 +47,7 @@ public final class ProductionSession implements AutoCloseable {
             avatars = new AvatarGateway(context, api, sessions);
             try { chat = ChatSession.open(sessions, api, io, main, Clock.systemUTC(),
                     new FileOfflineChatStore(new java.io.File(context.getNoBackupFilesDir(), "chat-offline"),
-                            AppDatabase.getInstance(context))); }
+                            AppDatabase.getInstance(context)), context); }
             catch (RuntimeException failure) {
                 peopleApi.close(); avatars.close(); throw failure;
             }

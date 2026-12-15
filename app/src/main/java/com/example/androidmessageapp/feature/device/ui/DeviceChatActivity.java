@@ -3,6 +3,20 @@ package com.example.androidmessageapp.feature.device.ui;
 import com.example.androidmessageapp.feature.device.ChatRoute;
 import com.example.androidmessageapp.feature.device.DeviceHost;
 import android.content.Context;
+import android.content.Intent;
+import com.example.androidmessageapp.R;
+import android.view.ViewGroup;
+import com.example.androidmessageapp.feature.chat.ui.ChatSurface;
+import com.example.androidmessageapp.data.social.model.Member;
+import com.example.androidmessageapp.data.social.model.Page;
+import com.example.androidmessageapp.core.contracts.Route;
+import com.example.androidmessageapp.data.social.model.Conversation;
+import com.example.androidmessageapp.core.contracts.ApiError;
+import com.example.androidmessageapp.core.contracts.Callback;
+import com.example.androidmessageapp.core.contracts.Subscription;
+import com.example.androidmessageapp.feature.conversations.ConversationsHost;
+import com.example.androidmessageapp.feature.conversations.ConversationsRuntime;
+import com.example.androidmessageapp.feature.conversations.ui.ConversationPane;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -12,7 +26,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.lifecycle.LifecycleOwner;
 import java.util.UUID;
 import com.example.androidmessageapp.core.contracts.ChatSurfaceFactory;
 
@@ -22,8 +35,15 @@ extends AppCompatActivity {
     private DeviceHost host;
     private String conversation;
     private ChatSurfaceFactory.ChatSurface surface;
+    private ChatSurfaceFactory.Host kind;
+    private Subscription titleRequest = Subscription.NONE;
+    private Subscription memberRequest = Subscription.NONE;
+    private String sessionId;
 
-    public void onCreate(Bundle state) {
+    private ConversationPane pane;
+    private ViewGroup detail;
+
+    @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         EdgeToEdge.enable((ComponentActivity)this);
         if (!(this.getApplication() instanceof DeviceHost)) {
@@ -32,31 +52,120 @@ extends AppCompatActivity {
         }
         this.host = (DeviceHost)this.getApplication();
         this.host.sessionStore().addCleanup(this.logout);
-        try {
-            this.conversation = this.getIntent().getStringExtra(ChatRoute.CONVERSATION_ID);
-            if (!UUID.fromString(this.conversation).toString().equalsIgnoreCase(this.conversation) || this.host.sessionStore().token() == null) {
-                this.finish();
-                return;
-            }
-        }
-        catch (Exception invalid) {
-            this.finish();
+        sessionId = host.sessionStore().snapshot().sessionId;
+        conversation = getIntent().getStringExtra(ChatRoute.CONVERSATION_ID);
+        if (state != null) conversation = state.getString(ChatRoute.CONVERSATION_ID, conversation);
+        if (!validRoom(conversation) || !currentSession()
+                || (state != null && !sessionId.equals(state.getString("chat_session")))) {
+            finish();
             return;
         }
-        ChatSurfaceFactory.Host kind = ((Build.VERSION.SDK_INT >= 31 && isLaunchedFromBubble())
+        kind = ((Build.VERSION.SDK_INT >= 31 && isLaunchedFromBubble())
                 || getIntent().getBooleanExtra("bubble", false))
                 ? ChatSurfaceFactory.Host.BUBBLE : ChatSurfaceFactory.Host.MAIN;
-        surface = host.chatSurfaces().create(this, conversation, kind, this, this);
-        View view = surface.view();
-        setContentView(view);
-        ViewCompat.setOnApplyWindowInsetsListener((View)view, (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+        setContentView(R.layout.device_chat);
+        detail = findViewById(R.id.chat_detail);
+        ViewGroup threads = findViewById(R.id.threads);
+        if (threads != null && threads.getVisibility() != View.GONE) {
+            ConversationsHost graph = ConversationsRuntime.current();
+            if (kind == ChatSurfaceFactory.Host.MAIN && graph != null && !graph.isClosed()
+                    && getResources().getConfiguration().screenWidthDp >= 600) {
+                pane = new ConversationPane(this, graph, threads, conversation,
+                        id -> openRoom(ChatRoute.intent(this, id)));
+            } else {
+                threads.setVisibility(View.GONE);
+            }
+        }
+        display(conversation);
+        View window = findViewById(android.R.id.content);
+        ViewCompat.setOnApplyWindowInsetsListener(window, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
     }
 
-    protected void onDestroy() {
+    private static boolean validRoom(String id) {
+        if (id == null) return false;
+        try { return UUID.fromString(id).toString().equalsIgnoreCase(id); }
+        catch (IllegalArgumentException invalid) { return false; }
+    }
+
+    private boolean currentSession() {
+        return sessionId != null && sessionId.equals(host.sessionStore().snapshot().sessionId)
+                && host.sessionStore().token() != null;
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (kind == ChatSurfaceFactory.Host.MAIN && !intent.getBooleanExtra("bubble", false)) openRoom(intent);
+    }
+
+    private void openRoom(Intent intent) {
+        String id = intent.getStringExtra(ChatRoute.CONVERSATION_ID);
+        if (isFinishing() || !validRoom(id) || id.equals(conversation)) return;
+        if (!currentSession()) { finish(); return; }
+        setIntent(intent);
+        display(id);
+        if (pane != null) pane.select(id);
+    }
+
+    private void display(String id) {
+        titleRequest.close();
+        memberRequest.close();
+        memberRequest = Subscription.NONE;
+        titleRequest = Subscription.NONE;
+        if (surface != null) {
+            surface.close();
+            surface = null;
+        }
+        conversation = id;
+        surface = host.chatSurfaces().create(this, id, kind, this, this);
+        detail.addView(surface.view(), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        ConversationsHost graph = ConversationsRuntime.current();
+        if (!(surface instanceof ChatSurface) || graph == null || graph.isClosed()) return;
+        ChatSurface owner = (ChatSurface) surface;
+        titleRequest = graph.conversations().get(id, new Callback<Conversation>() {
+            @Override public void onSuccess(Conversation value) {
+                if (!owns(owner, graph) || !id.equals(value.id)) return;
+                boolean direct = value.peer != null;
+                Route details = direct ? Route.of(Route.Name.Profile, value.peer.id)
+                        : Route.of(Route.Name.GroupDetails, id);
+                owner.showDetails(value.title, direct, () -> {
+                    if (owns(owner, graph)) graph.navigator().open(details);
+                }, () -> {
+                    if (owns(owner, graph)) graph.navigator().open(Route.of(Route.Name.CreatePoll, id));
+                });
+                if (direct) return;
+                memberRequest = graph.groups().members(id, null, new Callback<Page<Member>>() {
+                    @Override public void onSuccess(Page<Member> page) {
+                        if (!owns(owner, graph)) return;
+                        java.util.Map<String, String> names = new java.util.HashMap<>();
+                        for (Member m : page.items) names.put(m.user.id, m.user.displayName);
+                        owner.showGroupMembers(names);
+                    }
+                    @Override public void onError(ApiError error) { /* Keep the generic sender label. */ }
+                });
+            }
+            @Override public void onError(ApiError error) { /* Keep the local title while offline. */ }
+        });
+    }
+
+    private boolean owns(ChatSurface owner, ConversationsHost graph) {
+        return surface == owner && !isFinishing() && !isDestroyed() && !graph.isClosed() && currentSession();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString(ChatRoute.CONVERSATION_ID, conversation);
+        state.putString("chat_session", sessionId);
+    }
+
+    @Override protected void onDestroy() {
+        titleRequest.close();
+        memberRequest.close();
+        if (pane != null) pane.close();
         if (this.host != null) {
             if (surface != null) { surface.close(); surface = null; }
             this.host.sessionStore().removeCleanup(this.logout);

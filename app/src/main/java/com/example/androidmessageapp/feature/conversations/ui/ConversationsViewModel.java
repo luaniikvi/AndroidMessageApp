@@ -24,6 +24,11 @@ public final class ConversationsViewModel extends SocialViewModel {
     private final Runnable searchTask = this::refresh;
     private String q = "", cursor;
     private boolean hidden, hasMore;
+    enum Filter { ALL, UNREAD, GROUPS }
+    Filter filter = Filter.ALL;
+    // Keep only a scroll anchor, never copies of conversation data across a search.
+    String homeId;
+    int homeOffset, homeCount;
     public ConversationsViewModel(ConversationRepository repository, SocialEvents events, RealtimeClient realtime, Navigator navigator, String actorId) {
         this.repository = repository; this.navigator = navigator;
         observe("events", events.changes(), e -> {
@@ -75,15 +80,49 @@ public final class ConversationsViewModel extends SocialViewModel {
     }
     private void scheduleRefresh() { handler.removeCallbacks(searchTask); handler.postDelayed(searchTask, 150); }
     public void search(String value) {
-        cancel("page"); loading.setValue(false); q = value; handler.removeCallbacks(searchTask); handler.postDelayed(searchTask, 300);
+        if (q.equals(value)) return;
+        cancel("page");
+        handler.removeCallbacks(searchTask);
+        q = value;
+        cursor = null;
+        hasMore = false;
+        loading.setValue(true);
+        error.setValue(null);
+        items.setValue(Collections.emptyList());
+        if (invalidQuery()) {
+            error.setValue(new ApiError("VALIDATION_ERROR", 422, null));
+            loading.setValue(false);
+        } else {
+            handler.postDelayed(searchTask, q.isEmpty() ? 0 : 300);
+        }
     }
-    public void hidden(boolean value) { hidden = value; refresh(); }
+    public void hidden(boolean value) {
+        if (hidden == value) return;
+        hidden = value;
+        homeId = null;
+        filter = Filter.ALL;
+        loading.setValue(true);
+        items.setValue(Collections.emptyList());
+        refresh();
+    }
     public boolean isHidden() { return hidden; }
     public boolean isSearching() { return !q.isEmpty(); }
-    public void refresh() { cursor = null; hasMore = true; load(true); }
+    String query() { return q; }
+    boolean hasMore() { return hasMore; }
+    boolean invalidQuery() { return q.codePointCount(0, q.length()) > 100; }
+    public void refresh() {
+        handler.removeCallbacks(searchTask);
+        cursor = null;
+        hasMore = false;
+        load(true);
+    }
     public void more() { if (hasMore && !Boolean.TRUE.equals(loading.getValue())) load(false); }
     private void load(boolean replace) {
-        if (q.codePointCount(0, q.length()) > 100) { error.setValue(new ApiError("VALIDATION_ERROR", 422, null)); return; }
+        if (invalidQuery()) {
+            error.setValue(new ApiError("VALIDATION_ERROR", 422, null));
+            loading.setValue(false);
+            return;
+        }
         loading.setValue(true); error.setValue(null);
         String requested = cursor;
         this.<Page<Conversation>>read("page", cb -> repository.list(q, hidden, requested, cb), page -> {
@@ -94,11 +133,13 @@ public final class ConversationsViewModel extends SocialViewModel {
                 // A cursor snapshot may predate removal. Verify current access before restoring
                 // a row, including when the re-add event was missed while disconnected.
                 if (revoked.containsKey(c.id)) { recheckAccess(c.id); continue; }
-                if ((!hidden || c.preferences.hidden) && ids.add(c.id)) next.add(c);
+                if (hidden == c.preferences.hidden && ids.add(c.id)) next.add(c);
             }
+            cursor = page.nextCursor;
+            hasMore = cursor != null && !cursor.equals(requested);
             items.setValue(Collections.unmodifiableList(next));
             for (Conversation c : next) if (c.peer != null) requestActivity(c.peer.id);
-            cursor = page.nextCursor; hasMore = cursor != null && !cursor.equals(requested); loading.setValue(false);
+            loading.setValue(false);
         });
     }
     private void recheckAccess(String id) {

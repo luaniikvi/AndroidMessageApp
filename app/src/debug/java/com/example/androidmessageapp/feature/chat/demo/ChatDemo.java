@@ -156,6 +156,7 @@ public final class ChatDemo {
                 Boolean typing, CallSignal signal, ChatApi.Callback<Boolean> callback) {
             commands.add(name); callback.onSuccess(true); return Subscription.NONE;
         }
+        public void disconnect() { listener.disconnected(new ChatFailure("OFFLINE")); }
         public void emit(RealtimePorts.Event event) { if (listener != null) listener.event(event); }
         public boolean connected() { return listener != null; }
     }

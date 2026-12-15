@@ -113,6 +113,8 @@ public final class ChatRealtime implements AutoCloseable {
             // Room mutations must settle before another acquire/release can be issued.
             for (Room room : rooms.values()) if (room.changingLease) return;
             resetConnection(); online = true;
+            // The retry replaces the previous outcome; a fresh failure sets it again.
+            failure = null;
             for (Room room : new ArrayList<>(rooms.values())) subscribe(room);
         }
     }
@@ -195,20 +197,25 @@ public final class ChatRealtime implements AutoCloseable {
         presence.clear(); presenceTimes.clear();
         for (Room room : rooms.values()) {
             room.subscribed = false; room.changingLease = false; room.authorized = false;
+            room.synced = false;
             room.typing.clear(); room.typingTimes.clear();
         }
     }
     private void subscribe(Room room) {
         if (!active() || !online || room.changingLease || room.subscribed) return;
         room.changingLease = true;
+        room.synced = false;
         leaseCommand(room, "conversation.subscribe", () -> {
             room.changingLease = false;
             room.subscribed = true;
+            // A successful lease replaces the previous failure for this room.
+            room.failed = null;
             if (room.surfaces.isEmpty()) { release(room); return; }
             long boundary = oldestKnown(room);
             request(room, cb -> http.conversation(scope, room.chat.id, cb), (Boolean ok) -> {
                 if (!ok) throw new IllegalArgumentException("Invalid metadata ACK");
                 room.authorized = true;
+                room.synced = true;
                 completeReadiness(room, null);
                 if (!active() || !online || !room.authorized || room.surfaces.isEmpty()
                         || rooms.get(room.chat.id) != room) return;
@@ -358,7 +365,8 @@ public final class ChatRealtime implements AutoCloseable {
     private void revoke(Room room, ChatFailure error) {
         rooms.remove(room.chat.id);
         for (Pending<?> request : new ArrayList<>(pending)) if (request.room == room) request.close();
-        room.subscribed = false; room.authorized = false; room.typing.clear(); room.receipts.clear();
+        room.subscribed = false; room.authorized = false; room.synced = false; room.failed = null;
+        room.typing.clear(); room.receipts.clear();
         repository.revokeConversation(scope, room.chat.id);
         for (Surface surface : new ArrayList<>(room.surfaces)) {
             surface.completeReadiness(error);
@@ -415,12 +423,17 @@ public final class ChatRealtime implements AutoCloseable {
         }
         private boolean valid() { return !closed && active() && room.chat.snapshot().active; }
         /** True when the socket is offline or this room's subscribe/catch-up failed. Drives the
-         * visible "offline / retry" affordance; a denied room stays failed and is not retried. */
+         * visible "offline / retry" affordance; a denied room stays failed and is not retried.
+         * Answers from this room only: a global failure left behind by another room or by an
+         * earlier attempt used to keep reporting "offline" while messages were flowing. */
         public ChatFailure syncFailure() {
             synchronized (ChatRealtime.this) {
                 if (!valid()) return new ChatFailure("OFFLINE");
                 if (!online) return new ChatFailure("OFFLINE");
-                return failure;
+                if (room.failed != null) return room.failed;
+                // A surface opened into an established room is already synchronized and must not
+                // inherit a retry result that has not happened yet.
+                return room.synced ? null : failure;
             }
         }
         /** Explicit user retry; never retries a denied room and never overlaps a live subscribe. */
@@ -500,6 +513,10 @@ public final class ChatRealtime implements AutoCloseable {
         final Map<String, Instant> typing = new HashMap<>(), typingTimes = new HashMap<>();
         final Map<String, Receipt> receipts = new HashMap<>();
         boolean subscribed, changingLease, authorized;
+        /** A completed subscribe+authorization+catch-up for the current connection epoch. */
+        boolean synced;
+        /** Latest room-scoped failure; cleared when this room syncs or its subscribe succeeds. */
+        ChatFailure failed;
         Room(ChatRepository.Conversation chat) { this.chat = chat; }
     }
     private interface Start<T> { Subscription call(ChatApi.Callback<T> callback); }
@@ -547,7 +564,11 @@ public final class ChatRealtime implements AutoCloseable {
             if (value.endsSession()) { repository.close(); ChatRealtime.this.close(); }
             else if (room != null && ("ACCESS_DENIED".equals(value.code) || "NOT_FOUND".equals(value.code)
                     || "USER_BLOCKED".equals(value.code))) revoke(room, value);
-            else if (room != null) completeReadiness(room, value);
+            else if (room != null) {
+                // Room-scoped: a failed catch-up must not report every other room as offline.
+                room.failed = value; room.synced = false;
+                completeReadiness(room, value);
+            }
             if (error != null && active()) error.accept(value);
         }
         public void close() {

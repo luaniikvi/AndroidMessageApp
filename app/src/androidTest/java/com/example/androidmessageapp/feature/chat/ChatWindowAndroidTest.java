@@ -153,6 +153,31 @@ public class ChatWindowAndroidTest {
                         <= rootLocation[1] + root.getHeight());
                 assertEquals(1, visible.size());
             });
+            // Constrain the available height as a landscape IME would. A retry notice and
+            // reply preview must not displace the entire compose row below the window.
+            main(() -> {
+                View root = surface[0].view();
+                int height = Math.round(146 * root.getResources().getDisplayMetrics().density);
+                root.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height));
+                for (int id : new int[]{R.id.chat_reply_label, R.id.chat_status}) {
+                    android.widget.TextView line = root.findViewById(id);
+                    line.setText("Một thông báo dài cần được hiển thị khi có bàn phím. ".repeat(6));
+                    line.setVisibility(View.VISIBLE);
+                }
+            });
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            main(() -> {
+                View root = surface[0].view();
+                View row = root.findViewById(R.id.chat_composer);
+                assertTrue(row.getHeight() > 0);
+                assertEquals(root.getHeight(), row.getBottom());
+                assertTrue(row.getTop() >= 0);
+                assertEquals(1, root.<android.widget.EditText>findViewById(R.id.chat_message_input).getMaxLines());
+                root.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT));
+                root.findViewById(R.id.chat_reply_label).setVisibility(View.GONE);
+                root.findViewById(R.id.chat_status).setVisibility(View.GONE);
+            });
             scenario.moveToState(Lifecycle.State.CREATED);
             main(() -> assertTrue(visible.isEmpty()));
             scenario.moveToState(Lifecycle.State.RESUMED);

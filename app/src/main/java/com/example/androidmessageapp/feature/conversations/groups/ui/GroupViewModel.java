@@ -44,6 +44,7 @@ public final class GroupViewModel extends SocialViewModel {
         });
     }
     public void more() { if (more && !Boolean.TRUE.equals(loading.getValue())) loadMembers(false); }
+    boolean allMembersLoaded() { return !more && !Boolean.TRUE.equals(loading.getValue()) && error.getValue() == null; }
     private void loadMembers(boolean replace) {
         loading.setValue(true); String requested = cursor;
         this.<Page<Member>>read("members", cb -> repository.members(id, requested, cb), page -> {

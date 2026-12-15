@@ -59,6 +59,27 @@ public class ProductionNavigationAndroidTest {
         }
     }
 
+    @Test public void switchingRoomFencesPendingPickerBeforeActivityDestruction() {
+        try (Fixture fixture = new Fixture();
+             ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
+            List<com.example.androidmessageapp.core.contracts.Navigator.PickResult> callbacks = new ArrayList<>();
+            instrumentation.runOnMainSync(() -> fixture.shell.navigator().picker((id, cb) -> callbacks.add(cb)));
+            ProductionChatNavigation[] nav = new ProductionChatNavigation[1];
+            scenario.onActivity(a -> {
+                nav[0] = new ProductionChatNavigation(a, fixture.store);
+                nav[0].pickConversation(UUID.randomUUID().toString(), id -> fail("callback from closed surface"));
+            });
+            instrumentation.waitForIdleSync();
+            assertEquals(1, callbacks.size());
+            scenario.onActivity(a -> {
+                nav[0].onSurfaceClosed();
+                nav[0].onSurfaceClosed();
+                callbacks.get(0).complete(UUID.randomUUID().toString());
+                assertFalse(a.isFinishing());
+            });
+        }
+    }
+
     @Test public void registeredPickerRemovedOnDestroyAndLogout() {
         for (boolean logout : new boolean[] {false, true}) {
             try (Fixture fixture = new Fixture();

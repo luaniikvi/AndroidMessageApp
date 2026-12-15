@@ -3,6 +3,7 @@ package com.example.androidmessageapp.feature.chat;
 import com.example.androidmessageapp.feature.chat.data.ChatRepository;
 import com.example.androidmessageapp.feature.chat.data.SessionScope;
 import com.example.androidmessageapp.feature.chat.data.offline.FileOfflineChatStore;
+import com.example.androidmessageapp.feature.chat.model.ChatMessage;
 import com.example.androidmessageapp.feature.chat.model.ChatSnapshot;
 import com.example.androidmessageapp.feature.chat.model.MessageRow;
 import com.example.androidmessageapp.feature.chat.model.SendTextRequest;
@@ -15,6 +16,8 @@ import java.nio.file.Files;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import static org.junit.Assert.*;
@@ -52,6 +55,44 @@ public class ChatOfflinePersistenceTest {
         return new ChatRepository(api, DIRECT, DIRECT, Clock.fixed(NOW, ZoneOffset.UTC), store, SERVER);
     }
 
+    /** Read the actual file immediately but deliver its captured snapshot after the next UI action. */
+    private ChatRepository.Conversation restoreLater(ArrayDeque<Runnable> deliveries) {
+        ChatRepository first = repository();
+        first.conversation(first.activateSession(USER), CHAT).saveDraft("old draft");
+        ChatRepository restarted = new ChatRepository(api, DIRECT, deliveries::addLast,
+                Clock.fixed(NOW, ZoneOffset.UTC), store, SERVER);
+        ChatRepository.Conversation chat = restarted.conversation(restarted.activateSession(USER), CHAT);
+        assertEquals("", chat.snapshot().draft);
+        assertEquals(1, deliveries.size());
+        return chat;
+    }
+
+    @Test public void delayedRecoveryPreservesAnExplicitlyClearedDraft() {
+        ArrayDeque<Runnable> deliveries = new ArrayDeque<>();
+        ChatRepository.Conversation chat = restoreLater(deliveries);
+        chat.saveDraft("new draft");
+        chat.saveDraft("");
+        deliveries.removeFirst().run();
+        assertEquals("", chat.snapshot().draft);
+    }
+
+    @Test public void delayedRecoveryDoesNotRestoreTextAfterSending() {
+        ArrayDeque<Runnable> deliveries = new ArrayDeque<>();
+        ChatRepository.Conversation chat = restoreLater(deliveries);
+        String id = chat.sendText("old draft", null);
+        while (!deliveries.isEmpty()) deliveries.removeFirst().run();
+        assertEquals("", chat.snapshot().draft);
+        assertEquals(1, api.sends.size());
+        assertEquals(id, api.sends.get(0).request.clientMessageId);
+    }
+
+    @Test public void delayedRecoveryStillRestoresUntouchedDraft() {
+        ArrayDeque<Runnable> deliveries = new ArrayDeque<>();
+        ChatRepository.Conversation chat = restoreLater(deliveries);
+        deliveries.removeFirst().run();
+        assertEquals("old draft", chat.snapshot().draft);
+    }
+
     @Test
     public void draftAndPendingSurviveProcessDeathWithSameClientMessageId() {
         ChatRepository first = repository();
@@ -81,6 +122,55 @@ public class ChatOfflinePersistenceTest {
     }
 
     @Test
+    public void recoveredPendingIsResentInsteadOfSpinningForever() {
+        ChatRepository first = repository();
+        SessionScope scope = first.activateSession(USER);
+        ChatRepository.Conversation chat = first.conversation(scope, CHAT);
+        String clientId = chat.sendText("queued text", null);
+        assertEquals(1, api.sends.size());
+        // The first attempt never answers, so the row stays pending across process death.
+        assertEquals(MessageRow.SendState.SENDING, chat.snapshot().messages.get(0).sendState);
+
+        ChatRepository second = repository();
+        SessionScope restored = second.activateSession(USER);
+        ChatRepository.Conversation again = second.conversation(restored, CHAT);
+        // Nothing else drives a restored row: without resuming it, the bubble stays "Đang gửi…"
+        // until the user explicitly retries. The stable clientMessageId keeps this idempotent.
+        assertEquals(2, api.sends.size());
+        SendTextRequest resumed = api.sends.get(1).request;
+        assertEquals(clientId, resumed.clientMessageId);
+        assertEquals("queued text", resumed.text);
+        api.sends.get(1).succeed(message(resumed.clientMessageId, "queued text"));
+        assertEquals(MessageRow.SendState.SENT, again.snapshot().messages.get(0).sendState);
+        second.close();
+    }
+
+    @Test
+    public void recoveredPendingThatAlreadyReachedTheServerIsNotRendered() {
+        ChatRepository first = repository();
+        SessionScope scope = first.activateSession(USER);
+        ChatRepository.Conversation chat = first.conversation(scope, CHAT);
+        String clientId = chat.sendText("delivered", null);
+        api.sends.get(0).succeed(message(clientId, "delivered"));
+        assertEquals(MessageRow.SendState.SENT, chat.snapshot().messages.get(0).sendState);
+
+        ChatRepository second = repository();
+        SessionScope restored = second.activateSession(USER);
+        ChatRepository.Conversation again = second.conversation(restored, CHAT);
+        // History carries the acknowledged row, so the pending command is dropped, not resent.
+        assertEquals(1, api.sends.size());
+        assertEquals(1, again.snapshot().messages.size());
+        assertEquals(MessageRow.SendState.SENT, again.snapshot().messages.get(0).sendState);
+        second.close();
+    }
+
+    private static ChatMessage message(String clientId, String text) {
+        return new ChatMessage(uuid(500), clientId, CHAT, USER, 46, ChatMessage.Type.TEXT, text,
+                Collections.emptyList(), null, null, false, false, Collections.emptyList(), false,
+                new ChatMessage.ReceiptCounts(1, 0, 0), NOW, 1);
+    }
+
+    @Test
     public void recoveredPendingRetryReusesIdentity() {
         ChatRepository first = repository();
         SessionScope scope = first.activateSession(USER);
@@ -95,9 +185,14 @@ public class ChatOfflinePersistenceTest {
         SessionScope restored = second.activateSession(USER);
         ChatRepository.Conversation again = second.conversation(restored, CHAT);
         assertEquals(1, again.snapshot().messages.size());
-        assertTrue(again.retry(clientId));
+        // Restore resumes the durable command once, reusing its identity.
         assertEquals(2, api.sends.size());
-        SendTextRequest retried = api.sends.get(1).request;
+        assertEquals(clientId, api.sends.get(1).request.clientMessageId);
+        // A resumed attempt that fails again is what the explicit retry then re-sends.
+        api.sends.get(1).fail("NETWORK_ERROR");
+        assertTrue(again.retry(clientId));
+        assertEquals(3, api.sends.size());
+        SendTextRequest retried = api.sends.get(2).request;
         assertEquals(clientId, retried.clientMessageId);
         assertEquals("retry me", retried.text);
         second.close();

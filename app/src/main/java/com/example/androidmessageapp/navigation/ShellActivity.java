@@ -43,7 +43,8 @@ public final class ShellActivity extends AppCompatActivity {
         if (name != null) {
             try { placeholder = new Route(Route.Name.valueOf(name), getIntent().getStringExtra("id"), getIntent().getStringExtra("mode")); }
             catch (RuntimeException invalid) { finish(); return; }
-            toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+            toolbar.setNavigationIcon(R.drawable.social_ic_back);
+            toolbar.setNavigationContentDescription(R.string.social_back);
             toolbar.setNavigationOnClickListener(view -> finish());
             toolbar.setTitle(title(placeholder.name));
             findViewById(R.id.social_shell_actions).setVisibility(View.GONE);
@@ -128,10 +129,16 @@ public final class ShellActivity extends AppCompatActivity {
         else status.setText(ready ? R.string.social_shell_ready : state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE
                 ? R.string.social_shell_integration_unavailable : R.string.social_shell_needs_session);
         boolean enabled = ready && !loggingOut && !logoutFailed;
+        int signedIn = enabled ? View.VISIBLE : View.GONE;
+        ((TextView) findViewById(R.id.shell_heading)).setText(
+                ready ? R.string.social_shell_signed_in : R.string.social_shell_welcome);
+        findViewById(R.id.social_shell_conversations).setVisibility(signedIn);
+        findViewById(R.id.shell_shortcuts).setVisibility(signedIn);
+        findViewById(R.id.social_shell_logout).setVisibility(signedIn);
         for (int id : new int[] { R.id.social_shell_conversations, R.id.social_shell_people, R.id.social_shell_settings,
                 R.id.social_shell_history, R.id.social_shell_profile, R.id.social_shell_logout }) findViewById(id).setEnabled(enabled);
-        findViewById(R.id.social_shell_auth).setVisibility(enabled || loggingOut ? View.GONE : View.VISIBLE);
         boolean retry = state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE || logoutFailed;
+        findViewById(R.id.social_shell_auth).setVisibility(enabled || loggingOut || retry ? View.GONE : View.VISIBLE);
         findViewById(R.id.social_shell_retry).setVisibility(retry ? View.VISIBLE : View.GONE);
     }
 

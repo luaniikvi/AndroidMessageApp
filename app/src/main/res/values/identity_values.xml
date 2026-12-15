@@ -76,4 +76,15 @@
     <style name="IdAvatarShape">
         <item name="cornerSize">50%</item>
     </style>
+    <string name="id_invalid_email">Nhập địa chỉ email hợp lệ.</string>
+    <string name="id_invalid_password">Mật khẩu cần từ 8 đến 128 ký tự.</string>
+    <string name="id_invalid_name">Nhập tên hiển thị từ 1 đến 50 ký tự.</string>
+    <string name="id_invalid_bio">Giới thiệu tối đa 200 ký tự.</string>
+    <string name="id_invalid_token">Nhập mã đặt lại đã nhận qua email.</string>
+    <string name="id_no_match">Không tìm thấy ai. Hãy thử tên hoặc email khác.</string>
+    <string name="id_privacy_hint">Chọn ai có thể xem hồ sơ và biết khi bạn đang hoạt động.</string>
+    <string name="id_resend_code">Yêu cầu mã khác</string>
+    <string name="id_sign_out_confirm">Đăng xuất khỏi Messy trên thiết bị này?</string>
+    <string name="id_people">Mọi người</string>
+    <string name="id_people_hint">Tìm người quen và quản lý kết nối của bạn.</string>
 </resources>

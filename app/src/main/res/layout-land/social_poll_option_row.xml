@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/social_space_16"
+    android:layout_marginVertical="@dimen/social_space_4"
+    android:background="@drawable/poll_choice_background"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:importantForAccessibility="yes"
+    android:minHeight="@dimen/social_space_64"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/social_space_12"
+    android:paddingBottom="@dimen/social_space_12">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/choice"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:minHeight="@dimen/social_space_48"
+            android:textAppearance="@style/Messy.Text.Body"
+            android:textColor="@color/messy_text" />
+
+        <TextView
+            android:id="@+id/result"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/social_space_8"
+            android:gravity="end"
+            android:importantForAccessibility="no"
+            android:maxWidth="120dp"
+            android:textAppearance="@style/Messy.Text.Note" />
+    </LinearLayout>
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:max="100"
+        app:indicatorColor="@color/messy_primary"
+        app:trackColor="@color/messy_outline"
+        app:trackCornerRadius="3dp"
+        app:trackThickness="6dp" />
+</LinearLayout>

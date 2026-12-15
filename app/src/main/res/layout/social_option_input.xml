@@ -9,12 +9,15 @@
   android:layout_marginBottom="@dimen/social_space_8">
   <com.google.android.material.textfield.TextInputLayout
     android:id="@+id/box"
-    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+    style="@style/Messy.Field"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_weight="1">
     <com.google.android.material.textfield.TextInputEditText
       android:id="@+id/input"
+      style="@style/Messy.Input"
+      android:imeOptions="actionNext|flagNoExtractUi"
+      android:saveEnabled="false"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:inputType="textCapSentences"
@@ -28,5 +31,5 @@
     android:background="?attr/selectableItemBackgroundBorderless"
     android:contentDescription="@string/social_remove_option"
     app:srcCompat="@drawable/social_ic_close"
-    app:tint="?attr/colorOnSurfaceVariant" />
+    app:tint="@color/messy_sub" />
 </LinearLayout>

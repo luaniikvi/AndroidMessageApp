@@ -2,120 +2,92 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/social_shell_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="?attr/colorSurface">
-
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:theme="@style/ThemeOverlay.Messy">
     <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/social_shell_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:navigationIconTint="?attr/colorOnSurface"
-        app:title="@string/social_shell_title" />
+        android:id="@+id/social_shell_toolbar" style="@style/Messy.AppBar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize" app:logo="@drawable/messy_toolbar_logo"
+        app:navigationIconTint="?attr/colorOnSurface" app:title="@string/messy_brand_name"
+        app:titleMarginStart="8dp" app:titleTextColor="@color/messy_ink" />
 
     <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true">
-
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true">
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
-            android:paddingTop="24dp"
-            android:paddingBottom="24dp">
-
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center_horizontal|center_vertical"
+            android:paddingHorizontal="20dp" android:paddingVertical="20dp">
+            <ImageView
+                android:id="@+id/shell_illustration"
+                android:layout_width="180dp" android:layout_height="116dp"
+                android:src="@drawable/messy_welcome" android:importantForAccessibility="no" />
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/social_shell_welcome"
-                android:textAppearance="?attr/textAppearanceHeadlineMedium"
-                android:textColor="?attr/colorOnSurface" />
-
+                android:id="@+id/shell_heading"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:gravity="center" android:accessibilityHeading="true"
+                android:text="@string/social_shell_welcome" android:textAppearance="@style/Messy.Text.Display" />
             <TextView
                 android:id="@+id/social_shell_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="24dp"
-                android:accessibilityLiveRegion="polite"
-                android:text="@string/social_shell_needs_session"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:layout_marginTop="6dp" android:layout_marginBottom="24dp"
+                android:accessibilityLiveRegion="polite" android:text="@string/social_shell_restoring"
+                android:textAppearance="@style/Messy.Text.Body" android:textColor="@color/messy_sub" />
             <LinearLayout
                 android:id="@+id/social_shell_actions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical">
-
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/social_shell_retry"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/social_shell_retry"
-                    android:visibility="gone" />
+                    android:id="@+id/social_shell_retry" style="@style/Messy.Button"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/social_shell_retry" android:visibility="gone"/>
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/social_shell_auth"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/social_shell_auth" />
+                    android:id="@+id/social_shell_auth" style="@style/Messy.Button"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/social_shell_auth" android:visibility="gone" />
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/social_shell_conversations"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/social_shell_conversations" />
+                    android:id="@+id/social_shell_conversations" style="@style/Messy.Button"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/social_shell_conversations" app:icon="@drawable/messy_ic_chat"
+                    app:iconGravity="textStart" app:iconTint="@color/messy_on_primary"/>
+                <LinearLayout
+                    android:id="@+id/shell_shortcuts"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:layout_marginTop="16dp"
+                    android:paddingVertical="4dp" android:background="@drawable/messy_card">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/social_shell_people"
+                        style="@style/Messy.ActionRow"
+                        android:text="@string/social_shell_people"
+                        app:icon="@drawable/social_ic_group" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/social_shell_profile"
+                        style="@style/Messy.ActionRow"
+                        android:text="@string/social_shell_profile"
+                        app:icon="@drawable/social_ic_person" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/social_shell_history"
+                        style="@style/Messy.ActionRow"
+                        android:text="@string/social_shell_history"
+                        app:icon="@drawable/social_ic_call" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/social_shell_settings"
+                        style="@style/Messy.ActionRow"
+                        android:text="@string/social_shell_settings"
+                        app:icon="@drawable/messy_nav_settings" />
+                </LinearLayout>
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/social_shell_people"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/social_shell_people" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/social_shell_profile"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/social_shell_profile" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/social_shell_history"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/social_shell_history" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/social_shell_settings"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/social_shell_settings" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/social_shell_logout"
-                    style="?attr/borderlessButtonStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/social_shell_logout" />
+                    android:id="@+id/social_shell_logout" style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:minHeight="48dp"
+                    android:text="@string/social_shell_logout" android:textColor="@color/messy_danger"
+                    app:icon="@drawable/messy_nav_logout" app:iconTint="@color/messy_danger"
+                    app:iconGravity="textStart" />
             </LinearLayout>
-
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/social_shell_home"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/social_shell_back"
-                android:visibility="gone" />
+                android:id="@+id/social_shell_home" style="@style/Messy.Button.Quiet"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/social_shell_back" android:visibility="gone"/>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

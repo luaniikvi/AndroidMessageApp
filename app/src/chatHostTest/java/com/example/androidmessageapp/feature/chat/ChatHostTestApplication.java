@@ -53,13 +53,27 @@ public final class ChatHostTestApplication extends Application implements Device
     @Override public Api.Task uploadAvatar(android.net.Uri uri, Api.Callback callback) { throw new AssertionError("Unexpected avatar"); }
 
     void prepare() throws Exception {
+        prepare(UUID.randomUUID().toString());
+    }
+
+    void prepare(String firstRoom) throws Exception {
         String user = UUID.randomUUID().toString();
-        demo = ChatDemo.create(user, UUID.randomUUID().toString());
+        demo = ChatDemo.create(user, firstRoom);
+        Map<String, ChatDemo.Harness> rooms = new HashMap<>();
+        rooms.put(firstRoom, demo);
         store = HostTestSession.create(user);
         store.addCleanup(demo::close);
         visible.clear(); created.clear();
         HostedChatSurfaceFactory delegate = new HostedChatSurfaceFactory(
-                id -> new HostedChatSurfaceFactory.Binding(demo.conversation, demo.realtime, null),
+                id -> {
+                    ChatDemo.Harness room = rooms.computeIfAbsent(id, key -> {
+                        ChatDemo.Harness extra = ChatDemo.create(user, key);
+                        store.addCleanup(extra::close);
+                        extra.startRealtime();
+                        return extra;
+                    });
+                    return new HostedChatSurfaceFactory.Binding(room.conversation, room.realtime, null);
+                },
                 new ChatSurfaceSession.Visibility() {
                     @Override public void setVisible(String surface, String room) { visible.put(surface, room); }
                     @Override public void remove(String surface) { visible.remove(surface); }

@@ -6,6 +6,8 @@ import java.util.function.Consumer;
 
 /** Host-owned routes. Callbacks are one-shot actions, never replayed screen state. */
 public interface ChatNavigation {
+    /** Releases callbacks owned by one surface, even if the Activity is still resumed. */
+    default void onSurfaceClosed() { }
     enum CallMode { AUDIO, VIDEO }
     void openGroup(String conversationId);
     void openPoll(String pollId);

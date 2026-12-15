@@ -19,7 +19,7 @@ public final class Ui {
     public static void content(androidx.appcompat.app.AppCompatActivity activity, View view) {
         activity.setContentView(view);
         activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
-                com.google.android.material.color.MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurface)));
+                activity.getColor(R.color.messy_background)));
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view, (root, insets) -> {
             androidx.core.graphics.Insets bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
                     | androidx.core.view.WindowInsetsCompat.Type.displayCutout());

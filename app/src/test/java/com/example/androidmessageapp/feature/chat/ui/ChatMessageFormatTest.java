@@ -11,6 +11,14 @@ import static org.junit.Assert.*;
 
 /** CHAT-14/UI-01: sender, time, preview and reaction formatting stay deterministic. */
 public class ChatMessageFormatTest {
+    @Test public void sendRequiresContentBeyondUnicodeWhitespace() {
+        assertFalse(ChatMessageFormat.hasContent(null));
+        assertFalse(ChatMessageFormat.hasContent(""));
+        assertFalse(ChatMessageFormat.hasContent(" \t\r\n\u00a0\u2007\u3000"));
+        assertTrue(ChatMessageFormat.hasContent("   Đến rồi!\n"));
+        assertTrue(ChatMessageFormat.hasContent("😀"));
+    }
+
     @Test public void mineAndSenderTagReflectActor() {
         assertTrue(ChatMessageFormat.isMine("self-id", "self-id"));
         assertFalse(ChatMessageFormat.isMine("other-id", "self-id"));

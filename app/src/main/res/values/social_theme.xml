@@ -1,7 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Social-owned shared theme; the legacy app's existing themes are untouched. -->
-    <style name="Theme.Social" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.Messy" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/messy_primary</item>
+        <item name="colorOnPrimary">@color/messy_on_primary</item>
+        <item name="colorSecondary">@color/messy_ink</item>
+        <item name="colorOnSecondary">@color/messy_surface</item>
+        <item name="colorSecondaryContainer">@color/messy_secondary</item>
+        <item name="colorOnSecondaryContainer">@color/messy_ink</item>
+        <item name="colorSurface">@color/messy_surface</item>
+        <item name="colorOnSurface">@color/messy_text</item>
+        <item name="colorOnSurfaceVariant">@color/messy_sub</item>
+        <item name="colorOutline">@color/messy_outline</item>
+        <item name="colorError">@color/messy_danger</item>
+        <item name="android:fontFamily">@font/messy_roboto</item>
+        <item name="fontFamily">@font/messy_roboto</item>
+        <item name="materialButtonStyle">@style/Messy.Button</item>
+        <item name="textInputStyle">@style/Messy.Field</item>
+        <item name="toolbarStyle">@style/Messy.AppBar</item>
+        <item name="bottomNavigationStyle">@style/Messy.Navigation</item>
+        <item name="materialSearchBarStyle">@style/Messy.Search</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Messy.Dialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Messy.Sheet</item>
+        <item name="android:windowBackground">@color/messy_background</item>
+        <item name="colorSurfaceVariant">@color/messy_secondary</item>
+        <item name="colorSurfaceContainer">@color/messy_surface</item>
+        <item name="textAppearanceBodyLarge">@style/Messy.Text.Body</item>
+        <item name="textAppearanceBodyMedium">@style/Messy.Text.Note</item>
+        <item name="textAppearanceTitleMedium">@style/Messy.Text.Label</item>
+    </style>
+
+    <style name="Theme.Social" parent="Theme.Messy">
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
     </style>

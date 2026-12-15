@@ -26,17 +26,28 @@ public final class PeopleViewModel extends SocialViewModel {
         java.util.HashMap<String, String> restoredNames = saved.get("namesMap"); if (restoredNames != null) names.putAll(restoredNames);
         refresh();
     }
-    public void search(String value) { cancel("people"); loading.setValue(false); q = value; handler.removeCallbacks(searchTask); handler.postDelayed(searchTask, 300); }
+    public void search(String value) {
+        if (q.equals(value)) return;
+        cancel("people");
+        q = value;
+        more = false;
+        cursor = null;
+        loading.setValue(true);
+        error.setValue(null);
+        users.setValue(Collections.emptyList());
+        handler.removeCallbacks(searchTask);
+        handler.postDelayed(searchTask, 300);
+    }
     public void toggle(String id, int maximum) {
         List<String> next = new ArrayList<>(selected.getValue());
         if (!next.remove(id) && next.size() < maximum) next.add(id);
         saved.set("selected", new ArrayList<>(next));
         saveSelectedNames();
     }
-    public void refresh() { cursor = null; more = true; load(true); }
+    public void refresh() { handler.removeCallbacks(searchTask); cursor = null; more = true; load(true); }
     public void more() { if (more && !Boolean.TRUE.equals(loading.getValue())) load(false); }
     private void load(boolean replace) {
-        if (q.codePointCount(0, q.length()) > 100) { error.setValue(new com.example.androidmessageapp.core.contracts.ApiError("VALIDATION_ERROR", 422, null)); return; }
+        if (q.codePointCount(0, q.length()) > 100) { more = false; error.setValue(new com.example.androidmessageapp.core.contracts.ApiError("VALIDATION_ERROR", 422, null)); loading.setValue(false); return; }
         error.setValue(null);
         loading.setValue(true); String requested = cursor;
         this.<Page<UserPublic>>read("people", cb -> source.search(q, requested, cb), page -> {

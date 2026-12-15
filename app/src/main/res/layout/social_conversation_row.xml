@@ -2,26 +2,58 @@
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:minHeight="80dp"
+  android:minHeight="76dp"
   android:gravity="center_vertical"
   android:orientation="horizontal"
-  android:paddingStart="@dimen/social_space_16"
+  android:paddingStart="@dimen/social_space_8"
   android:paddingVertical="@dimen/social_space_8"
+  android:background="@drawable/messy_thread"
   android:foreground="?attr/selectableItemBackground"
   android:paddingEnd="@dimen/social_space_4">
-  <com.google.android.material.imageview.ShapeableImageView
-    app:shapeAppearanceOverlay="@style/Social.Shape.Avatar"
-    android:scaleType="centerCrop"
-    android:id="@+id/avatar"
+  <FrameLayout
     android:layout_width="@dimen/social_space_48"
-    android:layout_height="@dimen/social_space_48"
-    android:padding="@dimen/social_space_12"
-    android:background="@drawable/social_avatar_background"
-    android:importantForAccessibility="no"
-    app:srcCompat="@drawable/social_ic_person"
-    app:tint="?attr/colorOnSurfaceVariant" />
+    android:layout_height="@dimen/social_space_48">
+    <com.google.android.material.imageview.ShapeableImageView
+      app:shapeAppearanceOverlay="@style/Social.Shape.Avatar"
+      android:scaleType="centerCrop"
+      android:id="@+id/avatar"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:padding="@dimen/social_space_12"
+      android:background="@drawable/social_avatar_background"
+      android:importantForAccessibility="no"
+      app:srcCompat="@drawable/social_ic_person"
+      app:tint="?attr/colorOnSurfaceVariant" />
+    <TextView
+      android:id="@+id/inbox_initials"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:background="@drawable/messy_initial"
+      android:gravity="center"
+      android:importantForAccessibility="no"
+      android:maxLines="1"
+      android:textAppearance="@style/Messy.Text.Label"
+      android:textColor="@color/messy_ink"
+      android:visibility="gone"
+      app:autoSizeTextType="uniform"
+      app:autoSizeMinTextSize="9sp"
+      app:autoSizeMaxTextSize="16sp"
+      app:autoSizeStepGranularity="1sp"
+      tools:text="LA"
+      tools:visibility="visible" />
+    <TextView
+      android:id="@+id/presence"
+      android:layout_width="14dp"
+      android:layout_height="14dp"
+      android:layout_gravity="bottom|end"
+      android:background="@drawable/inbox_presence"
+      android:importantForAccessibility="no"
+      android:visibility="gone"
+      tools:visibility="visible" />
+  </FrameLayout>
   <LinearLayout
     android:layout_width="0dp"
     android:layout_height="wrap_content"
@@ -35,8 +67,9 @@
       android:maxLines="1"
       android:ellipsize="end"
       android:textSize="@dimen/social_body"
-      android:textColor="?attr/colorOnSurface"
-      android:fontFamily="sans-serif-medium" />
+      android:textColor="@color/messy_text"
+      tools:text="Lan Anh"
+      android:textAppearance="@style/Messy.Text.Label" />
     <TextView
       android:id="@+id/preview"
       android:layout_width="match_parent"
@@ -44,16 +77,9 @@
       android:layout_marginTop="@dimen/social_space_4"
       android:maxLines="1"
       android:ellipsize="end"
-      android:textSize="@dimen/social_secondary"
-      android:textColor="?attr/colorOnSurfaceVariant" />
-    <TextView
-      android:id="@+id/presence"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:maxLines="1"
-      android:textSize="@dimen/social_caption"
-      android:textColor="?attr/colorOnSurfaceVariant"
-      android:visibility="gone" />
+      android:textAppearance="@style/Messy.Text.Note"
+      android:textColor="@color/messy_sub"
+      tools:text="Chiều nay mình họp lúc mấy giờ?" />
   </LinearLayout>
   <LinearLayout
     android:layout_width="wrap_content"
@@ -66,22 +92,31 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:maxLines="1"
-      android:textSize="@dimen/social_caption"
-      android:textColor="?attr/colorOnSurfaceVariant" />
+      android:maxWidth="72dp"
+      android:ellipsize="end"
+      android:textAppearance="@style/Messy.Text.Small"
+      android:textColor="@color/messy_sub"
+      tools:text="14:26" />
     <TextView
       android:id="@+id/unread"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/social_space_4"
       android:textSize="@dimen/social_caption"
-      android:textColor="?attr/colorPrimary"
-      android:fontFamily="sans-serif-medium" />
+      android:textColor="@color/messy_on_primary"
+      android:gravity="center"
+      android:minWidth="@dimen/messy_space_20"
+      android:minHeight="@dimen/messy_space_20"
+      android:paddingHorizontal="@dimen/social_space_4"
+      tools:text="2"
+      android:background="@drawable/messy_badge" />
     <LinearLayout
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:orientation="horizontal">
       <ImageView
         android:id="@+id/pinned"
+        tools:visibility="gone"
         android:layout_width="@dimen/social_space_16"
         android:layout_height="@dimen/social_space_16"
         android:contentDescription="@string/social_pinned"
@@ -89,6 +124,7 @@
         app:tint="?attr/colorOnSurfaceVariant" />
       <ImageView
         android:id="@+id/muted"
+        tools:visibility="gone"
         android:layout_width="@dimen/social_space_16"
         android:layout_height="@dimen/social_space_16"
         android:contentDescription="@string/social_muted"
@@ -100,7 +136,7 @@
     android:id="@+id/options"
     android:layout_width="@dimen/social_space_48"
     android:layout_height="@dimen/social_space_48"
-    android:padding="@dimen/social_space_12"
+    android:padding="14dp"
     android:background="?attr/selectableItemBackgroundBorderless"
     android:contentDescription="@string/social_options"
     app:srcCompat="@drawable/social_ic_more"

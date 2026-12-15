@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/social_space_12">
+
+    <ImageView
+        android:id="@+id/brandMark"
+        android:layout_width="@dimen/messy_logo_size"
+        android:layout_height="@dimen/messy_logo_size"
+        android:background="@drawable/messy_logo_background"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/messy_logo_mark" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/social_space_12"
+        android:text="@string/messy_brand_name"
+        android:textAppearance="@style/Messy.Text.Display"
+        android:textColor="@color/messy_ink" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/social_space_12"
+        android:gravity="center"
+        android:text="@string/messy_brand_tagline"
+        android:textAppearance="@style/Messy.Text.Note" />
+</LinearLayout>

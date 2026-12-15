@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
-    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar" android:layout_width="match_parent" android:layout_height="?attr/actionBarSize"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:theme="@style/ThemeOverlay.Messy">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/Messy.AppBar"
+        android:minHeight="@dimen/social_space_48"
+        tools:title="@string/id_register" />
+
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/friendTabs"
         android:layout_width="match_parent"
@@ -8,32 +22,199 @@
         android:visibility="gone"
         app:tabMode="fixed"
         app:tabIndicatorFullWidth="false"/>
-    <ScrollView android:id="@+id/formScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
-        <LinearLayout android:id="@+id/form" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
-            <com.google.android.material.imageview.ShapeableImageView android:id="@+id/avatar" android:layout_width="72dp" android:layout_height="72dp" android:layout_marginBottom="16dp" android:scaleType="centerCrop" android:visibility="gone" android:contentDescription="@string/id_profile" app:shapeAppearanceOverlay="@style/IdAvatarShape"/>
-            <TextView android:id="@+id/intro" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/id_intro" android:textAppearance="?attr/textAppearanceHeadlineMedium" android:layout_marginBottom="12dp"/>
-            <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/id_auth_hint" android:textAppearance="?attr/textAppearanceBodyLarge" android:layout_marginBottom="24dp"/>
-            <com.google.android.material.textfield.TextInputLayout android:id="@+id/field0" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/input0" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="text" android:saveEnabled="false"/>
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:visibility="gone" />
+
+    <ScrollView
+        android:id="@+id/formScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/form"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="@dimen/id_login_gutter"
+            android:paddingVertical="@dimen/id_login_gap">
+
+            <LinearLayout
+                android:id="@+id/brandPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="@dimen/social_space_12">
+
+                <include
+                    layout="@layout/id_login_brand" />
+            </LinearLayout>
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/avatar"
+                android:layout_width="@dimen/messy_logo_size"
+                android:layout_height="@dimen/messy_logo_size"
+                android:visibility="gone"
+                android:layout_gravity="center_horizontal"
+                android:scaleType="centerCrop"
+                android:layout_marginBottom="@dimen/social_space_12"
+                android:contentDescription="@string/id_profile"
+                app:shapeAppearanceOverlay="@style/IdAvatarShape" />
+
+            <TextView
+                android:id="@+id/intro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/Messy.Text.Heading"
+                android:gravity="center"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/Messy.Text.Note"
+                android:layout_marginBottom="@dimen/social_space_16"
+                android:visibility="gone" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/field2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/Messy.Field"
+                android:layout_marginBottom="@dimen/id_login_gap"
+                android:saveEnabled="false"
+                tools:hint="@string/id_name">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/input2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    style="@style/Messy.Input"
+                    android:saveEnabled="false"
+                    android:inputType="text"
+                    android:imeOptions="flagNoExtractUi"
+                    android:importantForAutofill="auto" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout android:id="@+id/field1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/input1" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="text" android:saveEnabled="false"/>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/field0"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/Messy.Field"
+                android:layout_marginBottom="@dimen/id_login_gap"
+                android:saveEnabled="false"
+                tools:hint="@string/id_email">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/input0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    style="@style/Messy.Input"
+                    android:saveEnabled="false"
+                    android:inputType="text"
+                    android:imeOptions="flagNoExtractUi"
+                    android:importantForAutofill="auto" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout android:id="@+id/field2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/input2" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="text" android:saveEnabled="false"/>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/field1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/Messy.Field"
+                android:layout_marginBottom="@dimen/id_login_gap"
+                android:saveEnabled="false"
+                tools:hint="@string/id_password">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/input1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    style="@style/Messy.Input"
+                    android:saveEnabled="false"
+                    android:inputType="text"
+                    android:imeOptions="flagNoExtractUi"
+                    android:importantForAutofill="auto" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout android:id="@+id/field3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
-                <com.google.android.material.textfield.TextInputEditText android:id="@+id/input3" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="text" android:saveEnabled="false"/>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/field3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/Messy.Field"
+                android:layout_marginBottom="@dimen/id_login_gap"
+                android:saveEnabled="false"
+                tools:hint="@string/id_name"
+                android:visibility="gone">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/input3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    style="@style/Messy.Input"
+                    android:saveEnabled="false"
+                    android:inputType="text"
+                    android:imeOptions="flagNoExtractUi"
+                    android:importantForAutofill="auto" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/privacy" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:text="@string/id_friends_only"/>
-            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/activity" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:text="@string/id_activity"/>
-            <com.google.android.material.button.MaterialButton android:id="@+id/primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/id_login"/>
-            <LinearLayout android:id="@+id/actions" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/privacy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/social_space_56"
+                android:text="@string/id_friends_only"
+                android:visibility="gone" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/activity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/social_space_56"
+                android:text="@string/id_activity"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/Messy.Button"
+                android:text="@string/id_register" />
+
+            <LinearLayout
+                android:id="@+id/actions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>
-    <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:indeterminate="true" android:visibility="gone"/>
-    <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp" android:accessibilityLiveRegion="polite" android:visibility="gone"/>
-    <com.google.android.material.button.MaterialButton android:id="@+id/retry" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/id_retry" android:visibility="gone"/>
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/Messy.Text.Note"
+        android:padding="@dimen/social_space_12"
+        android:accessibilityLiveRegion="polite"
+        android:maxLines="3"
+        android:ellipsize="end"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/retry"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/Messy.Button.Quiet"
+        android:text="@string/id_retry"
+        android:visibility="gone" />
+
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/refresh"
         android:layout_width="match_parent"
@@ -42,5 +223,12 @@
         android:visibility="gone">
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent"/>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-    <com.google.android.material.button.MaterialButton android:id="@+id/more" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/id_more" android:visibility="gone"/>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="@style/Messy.Button.Quiet"
+        android:text="@string/id_more"
+        android:visibility="gone" />
 </LinearLayout>

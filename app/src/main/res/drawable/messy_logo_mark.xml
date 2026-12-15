@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The M is cut out so it also works as a themed launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path
+        android:fillColor="@color/messy_white"
+        android:fillType="evenOdd"
+        android:pathData="M36,12 C19,12 8,21.7 8,35.1 C8,42.3 11.2,48.2 17.1,52.5 L15.5,59.3 C15,61.3 16.9,62.7 18.7,61.8 L29.8,57.2 C31.8,57.6 33.9,57.8 36,57.8 C53,57.8 64,48.2 64,35.1 C64,21.7 53,12 36,12 Z M19,41.7 L22.9,28.3 C24.1,24.2 28.8,23.5 31.2,26.7 L36,33.1 L40.8,26.7 C43.2,23.5 47.9,24.2 49.1,28.3 L53,41.7 C54.3,46.2 47.7,48.2 46.3,43.7 L43.7,34.7 L39.1,40.7 C37.5,42.8 34.5,42.8 32.9,40.7 L28.3,34.7 L25.7,43.7 C24.3,48.2 17.7,46.2 19,41.7 Z" />
+</vector>

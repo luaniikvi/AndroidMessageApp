@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="messy_inbox">Tin nhắn</string>
+    <string name="messy_contacts">Danh bạ</string>
+    <string name="messy_calls">Cuộc gọi</string>
+    <string name="messy_me">Cá nhân</string>
+    <string name="messy_select_thread">Chọn một hội thoại để bắt đầu nhắn tin</string>
+    <dimen name="messy_sidebar">232dp</dimen>
+</resources>

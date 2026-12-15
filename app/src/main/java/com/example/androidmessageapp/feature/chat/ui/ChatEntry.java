@@ -75,7 +75,15 @@ public final class ChatEntry {
         };
         ChatSurfaceSession session = new ChatSurfaceSession(conversationId, host, visibility,
                 leases, () -> conversation.snapshot().active);
-        ChatSurface surface = new ChatSurface(context, conversationId, model, session, navigation, features);
+        ChatSurface surface = new ChatSurface(context, conversationId, model, session, navigation,
+                features,
+                // The banner must react to CONNECT/DISCONNECT, not only to chat data changing.
+                listener -> realtime.addConnectionListener(state -> {
+                    if (state == com.example.androidmessageapp.core.contracts.RealtimeClient
+                            .ConnectionState.CONNECTED
+                            || state == com.example.androidmessageapp.core.contracts.RealtimeClient
+                            .ConnectionState.DISCONNECTED) listener.run();
+                }));
         if (container != null) container.addView(surface.view(), new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         surface.bind(lifecycleOwner);

@@ -45,12 +45,18 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
     /** Call after restore/login. Repeated calls share the first graph and its executors. */
     public static ChatSession open(SessionStore store, HttpApi api, Executor io,
             Executor main, Clock clock) {
-        return open(store, api, io, main, clock, null);
+        return open(store, api, io, main, clock, null, null);
     }
 
     /** Same graph, with an optional durable per-account store. */
     public static ChatSession open(SessionStore store, HttpApi api, Executor io,
             Executor main, Clock clock, OfflineChatStore offline) {
+        return open(store, api, io, main, clock, offline, null);
+    }
+
+    /** {@code context} supplies platform reachability so a lost radio surfaces immediately. */
+    public static ChatSession open(SessionStore store, HttpApi api, Executor io,
+            Executor main, Clock clock, OfflineChatStore offline, android.content.Context context) {
         Objects.requireNonNull(store); Objects.requireNonNull(api);
         Objects.requireNonNull(io); Objects.requireNonNull(main); Objects.requireNonNull(clock);
         api.sessionOrigin(store); // Reject mismatched HTTP/socket identities even on reuse.
@@ -63,7 +69,7 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
                     throw new IllegalStateException("Chat session disposal required");
                 return value;
             }
-            value = new ChatSession(store, api, io, main, clock, offline);
+            value = new ChatSession(store, api, io, main, clock, offline, context);
             ACTIVE.put(store, value);
             store.addCleanup(value.cleanup);
         }
@@ -78,7 +84,7 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
     }
 
     private ChatSession(SessionStore store, HttpApi api, Executor io, Executor main, Clock clock,
-            OfflineChatStore offline) {
+            OfflineChatStore offline, android.content.Context context) {
         this.store = store; this.network = api; identity = store.identityEpoch();
         http = new HttpChatApi(new HttpTransportAdapter(api).forCurrentSession(), clock);
         this.offline = offline;
@@ -87,7 +93,7 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
         scope = repository.activateSession(store.userId());
         http.bindSession(scope);
         attachments = new HttpAttachmentApi(api, repository, scope, io);
-        socket = new SessionChatSocket(api.sessionOrigin(store), store, api, scope);
+        socket = new SessionChatSocket(api.sessionOrigin(store), store, api, scope, context);
         realtime = new ChatRealtime(repository, scope, http, http, socket, io, clock);
         // Register all ownership/cleanup before scheduling the first connection.
         try {

@@ -1,11 +1,14 @@
 package com.example.androidmessageapp.feature.chat.ui;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Resources;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
@@ -29,8 +32,20 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         void messageMenu(View anchor, ChatMessage message);
     }
     private Actions actions;
+    private String nextSend;
+    void animateSend(String stableKey) { nextSend = stableKey; }
+
     private String selfUserId = "";
     private List<MessageRow> submittedRows = java.util.Collections.emptyList();
+    private boolean direct;
+    private java.util.Map<String, String> names = java.util.Collections.emptyMap();
+
+    void setParticipants(boolean isDirect, java.util.Map<String, String> updated) {
+        if (direct == isDirect && names.equals(updated)) return;
+        direct = isDirect;
+        names = new java.util.HashMap<>(updated);
+        if (getItemCount() > 0) notifyItemRangeChanged(0, getItemCount(), "sender");
+    }
     ChatMessageAdapter() {
         super(new DiffUtil.ItemCallback<MessageRow>() {
             @Override public boolean areItemsTheSame(@NonNull MessageRow a, @NonNull MessageRow b) {
@@ -72,19 +87,74 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     }
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
         MessageRow row = getItem(position);
-        holder.message.setText(label(holder.message.getContext(), row));
-        boolean mine = row.message != null
-                ? ChatMessageFormat.isMine(row.message.senderId, selfUserId) : true;
-        holder.message.setTextAlignment(mine
-                ? View.TEXT_ALIGNMENT_VIEW_END : View.TEXT_ALIGNMENT_VIEW_START);
-        holder.retry.setVisibility(row.sendState == MessageRow.SendState.FAILED ? View.VISIBLE : View.GONE);
+        Context context = holder.itemView.getContext();
+        ChatMessage message = row.message;
+        boolean mine = message == null || ChatMessageFormat.isMine(message.senderId, selfUserId);
+        ((LinearLayout) holder.itemView).setGravity(mine ? Gravity.END : Gravity.START);
+        holder.bubble.setBackgroundResource(mine
+                ? com.example.androidmessageapp.R.drawable.messy_bubble_sent
+                : com.example.androidmessageapp.R.drawable.messy_bubble_received);
+        boolean failed = row.sendState == MessageRow.SendState.FAILED;
+        holder.meta.setTextColor(context.getColor(failed
+                ? com.example.androidmessageapp.R.color.messy_danger
+                : com.example.androidmessageapp.R.color.messy_sub));
+        holder.message.setTextColor(context.getColor(message != null && message.recalled
+                ? com.example.androidmessageapp.R.color.messy_sub
+                : com.example.androidmessageapp.R.color.messy_text));
+        if (message == null) {
+            String pending = row.pendingRequest != null ? row.pendingRequest.text
+                    : row.pendingFileRequest == null ? null : row.pendingFileRequest.text;
+            holder.message.setText(pending == null || pending.isEmpty()
+                    ? context.getString(R.string.chat_pending_file) : pending);
+            holder.meta.setText(failed ? R.string.chat_message_not_sent : R.string.chat_message_sending);
+            show(holder.author, "");
+            show(holder.quote, "");
+            show(holder.reactions, "");
+        } else {
+            StringBuilder sender = new StringBuilder();
+            if (!mine && !direct) {
+                String name = names.get(message.senderId);
+                sender.append(name == null || name.trim().isEmpty()
+                        ? context.getString(R.string.chat_participant) : name);
+            }
+            if (message.forwarded) appendTag(sender, context.getString(R.string.chat_message_forwarded));
+            if (message.pinned) appendTag(sender, context.getString(R.string.chat_message_pinned));
+            show(holder.author, sender.toString());
+            show(holder.quote, message.replyTo == null ? "" : replyLine(context, message.replyTo));
+            holder.message.setText(message.recalled
+                    ? context.getString(R.string.chat_message_recalled) : body(context, message));
+            StringBuilder meta = new StringBuilder(ChatMessageFormat.time(message.createdAt, ZoneId.systemDefault()));
+            if (!message.recalled) appendReceipts(context.getResources(), message, meta);
+            holder.meta.setText(meta);
+            StringBuilder reactions = new StringBuilder();
+            appendReactions(context.getResources(), message, reactions);
+            show(holder.reactions, reactions.toString());
+        }
+        // Consume an animation key exactly once, even when a receipt arrives during layout.
+        if (!row.stableKey.equals(holder.boundKey)) {
+            holder.bubble.animate().cancel();
+            holder.bubble.setAlpha(1f);
+            holder.bubble.setTranslationY(0f);
+            holder.boundKey = row.stableKey;
+        }
+        if (row.stableKey.equals(nextSend)) {
+            nextSend = null;
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                holder.bubble.setTranslationY(6f * context.getResources().getDisplayMetrics().density);
+                holder.bubble.setAlpha(0f);
+                holder.bubble.animate().translationY(0f).alpha(1f).setDuration(160L).start();
+            }
+        }
+        // TalkBack needs an explicit sender because alignment alone carries no semantics.
+        holder.message.setContentDescription(mine
+                ? context.getString(R.string.chat_sender_self) + ", " + holder.message.getText() : null);
+        holder.retry.setVisibility(failed ? View.VISIBLE : View.GONE);
         holder.retry.setOnClickListener(v -> { if (actions != null) actions.retry(row); });
         holder.retry.setOnLongClickListener(v -> {
             if (actions == null || row.sendState != MessageRow.SendState.FAILED) return false;
             actions.discard(row);
             return true;
         });
-        ChatMessage message = row.message;
         holder.itemView.setOnClickListener(v -> {
             if (actions == null || message == null) return;
             if (message.type == ChatMessage.Type.POLL && !message.recalled) actions.openPoll(message);
@@ -97,37 +167,14 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         });
     }
 
-    private String label(Context context, MessageRow row) {
-        String selfLabel = context.getString(R.string.chat_sender_self);
-        if (row.message == null) {
-            String body = row.pendingRequest != null ? row.pendingRequest.text
-                    : row.pendingFileRequest == null ? "" : row.pendingFileRequest.text;
-            String state = context.getString(row.sendState == MessageRow.SendState.FAILED
-                    ? R.string.chat_message_not_sent : R.string.chat_message_sending);
-            return selfLabel + "\n" + (body == null ? "" : body) + "\n" + state;
-        }
-        ChatMessage message = row.message;
-        StringBuilder text = new StringBuilder();
-        text.append(ChatMessageFormat.senderTag(message.senderId, selfUserId, selfLabel))
-                .append(" \u00B7 ")
-                .append(ChatMessageFormat.time(message.createdAt, ZoneId.systemDefault()));
-        if (message.recalled) {
-            return text.append('\n').append(context.getString(R.string.chat_message_recalled)).toString();
-        }
-        if (message.forwarded) {
-            text.append('\n').append(context.getString(R.string.chat_message_forwarded));
-        }
-        if (message.pinned) {
-            text.append('\n').append(context.getString(R.string.chat_message_pinned));
-        }
-        if (message.replyTo != null) {
-            text.append('\n').append(replyLine(context, message.replyTo));
-        }
-        String body = body(context, message);
-        if (!body.isEmpty()) text.append('\n').append(body);
-        appendReceipts(context.getResources(), message, text);
-        appendReactions(context.getResources(), message, text);
-        return text.toString();
+    private static void show(TextView view, String text) {
+        view.setText(text);
+        view.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private static void appendTag(StringBuilder text, String value) {
+        if (text.length() > 0) text.append(" · ");
+        text.append(value);
     }
 
     private static String body(Context context, ChatMessage message) {
@@ -164,17 +211,16 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     private static void appendReceipts(Resources resources, ChatMessage message, StringBuilder text) {
         if (message.receiptCounts.recipientCount <= 0) return;
         if (message.receiptCounts.readCount > 0) {
-            text.append('\n').append(resources.getQuantityString(R.plurals.chat_message_seen_by,
+            text.append(" · ").append(resources.getQuantityString(R.plurals.chat_message_seen_by,
                     message.receiptCounts.readCount, message.receiptCounts.readCount));
         } else if (message.receiptCounts.deliveredCount > 0) {
-            text.append('\n').append(resources.getString(R.string.chat_message_delivered));
+            text.append(" · ").append(resources.getString(R.string.chat_message_delivered));
         }
     }
 
     private static void appendReactions(Resources resources, ChatMessage message, StringBuilder text) {
         if (message.reactions.isEmpty()) return;
         List<ChatMessageFormat.ReactionPart> parts = ChatMessageFormat.reactionParts(message.reactions);
-        text.append('\n');
         for (int i = 0; i < parts.size(); i++) {
             ChatMessageFormat.ReactionPart part = parts.get(i);
             if (i > 0) text.append("  ");
@@ -189,10 +235,18 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                 && a.pendingRequest == b.pendingRequest && a.pendingFileRequest == b.pendingFileRequest;
     }
     static final class Holder extends RecyclerView.ViewHolder {
-        final TextView message;
+        final TextView message, author, quote, meta, reactions;
+        final View bubble;
+        String boundKey;
         final Button retry;
         Holder(@NonNull View itemView) {
-            super(itemView); message = itemView.findViewById(R.id.chat_message_text);
+            super(itemView);
+            message = itemView.findViewById(R.id.chat_message_text);
+            bubble = itemView.findViewById(R.id.chat_message_bubble);
+            author = itemView.findViewById(R.id.chat_message_author);
+            quote = itemView.findViewById(R.id.chat_message_quote);
+            meta = itemView.findViewById(R.id.chat_message_meta);
+            reactions = itemView.findViewById(R.id.chat_message_reactions);
             retry = itemView.findViewById(R.id.chat_message_retry);
         }
     }

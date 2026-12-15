@@ -7,8 +7,9 @@
   android:minHeight="72dp"
   android:orientation="horizontal"
   android:gravity="center_vertical"
-  android:paddingStart="@dimen/social_space_16"
+  android:paddingStart="@dimen/social_space_8"
   android:paddingVertical="@dimen/social_space_8"
+  android:background="@drawable/messy_thread"
   android:foreground="?attr/selectableItemBackground"
   android:paddingEnd="@dimen/social_space_4">
   <com.google.android.material.imageview.ShapeableImageView
@@ -32,15 +33,16 @@
       android:id="@+id/name"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:textAppearance="?attr/textAppearanceBodyLarge"
+      android:textAppearance="@style/Messy.Text.Label"
       android:maxLines="2"
       android:ellipsize="end" />
     <TextView
       android:id="@+id/role"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:textAppearance="?attr/textAppearanceBodyMedium"
-      android:textColor="?attr/colorOnSurfaceVariant" />
+      android:textAppearance="@style/Messy.Text.Note"
+      android:layout_marginTop="@dimen/social_space_4"
+      android:textColor="@color/messy_sub" />
   </LinearLayout>
   <com.google.android.material.checkbox.MaterialCheckBox
     android:id="@+id/check"

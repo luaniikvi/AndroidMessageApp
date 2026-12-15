@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_history_empty">Bạn chưa có cuộc gọi nào.</string>
+    <string name="call_ready_audio">Sẵn sàng gọi thoại</string>
+    <string name="call_ready_video">Sẵn sàng gọi video</string>
+    <string name="call_access_audio">Cho phép dùng micro để bắt đầu cuộc gọi.</string>
+    <string name="call_access_video">Cho phép dùng camera và micro để gọi video.</string>
+    <string name="call_in_progress_action">Trở lại cuộc gọi</string>
+    <string name="call_control_on">Đang bật</string>
+    <string name="call_control_off">Đã tắt</string>
+    <string name="call_ending">Đang kết thúc cuộc gọi…</string>
+    <color name="call_controls_background">#304258</color>
+    <color name="call_controls_disabled">#47596E</color>
+    <color name="call_controls_muted">#C9D5E6</color>
+    <color name="call_overlay">#CC101C2F</color>
+    <dimen name="call_avatar_size">104dp</dimen>
+    <dimen name="call_preview_width">96dp</dimen>
+    <dimen name="call_preview_height">128dp</dimen>
+    <dimen name="call_profile_space">20dp</dimen>
+    <style name="MessyCallControl" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:layout_width">@dimen/social_space_56</item>
+        <item name="android:layout_height">@dimen/social_space_56</item>
+        <item name="android:layout_marginHorizontal">@dimen/social_space_4</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="iconSize">@dimen/social_space_24</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconTint">@color/call_control_icon</item>
+        <item name="backgroundTint">@color/call_control_surface</item>
+        <item name="cornerRadius">28dp</item>
+    </style>
+</resources>

@@ -20,8 +20,18 @@ import org.json.JSONObject;
 /** One repository activation and one coordinator. Refresh replaces the transport, not the scope.
  * The coordinator owns room leases/catch-up. No command is replayed after refresh/reconnect.
  * Callbacks hold no adapter/store locks; like HTTP, an already executing callback may finish.
+ * Every transport failure is recoverable: a dropped wire is rebuilt with capped backoff until a
+ * CONNECT is observed, so only an authentication/revocation failure ends this socket.
+ * Reachability reported by the platform is advisory only: an unreachable network tells the owner
+ * to expect a drop immediately, while a restored network re-opens the wire without waiting for a
+ * ping timeout that a lost radio cannot deliver.
  */
 public final class SessionChatSocket implements RealtimePorts.Socket, AutoCloseable {
+    /** Platform network reachability, injected so this class keeps no Android dependency. */
+    public interface Networks extends AutoCloseable {
+        void watch(java.util.function.Consumer<Boolean> listener);
+        @Override void close();
+    }
     interface Credentials {
         String sessionId();
         boolean active();
@@ -43,18 +53,30 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
 
     private static final int MAX_REAUTH_ATTEMPTS = 5;
     private static final long MAX_REAUTH_DELAY_MILLIS = 30_000L;
+    /** A transport that never reports CONNECTED within this window is assumed dead. */
+    private static final long TRANSPORT_RECOVERY_DELAY_MILLIS = 4_000L;
+    private static final long MAX_TRANSPORT_RECOVERY_DELAY_MILLIS = 30_000L;
     private final Credentials credentials;
     private final Factory factory;
     private final Scheduler scheduler;
+    private final Networks networks;
     private final SessionScope scope;
     private final String sessionId;
     private final AtomicBoolean closed = new AtomicBoolean(), started = new AtomicBoolean();
     private final AtomicReference<Attempt> current = new AtomicReference<>();
+    /** Consecutive transport rebuilds without a successful CONNECT; drives capped backoff. */
+    private final AtomicInteger recoveryStreak = new AtomicInteger();
     private volatile RealtimePorts.Listener listener;
     private volatile Subscription cleanup = Subscription.NONE;
     private volatile boolean refreshed;
 
     public SessionChatSocket(URI origin, SessionStore store, HttpApi api, SessionScope scope) {
+        this(origin, store, api, scope, null);
+    }
+
+    /** {@code context} supplies platform reachability; null keeps the socket to ping-timeout only. */
+    public SessionChatSocket(URI origin, SessionStore store, HttpApi api, SessionScope scope,
+            android.content.Context context) {
         this(binding(store, api, scope), scope, (token, listener) -> {
             SocketIoConnection connection = new SocketIoConnection(origin, token, listener);
             return new Wire() {
@@ -64,7 +86,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
                 }
                 public void close() { connection.close(); }
             };
-        }, defaultScheduler());
+        }, defaultScheduler(), context == null ? null : new AndroidNetworks(context));
     }
 
     private static Scheduler defaultScheduler() {
@@ -119,13 +141,19 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
     }
 
     SessionChatSocket(Credentials credentials, SessionScope scope, Factory factory) {
-        this(credentials, scope, factory, defaultScheduler());
+        this(credentials, scope, factory, defaultScheduler(), null);
     }
 
     SessionChatSocket(Credentials credentials, SessionScope scope, Factory factory, Scheduler scheduler) {
+        this(credentials, scope, factory, scheduler, null);
+    }
+
+    SessionChatSocket(Credentials credentials, SessionScope scope, Factory factory, Scheduler scheduler,
+            Networks networks) {
         this.credentials = Objects.requireNonNull(credentials);
         this.scheduler = Objects.requireNonNull(scheduler);
         this.scope = Objects.requireNonNull(scope);
+        this.networks = networks;
         this.sessionId = ChatValues.id(credentials.sessionId());
         this.factory = Objects.requireNonNull(factory);
         Subscription handle = credentials.cleanup(this::close);
@@ -137,8 +165,31 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         if (session != scope || !active()) throw new IllegalStateException("Inactive session");
         if (!started.compareAndSet(false, true)) throw new IllegalStateException("Coordinator already connected");
         this.listener = Objects.requireNonNull(listener);
+        if (networks != null) networks.watch(this::reachable);
         open();
         return this::close;
+    }
+
+    /**
+     * Platform reachability. Losing the network must surface immediately: a lost radio cannot
+     * deliver the server ping, so relying on ping timeout left the screen claiming to be online
+     * for up to a minute. A restored network re-opens the wire at once instead of waiting for the
+     * recovery watchdog, and an existing live wire is left alone because reachability is advisory.
+     */
+    private void reachable(boolean reachable) {
+        Attempt attempt = current.get();
+        if (attempt == null || !active(attempt)) return;
+        if (reachable) {
+            attempt.cancelRecovery();
+            recoveryStreak.set(0);
+            if (attempt.wire == null) open();
+            return;
+        }
+        if (attempt.wire == null) return;
+        // Do not tear the wire down: it may still be delivering. Only report the expected drop.
+        attempt.cancelRecovery();
+        listener.disconnected(new ChatFailure("OFFLINE"));
+        scheduleRecovery(attempt);
     }
 
     private boolean active() { return !closed.get() && credentials.active(); }
@@ -149,13 +200,20 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         Attempt attempt = new Attempt();
         Attempt old = current.getAndSet(attempt);
         if (old != null) old.close();
+        // A recovery timer that already fired must not supersede the wire it just created.
+        attempt.cancelRecovery();
         if (!active(attempt)) { attempt.close(); return; }
         try {
             String token = credentials.token();
             if (token == null) { close(); return; }
             Wire wire = factory.open(token, new SocketIoConnection.Listener() {
                 public void connected() {
-                    if (active(attempt) && !attempt.refreshing.get()) { refreshed = false; listener.connected(); }
+                    if (!active(attempt) || attempt.refreshing.get()) return;
+                    // The transport came back on its own: the watchdog must not rebuild it.
+                    attempt.cancelRecovery();
+                    recoveryStreak.set(0);
+                    refreshed = false;
+                    listener.connected();
                 }
                 public void disconnected(String code) { failed(attempt, code); }
                 public void event(JSONObject envelope) {
@@ -180,6 +238,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         if (!active(attempt)) return;
         if ("TOKEN_EXPIRED".equals(code) || "SERVER_DISCONNECT".equals(code)) {
             if (!attempt.refreshing.compareAndSet(false, true)) return;
+            attempt.cancelRecovery();
             listener.disconnected(new ChatFailure(code));
             attempt.stopWire();
             if (!active(attempt)) return;
@@ -189,9 +248,40 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         } else {
             if (attempt.refreshing.get()) return;
             listener.disconnected(new ChatFailure(code));
-            if (new ChatFailure(code).endsSession()) { credentials.revoke(); close(); }
-            else if ("INVALID_RESPONSE".equals(code)) close();
+            if (new ChatFailure(code).endsSession()) { credentials.revoke(); close(); return; }
+            // A malformed/foreign frame is untrusted: drop that wire, never the session. Closing
+            // the coordinator here used to strand an authenticated app until process death.
+            if ("INVALID_RESPONSE".equals(code)) attempt.stopWire();
+            // A transport drop is our own problem to repair. socket.io does not reconnect once
+            // its manager has been destroyed, so the watchdog verifies recovery and rebuilds the
+            // wire only when the transport never reports CONNECTED again.
+            scheduleRecovery(attempt);
         }
+    }
+
+    /**
+     * Rebuild the wire unless the transport reports CONNECTED first, then retry with capped
+     * backoff. Without this a dropped transport stays dead for the life of the process: the
+     * cached graph is reused by {@code ChatSession.open}, so only a restart cleared it before.
+     */
+    private void scheduleRecovery(Attempt attempt) {
+        if (!active(attempt) || attempt.refreshing.get()) return;
+        // Repeated disconnect callbacks must extend the single watchdog, not stack voters.
+        attempt.cancelRecovery();
+        // The streak lives on the socket, not the attempt: a rebuild creates a new attempt and
+        // would otherwise restart the backoff at the first rung forever.
+        int count = recoveryStreak.incrementAndGet();
+        long delay = Math.min(MAX_TRANSPORT_RECOVERY_DELAY_MILLIS,
+                TRANSPORT_RECOVERY_DELAY_MILLIS << Math.min(count - 1, 3));
+        final Subscription handle;
+        try {
+            handle = scheduler.schedule(delay, () -> {
+                if (!active(attempt) || attempt.refreshing.get()) return;
+                open();
+            });
+        } catch (RuntimeException rejected) { close(); return; }
+        attempt.recovery = handle;
+        if (!active(attempt)) handle.close();
     }
 
     /** Exchange the session token once, then rebuild exactly one wire. A transient refresh
@@ -315,6 +405,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         if (!closed.compareAndSet(false, true)) return;
         Attempt attempt = current.getAndSet(null);
         if (attempt != null) attempt.close();
+        if (networks != null) networks.close();
         cleanup.close();
         scheduler.close();
     }
@@ -325,7 +416,9 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         volatile Wire wire;
         volatile Subscription refresh = Subscription.NONE;
         volatile Subscription retry = Subscription.NONE;
-        void stopWire() { Wire value = wire; if (value != null) value.close(); }
-        void close() { stopped.set(true); stopWire(); refresh.close(); retry.close(); }
+        volatile Subscription recovery = Subscription.NONE;
+        void stopWire() { Wire value = wire; wire = null; if (value != null) value.close(); }
+        void cancelRecovery() { Subscription value = recovery; recovery = Subscription.NONE; value.close(); }
+        void close() { stopped.set(true); cancelRecovery(); stopWire(); refresh.close(); retry.close(); }
     }
 }

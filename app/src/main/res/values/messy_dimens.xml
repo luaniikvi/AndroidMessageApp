@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="messy_space_20">20dp</dimen>
+    <dimen name="messy_field_height">60dp</dimen>
+    <dimen name="messy_button_height">52dp</dimen>
+    <dimen name="messy_logo_size">72dp</dimen>
+    <dimen name="messy_radius_control">@dimen/social_space_16</dimen>
+    <dimen name="messy_radius_panel">@dimen/social_space_24</dimen>
+    <dimen name="messy_text_display">28sp</dimen>
+    <dimen name="messy_text_heading">22sp</dimen>
+    <dimen name="messy_text_title">18sp</dimen>
+    <dimen name="messy_line_36">36sp</dimen>
+    <dimen name="messy_line_28">28sp</dimen>
+    <dimen name="messy_line_24">24sp</dimen>
+    <dimen name="messy_line_22">22sp</dimen>
+    <dimen name="messy_line_20">20sp</dimen>
+    <dimen name="messy_line_16">16sp</dimen>
+</resources>

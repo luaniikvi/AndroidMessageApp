@@ -3,9 +3,10 @@
     <string name="social_shell_restoring">Đang khôi phục phiên đăng nhập…</string>
     <string name="social_shell_startup_failed">Không thể khởi động phiên đăng nhập. Vui lòng thử lại.</string>
     <string name="social_shell_title">Tin nhắn</string>
-    <string name="social_shell_welcome">Cuộc trò chuyện của bạn</string>
-    <string name="social_shell_ready">Chọn một mục để bắt đầu.</string>
-    <string name="social_shell_needs_session">Đăng nhập để mở các cuộc trò chuyện. Nếu chưa thể đăng nhập, phần tài khoản vẫn đang chờ kết nối.</string>
+    <string name="social_shell_welcome">Chào mừng đến với Messy</string>
+    <string name="social_shell_signed_in">Chào mừng trở lại</string>
+    <string name="social_shell_ready">Tiếp tục trò chuyện cùng bạn bè và nhóm của bạn.</string>
+    <string name="social_shell_needs_session">Đăng nhập hoặc tạo tài khoản để trò chuyện cùng bạn bè.</string>
     <string name="social_shell_integration_unavailable">Chưa thể mở các cuộc trò chuyện. Vui lòng thử lại sau khi phần kết nối được hoàn tất.</string>
     <string name="social_shell_entry_unavailable">Màn hình này đang chờ được kết nối. Dữ liệu tài khoản và cuộc trò chuyện của bạn chưa bị thay đổi.</string>
     <string name="social_shell_auth">Đăng nhập</string>

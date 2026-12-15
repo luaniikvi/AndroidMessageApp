@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Messy.Text.Display" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/messy_roboto</item>
+        <item name="fontFamily">@font/messy_roboto</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textSize">@dimen/messy_text_display</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="lineHeight">@dimen/messy_line_36</item>
+        <item name="android:textColor">@color/messy_text</item>
+    </style>
+
+    <style name="Messy.Text.Heading" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/messy_roboto</item>
+        <item name="fontFamily">@font/messy_roboto</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textSize">@dimen/messy_text_heading</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="lineHeight">@dimen/messy_line_28</item>
+        <item name="android:textColor">@color/messy_text</item>
+    </style>
+
+    <style name="Messy.Text.Title" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/messy_roboto</item>
+        <item name="fontFamily">@font/messy_roboto</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textSize">@dimen/messy_text_title</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="lineHeight">@dimen/messy_line_24</item>
+        <item name="android:textColor">@color/messy_text</item>
+    </style>
+
+    <style name="Messy.Text.Label" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/messy_roboto</item>
+        <item name="fontFamily">@font/messy_roboto</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textSize">@dimen/social_body</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="lineHeight">@dimen/messy_line_22</item>
+        <item name="android:textColor">@color/messy_text</item>
+    </style>
+
+    <style name="Messy.Text.Body" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/messy_roboto</item>
+        <item name="fontFamily">@font/messy_roboto</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:textSize">@dimen/social_body</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="lineHeight">@dimen/messy_line_24</item>
+        <item name="android:textColor">@color/messy_text</item>
+    </style>
+
+    <style name="Messy.Text.Note" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/messy_roboto</item>
+        <item name="fontFamily">@font/messy_roboto</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:textSize">@dimen/social_secondary</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="lineHeight">@dimen/messy_line_20</item>
+        <item name="android:textColor">@color/messy_sub</item>
+    </style>
+
+    <style name="Messy.Text.Small" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/messy_roboto</item>
+        <item name="fontFamily">@font/messy_roboto</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textSize">@dimen/social_caption</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="lineHeight">@dimen/messy_line_16</item>
+        <item name="android:textColor">@color/messy_sub</item>
+    </style>
+
+    <style name="Messy.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/messy_button_height</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">@dimen/social_space_8</item>
+        <item name="android:paddingEnd">@dimen/social_space_8</item>
+        <item name="android:singleLine">false</item>
+        <item name="android:ellipsize">none</item>
+        <item name="android:textAppearance">@style/Messy.Text.Label</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/messy_on_primary_tint</item>
+        <item name="backgroundTint">@color/messy_primary_tint</item>
+        <item name="cornerRadius">@dimen/messy_radius_control</item>
+    </style>
+
+    <style name="Messy.Button.Quiet" parent="Messy.Button">
+        <item name="backgroundTint">@color/messy_quiet_tint</item>
+        <item name="android:textColor">@color/messy_on_quiet_tint</item>
+    </style>
+
+    <style name="Messy.Button.Reject" parent="Messy.Button">
+        <item name="backgroundTint">@color/messy_reject_tint</item>
+        <item name="android:textColor">@color/messy_on_reject_tint</item>
+    </style>
+
+    <style name="Messy.Field" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/messy_surface</item>
+        <item name="boxStrokeColor">@color/messy_field_tint</item>
+        <item name="android:textColorHint">@color/messy_sub</item>
+        <item name="hintTextColor">@color/messy_ink</item>
+        <item name="expandedHintEnabled">false</item>
+        <item name="endIconTint">@color/messy_sub</item>
+        <item name="endIconMinSize">@dimen/social_space_48</item>
+        <item name="boxCornerRadiusTopStart">@dimen/messy_radius_control</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/messy_radius_control</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/messy_radius_control</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/messy_radius_control</item>
+    </style>
+
+    <style name="Messy.Input" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:minHeight">@dimen/messy_field_height</item>
+        <item name="android:textAppearance">@style/Messy.Text.Body</item>
+        <item name="android:textColor">@color/messy_text</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <style name="Messy.Search" parent="Widget.Material3.SearchBar">
+        <item name="android:backgroundTint">@color/messy_surface</item>
+        <item name="android:textAppearance">@style/Messy.Text.Body</item>
+        <item name="android:minHeight">@dimen/messy_button_height</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
+    <style name="Messy.Avatar" parent="">
+        <item name="shapeAppearanceOverlay">@style/Social.Shape.Avatar</item>
+        <item name="android:scaleType">centerCrop</item>
+        <item name="android:layout_width">@dimen/social_space_48</item>
+        <item name="android:layout_height">@dimen/social_space_48</item>
+        <item name="android:background">@drawable/social_avatar_background</item>
+    </style>
+
+    <style name="Messy.AppBar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">@color/messy_background</item>
+        <item name="titleTextAppearance">@style/Messy.Text.Heading</item>
+        <item name="titleTextColor">@color/messy_text</item>
+        <item name="navigationIconTint">@color/messy_ink</item>
+    </style>
+
+    <style name="Messy.Navigation" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@color/messy_surface</item>
+        <item name="itemTextColor">@color/messy_navigation_tint</item>
+        <item name="itemIconTint">@color/messy_navigation_tint</item>
+        <item name="labelVisibilityMode">labeled</item>
+    </style>
+
+    <style name="Messy.Bubble" parent="">
+        <item name="android:paddingHorizontal">@dimen/social_space_12</item>
+        <item name="android:paddingVertical">@dimen/social_space_8</item>
+        <item name="android:background">@drawable/messy_bubble_received</item>
+    </style>
+
+    <style name="Messy.Bubble.Sent" parent="Messy.Bubble">
+        <item name="android:background">@drawable/messy_bubble_sent</item>
+    </style>
+
+    <style name="Messy.Panel" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/messy_radius_panel</item>
+    </style>
+
+    <style name="Messy.Sheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/messy_surface</item>
+        <item name="shapeAppearanceOverlay">@style/Messy.Panel</item>
+    </style>
+</resources>

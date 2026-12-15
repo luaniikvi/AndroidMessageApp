@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_all">Tất cả</string>
+    <string name="inbox_unread">Chưa đọc</string>
+    <string name="inbox_groups">Nhóm</string>
+    <string name="inbox_unread_empty">Bạn đã đọc hết tin nhắn</string>
+    <string name="inbox_groups_empty">Bạn chưa có cuộc trò chuyện nhóm nào</string>
+    <string name="inbox_hidden_empty">Chưa có cuộc trò chuyện nào bị ẩn</string>
+    <string name="inbox_clear_search">Xóa tìm kiếm</string>
+    <string name="inbox_no_matches_yet">Chưa có kết quả trong danh sách đã tải</string>
+    <string name="inbox_yesterday">Hôm qua</string>
+    <string name="inbox_options">Tùy chọn cho %1$s</string>
+    <style name="InboxFilter" parent="Widget.Material3.Chip.Filter">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:saveEnabled">false</item>
+        <item name="android:textAppearance">@style/Messy.Text.Note</item>
+        <item name="android:textColor">@color/inbox_filter_text</item>
+        <item name="android:checkable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="ensureMinTouchTargetSize">true</item>
+        <item name="chipMinTouchTargetSize">@dimen/social_space_48</item>
+        <item name="chipBackgroundColor">@color/inbox_filter_surface</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="shapeAppearanceOverlay">@style/InboxFilterCorners</item>
+        <item name="checkedIconVisible">false</item>
+    </style>
+    <style name="InboxFilterCorners" parent="">
+        <item name="cornerSize">50%</item>
+    </style>
+</resources>

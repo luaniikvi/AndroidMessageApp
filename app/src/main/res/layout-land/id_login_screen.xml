@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:theme="@style/ThemeOverlay.Messy">
+
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@color/messy_secondary"
+        android:fillViewport="true">
+
+        <include layout="@layout/id_login_brand" />
+    </ScrollView>
+
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="2"
+        android:background="@color/messy_background"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/id_login_gap">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="@dimen/messy_space_20"
+                android:minHeight="@dimen/id_login_heading_height"
+                android:text="@string/messy_auth_welcome"
+                android:textAppearance="@style/Messy.Text.Display"
+                android:textSize="@dimen/id_login_heading_size" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:paddingHorizontal="@dimen/id_login_gutter"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <include
+                    android:id="@+id/loginForm"
+                    layout="@layout/id_login_form" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

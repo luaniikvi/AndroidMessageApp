@@ -482,6 +482,43 @@ public class ChatRealtimeTest {
         chat.acceptRemote(message(1)); wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.listener.connected(); ready(); page(0,"repeat",message(5)); page(1,"repeat",message(3));
         assertEquals("INVALID_RESPONSE",rt.failure().code); assertEquals(2,api.history.size());
     }
+    @Test public void syncFailureClearsAsSoonAsTheRoomResubscribes() {
+        // Reproduces "Mất kết nối" while messages keep arriving: a failed catch-up used to keep
+        // reporting offline because the failure was global and never cleared.
+        Completion result = new Completion(); rt.open(room, result);
+        web.metadata.get(0).callback.onFailure(new ChatFailure("TIMEOUT"));
+        assertEquals("TIMEOUT", surface.syncFailure().code);
+        wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.listener.connected(); ready();
+        assertNull(surface.syncFailure());
+    }
+    @Test public void roomFailureIsNotReportedToOtherConversations() {
+        ready();
+        String other = id();
+        ChatRealtime.Surface second = rt.open(other);
+        try {
+            // The second room's catch-up fails; the first room keeps flowing messages.
+            web.metadata.get(web.metadata.size() - 1).callback.onFailure(new ChatFailure("TIMEOUT"));
+            assertNotNull(second.syncFailure());
+            assertNull("another room's failure must not paint this conversation offline",
+                    surface.syncFailure());
+        } finally { second.close(); }
+    }
+    @Test public void retrySyncDropsThePreviousFailureBeforeTheOutcomeIsKnown() {
+        web.metadata.get(0).callback.onFailure(new ChatFailure("TIMEOUT"));
+        assertNotNull(surface.syncFailure());
+        rt.retrySync();
+        assertNull("retry must not keep the stale banner", surface.syncFailure());
+        ready();
+        assertNull(surface.syncFailure());
+    }
+    @Test public void surfaceOpenedIntoEstablishedRoomIsAlreadyInSync() {
+        ready();
+        assertNull(surface.syncFailure());
+        String other = id();
+        ChatRealtime.Surface second = rt.open(other);
+        assertNull("a new surface owns no failure of its own", second.syncFailure());
+        second.close();
+    }
     static String id() { return UUID.randomUUID().toString(); }
     private ChatMessage message(long seq) {
         return new ChatMessage(id(),id(),room,peer,seq,ChatMessage.Type.TEXT,"text",

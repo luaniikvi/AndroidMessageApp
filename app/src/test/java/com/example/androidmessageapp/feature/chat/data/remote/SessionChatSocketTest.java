@@ -191,6 +191,127 @@ public class SessionChatSocketTest {
         }
         assertEquals(5, scheduler.tasks.size()); assertTrue(scheduler.closed);
     }
+    @Test public void transportFailureRecoversWithoutProcessRestart() throws Exception {
+        Wire wire = connect(); Result pending = new Result(); subscribe(pending);
+        wire.events.disconnected("TRANSPORT_FAILURE");
+        assertEquals("TRANSPORT_FAILURE", listener.failures.get(0));
+        assertEquals(1, scheduler.tasks.size());
+        int before = wires.size();
+        scheduler.tasks.get(0).run();
+        assertEquals(before + 1, wires.size());
+        Wire rebuilt = wires.get(wires.size() - 1);
+        assertFalse("Recovery must keep the session", scheduler.closed);
+        assertTrue(wire.closed);
+        rebuilt.events.connected();
+        assertEquals(2, listener.connected);
+        assertEquals("TRANSPORT_FAILURE", listener.failures.get(0));
+        // The recovered transport takes commands again instead of answering DISCONNECTED.
+        Result result = new Result(); subscribe(result); rebuilt.ack();
+        assertEquals(Boolean.TRUE, result.value);
+    }
+    @Test public void selfHealingTransportCancelsRecoveryAndKeepsStreakLow() {
+        Wire wire = connect(); wire.events.disconnected("TRANSPORT_FAILURE");
+        assertEquals(1, scheduler.tasks.size());
+        assertEquals(4_000L, scheduler.tasks.get(0).delay);
+        wire.events.connected();
+        assertTrue(scheduler.tasks.get(0).cancelled);
+        assertEquals(1, wires.size());
+        // A later drop still recovers on the first rung: the streak was cleared by the reconnect.
+        wire.events.disconnected("TRANSPORT_FAILURE");
+        assertEquals(2, scheduler.tasks.size());
+        assertEquals(4_000L, scheduler.tasks.get(1).delay);
+    }
+    @Test public void recoveryBackoffIsCappedAndNeverEndsTheSession() {
+        connect();
+        for (int attempt = 0; attempt < 8; attempt++) {
+            wires.get(wires.size() - 1).events.disconnected("TRANSPORT_FAILURE");
+            Retries.Task task = scheduler.tasks.get(scheduler.tasks.size() - 1);
+            assertFalse(task.cancelled);
+            assertEquals(Math.min(30_000L, 4_000L << Math.min(attempt, 3)), task.delay);
+            task.run();
+        }
+        assertEquals(9, wires.size());
+        assertFalse("recovery must never end the session", scheduler.closed);
+        assertFalse(listener.failures.contains("AUTH_REQUIRED"));
+        socket.close();
+        assertTrue(scheduler.closed);
+    }
+    @Test public void malformedFrameDropsOnlyThatWireAndRebuilds() throws Exception {
+        Wire wire = connect(); wire.events.event(revoked(USER));
+        assertEquals("INVALID_RESPONSE", listener.failures.get(0));
+        assertTrue("the untrusted wire must be dropped", wire.closed);
+        assertFalse("the session must stay recoverable", scheduler.closed);
+        assertEquals(1, scheduler.tasks.size());
+        scheduler.tasks.get(0).run();
+        assertEquals(2, wires.size());
+        wires.get(1).events.connected(); assertEquals(2, listener.connected);
+        assertEquals(0, credentials.revoked);
+    }
+    @Test public void closeCancelsPendingTransportRecovery() {
+        connect().events.disconnected("TRANSPORT_FAILURE");
+        assertEquals(1, scheduler.tasks.size());
+        socket.close();
+        assertTrue(scheduler.tasks.get(0).cancelled);
+        int before = wires.size();
+        scheduler.tasks.get(0).run();
+        assertEquals(before, wires.size());
+    }
+    static class Networks implements SessionChatSocket.Networks {
+        java.util.function.Consumer<Boolean> listener;
+        boolean closed;
+        public void watch(java.util.function.Consumer<Boolean> listener) { this.listener = listener; }
+        public void close() { closed = true; listener = null; }
+        void reachable(boolean value) { if (listener != null) listener.accept(value); }
+    }
+
+    private SessionChatSocket networked(Networks networks) {
+        return new SessionChatSocket(credentials, scope, (token, events) -> {
+            Wire wire = new Wire(token, events); wires.add(wire); return wire;
+        }, scheduler, networks);
+    }
+
+    @Test public void losingTheNetworkIsReportedImmediatelyInsteadOfWaitingForPingTimeout() {
+        Networks networks = new Networks();
+        SessionChatSocket socket = networked(networks);
+        socket.connect(scope, listener);
+        wires.get(0).events.connected();
+        assertEquals(1, listener.connected);
+        networks.reachable(false);
+        // A lost radio cannot deliver the server ping, so ping timeout left the UI "online".
+        assertEquals("OFFLINE", listener.failures.get(0));
+        assertFalse("the wire is advisory-reported, not destroyed", wires.get(0).closed);
+        assertEquals(1, scheduler.tasks.size());
+        socket.close();
+        assertTrue(networks.closed);
+    }
+    @Test public void restoringTheNetworkReopensWithoutWaitingForTheWatchdog() {
+        Networks networks = new Networks();
+        SessionChatSocket socket = networked(networks);
+        socket.connect(scope, listener);
+        wires.get(0).events.connected();
+        networks.reachable(false);
+        int before = wires.size();
+        networks.reachable(true);
+        assertTrue(scheduler.tasks.get(0).cancelled);
+        assertEquals(before, wires.size());
+        assertFalse("the live wire is reused", wires.get(0).closed);
+        socket.close();
+    }
+    @Test public void restoringTheNetworkRebuildsWhenTheWireIsGone() {
+        Networks networks = new Networks();
+        SessionChatSocket socket = networked(networks);
+        socket.connect(scope, listener);
+        wires.get(0).events.connected();
+        wires.get(0).events.disconnected("INVALID_RESPONSE");
+        assertTrue(wires.get(0).closed);
+        int before = wires.size();
+        networks.reachable(true);
+        assertEquals(before + 1, wires.size());
+        wires.get(wires.size() - 1).events.connected();
+        assertEquals(2, listener.connected);
+        socket.close();
+    }
+
     @Test public void malformedCandidateSizeIncludesEncodedMetadata() {
         CallSignal ice = new CallSignal(USER, ROOM, SID, CallSignal.Type.ICE, null,
                 new CallSignal.Candidate("a".repeat(4096), null, null));

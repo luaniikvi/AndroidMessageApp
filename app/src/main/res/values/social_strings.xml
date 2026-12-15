@@ -79,7 +79,6 @@
   <string name="social_active">Đang trong cuộc gọi</string>
   <string name="social_ended">Cuộc gọi đã kết thúc</string>
   <string name="social_call_taken">Cuộc gọi đang được điều khiển trên thiết bị khác</string>
-  <string name="social_permission">Cần quyền micro để gọi thoại, thêm quyền camera để gọi video.</string>
   <string name="social_grant_permission">Tiếp tục và cấp quyền</string>
   <string name="social_call_start">Bắt đầu cuộc gọi</string>
   <string name="social_call_back">Gọi lại</string>
