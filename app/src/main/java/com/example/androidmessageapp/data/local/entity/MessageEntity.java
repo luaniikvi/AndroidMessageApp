@@ -10,15 +10,9 @@ import androidx.room.PrimaryKey;
 
 import com.example.androidmessageapp.common.TimeFormatter;
 
+import java.util.Objects;
 import java.util.UUID;
 
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-@NoArgsConstructor // Báº¯t buá»™c cÃ³ Ä‘á»ƒ Room khá»Ÿi táº¡o Ä‘á»‘i tÆ°á»£ng khi Ä‘á»c tá»« DB
 @Entity(
         tableName = "messages",
         foreignKeys = {
@@ -57,6 +51,8 @@ public class MessageEntity {
     @ColumnInfo(name = "sent_at")
     private long sentAt;
 
+    public MessageEntity() {}
+
     @Ignore
     public MessageEntity(@NonNull String senderId,
                          @NonNull String conversationId,
@@ -77,5 +73,49 @@ public class MessageEntity {
                 content,
                 TimeFormatter.getCurrentLongTimeStamp()
         );
+    }
+
+    @NonNull
+    public String getId() {
+        return id;
+    }
+
+    public void setId(@NonNull String id) {
+        this.id = Objects.requireNonNull(id, "id is marked non-null but is null");
+    }
+
+    @NonNull
+    public String getSenderId() {
+        return senderId;
+    }
+
+    public void setSenderId(@NonNull String senderId) {
+        this.senderId = Objects.requireNonNull(senderId, "senderId is marked non-null but is null");
+    }
+
+    @NonNull
+    public String getConversationId() {
+        return conversationId;
+    }
+
+    public void setConversationId(@NonNull String conversationId) {
+        this.conversationId = Objects.requireNonNull(conversationId, "conversationId is marked non-null but is null");
+    }
+
+    @NonNull
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(@NonNull String content) {
+        this.content = Objects.requireNonNull(content, "content is marked non-null but is null");
+    }
+
+    public long getSentAt() {
+        return sentAt;
+    }
+
+    public void setSentAt(long sentAt) {
+        this.sentAt = sentAt;
     }
 }

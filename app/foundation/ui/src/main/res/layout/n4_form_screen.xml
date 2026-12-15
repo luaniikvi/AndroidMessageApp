@@ -7,6 +7,7 @@
   android:orientation="vertical">
   <com.google.android.material.appbar.MaterialToolbar
     android:id="@+id/toolbar"
+    style="@style/Messy.AppBar"
     android:layout_width="match_parent"
     android:layout_height="?attr/actionBarSize"
     app:navigationIcon="@drawable/n4_ic_back"
@@ -14,6 +15,8 @@
     app:navigationContentDescription="@string/n4_back" />
   <com.google.android.material.progressindicator.LinearProgressIndicator
     android:id="@+id/progress"
+    app:indicatorColor="@color/messy_primary"
+    app:trackColor="@color/messy_secondary"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:indeterminate="true"
@@ -33,15 +36,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/n4_space_16"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+        android:textAppearance="@style/Messy.Text.Note" />
       <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/inputBox"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        style="@style/Messy.Field"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <com.google.android.material.textfield.TextInputEditText
           android:id="@+id/input"
+          style="@style/Messy.Input"
+          android:singleLine="false"
+          android:imeOptions="flagNoExtractUi"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:inputType="textCapSentences|textMultiLine"
@@ -49,15 +54,26 @@
           android:maxLines="4"
           android:importantForAutofill="no" />
       </com.google.android.material.textfield.TextInputLayout>
+      <TextView
+        android:id="@+id/sectionLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/n4_space_24"
+        android:layout_marginBottom="@dimen/n4_space_12"
+        android:accessibilityHeading="true"
+        android:textAppearance="@style/Messy.Text.Label" />
       <LinearLayout
         android:id="@+id/options"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:layout_marginTop="@dimen/n4_space_16" />
+        android:orientation="vertical" />
       <com.google.android.material.button.MaterialButton
         android:id="@+id/add"
-        style="@style/Widget.Material3.Button.TextButton"
+        style="@style/Messy.Button.Quiet"
+        app:icon="@drawable/messy_ic_plus"
+        app:iconTint="@color/messy_on_quiet_tint"
+        app:iconGravity="textStart"
+        android:layout_marginTop="@dimen/n4_space_8"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="@dimen/n4_space_48"
@@ -69,14 +85,15 @@
         android:paddingVertical="@dimen/n4_space_12"
         android:accessibilityLiveRegion="polite"
         android:visibility="gone"
-        android:textAppearance="?attr/textAppearanceBodyMedium" />
+        android:textAppearance="@style/Messy.Text.Note"
+        android:textColor="@color/messy_danger" />
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
   <com.google.android.material.button.MaterialButton
     android:id="@+id/submit"
+    style="@style/Messy.Button"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="@dimen/n4_space_16"
-    android:minHeight="@dimen/n4_space_48"
     android:text="@string/n4_create" />
 </LinearLayout>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AndroidMessageApp</string>
+    <string name="app_name">@string/messy_brand_name</string>
     <string name="empty_string" />
     <string name="message_input_hint">Aa</string>
     <string name="btn_send_message_desc">Send message</string>

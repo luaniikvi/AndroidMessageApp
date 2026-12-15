@@ -2,6 +2,13 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+fun quotedBuildConfigString(value: String): String {
+    for (character in value) {
+        require(character != '"' && character != '\\' && !character.isISOControl())
+    }
+    return "\"$value\""
+}
+
 val appApiBaseUrl = providers.gradleProperty("appApiBaseUrl").orElse("")
 val validateReleaseEndpoint = tasks.register("validateReleaseEndpoint") {
     inputs.property("endpoint", appApiBaseUrl)
@@ -30,19 +37,21 @@ android {
         // fields for every artifact handed out: REL-02/REL-03 track them.
         versionCode = 2
         versionName = "1.1"
-        val endpoint = appApiBaseUrl.get()
-        require(endpoint.none { it == '"' || it == '\\' || it.isISOControl() })
-        buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
+        buildConfigField("String", "API_BASE_URL", quotedBuildConfigString(appApiBaseUrl.get()))
         val pushMode = providers.gradleProperty("appPushProvider").orElse("disabled").get()
         require(pushMode in listOf("disabled", "fcm")) { "Invalid appPushProvider" }
         buildConfigField("boolean", "FCM_ENABLED", (pushMode == "fcm").toString())
-        listOf("appFcmApplicationId" to "FCM_APPLICATION_ID", "appFcmApiKey" to "FCM_API_KEY",
-            "appFcmProjectId" to "FCM_PROJECT_ID", "appFcmSenderId" to "FCM_SENDER_ID").forEach { (property, field) ->
+        val pushFields = listOf(
+            "appFcmApplicationId" to "FCM_APPLICATION_ID",
+            "appFcmApiKey" to "FCM_API_KEY",
+            "appFcmProjectId" to "FCM_PROJECT_ID",
+            "appFcmSenderId" to "FCM_SENDER_ID"
+        )
+        for ((property, field) in pushFields) {
             val value = providers.gradleProperty(property).orElse("").get()
-            require(value.none { it == '"' || it == '\\' || it.isISOControl() })
             require(pushMode != "fcm" || value.isNotBlank()) { "FCM requires $property" }
             require(pushMode != "disabled" || value.isEmpty()) { "FCM configuration requires appPushProvider=fcm" }
-            buildConfigField("String", field, "\"$value\"")
+            buildConfigField("String", field, quotedBuildConfigString(value))
         }
 
         testInstrumentationRunnerArguments["notAnnotation"] = "com.example.androidmessageapp.shell.LiveMainOnly"
@@ -121,7 +130,5 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(project(":feature:device"))
     androidTestImplementation(project(":feature:identity"))
-    annotationProcessor(libs.org.projectlombok.lombok)
     annotationProcessor(libs.room.compiler)
-    compileOnly(libs.lombok)
 }

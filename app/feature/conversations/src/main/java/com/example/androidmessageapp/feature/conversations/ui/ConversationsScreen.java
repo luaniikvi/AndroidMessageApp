@@ -16,7 +16,9 @@ import com.example.androidmessageapp.feature.n4.ui.*;
 import java.util.ArrayList;
 
 public final class ConversationsScreen implements N4Screen {
+    static final int MORE = 10, NEW_DIRECT = 11, NEW_GROUP = 12, HIDDEN = 13;
     private final N4ListScreenBinding binding;
+    private final InboxList list;
     public ConversationsScreen(AppCompatActivity activity, ConversationsHost graph, Route route) {
         binding = N4ListScreenBinding.inflate(activity.getLayoutInflater());
         if (route.name == Route.Name.PickConversation) {
@@ -38,10 +40,18 @@ public final class ConversationsScreen implements N4Screen {
         }
         ConversationsViewModel vm = new ViewModelProvider(activity, graph.factory(activity, route)).get(ConversationsViewModel.class);
         boolean picker = route.name == Route.Name.PickConversation;
-        binding.toolbar.setTitle(picker ? R.string.n4_pick_conversation : vm.isHidden() ? R.string.n4_hidden : R.string.messy_brand_name); binding.toolbar.setNavigationOnClickListener(v -> activity.finish());
+        if (picker) binding.toolbar.setTitle(R.string.n4_pick_conversation);
+        else updateTitle(activity, vm.isHidden());
+        binding.toolbar.setNavigationOnClickListener(v -> activity.finish());
         if (graph.demo() && !picker) binding.toolbar.setSubtitle(R.string.n4_demo);
         ConversationAdapter adapter = new ConversationAdapter(graph.attachments(), new ConversationAdapter.Actions() {
-            public void open(Conversation c) { if (picker) { graph.deliverPicker(route.id, c.id); activity.finish(); } else vm.open(c); }
+            public void open(Conversation c) {
+                if (activity.isFinishing() || graph.isClosed()) return;
+                if (picker) {
+                    graph.deliverPicker(route.id, c.id);
+                    activity.finish();
+                } else vm.open(c);
+            }
             public void options(View anchor, Conversation c) {
                 if (picker) return;
                 PopupMenu menu = new PopupMenu(activity, anchor);
@@ -64,34 +74,40 @@ public final class ConversationsScreen implements N4Screen {
                 }); menu.show();
             }
         }, picker);
-        Ui.list(binding.list, adapter, vm::more); Ui.status(binding, vm, activity, vm::refresh);
-        Runnable render = () -> {
-            java.util.List<ConversationAdapter.Row> rows = new java.util.ArrayList<>();
-            for (Conversation c : vm.items.getValue()) rows.add(new ConversationAdapter.Row(c, c.peer == null ? null : vm.activity.getValue().get(c.peer.id)));
-            adapter.submitList(rows); Ui.visible(binding.empty, rows.isEmpty() && vm.error.getValue() == null && !Boolean.TRUE.equals(vm.loading.getValue())); binding.empty.setText(vm.isSearching() ? R.string.n4_no_results : R.string.n4_empty_conversations);
-        };
-        vm.loading.observe(activity, loading -> render.run());
-        vm.items.observe(activity, rows -> render.run()); vm.activity.observe(activity, values -> render.run());
-        Ui.textChange(binding.search, text -> { binding.searchBox.setError(text.codePointCount(0, text.length()) > 100 ? activity.getString(R.string.n4_search_limit) : null); vm.search(text); });
-        binding.toolbar.getMenu().add(0, 10, 0, R.string.n4_more);
+        binding.toolbar.getMenu().add(0, MORE, 0, R.string.n4_more).setVisible(false);
         if (!picker) {
-            binding.toolbar.getMenu().add(0, 11, 1, R.string.n4_new_direct)
+            binding.toolbar.getMenu().add(0, NEW_DIRECT, 1, R.string.n4_new_direct)
                     .setIcon(R.drawable.messy_ic_plus).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-            binding.toolbar.getMenu().add(0, 12, 2, R.string.n4_new_group);
-            binding.toolbar.getMenu().add(0, 13, 3, vm.isHidden() ? R.string.n4_show_all : R.string.n4_hidden); binding.toolbar.getMenu().add(0, 14, 4, R.string.n4_history);
+            binding.toolbar.getMenu().add(0, NEW_GROUP, 2, R.string.n4_new_group);
+            binding.toolbar.getMenu().add(0, HIDDEN, 3, vm.isHidden() ? R.string.n4_show_all : R.string.n4_hidden);
+            binding.toolbar.getMenu().add(0, 14, 4, R.string.n4_history);
         }
+        list = new InboxList(activity, binding, vm, adapter, !picker);
         binding.toolbar.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 15: graph.navigator().open(Route.of(Route.Name.People, null)); break;
                 case 16: graph.navigator().open(Route.of(Route.Name.Profile, graph.actorId())); break;
-                case 10: vm.more(); break;
-                case 11: if (activity.getSupportFragmentManager().findFragmentByTag("n4_direct") == null) PeopleDialog.create("n4_direct_result", false, 1, new ArrayList<>(), new ArrayList<>()).show(activity.getSupportFragmentManager(), "n4_direct"); break;
-                case 12: activity.startActivity(new Intent(activity, CreateGroupActivity.class)); break;
-                case 13: vm.hidden(!vm.isHidden()); binding.toolbar.setTitle(vm.isHidden() ? R.string.n4_hidden : R.string.messy_brand_name); item.setTitle(vm.isHidden() ? R.string.n4_show_all : R.string.n4_hidden); break;
+                case MORE: vm.more(); break;
+                case NEW_DIRECT: if (activity.getSupportFragmentManager().findFragmentByTag("n4_direct") == null) PeopleDialog.create("n4_direct_result", false, 1, new ArrayList<>(), new ArrayList<>()).show(activity.getSupportFragmentManager(), "n4_direct"); break;
+                case NEW_GROUP: activity.startActivity(new Intent(activity, CreateGroupActivity.class)); break;
+                case HIDDEN:
+                    vm.hidden(!vm.isHidden());
+                    list.syncFilter();
+                    updateTitle(activity, vm.isHidden());
+                    item.setTitle(vm.isHidden() ? R.string.n4_show_all : R.string.n4_hidden);
+                    break;
                 case 14: graph.navigator().open(Route.of(Route.Name.CallHistory, null)); break;
             } return true;
         });
         activity.getSupportFragmentManager().setFragmentResultListener("n4_direct_result", activity, (key, result) -> { ArrayList<String> ids = result.getStringArrayList(PeopleDialog.RESULT_IDS); if (ids != null && !ids.isEmpty()) vm.direct(ids.get(0)); });
     }
-    @Override public void close() { binding.list.setAdapter(null); binding.list.clearOnScrollListeners(); }
+    private void updateTitle(AppCompatActivity activity, boolean hidden) {
+        boolean branded = !hidden && activity.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_PORTRAIT;
+        if (branded) binding.toolbar.setLogo(R.drawable.messy_toolbar_logo);
+        else binding.toolbar.setLogo(null);
+        binding.toolbar.setTitleTextAppearance(activity, branded ? R.style.Messy_Text_Display : R.style.Messy_Text_Heading);
+        binding.toolbar.setTitle(hidden ? R.string.n4_hidden : R.string.messy_brand_name);
+    }
+    @Override public void close() { list.close(); }
 }

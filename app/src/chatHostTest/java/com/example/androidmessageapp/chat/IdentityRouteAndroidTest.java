@@ -59,6 +59,10 @@ public class IdentityRouteAndroidTest {
                 View.MeasureSpec.makeMeasureSpec(Math.round(h * density), View.MeasureSpec.EXACTLY));
         root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
         assertEquals(w < h, root instanceof android.widget.ScrollView);
+        android.widget.ImageView mark = root.findViewById(R.id.brandMark);
+        assertNotNull(mark.getDrawable());
+        assertEquals(Math.round(72 * density), mark.getWidth());
+        assertEquals(mark.getWidth(), mark.getHeight());
         for (int id : new int[]{R.id.input0, R.id.input1, R.id.primary, R.id.forgot, R.id.register}) {
             TextView control = root.findViewById(id);
             assertTrue(control.getWidth() >= Math.round(48 * density));
@@ -103,6 +107,13 @@ public class IdentityRouteAndroidTest {
                 TextView status = activity.findViewById(R.id.status);
                 assertEquals(View.VISIBLE, status.getVisibility());
                 assertEquals(activity.getString(R.string.id_invalid), status.getText().toString());
+                assertEquals(activity.getString(R.string.id_invalid_email),
+                        activity.<com.google.android.material.textfield.TextInputLayout>findViewById(R.id.field0).getError());
+                activity.<EditText>findViewById(R.id.input0).setText("minh@example.test");
+                activity.findViewById(R.id.primary).performClick();
+                assertNull(activity.<com.google.android.material.textfield.TextInputLayout>findViewById(R.id.field0).getError());
+                assertEquals(activity.getString(R.string.id_invalid_password),
+                        activity.<com.google.android.material.textfield.TextInputLayout>findViewById(R.id.field1).getError());
                 assertTrue(app.identityRequests.isEmpty());
                 activity.findViewById(R.id.forgot).performClick();
             });
@@ -115,6 +126,38 @@ public class IdentityRouteAndroidTest {
             instrumentation.waitForIdleSync();
             scenario.onActivity(activity ->
                     assertEquals("register", fragment(activity).requireArguments().getString("screen")));
+        }
+    }
+
+    @Test public void resetDoesNotKeepSecretsAndOfflineRetryPreservesEmail() {
+        ChatHostTestApplication app = prepare(false);
+        try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
+                IdentityRoute.intent(app, Route.of(Route.Name.Auth, null)))) {
+            scenario.onActivity(a -> a.findViewById(R.id.forgot).performClick());
+            instrumentation.waitForIdleSync();
+            scenario.onActivity(a -> {
+                a.<EditText>findViewById(R.id.input0).setText("minh@example.test");
+                a.findViewById(R.id.primary).performClick();
+                assertFalse(a.findViewById(R.id.primary).isEnabled());
+            });
+            instrumentation.waitForIdleSync();
+            scenario.onActivity(a -> {
+                assertEquals("minh@example.test", a.<EditText>findViewById(R.id.input0).getText().toString());
+                assertEquals(View.VISIBLE, a.findViewById(R.id.retry).getVisibility());
+                assertTrue(a.findViewById(R.id.primary).isEnabled());
+                ((android.view.ViewGroup)a.findViewById(R.id.actions)).getChildAt(0).performClick();
+            });
+            instrumentation.waitForIdleSync();
+            scenario.onActivity(a -> {
+                assertEquals("confirm-reset", fragment(a).requireArguments().getString("screen"));
+                a.<EditText>findViewById(R.id.input0).setText("local-test-code");
+                a.<EditText>findViewById(R.id.input1).setText("local-test-only");
+            });
+            scenario.recreate();
+            scenario.onActivity(a -> {
+                assertEquals("", a.<EditText>findViewById(R.id.input0).getText().toString());
+                assertEquals("", a.<EditText>findViewById(R.id.input1).getText().toString());
+            });
         }
     }
 

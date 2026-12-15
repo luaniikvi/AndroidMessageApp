@@ -93,7 +93,10 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/forgot"
-            style="@style/Messy.Button.Quiet"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:textColor="@color/messy_ink"
+            android:minHeight="52dp"
+            android:paddingHorizontal="4dp"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -101,7 +104,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/register"
-            style="@style/Messy.Button"
+            style="@style/Messy.Button.Quiet"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginStart="@dimen/n4_space_12"

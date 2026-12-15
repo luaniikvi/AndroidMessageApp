@@ -4,11 +4,13 @@
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
+  android:background="@color/messy_surface"
   android:orientation="vertical">
   <com.google.android.material.appbar.MaterialToolbar
     android:id="@+id/toolbar"
     android:layout_width="match_parent"
     android:layout_height="?attr/actionBarSize"
+    android:background="@color/messy_surface"
     app:title="@string/n4_conversations"
     app:navigationIcon="@drawable/n4_ic_back"
     app:navigationIconTint="?attr/colorOnSurface"
@@ -30,24 +32,62 @@
   <com.google.android.material.textfield.TextInputLayout
     android:id="@+id/searchBox"
     style="@style/Messy.Field"
+    app:boxBackgroundColor="@color/messy_background"
+    app:boxCornerRadiusTopStart="@dimen/messy_radius_panel"
+    app:boxCornerRadiusTopEnd="@dimen/messy_radius_panel"
+    app:boxCornerRadiusBottomStart="@dimen/messy_radius_panel"
+    app:boxCornerRadiusBottomEnd="@dimen/messy_radius_panel"
+    app:expandedHintEnabled="true"
     app:startIconDrawable="@drawable/messy_ic_search"
     app:startIconTint="@color/messy_sub"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="@dimen/n4_space_16"
-    android:layout_marginBottom="@dimen/n4_space_8"
+    android:layout_marginBottom="@dimen/n4_space_4"
     android:hint="@string/n4_search"
     app:endIconMode="clear_text">
     <com.google.android.material.textfield.TextInputEditText
       android:id="@+id/search"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:minHeight="@dimen/messy_button_height"
+      android:minHeight="@dimen/n4_space_48"
+      android:paddingVertical="@dimen/n4_space_12"
+      android:textAppearance="@style/Messy.Text.Body"
+      android:textColor="@color/messy_text"
       android:inputType="text"
       android:maxLines="1"
       android:imeOptions="actionSearch"
       android:importantForAutofill="no" />
   </com.google.android.material.textfield.TextInputLayout>
+  <HorizontalScrollView
+    android:id="@+id/inbox_filters"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:scrollbars="none"
+    android:visibility="gone">
+    <com.google.android.material.chip.ChipGroup
+      android:id="@+id/inbox_choices"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:paddingHorizontal="@dimen/n4_space_16"
+      app:chipSpacingHorizontal="@dimen/n4_space_4"
+      app:selectionRequired="true"
+      app:singleLine="true"
+      app:singleSelection="true">
+      <com.google.android.material.chip.Chip
+        android:id="@+id/inbox_all"
+        style="@style/InboxFilter"
+        android:text="@string/inbox_all" />
+      <com.google.android.material.chip.Chip
+        android:id="@+id/inbox_unread"
+        style="@style/InboxFilter"
+        android:text="@string/inbox_unread" />
+      <com.google.android.material.chip.Chip
+        android:id="@+id/inbox_groups"
+        style="@style/InboxFilter"
+        android:text="@string/inbox_groups" />
+    </com.google.android.material.chip.ChipGroup>
+  </HorizontalScrollView>
   <HorizontalScrollView
     android:id="@+id/selectedScroll"
     android:layout_width="match_parent"
@@ -68,10 +108,12 @@
     android:paddingHorizontal="@dimen/n4_space_16"
     android:paddingVertical="@dimen/n4_space_8"
     android:textAppearance="?attr/textAppearanceBodyMedium"
+    android:textColor="@color/messy_danger"
     android:accessibilityLiveRegion="polite"
     android:visibility="gone" />
   <com.google.android.material.progressindicator.LinearProgressIndicator
     android:id="@+id/progress"
+    android:contentDescription="@string/n4_loading"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:indeterminate="true"
@@ -89,7 +131,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingHorizontal="@dimen/n4_space_12"
+        android:paddingHorizontal="@dimen/n4_space_8"
         android:paddingBottom="@dimen/n4_space_16" />
       <TextView
         android:id="@+id/empty"
@@ -97,10 +139,12 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:gravity="center"
-        android:padding="@dimen/n4_space_32"
+        android:paddingHorizontal="@dimen/n4_space_24"
+        android:paddingVertical="@dimen/n4_space_8"
+        android:accessibilityLiveRegion="polite"
         android:text="@string/n4_empty"
-        android:textAppearance="?attr/textAppearanceBodyLarge"
-        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textAppearance="@style/Messy.Text.Body"
+        android:textColor="@color/messy_sub"
         android:visibility="gone" />
     </FrameLayout>
   </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
@@ -114,6 +158,7 @@
     android:visibility="gone" />
   <com.google.android.material.button.MaterialButton
     android:id="@+id/action"
+    style="@style/Messy.Button"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="@dimen/n4_space_16"

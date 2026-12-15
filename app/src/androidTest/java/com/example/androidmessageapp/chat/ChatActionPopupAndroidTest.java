@@ -65,7 +65,7 @@ public class ChatActionPopupAndroidTest {
             assertTrue("Message row did not appear", ready[0]);
             scenario.onActivity(activity -> assertTrue(list[0].findViewHolderForAdapterPosition(0)
                     .itemView.performLongClick()));
-            onView(withText(R.string.chat_pin)).perform(click());
+            onView(withText(R.string.chat_pin)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
             scenario.onActivity(activity -> {
                 assertEquals(1, commands.size());
                 assertEquals(ChatActions.Kind.PIN, commands.get(0).kind);
@@ -74,7 +74,8 @@ public class ChatActionPopupAndroidTest {
             scenario.onActivity(activity -> {
                 assertEquals(2, commands.size());
                 assertSame(commands.get(0), commands.get(1));
-                assertEquals(activity.getString(R.string.chat_session_ended),
+                assertTrue(demo.conversation.snapshot().active);
+                assertEquals(activity.getString(R.string.chat_action_denied),
                         ((android.widget.TextView) surface[0].view().findViewById(R.id.chat_status))
                                 .getText().toString());
                 assertFalse(surface[0].view().findViewById(R.id.chat_status).performClick());
@@ -140,7 +141,7 @@ public class ChatActionPopupAndroidTest {
                     .itemView.performLongClick()));
             String label = InstrumentationRegistry.getInstrumentation().getTargetContext()
                     .getString(R.string.chat_download, "popup.txt");
-            onView(withText(label)).perform(click());
+            onView(withText(label)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
             assertEquals(attachmentId, downloads.poll(5, java.util.concurrent.TimeUnit.SECONDS));
             onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.chat_cancel_transfer)).perform(click());
             scenario.onActivity(activity -> assertTrue("Cancel closes download subscription", cancelled.get()));

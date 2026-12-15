@@ -10,14 +10,9 @@ import androidx.room.PrimaryKey;
 
 import com.example.androidmessageapp.common.TimeFormatter;
 
+import java.util.Objects;
 import java.util.UUID;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
-
-@Getter
-@Setter
 @Entity (
         tableName = "friend_requests",
         foreignKeys = {
@@ -54,7 +49,6 @@ public class FriendRequestEntity {
 
     private String status; //  ("PENDING", "ACCEPTED", "DECLINED")
 
-
     @ColumnInfo (name = "created_at")
     private long createdAt;
 
@@ -73,5 +67,48 @@ public class FriendRequestEntity {
         this.receiverId = receiverId;
         this.status = status;
         this.createdAt = TimeFormatter.getCurrentLongTimeStamp();
+    }
+
+    @NonNull
+    public String getId() {
+        return id;
+    }
+
+    public void setId(@NonNull String id) {
+        this.id = Objects.requireNonNull(id, "id is marked non-null but is null");
+    }
+
+    @NonNull
+    public String getSenderId() {
+        return senderId;
+    }
+
+    public void setSenderId(@NonNull String senderId) {
+        this.senderId = Objects.requireNonNull(senderId, "senderId is marked non-null but is null");
+    }
+
+    @NonNull
+    public String getReceiverId() {
+        return receiverId;
+    }
+
+    public void setReceiverId(@NonNull String receiverId) {
+        this.receiverId = Objects.requireNonNull(receiverId, "receiverId is marked non-null but is null");
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public long getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(long createdAt) {
+        this.createdAt = createdAt;
     }
 }

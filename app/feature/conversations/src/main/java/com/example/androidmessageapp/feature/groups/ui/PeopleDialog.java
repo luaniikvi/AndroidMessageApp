@@ -27,7 +27,13 @@ public final class PeopleDialog extends BottomSheetDialogFragment {
         ConversationsHost graph = ConversationsRuntime.current(); if (graph == null || graph.isClosed()) { dismiss(); return null; }
         binding = N4ListScreenBinding.inflate(inflater, parent, false);
         vm = new ViewModelProvider(this, graph.factory(this, Route.of(Route.Name.Conversations, null))).get(PeopleViewModel.class);
-        if (state == null && vm.selected.getValue().isEmpty()) vm.selected.setValue(new ArrayList<>(requireArguments().getStringArrayList("initial")));
+        ArrayList<String> initial = requireArguments().getStringArrayList("initial");
+        ArrayList<String> names = requireArguments().getStringArrayList(RESULT_NAMES);
+        if (names != null) {
+            for (int i = 0; i < Math.min(names.size(), initial.size()); i++)
+                vm.names.putIfAbsent(initial.get(i), names.get(i));
+        }
+        if (state == null && vm.selected.getValue().isEmpty()) vm.selected.setValue(new ArrayList<>(initial));
         return binding.getRoot();
     }
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle saved) {
@@ -36,10 +42,23 @@ public final class PeopleDialog extends BottomSheetDialogFragment {
         binding.toolbar.setTitle(R.string.n4_select_people); binding.searchBox.setHint(getString(R.string.n4_search_people)); binding.toolbar.setNavigationOnClickListener(v -> dismiss());
         adapter = new PeopleAdapter(graph.attachments(), multiple, user -> {
             if (!multiple) { Bundle result = new Bundle(); result.putStringArrayList(RESULT_IDS, new ArrayList<>(Collections.singletonList(user.id))); result.putStringArrayList(RESULT_NAMES, new ArrayList<>(Collections.singletonList(user.displayName))); getParentFragmentManager().setFragmentResult(requireArguments().getString("key"), result); dismiss(); }
-            else vm.toggle(user.id, requireArguments().getInt("maximum"));
+            else {
+                int limit = requireArguments().getInt("maximum");
+                if (vm.selected.getValue().size() >= limit && !vm.selected.getValue().contains(user.id)) {
+                    com.google.android.material.snackbar.Snackbar.make(view,
+                            getResources().getQuantityString(R.plurals.group_people_limit, limit, limit),
+                            com.google.android.material.snackbar.Snackbar.LENGTH_SHORT).show();
+                    return;
+                }
+                vm.toggle(user.id, limit);
+            }
         });
         Ui.list(binding.list, adapter, vm::more); Ui.status(binding, vm, getViewLifecycleOwner(), vm::refresh);
-        Ui.textChange(binding.search, vm::search);
+        Ui.textChange(binding.search, text -> {
+            binding.empty.setText(text.trim().isEmpty() ? R.string.group_people_empty : R.string.group_no_people);
+            vm.search(text);
+        });
+        binding.empty.setText(R.string.group_people_empty);
         vm.users.observe(getViewLifecycleOwner(), users -> render()); vm.selected.observe(getViewLifecycleOwner(), selected -> render());
         Ui.visible(binding.action, multiple);
         binding.action.setOnClickListener(v -> {
@@ -54,11 +73,15 @@ public final class PeopleDialog extends BottomSheetDialogFragment {
         Set<String> excluded = new HashSet<>(requireArguments().getStringArrayList("excluded"));
         List<PeopleAdapter.Row> rows = new ArrayList<>();
         for (com.example.androidmessageapp.feature.n4.model.UserPublic user : vm.users.getValue()) if (!excluded.contains(user.id)) rows.add(new PeopleAdapter.Row(user, vm.selected.getValue().contains(user.id)));
-        adapter.submitList(rows); Ui.visible(binding.empty, rows.isEmpty() && !Boolean.TRUE.equals(vm.loading.getValue()));
-        binding.action.setText(getResources().getQuantityString(R.plurals.n4_selected_count, vm.selected.getValue().size(), vm.selected.getValue().size()));
+        adapter.submitList(rows);
+        Ui.visible(binding.empty, rows.isEmpty() && !Boolean.TRUE.equals(vm.loading.getValue()) && vm.error.getValue() == null);
+        int selectedCount = vm.selected.getValue().size();
+        binding.action.setText(getResources().getQuantityString(R.plurals.group_people_action,
+                selectedCount, selectedCount));
         binding.selected.removeAllViews(); Ui.visible(binding.selectedScroll, !vm.selected.getValue().isEmpty());
         for (String id : vm.selected.getValue()) {
             com.google.android.material.chip.Chip chip = (com.google.android.material.chip.Chip) getLayoutInflater().inflate(R.layout.n4_selected_chip, binding.selected, false);
+            chip.setCloseIconContentDescription(getString(R.string.group_remove_person, vm.names.getOrDefault(id, getString(R.string.n4_unknown_peer))));
             chip.setText(vm.names.getOrDefault(id, getString(R.string.n4_unknown_peer))); chip.setOnCloseIconClickListener(v -> vm.toggle(id, requireArguments().getInt("maximum"))); binding.selected.addView(chip);
         }
     }

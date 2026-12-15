@@ -8,15 +8,9 @@ import androidx.room.PrimaryKey;
 
 import com.example.androidmessageapp.domain.ConversationType;
 
+import java.util.Objects;
 import java.util.UUID;
 
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Getter
-@Setter
-/*@NoArgsConstructor*/
 @Entity (
         tableName = "conversations"
 )
@@ -61,5 +55,31 @@ public class ConversationEntity {
         this.id = UUID.randomUUID().toString();
         this.conversationName = conversationName;
         this.type = type  == null ? TYPE_DIRECT : type.value();
+    }
+
+    @NonNull
+    public String getId() {
+        return id;
+    }
+
+    public void setId(@NonNull String id) {
+        this.id = Objects.requireNonNull(id, "id is marked non-null but is null");
+    }
+
+    public String getConversationName() {
+        return conversationName;
+    }
+
+    public void setConversationName(String conversationName) {
+        this.conversationName = conversationName;
+    }
+
+    @NonNull
+    public String getType() {
+        return type;
+    }
+
+    public void setType(@NonNull String type) {
+        this.type = Objects.requireNonNull(type, "type is marked non-null but is null");
     }
 }

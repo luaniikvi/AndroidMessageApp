@@ -44,6 +44,7 @@ extends Fragment {
     private String query = "";
     private boolean filled;
     private boolean initial;
+    private boolean logoShown;
     private List<Person> rendered;
     private final String[] retainedInputs = new String[4];
     private boolean retainedPrivacy;
@@ -84,6 +85,14 @@ extends Fragment {
         this.vm = (IdentityViewModel)new ViewModelProvider((ViewModelStoreOwner)this).get(IdentityViewModel.class);
         this.vm.attach(this.host);
         if (login != null) {
+            if (saved == null && !logoShown && ValueAnimator.areAnimatorsEnabled()) {
+                View mark = view.findViewById(R.id.brandMark);
+                mark.setScaleX(0.94f);
+                mark.setScaleY(0.94f);
+                mark.setAlpha(0.55f);
+                mark.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(180L).start();
+            }
+            logoShown = true;
             login.primary.setOnClickListener(v -> submit());
             login.forgot.setOnClickListener(v -> open("reset", null));
             login.register.setOnClickListener(v -> open("register", null));
@@ -95,8 +104,11 @@ extends Fragment {
         } else {
             setupIdentityScreen();
         }
+        bindKeyboardAndErrors();
         retry().setOnClickListener(v -> {
-            if (((IdentityViewModel.State)this.vm.state().getValue()).error != null && ((IdentityViewModel.State)this.vm.state().getValue()).error.status == 401) {
+            IdentityViewModel.State current = vm.state().getValue();
+            if (current != null && current.loading) return;
+            if (!isCredentialScreen() && current != null && current.error != null && current.error.status == 401) {
                 this.open("login", null);
             } else if (Arrays.asList("login", "register", "reset", "confirm-reset", "password").contains(this.screen)) {
                 this.submit();
@@ -161,6 +173,38 @@ extends Fragment {
         } else {
             this.setupForm();
         }
+    }
+
+    private boolean isCredentialScreen() {
+        return Arrays.asList("login", "register", "reset", "confirm-reset").contains(screen);
+    }
+
+    private void bindKeyboardAndErrors() {
+        int last = -1;
+        // Registration is laid out as display name, email, password.
+        int[] order = login != null ? new int[]{0, 1} : new int[]{2, 0, 1, 3};
+        for (int index : order) {
+            TextInputLayout box = field(index);
+            if (box.getVisibility() != View.VISIBLE) continue;
+            TextInputEditText edit = input(index);
+            edit.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            edit.addTextChangedListener(new android.text.TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    if (box.getError() != null) box.setError(null);
+                }
+                @Override public void afterTextChanged(android.text.Editable s) { }
+            });
+            last = index;
+        }
+        if (last < 0 || login != null || "self".equals(screen)) return;
+        int action = "users".equals(screen) ? EditorInfo.IME_ACTION_SEARCH : EditorInfo.IME_ACTION_DONE;
+        input(last).setImeOptions(action | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        input(last).setOnEditorActionListener((v, code, event) -> {
+            if (code != action) return false;
+            if (b != null && b.primary.isEnabled()) b.primary.performClick();
+            return true;
+        });
     }
 
     private int inputCount() {
@@ -259,8 +303,23 @@ extends Fragment {
     }
 
     private void action(int label, Runnable callback) {
-        MaterialButton button = (MaterialButton)this.getLayoutInflater().inflate(R.layout.id_action, (ViewGroup)this.b.actions, false);
+        boolean profile = "self".equals(screen);
+        MaterialButton button = (MaterialButton) getLayoutInflater().inflate(
+                profile ? R.layout.id_profile_action : R.layout.id_action, b.actions, false);
         button.setText(label);
+        if (profile) {
+            int icon = com.example.androidmessageapp.foundation.ui.R.drawable.messy_nav_lock;
+            if (label == R.string.id_avatar) icon = com.example.androidmessageapp.foundation.ui.R.drawable.messy_nav_photo;
+            if (label == R.string.id_people) icon = com.example.androidmessageapp.foundation.ui.R.drawable.n4_ic_group;
+            if (label == R.string.id_settings) icon = com.example.androidmessageapp.foundation.ui.R.drawable.messy_nav_settings;
+            if (label == R.string.id_logout) icon = com.example.androidmessageapp.foundation.ui.R.drawable.messy_nav_logout;
+            button.setIconResource(icon);
+        }
+        if (label == R.string.id_logout || label == R.string.id_block) {
+            int danger = requireContext().getColor(com.example.androidmessageapp.foundation.ui.R.color.messy_danger);
+            button.setTextColor(danger);
+            button.setIconTint(android.content.res.ColorStateList.valueOf(danger));
+        }
         this.b.actions.addView((View)button);
         button.setOnClickListener(v -> callback.run());
     }
@@ -280,7 +339,7 @@ extends Fragment {
             this.show(0, R.string.id_email, false);
             this.show(1, R.string.id_password, true);
             this.show(2, R.string.id_name, false);
-            this.action(R.string.id_have_account, () -> this.open("login", null));
+            this.action(R.string.id_have_account, () -> getParentFragmentManager().popBackStack());
             this.action(R.string.id_reset, () -> this.open("reset", null));
         }
         if (screen.equals("reset") || screen.equals("confirm-reset") || screen.equals("password")) {
@@ -295,10 +354,21 @@ extends Fragment {
         if (this.screen.equals("confirm-reset")) {
             this.showSecret(0, R.string.id_reset_token);
             this.show(1, R.string.id_new_password, true);
+            this.action(R.string.id_resend_code, () -> getParentFragmentManager().popBackStack());
         }
         if (this.screen.equals("self")) {
             this.show(0, R.string.id_name, false);
             this.show(1, R.string.id_bio, false);
+            b.input1.setSingleLine(false);
+            b.input1.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            b.input1.setMaxLines(4);
+            b.input1.setAutofillHints((String[]) null);
+            b.field1.setCounterMaxLength(200);
+            b.field1.setCounterEnabled(true);
+            b.actions.setBackgroundResource(com.example.androidmessageapp.foundation.ui.R.drawable.messy_card);
+            ((ViewGroup.MarginLayoutParams)b.actions.getLayoutParams()).topMargin =
+                    getResources().getDimensionPixelSize(com.example.androidmessageapp.foundation.ui.R.dimen.n4_space_16);
             this.action(R.string.id_avatar, () -> this.avatarPicker.launch(new String[]{"image/jpeg", "image/png"}));
             this.action(R.string.id_people, () -> this.open("users", null));
             this.action(R.string.id_settings, () -> this.host.openSettings());
@@ -311,6 +381,8 @@ extends Fragment {
             this.show(1, R.string.id_new_password, true);
         }
         if (this.screen.equals("privacy")) {
+            b.detail.setText(R.string.id_privacy_hint);
+            b.detail.setVisibility(View.VISIBLE);
             this.b.privacy.setVisibility(View.VISIBLE);
             this.b.activity.setVisibility(View.VISIBLE);
         }
@@ -377,7 +449,7 @@ extends Fragment {
             this.b.primary.setOnClickListener(v -> {
                 this.query = this.input(0).getText().toString();
                 if (this.query.codePointCount(0, this.query.length()) > 100) {
-                    this.field(0).setError((CharSequence)this.getString(R.string.id_invalid));
+                    this.field(0).setError(getString(R.string.id_invalid_query));
                     return;
                 }
                 this.vm.list(this.screen, this.query, false);
@@ -408,6 +480,11 @@ extends Fragment {
     }
 
     private void submit() {
+        IdentityViewModel.State current = vm.state().getValue();
+        if (current != null && current.loading) return;
+        for (int i = 0; i < inputCount(); i++) field(i).setError(null);
+        int active = 0;
+        int errorLabel = R.string.id_invalid_email;
         try {
             String path;
             JSONObject body;
@@ -417,8 +494,13 @@ extends Fragment {
             switch (this.screen) {
                 case "login":
                 case "register": {
-                    body = IdentityRepository.body("email", Validation.email(this.value(0)), "password", Validation.password(this.value(1)));
+                    String email = Validation.email(value(0));
+                    active = 1;
+                    errorLabel = R.string.id_invalid_password;
+                    body = IdentityRepository.body("email", email, "password", Validation.password(value(1)));
                     if (this.screen.equals("register")) {
+                        active = 2;
+                        errorLabel = R.string.id_invalid_name;
                         body.put("displayName", (Object)Validation.text(this.value(2), 50, true));
                     }
                     path = "auth/" + this.screen;
@@ -432,21 +514,32 @@ extends Fragment {
                 }
                 case "confirm-reset": {
                     path = "auth/password-reset/confirm";
-                    body = IdentityRepository.body("token", Validation.text(this.value(0), 4096, true), "newPassword", Validation.password(this.value(1)));
+                    errorLabel = R.string.id_invalid_token;
+                    String token = Validation.text(value(0), 4096, true);
+                    active = 1;
+                    errorLabel = R.string.id_invalid_password;
+                    body = IdentityRepository.body("token", token, "newPassword", Validation.password(value(1)));
                     break;
                 }
                 case "self": {
                     path = "me";
                     method = "PATCH";
                     auth = true;
-                    body = IdentityRepository.body("displayName", Validation.text(this.value(0), 50, true), "bio", Validation.text(this.value(1), 200, false));
+                    errorLabel = R.string.id_invalid_name;
+                    String name = Validation.text(value(0), 50, true);
+                    active = 1;
+                    errorLabel = R.string.id_invalid_bio;
+                    body = IdentityRepository.body("displayName", name, "bio", Validation.text(value(1), 200, false));
                     break;
                 }
                 case "password": {
                     path = "me/password";
                     method = "PUT";
                     auth = true;
-                    body = IdentityRepository.body("currentPassword", Validation.password(this.value(0)), "newPassword", Validation.password(this.value(1)));
+                    errorLabel = R.string.id_invalid_password;
+                    String oldPassword = Validation.password(value(0));
+                    active = 1;
+                    body = IdentityRepository.body("currentPassword", oldPassword, "newPassword", Validation.password(value(1)));
                     break;
                 }
                 case "privacy": {
@@ -462,14 +555,24 @@ extends Fragment {
             }
             this.vm.submit(method, path, body, auth, login);
         }
-        catch (Exception error) {
+        catch (IllegalArgumentException error) {
+            field(active).setError(getString(errorLabel));
+            input(active).requestFocus();
+            retry().setVisibility(View.GONE);
+            status().setTextColor(requireContext().getColor(com.example.androidmessageapp.foundation.ui.R.color.messy_danger));
             status().setVisibility(View.VISIBLE);
             status().setText(R.string.id_invalid);
+        }
+        catch (JSONException error) {
+            status().setVisibility(View.VISIBLE);
+            status().setText(R.string.id_error);
         }
     }
 
     private void confirm(int label, Runnable action) {
-        new MaterialAlertDialogBuilder(this.requireContext()).setMessage(label).setNegativeButton(R.string.id_close, null).setPositiveButton(label, (d, w) -> action.run()).show();
+        new MaterialAlertDialogBuilder(requireContext()).setTitle(label)
+                .setMessage(label == R.string.id_logout ? R.string.id_sign_out_confirm : R.string.id_confirm)
+                .setNegativeButton(R.string.id_close, null).setPositiveButton(label, (d, w) -> action.run()).show();
     }
 
     private void render(IdentityViewModel.State state) {
@@ -478,13 +581,17 @@ extends Fragment {
         View progress = login == null ? b.progress : login.progress;
         MaterialButton primary = login == null ? b.primary : login.primary;
         ViewGroup actions = login == null ? b.actions : login.actions;
-        progress.setVisibility(state.loading ? View.VISIBLE : View.GONE);
+        progress.setVisibility(state.loading ? View.VISIBLE : View.INVISIBLE);
         primary.setEnabled(!state.loading);
         if (b != null) b.more.setEnabled(!state.loading);
         for (i = 0; i < actions.getChildCount(); ++i) {
             actions.getChildAt(i).setEnabled(!state.loading);
         }
         status().setVisibility(state.error != null || state.success ? View.VISIBLE : View.GONE);
+        status().setTextColor(requireContext().getColor(state.error != null
+                ? com.example.androidmessageapp.foundation.ui.R.color.messy_danger
+                : state.success ? com.example.androidmessageapp.foundation.ui.R.color.messy_accept
+                : com.example.androidmessageapp.foundation.ui.R.color.messy_sub));
         retry().setVisibility(state.error != null && !state.loading ? View.VISIBLE : View.GONE);
         for (i = 0; i < inputCount(); ++i) {
             this.field(i).setError(null);
@@ -511,7 +618,7 @@ extends Fragment {
             // On the credential screens the server's 401 is a rejected email/password
             // (AUTH_REQUIRED, "Thông tin đăng nhập không đúng"), not an expired session.
             // Mapping it by status alone showed "Phiên không còn hợp lệ" for a typo.
-            boolean credentialScreen = Arrays.asList("login", "register", "reset", "confirm-reset").contains(this.screen);
+            boolean credentialScreen = isCredentialScreen();
             if (credentialScreen && (code.equals("AUTH_REQUIRED") || code.equals("ALREADY_EXISTS") || state.error.status == 401 || state.error.status == 409)) {
                 // Prefer the server's own wording: it distinguishes a duplicate email from
                 // a wrong password, which a status-only mapping cannot.
@@ -521,7 +628,7 @@ extends Fragment {
                     status().setText(state.error.status == 409 ? R.string.id_email_taken : R.string.id_login_rejected);
                 }
             } else {
-                status().setText(code.equals("OFFLINE") || code.equals("TIMEOUT") ? R.string.id_offline : (code.equals("AUTH_REQUIRED") || code.equals("SESSION_REVOKED") ? R.string.id_unauthorized : (state.error.status == 403 ? R.string.id_denied : (state.error.status == 409 ? R.string.id_conflict : (state.error.status == 429 ? R.string.id_rate : R.string.id_error)))));
+                status().setText(code.equals("OFFLINE") || code.equals("TIMEOUT") || code.equals("NETWORK") ? R.string.id_offline : (code.equals("AUTH_REQUIRED") || code.equals("SESSION_REVOKED") ? R.string.id_unauthorized : (state.error.status == 403 ? R.string.id_denied : (state.error.status == 409 ? R.string.id_conflict : (state.error.status == 429 ? R.string.id_rate : R.string.id_error)))));
             }
         }
         if (state.success) this.vm.consumeSuccess();
@@ -558,7 +665,7 @@ extends Fragment {
             this.b.more.setVisibility(this.vm.hasMore() ? View.VISIBLE : View.GONE);
             if (items.isEmpty() && !state.loading && state.error == null) {
                 status().setVisibility(View.VISIBLE);
-                status().setText(R.string.id_empty);
+                status().setText(query.isEmpty() ? R.string.id_empty : R.string.id_no_match);
                 retry().setVisibility(View.VISIBLE);
             }
         }

@@ -6,16 +6,9 @@ import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Ignore;
 import androidx.room.Index;
-import androidx.room.PrimaryKey;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import java.util.Objects;
 
-@Getter
-@Setter
-@NoArgsConstructor
 @Entity (
         tableName = "conversation_members",
         primaryKeys = {"conversation_id", "user_id"},
@@ -47,9 +40,29 @@ public class ConversationMemberEntity {
     @ColumnInfo(name = "user_id")
     private String userId;
 
+    public ConversationMemberEntity() {}
+
     @Ignore
     public ConversationMemberEntity(@NonNull String conversationId, @NonNull String userId) {
         this.conversationId = conversationId;
         this.userId = userId;
+    }
+
+    @NonNull
+    public String getConversationId() {
+        return conversationId;
+    }
+
+    public void setConversationId(@NonNull String conversationId) {
+        this.conversationId = Objects.requireNonNull(conversationId, "conversationId is marked non-null but is null");
+    }
+
+    @NonNull
+    public String getUserId() {
+        return userId;
+    }
+
+    public void setUserId(@NonNull String userId) {
+        this.userId = Objects.requireNonNull(userId, "userId is marked non-null but is null");
     }
 }

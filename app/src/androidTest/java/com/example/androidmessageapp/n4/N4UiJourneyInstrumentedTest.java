@@ -50,6 +50,12 @@ public class N4UiJourneyInstrumentedTest {
             graph();
             try (ActivityScenario<N4Activity> screen = launch(Route.of(Route.Name.Conversations, null))) {
                 await(() -> listCount() == 5); capture("conversations");
+                screen.onActivity(a -> a.findViewById(R.id.inbox_unread).performClick());
+                await(() -> listCount() == 2);
+                screen.onActivity(a -> a.findViewById(R.id.inbox_groups).performClick());
+                await(() -> listCount() == 3);
+                screen.onActivity(a -> a.findViewById(R.id.inbox_all).performClick());
+                await(() -> listCount() == 5);
                 screen.onActivity(a -> ((EditText) a.findViewById(R.id.search)).setText("khong-co-hoi-thoai-nay"));
                 await(() -> listCount() == 0 && visible(R.id.empty)); capture("search-empty");
                 screen.onActivity(a -> ((EditText) a.findViewById(R.id.search)).setText("a".repeat(101)));

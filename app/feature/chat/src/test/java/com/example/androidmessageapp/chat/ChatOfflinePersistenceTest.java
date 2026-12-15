@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 
@@ -53,6 +54,44 @@ public class ChatOfflinePersistenceTest {
 
     private ChatRepository repository() {
         return new ChatRepository(api, DIRECT, DIRECT, Clock.fixed(NOW, ZoneOffset.UTC), store, SERVER);
+    }
+
+    /** Read the actual file immediately but deliver its captured snapshot after the next UI action. */
+    private ChatRepository.Conversation restoreLater(ArrayDeque<Runnable> deliveries) {
+        ChatRepository first = repository();
+        first.conversation(first.activateSession(USER), CHAT).saveDraft("old draft");
+        ChatRepository restarted = new ChatRepository(api, DIRECT, deliveries::addLast,
+                Clock.fixed(NOW, ZoneOffset.UTC), store, SERVER);
+        ChatRepository.Conversation chat = restarted.conversation(restarted.activateSession(USER), CHAT);
+        assertEquals("", chat.snapshot().draft);
+        assertEquals(1, deliveries.size());
+        return chat;
+    }
+
+    @Test public void delayedRecoveryPreservesAnExplicitlyClearedDraft() {
+        ArrayDeque<Runnable> deliveries = new ArrayDeque<>();
+        ChatRepository.Conversation chat = restoreLater(deliveries);
+        chat.saveDraft("new draft");
+        chat.saveDraft("");
+        deliveries.removeFirst().run();
+        assertEquals("", chat.snapshot().draft);
+    }
+
+    @Test public void delayedRecoveryDoesNotRestoreTextAfterSending() {
+        ArrayDeque<Runnable> deliveries = new ArrayDeque<>();
+        ChatRepository.Conversation chat = restoreLater(deliveries);
+        String id = chat.sendText("old draft", null);
+        while (!deliveries.isEmpty()) deliveries.removeFirst().run();
+        assertEquals("", chat.snapshot().draft);
+        assertEquals(1, api.sends.size());
+        assertEquals(id, api.sends.get(0).request.clientMessageId);
+    }
+
+    @Test public void delayedRecoveryStillRestoresUntouchedDraft() {
+        ArrayDeque<Runnable> deliveries = new ArrayDeque<>();
+        ChatRepository.Conversation chat = restoreLater(deliveries);
+        deliveries.removeFirst().run();
+        assertEquals("old draft", chat.snapshot().draft);
     }
 
     @Test

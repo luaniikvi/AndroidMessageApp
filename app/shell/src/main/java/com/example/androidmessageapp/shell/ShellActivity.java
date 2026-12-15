@@ -40,7 +40,8 @@ public final class ShellActivity extends AppCompatActivity {
         if (name != null) {
             try { placeholder = new Route(Route.Name.valueOf(name), getIntent().getStringExtra("id"), getIntent().getStringExtra("mode")); }
             catch (RuntimeException invalid) { finish(); return; }
-            toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
+            toolbar.setNavigationIcon(R.drawable.n4_ic_back);
+            toolbar.setNavigationContentDescription(R.string.n4_back);
             toolbar.setNavigationOnClickListener(view -> finish());
             toolbar.setTitle(title(placeholder.name));
             findViewById(R.id.n4_shell_actions).setVisibility(View.GONE);
@@ -125,10 +126,16 @@ public final class ShellActivity extends AppCompatActivity {
         else status.setText(ready ? R.string.n4_shell_ready : state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE
                 ? R.string.n4_shell_integration_unavailable : R.string.n4_shell_needs_session);
         boolean enabled = ready && !loggingOut && !logoutFailed;
+        int signedIn = enabled ? View.VISIBLE : View.GONE;
+        ((TextView) findViewById(R.id.shell_heading)).setText(
+                ready ? R.string.n4_shell_signed_in : R.string.n4_shell_welcome);
+        findViewById(R.id.n4_shell_conversations).setVisibility(signedIn);
+        findViewById(R.id.shell_shortcuts).setVisibility(signedIn);
+        findViewById(R.id.n4_shell_logout).setVisibility(signedIn);
         for (int id : new int[] { R.id.n4_shell_conversations, R.id.n4_shell_people, R.id.n4_shell_settings,
                 R.id.n4_shell_history, R.id.n4_shell_profile, R.id.n4_shell_logout }) findViewById(id).setEnabled(enabled);
-        findViewById(R.id.n4_shell_auth).setVisibility(enabled || loggingOut ? View.GONE : View.VISIBLE);
         boolean retry = state == ShellBootstrap.State.INTEGRATION_UNAVAILABLE || logoutFailed;
+        findViewById(R.id.n4_shell_auth).setVisibility(enabled || loggingOut || retry ? View.GONE : View.VISIBLE);
         findViewById(R.id.n4_shell_retry).setVisibility(retry ? View.VISIBLE : View.GONE);
     }
 

@@ -16,37 +16,58 @@
     android:orientation="vertical">
     <com.google.android.material.appbar.MaterialToolbar
       android:id="@+id/toolbar"
+      android:background="@color/call_overlay"
+      app:titleTextAppearance="@style/Messy.Text.Title"
+      app:titleTextColor="@color/n4_call_text"
+      app:subtitleTextColor="@color/call_controls_muted"
       android:layout_width="match_parent"
       android:layout_height="?attr/actionBarSize"
       app:navigationIcon="@drawable/n4_ic_back"
       app:navigationIconTint="@color/n4_call_text"
       app:navigationContentDescription="@string/n4_back" />
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+      android:id="@+id/callProgress"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:indeterminate="true"
+      android:visibility="gone"
+      app:indicatorColor="@color/messy_white"
+      app:trackColor="@color/call_controls_background" />
     <TextView
       android:id="@+id/demo"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:padding="@dimen/n4_space_16"
+      android:padding="@dimen/n4_space_8"
+      android:background="@color/call_overlay"
+      android:textAppearance="@style/Messy.Text.Note"
       android:text="@string/n4_demo_media"
       android:textColor="@color/n4_call_text"
       android:gravity="center"
       android:visibility="gone" />
-    <androidx.core.widget.NestedScrollView
+    <FrameLayout
       android:layout_width="match_parent"
       android:layout_height="0dp"
-      android:layout_weight="1"
-      android:fillViewport="true">
+      android:layout_weight="1">
+      <androidx.core.widget.NestedScrollView
+        android:id="@+id/callProfile"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
       <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center"
-        android:padding="@dimen/n4_space_24">
+        android:paddingHorizontal="@dimen/n4_space_24"
+        android:paddingVertical="@dimen/call_profile_space">
         <com.google.android.material.imageview.ShapeableImageView
           app:shapeAppearanceOverlay="@style/N4.Shape.Avatar"
           android:scaleType="centerCrop"
           android:id="@+id/avatar"
-          android:layout_width="96dp"
-          android:layout_height="96dp"
+          android:layout_width="@dimen/call_avatar_size"
+          android:layout_height="@dimen/call_avatar_size"
+          app:strokeColor="@color/call_controls_muted"
+          app:strokeWidth="1dp"
           android:padding="@dimen/n4_space_24"
           android:background="@drawable/n4_avatar_background"
           android:src="@drawable/n4_ic_person"
@@ -55,9 +76,10 @@
           android:id="@+id/name"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/n4_space_24"
+          android:layout_marginTop="@dimen/call_profile_space"
           android:gravity="center"
-          android:textSize="@dimen/n4_title"
+          android:textAppearance="@style/Messy.Text.Display"
+          android:accessibilityHeading="true"
           android:textColor="@color/n4_call_text"
           android:maxLines="3"
           android:ellipsize="end" />
@@ -65,30 +87,34 @@
           android:id="@+id/status"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/n4_space_12"
+          android:layout_marginTop="@dimen/n4_space_8"
           android:gravity="center"
-          android:textSize="@dimen/n4_body"
-          android:textColor="@color/n4_call_text"
+          android:textAppearance="@style/Messy.Text.Body"
+          android:textColor="@color/call_controls_muted"
           android:accessibilityLiveRegion="polite" />
         <TextView
           android:id="@+id/duration"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:layout_marginTop="@dimen/n4_space_8"
-          android:fontFamily="sans-serif"
+          android:fontFamily="monospace"
           android:textSize="@dimen/n4_body"
           android:textColor="@color/n4_call_text" />
-        <org.webrtc.SurfaceViewRenderer
-          android:id="@+id/local"
-          android:layout_width="120dp"
-          android:layout_height="160dp"
-          android:layout_marginTop="@dimen/n4_space_16"
-          android:contentDescription="@string/n4_local_video"
-          android:visibility="gone" />
       </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+      </androidx.core.widget.NestedScrollView>
+      <org.webrtc.SurfaceViewRenderer
+        android:id="@+id/local"
+        android:layout_width="@dimen/call_preview_width"
+        android:layout_height="@dimen/call_preview_height"
+        android:layout_gravity="top|end"
+        android:layout_margin="@dimen/n4_space_12"
+        android:contentDescription="@string/n4_local_video"
+        android:visibility="gone" />
+    </FrameLayout>
     <TextView
       android:id="@+id/error"
+      android:textAppearance="@style/Messy.Text.Note"
+      android:background="@color/call_overlay"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:padding="@dimen/n4_space_16"
@@ -97,6 +123,10 @@
       android:visibility="gone" />
     <com.google.android.material.button.MaterialButton
       android:id="@+id/start"
+      style="@style/Messy.Button"
+      android:layout_marginBottom="@dimen/n4_space_16"
+      app:iconGravity="textStart"
+      app:iconTint="@color/messy_on_primary_tint"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginHorizontal="@dimen/n4_space_24"
@@ -104,6 +134,10 @@
       android:text="@string/n4_grant_permission"
       android:visibility="gone" />
     <HorizontalScrollView
+      android:id="@+id/callControls"
+      android:background="@color/call_overlay"
+      android:paddingVertical="@dimen/n4_space_8"
+      android:visibility="gone"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:fillViewport="true"
@@ -116,43 +150,36 @@
         android:paddingHorizontal="@dimen/n4_space_8">
         <com.google.android.material.button.MaterialButton
           android:id="@+id/mic"
-          style="@style/Widget.Material3.Button.TonalButton"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:minHeight="@dimen/n4_space_48"
-          android:text="@string/n4_microphone"
+          style="@style/MessyCallControl"
+          android:contentDescription="@string/n4_microphone"
+          android:tooltipText="@string/n4_microphone"
           app:icon="@drawable/n4_ic_mic"
           android:checkable="true" />
         <com.google.android.material.button.MaterialButton
           android:id="@+id/speaker"
-          style="@style/Widget.Material3.Button.TonalButton"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:minHeight="@dimen/n4_space_48"
-          android:text="@string/n4_speaker"
+          style="@style/MessyCallControl"
+          android:contentDescription="@string/n4_speaker"
+          android:tooltipText="@string/n4_speaker"
           app:icon="@drawable/n4_ic_speaker"
           android:checkable="true" />
         <com.google.android.material.button.MaterialButton
           android:id="@+id/camera"
-          style="@style/Widget.Material3.Button.TonalButton"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:minHeight="@dimen/n4_space_48"
-          android:text="@string/n4_camera"
+          style="@style/MessyCallControl"
+          android:contentDescription="@string/n4_camera"
+          android:tooltipText="@string/n4_camera"
           app:icon="@drawable/n4_ic_video"
           android:checkable="true" />
         <com.google.android.material.button.MaterialButton
           android:id="@+id/switchCamera"
-          style="@style/Widget.Material3.Button.TonalButton"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:minHeight="@dimen/n4_space_48"
-          android:text="@string/n4_switch_camera"
+          style="@style/MessyCallControl"
+          android:contentDescription="@string/n4_switch_camera"
+          android:tooltipText="@string/n4_switch_camera"
           app:icon="@drawable/n4_ic_switch_camera" />
       </LinearLayout>
     </HorizontalScrollView>
     <LinearLayout
       android:id="@+id/incoming"
+      android:layout_marginBottom="@dimen/n4_space_16"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:orientation="horizontal"
@@ -160,26 +187,37 @@
       android:visibility="gone">
       <com.google.android.material.button.MaterialButton
         android:id="@+id/reject"
+        style="@style/Messy.Button"
+        app:icon="@drawable/call_ic_end"
+        app:iconTint="@color/messy_white"
+        app:iconGravity="textStart"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:minHeight="@dimen/n4_space_56"
         android:text="@string/n4_reject"
-        app:backgroundTint="@color/n4_error"
+        app:backgroundTint="@color/messy_red"
         android:textColor="@color/n4_call_text" />
       <com.google.android.material.button.MaterialButton
         android:id="@+id/accept"
+        style="@style/Messy.Button"
+        app:icon="@drawable/n4_ic_call"
+        app:iconTint="@color/messy_white"
+        app:iconGravity="textStart"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_marginStart="@dimen/n4_space_16"
         android:minHeight="@dimen/n4_space_56"
         android:text="@string/n4_accept"
-        app:backgroundTint="@color/n4_success"
+        app:backgroundTint="@color/messy_green"
         android:textColor="@color/n4_call_text" />
     </LinearLayout>
     <com.google.android.material.button.MaterialButton
       android:id="@+id/end"
+      style="@style/Messy.Button"
+      app:iconTint="@color/messy_white"
+      app:iconGravity="textStart"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginHorizontal="@dimen/n4_space_24"
@@ -187,6 +225,6 @@
       android:minHeight="@dimen/n4_space_56"
       android:text="@string/n4_end_call"
       android:textColor="@color/n4_call_text"
-      app:backgroundTint="@color/n4_error" />
+      app:backgroundTint="@color/messy_red" />
   </LinearLayout>
 </FrameLayout>

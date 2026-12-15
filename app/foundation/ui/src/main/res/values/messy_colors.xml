@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="messy_primary">#2563EB</color>
+    <color name="messy_brand_blue">#2563EB</color>
+    <color name="messy_primary">@color/messy_brand_blue</color>
     <color name="messy_background">#F8FAFC</color>
     <color name="messy_surface">#FFFFFF</color>
     <color name="messy_text">#0F172A</color>

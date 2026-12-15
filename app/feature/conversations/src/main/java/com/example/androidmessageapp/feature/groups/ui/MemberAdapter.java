@@ -26,6 +26,8 @@ public final class MemberAdapter extends ListAdapter<Member, MemberAdapter.Holde
     @NonNull public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) { Holder h = new Holder(N4PersonRowBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)); holders.add(h); return h; }
     public void onBindViewHolder(@NonNull Holder h, int position) {
         Member m = getItem(position); h.binding.name.setText(m.user.displayName); h.binding.role.setText(Ui.role(m.role)); Ui.visible(h.binding.check, false);
+        h.binding.options.setContentDescription(h.itemView.getContext().getString(
+                com.example.androidmessageapp.foundation.ui.R.string.group_options_person, m.user.displayName));
         h.binding.options.setOnClickListener(v -> actions.options(v, m)); h.avatar.bind(attachments, h.binding.avatar, m.user.avatarAttachmentId, false);
         Ui.visible(h.binding.options, actorId != null && (com.example.androidmessageapp.feature.n4.model.Roles.remove(actorRole, actorId, m) || ("OWNER".equals(actorRole) && !actorId.equals(m.user.id))));
     }

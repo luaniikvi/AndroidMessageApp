@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp" android:height="116dp" android:viewportWidth="180" android:viewportHeight="116">
+    <path android:fillColor="@color/messy_secondary" android:pathData="M22,60C22,18 70,3 114,12C155,19 170,68 143,92C115,116 22,110 22,60Z"/>
+    <path android:fillColor="@color/messy_surface" android:strokeColor="@color/messy_outline" android:strokeWidth="1.5"
+        android:pathData="M85,45H134Q150,45 150,61V79Q150,92 137,92H136L139,102L121,92H85Q70,92 70,78V60Q70,45 85,45Z"/>
+    <path android:strokeColor="@color/messy_ink" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent"
+        android:pathData="M105,70L112,77L126,61"/>
+    <path android:fillColor="@color/messy_brand_blue" android:pathData="M47,19H92Q110,19 110,37V53Q110,71 92,71H59L39,82L42,71Q28,69 28,54V37Q28,19 47,19Z"/>
+    <path android:fillColor="@color/messy_white" android:pathData="M51,41a4,4 0,1 1,0,8a4,4 0,1 1,0,-8 M69,41a4,4 0,1 1,0,8a4,4 0,1 1,0,-8 M87,41a4,4 0,1 1,0,8a4,4 0,1 1,0,-8"/>
+    <path android:strokeColor="@color/messy_primary" android:strokeWidth="2.5" android:strokeLineCap="round" android:fillColor="@android:color/transparent"
+        android:pathData="M125,19L129,9M134,26L144,21M23,91L14,96"/>
+</vector>

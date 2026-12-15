@@ -16,6 +16,7 @@ public final class DeviceSettingsFragment
 extends Fragment {
     private DeviceSettingsBinding b;
     private final ActivityResultLauncher<String> permission = this.registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+        updatePermission();
         if (this.getApplicationHost() instanceof SettingsHost) {
             ((SettingsHost)this.getApplicationHost()).devicePreferencesChanged();
         }
@@ -31,6 +32,7 @@ extends Fragment {
     }
 
     public void onViewCreated(View view, Bundle state) {
+        b.settingsToolbar.setNavigationOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
         DeviceSettings settings = new DeviceSettings(this.requireContext());
         this.b.notifications.setChecked(settings.enabled());
         this.b.bubbles.setChecked(settings.bubbles());
@@ -53,7 +55,7 @@ extends Fragment {
             settings.theme(mode);
             ((SettingsHost)this.getApplicationHost()).themeChanged(mode);
         });
-        this.b.permission.setVisibility(Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
+        updatePermission();
         this.b.permission.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= 33) {
                 this.permission.launch("android.permission.POST_NOTIFICATIONS");
@@ -65,6 +67,19 @@ extends Fragment {
                 ((SettingsHost)this.getApplicationHost()).closeBubbles();
             }
         });
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        updatePermission();
+    }
+
+    private void updatePermission() {
+        if (b == null) return;
+        boolean ask = Build.VERSION.SDK_INT >= 33 && requireContext().checkSelfPermission(
+                android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED;
+        b.permission.setVisibility(ask ? View.VISIBLE : View.GONE);
+        b.permissionHint.setVisibility(ask ? View.VISIBLE : View.GONE);
     }
 
     private void changed() {

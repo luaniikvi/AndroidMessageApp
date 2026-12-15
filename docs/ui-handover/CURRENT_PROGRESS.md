@@ -1,3 +1,23 @@
+# Tiến độ giao diện Messy · 14/12/2026
+
+| Khu vực | Đã triển khai |
+|---|---|
+| Nhận diện và tài khoản | Logo chữ M trong bong bóng, biểu tượng ứng dụng thường và tròn, trang chào, đăng nhập, tạo tài khoản, quên và đặt lại mật khẩu. Lỗi nằm gần trường liên quan. |
+| Hộp thư và danh bạ | Lọc tất cả, chưa đọc hoặc nhóm, tìm kiếm và khôi phục vị trí. Hàng có tên, thời gian, trích đoạn, trạng thái, huy hiệu và ảnh đại diện dự phòng. Tách trạng thái rỗng, lỗi và thử lại. |
+| Chat riêng và nhóm | Bong bóng giới hạn chiều rộng, phân biệt người gửi, thời gian, trích dẫn và trạng thái. Nhấn giữ để mở bảng thao tác. Có tìm kiếm, ghim và đi đến tin mới. Hành động hiển thị theo quyền và loại cuộc trò chuyện. |
+| Đổi hội thoại | Tách bản nháp, bỏ đăng ký cũ, bỏ qua kết quả chọn tệp và tên đến trễ, không tạo lại phiên nếu chọn cùng phòng. Không để bản lưu trễ khôi phục lại nháp đã xóa hoặc gửi. |
+| Nhóm và bình chọn | Chọn thành viên, kiểm tra biểu mẫu, xác nhận thao tác quản trị, tạo và đóng bình chọn. Màn hình ngang cuộn riêng câu hỏi và danh sách lựa chọn. |
+| Cuộc gọi và thiết bị | Lịch sử, cuộc gọi đến, gọi thoại và video, quyền truy cập, tùy chọn giao diện, thông báo và bong bóng. |
+| Trình bày | Material DayNight dùng xanh làm màu nhấn. Hiệu ứng ở logo, nút gửi, tin mới và bảng thao tác. Giữ chỗ cho bộ soạn tin khi cửa sổ thấp. |
+
+Các hạng mục trên mô tả mã đã triển khai. Mức kiểm chứng từng biến thể được ghi trong [ma trận Android](QA_MATRIX.md). Xem [nhật ký build và kiểm thử](TEST_RESULTS.md).
+
+---
+
+## Hồ sơ trước khi cập nhật giao diện
+
+> Nội dung bên dưới được giữ để tra cứu lịch sử. Kết quả và thứ tự ưu tiên mới nằm ở đầu tài liệu.
+
 # Tiến độ 14/12/2026
 
 COMPLETE đánh giá phần triển khai đã có kiểm tra phù hợp trong phạm vi ghi rõ. Duyệt ảnh và nghiệm thu thiết bị là cổng riêng. NOT STARTED chỉ phần redesign chuyên biệt. Nhiều chức năng đã tồn tại trước nhánh.
@@ -7,7 +27,7 @@ COMPLETE đánh giá phần triển khai đã có kiểm tra phù hợp trong ph
 |3A|COMPLETE|Theme, token, login được gắn thật. Build và đo layout 4 cấu hình đạt.|
 |3B|PARTIAL|Form auth, validation và phục hồi đã tích hợp. Có test mở đăng ký, quên mật khẩu. Thiếu xác nhận trọn luồng 02–05.|
 |3C|PARTIAL|Danh sách, điều hướng, danh bạ và pane đã nối một phần. Chưa xác minh đổi chat, deep link và số lease.|
-|3D|PARTIAL|Đã gắn nền, input, gửi, bubble và anchor. Còn lỗi tương phản, toolbar, trạng thái, IME.|
+|3D|PARTIAL|Đã gắn nền, input, gửi, bubble và anchor. Đã sửa màu chữ tin gửi sau bàn giao. Còn kiểm tra trạng thái, liên kết, toolbar và IME.|
 |3E|NOT STARTED|Chưa có thay đổi riêng nhóm và poll. Chat nhóm dùng chung 3D.|
 |3F|NOT STARTED|Lịch sử hưởng hàng dùng chung. Chưa thiết kế riêng cuộc gọi.|
 |3G|NOT STARTED|Có thay đổi gián tiếp qua IdentityFragment và theme.|

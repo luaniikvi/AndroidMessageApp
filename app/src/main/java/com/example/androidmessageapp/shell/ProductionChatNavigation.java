@@ -143,5 +143,6 @@ final class ProductionChatNavigation implements ChatNavigation, DefaultLifecycle
         sessions.removeCleanup(cleanup);
         activity.getLifecycle().removeObserver(this);
     }
+    @Override public void onSurfaceClosed() { close(); }
     @Override public void onDestroy(LifecycleOwner owner) { close(); }
 }

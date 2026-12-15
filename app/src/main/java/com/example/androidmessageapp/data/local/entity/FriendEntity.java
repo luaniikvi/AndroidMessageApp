@@ -9,12 +9,8 @@ import androidx.room.Index;
 
 import com.example.androidmessageapp.common.TimeFormatter;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
+import java.util.Objects;
 
-@Getter
-@Setter
 @Entity(
         tableName = "friends",
         primaryKeys = {"user_id", "friend_id"},
@@ -67,8 +63,33 @@ public class FriendEntity {
         this.createdAt = createdAt;
     }
 
-
     public FriendEntity getReverse() {
         return new FriendEntity(this.friendId, this.userId, this.createdAt);
+    }
+
+    @NonNull
+    public String getUserId() {
+        return userId;
+    }
+
+    public void setUserId(@NonNull String userId) {
+        this.userId = Objects.requireNonNull(userId, "userId is marked non-null but is null");
+    }
+
+    @NonNull
+    public String getFriendId() {
+        return friendId;
+    }
+
+    public void setFriendId(@NonNull String friendId) {
+        this.friendId = Objects.requireNonNull(friendId, "friendId is marked non-null but is null");
+    }
+
+    public long getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(long createdAt) {
+        this.createdAt = createdAt;
     }
 }

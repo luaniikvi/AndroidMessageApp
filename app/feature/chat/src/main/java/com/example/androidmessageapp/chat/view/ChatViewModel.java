@@ -223,7 +223,15 @@ public final class ChatViewModel extends ViewModel {
         if (snapshot().active) conversation.saveDraft(text);
     }
     public void send(String text, String replyTo) {
-        if (snapshot().active) conversation.sendText(text, replyTo);
+        sendFromComposer(text, replyTo);
+    }
+
+    /** Match an intentional send to the row's stable key across pending and acknowledged states. */
+    String sendFromComposer(String text, String replyTo) {
+        if (!snapshot().active) return null;
+        String sender = conversationScope().userId;
+        String clientId = conversation.sendText(text, replyTo);
+        return sender + ":" + clientId;
     }
     public void refresh() {
         if (snapshot().active) conversation.refreshLatest();

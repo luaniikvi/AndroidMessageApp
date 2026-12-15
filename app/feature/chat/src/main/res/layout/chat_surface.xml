@@ -1,93 +1,273 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="@dimen/n4_space_8"
-    android:background="@color/messy_background">
+    android:layout_height="match_parent">
 
+    <!-- Reserve the composer before laying out the message area and transient notices. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <Button android:id="@+id/chat_group" android:layout_width="0dp"
-            android:layout_height="wrap_content" android:layout_weight="1"
-            android:text="@string/chat_group" />
-        <Button android:id="@+id/chat_picker" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:text="@string/chat_pick_conversation" />
-        <Button android:id="@+id/chat_audio_call" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:contentDescription="@string/chat_audio_call_desc"
-            android:text="@string/chat_audio" />
-        <Button android:id="@+id/chat_video_call" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:contentDescription="@string/chat_video_call_desc"
-            android:text="@string/chat_video" />
+        android:layout_height="match_parent"
+        android:layout_above="@+id/chat_composer"
+        android:layout_alignWithParentIfMissing="true"
+        android:orientation="vertical">
+        <LinearLayout
+            android:id="@+id/chat_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/messy_surface"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/n4_space_56"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/n4_space_4">
+
+            <android.widget.Button
+                android:id="@+id/chat_back"
+                style="@style/ChatIcon"
+                android:contentDescription="@string/chat_back"
+                android:drawableStart="@drawable/n4_ic_back" />
+
+            <TextView
+                android:id="@+id/chat_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minHeight="48dp"
+                android:gravity="center_vertical"
+                android:text="@string/chat_title"
+                android:textAppearance="@style/Messy.Text.Title"
+                tools:text="Nhóm đồ án" />
+
+            <android.widget.Button
+                android:id="@+id/chat_audio_call"
+                style="@style/ChatIcon"
+                android:contentDescription="@string/chat_audio_call_desc"
+                android:tooltipText="@string/chat_audio"
+                android:drawableStart="@drawable/n4_ic_call" />
+
+            <android.widget.Button
+                android:id="@+id/chat_video_call"
+                style="@style/ChatIcon"
+                android:contentDescription="@string/chat_video_call_desc"
+                android:tooltipText="@string/chat_video"
+                android:drawableStart="@drawable/n4_ic_video" />
+
+            <android.widget.Button
+                android:id="@+id/chat_more"
+                style="@style/ChatIcon"
+                android:contentDescription="@string/chat_tools"
+                android:drawableStart="@drawable/n4_ic_more" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/chat_tools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/messy_surface"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/n4_space_8"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/chat_search_input"
+                    android:importantForAutofill="no"
+                    style="@style/ChatField"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:hint="@string/chat_search_hint"
+                    android:maxLength="100"
+                    android:imeOptions="actionSearch|flagNoExtractUi"
+                    android:inputType="text"
+                    android:singleLine="true" />
+
+                <android.widget.Button
+                    android:id="@+id/chat_search"
+                    style="@style/ChatIcon"
+                    android:contentDescription="@string/chat_search"
+                    android:drawableStart="@drawable/messy_ic_search" />
+
+                <android.widget.Button
+                    android:id="@+id/chat_close_tools"
+                    style="@style/ChatIcon"
+                    android:contentDescription="@string/chat_close_tools"
+                    android:drawableStart="@drawable/n4_ic_close" />
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:id="@+id/chat_commands"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fillViewport="true"
+                android:scrollbars="none">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <android.widget.Button android:id="@+id/chat_pins"
+                        style="@style/ChatAction" android:text="@string/chat_pins" />
+                    <android.widget.Button android:id="@+id/chat_group"
+                        style="@style/ChatAction" android:text="@string/chat_group" />
+                    <android.widget.Button android:id="@+id/chat_create_poll"
+                        style="@style/ChatAction" android:text="@string/n4_create_poll" android:visibility="gone" />
+                    <android.widget.Button android:id="@+id/chat_picker"
+                        style="@style/ChatAction" android:text="@string/chat_pick_conversation" />
+                    <android.widget.Button android:id="@+id/chat_refresh"
+                        style="@style/ChatAction" android:text="@string/chat_load_older" />
+                </LinearLayout>
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <TextView android:id="@+id/chat_sync_status" style="@style/ChatStatus"
+            android:layout_width="match_parent" android:background="@color/messy_secondary"
+            android:textColor="@color/messy_ink" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/messy_secondary"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/chat_status" style="@style/ChatStatus"
+                android:layout_width="0dp" android:layout_weight="1" />
+            <android.widget.Button android:id="@+id/chat_cancel_transfer"
+                style="@style/ChatIcon" android:contentDescription="@string/chat_cancel_transfer"
+                android:drawableStart="@drawable/n4_ic_close" android:visibility="gone" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/chat_content"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/messy_background">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/chat_messages"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingVertical="@dimen/n4_space_8"
+                tools:listitem="@layout/chat_message_row" />
+
+            <TextView
+                android:id="@+id/chat_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="@dimen/n4_space_24"
+                android:text="@string/chat_empty"
+                android:textAppearance="@style/Messy.Text.Note"
+                android:visibility="gone" />
+
+            <android.widget.Button
+                android:id="@+id/chat_latest"
+                style="@style/ChatAction"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="@dimen/n4_space_8"
+                android:background="@drawable/messy_input"
+                android:elevation="3dp"
+                android:text="@string/chat_latest"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/chat_pins_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/messy_background"
+                android:clipToPadding="false"
+                android:paddingVertical="@dimen/n4_space_8"
+                android:visibility="gone" />
+
+            <TextView android:id="@+id/chat_pin_status"
+                style="@style/ChatStatus" android:layout_width="match_parent"
+                android:layout_gravity="center" android:gravity="center" />
+        </FrameLayout>
+
+        <LinearLayout android:id="@+id/chat_recording"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@color/messy_surface"
+            android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:id="@+id/chat_voice_status" style="@style/ChatStatus"
+                android:layout_width="0dp" android:layout_weight="1" />
+            <android.widget.Button android:id="@+id/chat_voice_cancel"
+                style="@style/ChatAction" android:text="@string/chat_voice_cancel"
+                android:visibility="gone" />
+            <android.widget.Button android:id="@+id/chat_voice_stop"
+                style="@style/ChatAction" android:text="@string/chat_voice_stop"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@color/messy_surface"
+            android:gravity="center_vertical" android:orientation="horizontal">
+            <android.widget.Button android:id="@+id/chat_voice_play"
+                style="@style/ChatAction" android:text="@string/chat_voice_play"
+                android:visibility="gone" />
+            <SeekBar android:id="@+id/chat_voice_seek" android:layout_width="0dp"
+                android:layout_height="@dimen/n4_space_48" android:layout_weight="1"
+                android:contentDescription="@string/chat_voice_seek_desc" android:visibility="gone" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatTextView android:id="@+id/chat_reply_label" style="@style/ChatStatus"
+            android:layout_width="match_parent"
+            android:background="@color/messy_secondary"
+            android:tooltipText="@string/chat_cancel_reply_desc"
+            app:drawableEndCompat="@drawable/n4_ic_close"
+            android:drawablePadding="@dimen/n4_space_8"
+            app:drawableTint="@color/messy_ink"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/messy_ink" />
     </LinearLayout>
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <EditText android:id="@+id/chat_search_input" android:layout_width="0dp"
-            android:layout_height="wrap_content" android:layout_weight="1"
-            android:hint="@string/chat_search_hint" android:inputType="text" />
-        <Button android:id="@+id/chat_search" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:text="@string/chat_search" />
-    </LinearLayout>
-
-    <TextView android:id="@+id/chat_status" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:accessibilityLiveRegion="polite"
-        android:visibility="gone" />
-    <Button android:id="@+id/chat_cancel_transfer" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:text="@string/chat_cancel_transfer"
-        android:visibility="gone" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <Button android:id="@+id/chat_voice_record" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:contentDescription="@string/chat_voice_record"
-            android:text="@string/chat_voice_record" android:visibility="gone" />
-        <Button android:id="@+id/chat_voice_stop" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:contentDescription="@string/chat_voice_stop"
-            android:text="@string/chat_voice_stop" android:visibility="gone" />
-        <Button android:id="@+id/chat_voice_cancel" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:contentDescription="@string/chat_voice_cancel"
-            android:text="@string/chat_voice_cancel" android:visibility="gone" />
-        <TextView android:id="@+id/chat_voice_status" android:layout_width="0dp"
-            android:layout_height="wrap_content" android:layout_weight="1"
-            android:accessibilityLiveRegion="polite" android:visibility="gone" />
-    </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:gravity="center_vertical" android:orientation="horizontal">
-        <Button android:id="@+id/chat_voice_play" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:contentDescription="@string/chat_voice_play"
-            android:text="@string/chat_voice_play" android:visibility="gone" />
-        <SeekBar android:id="@+id/chat_voice_seek" android:layout_width="0dp"
-            android:layout_height="wrap_content" android:layout_weight="1"
-            android:contentDescription="@string/chat_voice_seek_desc" android:visibility="gone" />
-    </LinearLayout>
-    <Button android:id="@+id/chat_refresh" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:text="@string/chat_load_older" />
-    <Button android:id="@+id/chat_pins" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:text="@string/chat_pins" />
-    <TextView android:id="@+id/chat_pin_status" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:padding="6dp" android:visibility="gone" />
-    <androidx.recyclerview.widget.RecyclerView android:id="@+id/chat_pins_list"
+    <LinearLayout
+        android:id="@id/chat_composer"
+        android:layout_alignParentBottom="true"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:maxHeight="220dp" android:visibility="gone" />
-    <androidx.recyclerview.widget.RecyclerView android:id="@+id/chat_messages"
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:clipToPadding="false" />
-    <TextView android:id="@+id/chat_reply_label" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:padding="6dp" android:visibility="gone"
-        android:contentDescription="@string/chat_cancel_reply_desc" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <Button android:id="@+id/chat_attach" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:contentDescription="@string/chat_attach"
-            android:text="@string/chat_attach" />
-        <EditText android:id="@+id/chat_message_input" style="@style/Messy.Input" android:layout_width="0dp"
-            android:layout_height="wrap_content" android:layout_weight="1"
-            android:hint="@string/chat_message_input_hint" android:inputType="textCapSentences|textMultiLine"
-            android:maxLength="4000" android:imeOptions="actionSend" />
-        <Button android:id="@+id/chat_send" style="@style/Messy.Button" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:text="@string/chat_send" />
+        android:background="@color/messy_surface"
+        android:gravity="bottom" android:orientation="horizontal"
+        android:paddingStart="@dimen/n4_space_4" android:paddingEnd="@dimen/n4_space_12"
+        android:paddingVertical="@dimen/n4_space_8">
+
+        <android.widget.Button android:id="@+id/chat_attach"
+            style="@style/ChatIcon" android:contentDescription="@string/chat_attach"
+            android:drawableStart="@drawable/messy_ic_attach" />
+
+        <EditText android:id="@+id/chat_message_input" style="@style/ChatField"
+            android:importantForAutofill="no"
+            android:layout_width="0dp" android:layout_weight="1"
+            android:layout_marginEnd="@dimen/n4_space_8"
+            android:hint="@string/chat_message_input_hint"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLines="@integer/chat_composer_lines"
+            android:maxLength="4000" android:imeOptions="actionSend|flagNoExtractUi" />
+
+        <FrameLayout android:layout_width="@dimen/n4_space_48"
+            android:layout_height="@dimen/n4_space_48">
+            <android.widget.Button android:id="@+id/chat_voice_record"
+                style="@style/ChatIcon" android:contentDescription="@string/chat_voice_record"
+                android:background="@drawable/chat_action_circle"
+                android:drawableStart="@drawable/n4_ic_mic"
+                android:drawableTint="@color/messy_on_primary"
+                android:visibility="gone" />
+            <android.widget.Button android:id="@+id/chat_send" style="@style/ChatIcon"
+                android:background="@drawable/chat_action_circle"
+                android:contentDescription="@string/chat_send"
+                android:drawableStart="@drawable/messy_ic_send"
+                android:drawableTint="@color/messy_on_primary" />
+        </FrameLayout>
     </LinearLayout>
-</LinearLayout>
+</RelativeLayout>

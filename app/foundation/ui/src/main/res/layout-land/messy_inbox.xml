@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="horizontal"
@@ -9,15 +8,15 @@
 
     <LinearLayout
         android:id="@+id/master"
-        android:layout_width="@dimen/messy_sidebar"
+        android:layout_width="0dp"
+        android:layout_weight="4"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
         <FrameLayout
             android:id="@+id/listHost"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_height="match_parent" />
 
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/destinations"
@@ -33,19 +32,18 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:layout_weight="1"
+        android:layout_weight="6"
         android:gravity="center"
         android:padding="@dimen/n4_space_24"
-        android:background="@color/messy_surface">
+        android:background="@color/messy_background">
 
         <ImageView
             android:layout_width="@dimen/messy_logo_size"
             android:layout_height="@dimen/messy_logo_size"
             android:background="@drawable/messy_logo_background"
-            android:scaleType="center"
+            android:scaleType="fitCenter"
             android:importantForAccessibility="no"
-            app:srcCompat="@drawable/messy_ic_chat"
-            app:tint="@color/messy_on_primary" />
+            android:src="@drawable/messy_logo_mark" />
 
         <TextView
             android:layout_width="match_parent"

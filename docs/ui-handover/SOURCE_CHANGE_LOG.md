@@ -1,3 +1,13 @@
+# Thay đổi trong bản Android hiện tại
+
+Xem [danh sách so sánh tệp](ANDROID_CHANGES.md) với gói nguồn feat-ui-redesign được cung cấp. Mã nền tảng cùng các dịch vụ máy chủ được giữ nguyên. Các thay đổi tập trung vào giao diện, vòng đời, khôi phục nháp và kiểm thử Android. Không có thao tác commit, push hay merge.
+
+---
+
+## Hồ sơ trước khi cập nhật giao diện
+
+> Nội dung bên dưới được giữ để tra cứu lịch sử. Kết quả và thứ tự ưu tiên mới nằm ở đầu tài liệu.
+
 # Thay đổi so với 92e2cab
 
 Git không lưu ranh giới giữa các phiên chưa commit. Phân loại dưới đây dựa trên working tree và log. Khi nhận lại có 25 file app sửa và 50 file app mới. Diff app bỏ CR cuối dòng có 654 dòng thêm và 146 dòng bỏ ở file đã theo dõi sau sửa. Hai file IDE ngoài phạm vi được giữ nguyên.

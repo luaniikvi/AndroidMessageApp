@@ -1,3 +1,18 @@
+# Messy · Ứng dụng Android
+
+1. Trong Android Studio, chọn **File → Open** và mở thư mục chứa đồng thời `settings.gradle.kts`, `gradlew.bat` và `app`. Khi giải nén gói bàn giao, đây là thư mục `Messy`. Nếu có hai thư mục trùng tên lồng nhau, hãy chọn thư mục bên trong.
+2. Dùng Gradle Wrapper của dự án, JDK 25 (có thể dùng JBR 25 đi kèm Android Studio), Android SDK Platform 37 và Build Tools 36.0.0. Mức mã nguồn Java là 11. Đợi Gradle Sync kết thúc.
+3. Khi Android Studio hiển thị **AndroidMessageApp**, chọn cấu hình **app**, thiết bị Android 11 trở lên và nhấn **Shift + F10**. Ứng dụng dùng địa chỉ API đã cấu hình trong `gradle.properties`.
+
+Có thể kiểm tra trực tiếp từ Terminal của Android Studio tại thư mục này.
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat build --max-workers=2
+```
+
+APK thử nghiệm nằm tại `app/build/outputs/apk/debug/app-debug.apk`. Xem [hướng dẫn cấu hình và kiểm thử](docs/ui-handover/BUILD_AND_TEST_GUIDE.md) khi cần chạy trên máy khác.
+
 # AndroidMessageApp — Backend
 
 ## Chạy server

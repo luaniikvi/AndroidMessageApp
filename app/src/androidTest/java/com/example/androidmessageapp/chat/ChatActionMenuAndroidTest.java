@@ -101,7 +101,9 @@ public class ChatActionMenuAndroidTest {
             main(() -> {
                 assertEquals(1, attempts.size());
                 TextView status = (TextView) surface[0].view().findViewById(R.id.chat_status);
-                assertEquals(surface[0].view().getContext().getString(R.string.chat_session_ended),
+                // An action-level denial is not a revocation of membership.
+                assertTrue(demo.conversation.snapshot().active);
+                assertEquals(surface[0].view().getContext().getString(R.string.chat_action_denied),
                         status.getText().toString());
                 assertFalse("Non-retryable click must do nothing", status.performClick());
                 model[0].retryAction();
@@ -181,6 +183,7 @@ public class ChatActionMenuAndroidTest {
                 assertEquals(surface[0].view().getContext().getString(R.string.chat_action_retry),
                         status.getText().toString());
                 assertEquals(View.VISIBLE, status.getVisibility());
+                assertEquals(View.VISIBLE, surface[0].view().findViewById(R.id.chat_sync_status).getVisibility());
                 assertTrue("Status click must trigger retry", status.performClick());
             });
             main(() -> {

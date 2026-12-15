@@ -1,16 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginVertical="@dimen/n4_space_4"
-    android:paddingHorizontal="@dimen/n4_space_8"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
-    <TextView android:id="@+id/chat_message_text" style="@style/Messy.Text.Body" android:layout_width="0dp"
-        android:layout_height="wrap_content" android:layout_weight="1"
-        android:background="@drawable/messy_bubble_received" android:paddingHorizontal="@dimen/n4_space_12" android:paddingVertical="@dimen/n4_space_8"
-        android:textIsSelectable="true" />
-    <Button android:id="@+id/chat_message_retry" android:layout_width="wrap_content"
-        android:layout_height="wrap_content" android:text="@string/chat_retry"
+    android:paddingHorizontal="@dimen/n4_space_12"
+    android:paddingVertical="@dimen/n4_space_4"
+    android:gravity="start"
+    android:orientation="vertical">
+
+    <com.example.androidmessageapp.chat.view.ChatBubbleLayout
+        android:id="@+id/chat_message_bubble"
+        style="@style/Messy.Bubble"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/chat_message_author"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Messy.Text.Small"
+            android:textColor="@color/messy_ink"
+            android:visibility="gone"
+            tools:text="An"
+            tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/chat_message_quote"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="@dimen/n4_space_4"
+            android:background="@drawable/chat_quote"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:paddingHorizontal="@dimen/n4_space_8"
+            android:paddingVertical="@dimen/n4_space_4"
+            android:textAppearance="@style/Messy.Text.Note"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/chat_message_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Messy.Text.Body"
+            android:textColor="@color/messy_text"
+            android:textColorLink="@color/messy_ink"
+            tools:text="Chiều nay mình họp lúc mấy giờ?" />
+
+        <TextView
+            android:id="@+id/chat_message_meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="@dimen/n4_space_4"
+            android:textAppearance="@style/Messy.Text.Small"
+            tools:text="14:26" />
+
+        <TextView
+            android:id="@+id/chat_message_reactions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/n4_space_4"
+            android:textAppearance="@style/Messy.Text.Note"
+            android:visibility="gone" />
+    </com.example.androidmessageapp.chat.view.ChatBubbleLayout>
+
+    <android.widget.Button
+        android:id="@+id/chat_message_retry"
+        style="@style/ChatAction"
+        android:text="@string/chat_retry"
+        android:textColor="@color/messy_danger"
+        android:tooltipText="@string/chat_discard_hint"
         android:visibility="gone" />
 </LinearLayout>

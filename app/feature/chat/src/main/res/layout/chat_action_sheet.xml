@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:paddingHorizontal="@dimen/n4_space_12"
+    android:paddingBottom="@dimen/n4_space_16">
+
+    <LinearLayout
+        android:id="@+id/chat_sheet_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="@dimen/n4_space_32"
+            android:layout_height="@dimen/n4_space_4"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginVertical="@dimen/n4_space_12"
+            android:background="@color/messy_outline" />
+
+        <TextView
+            android:id="@+id/chat_sheet_preview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/chat_quote"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:padding="@dimen/n4_space_12"
+            android:textAppearance="@style/Messy.Text.Note"
+            android:textIsSelectable="true"
+            android:visibility="gone" />
+
+        <HorizontalScrollView
+            android:id="@+id/chat_reaction_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/n4_space_8"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/chat_sheet_reactions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/chat_react"
+                android:gravity="center"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer name="chat_composer_lines">4</integer>
+
+    <style name="ChatIcon" parent="">
+        <item name="android:layout_width">@dimen/n4_space_48</item>
+        <item name="android:layout_height">@dimen/n4_space_48</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:padding">@dimen/n4_space_12</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:drawableTint">@color/messy_ink</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="ChatAction" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/n4_space_48</item>
+        <item name="android:minWidth">@dimen/n4_space_48</item>
+        <item name="android:textAppearance">@style/Messy.Text.Note</item>
+        <item name="android:textColor">@color/messy_ink</item>
+        <item name="android:paddingHorizontal">@dimen/n4_space_12</item>
+        <item name="android:paddingVertical">@dimen/n4_space_4</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="ChatStatus" parent="">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/n4_space_48</item>
+        <item name="android:paddingVertical">@dimen/n4_space_4</item>
+        <item name="android:paddingHorizontal">@dimen/n4_space_16</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+        <item name="android:textAppearance">@style/Messy.Text.Note</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <style name="ChatField" parent="">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/n4_space_48</item>
+        <item name="android:paddingHorizontal">@dimen/n4_space_16</item>
+        <item name="android:paddingVertical">@dimen/n4_space_8</item>
+        <item name="android:textAppearance">@style/Messy.Text.Body</item>
+        <item name="android:textColor">@color/messy_text</item>
+        <item name="android:textColorHint">@color/messy_sub</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:background">@drawable/chat_field</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:saveEnabled">false</item>
+    </style>
+</resources>

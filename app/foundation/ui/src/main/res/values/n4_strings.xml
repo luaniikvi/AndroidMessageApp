@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="n4_conversations">Trò chuyện</string>
   <string name="n4_search">Tìm cuộc trò chuyện</string>
@@ -79,7 +79,6 @@
   <string name="n4_active">Đang trong cuộc gọi</string>
   <string name="n4_ended">Cuộc gọi đã kết thúc</string>
   <string name="n4_call_taken">Cuộc gọi đang được điều khiển trên thiết bị khác</string>
-  <string name="n4_permission">Cần quyền micro để gọi thoại, thêm quyền camera để gọi video.</string>
   <string name="n4_grant_permission">Tiếp tục và cấp quyền</string>
   <string name="n4_call_start">Bắt đầu cuộc gọi</string>
   <string name="n4_call_back">Gọi lại</string>

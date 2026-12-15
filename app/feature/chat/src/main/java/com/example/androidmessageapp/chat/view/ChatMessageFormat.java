@@ -15,6 +15,12 @@ public final class ChatMessageFormat {
 
     private ChatMessageFormat() { }
 
+    /** Match the repository's Unicode whitespace check before enabling the send action. */
+    static boolean hasContent(CharSequence value) {
+        return value != null && value.codePoints().anyMatch(c ->
+                !Character.isWhitespace(c) && !Character.isSpaceChar(c));
+    }
+
     public static boolean isMine(String senderId, String selfUserId) {
         return senderId != null && senderId.equals(selfUserId);
     }

@@ -169,6 +169,8 @@ public final class ChatRepository implements AutoCloseable {
         private final Set<RequestSlot<?>> requests = new LinkedHashSet<>();
         private final List<Observation> observations = new ArrayList<>();
         private String draft = "";
+        // An empty composer can mean the user cleared or sent a message while restore was pending.
+        private boolean draftEdited;
         private boolean valid = true;
         private boolean historyLoaded;
         private String olderCursor;
@@ -232,7 +234,7 @@ public final class ChatRepository implements AutoCloseable {
                     }
                     if (!recovered.isEmpty()) ledger.merge(recovered);
                 }
-                if (draft.isEmpty() && !value.draft.isEmpty()) draft = value.draft;
+                if (!draftEdited && draft.isEmpty() && !value.draft.isEmpty()) draft = value.draft;
                 for (com.example.androidmessageapp.chat.data.offline.OfflineChatStore.Command command
                         : value.pending) {
                     if (outbox.containsKey(command.clientMessageId)
@@ -339,6 +341,7 @@ public final class ChatRepository implements AutoCloseable {
             synchronized (ChatRepository.this) {
                 requireActive();
                 draft = ChatValues.text(text, 4000, false);
+                draftEdited = true;
                 if (draft == null) {
                     draft = "";
                 }
@@ -406,6 +409,7 @@ public final class ChatRepository implements AutoCloseable {
                 SendTextRequest request = new SendTextRequest(UUID.randomUUID().toString(), text,
                         replyToMessageId);
                 Outgoing outgoing = new Outgoing(request);
+                draftEdited = true;
                 outbox.put(request.clientMessageId, outgoing);
                 final boolean clearDraft = draft.equals(text);
                 // Keep the draft visible until the send is durably accepted; a storage failure

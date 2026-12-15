@@ -1,3 +1,17 @@
+# Điểm tiếp tục · Messy Android
+
+Dùng bản hiện tại trong thư mục chứa settings.gradle.kts. Đọc [kết quả mới nhất](TEST_RESULTS.md) và [ma trận Android](QA_MATRIX.md). Các nhận xét về thiếu tài nguyên và chưa chạy ca A → B → A trong hồ sơ cũ đã được xử lý.
+
+Khi sửa chat, kiểm tra DeviceChatActivity, ChatSurface, ConversationPane, ProductionChatNavigation và ChatRepository.Conversation. Chạy lại DeviceChatHostAndroidTest, ProductionNavigationAndroidTest, ChatWindowAndroidTest và ChatOfflinePersistenceTest. Đặc biệt giữ điều kiện chỉ cập nhật tên khi instance của phòng và phiên đăng nhập vẫn còn hiệu lực.
+
+Dùng ứng dụng kiểm thử ChatHostTestRunner cho các ca ngoại tuyến. Nếu cần xác nhận kết nối với máy chủ, dùng cấu hình chạy bình thường và tài khoản kiểm thử riêng.
+
+---
+
+## Hồ sơ trước khi cập nhật giao diện
+
+> Nội dung bên dưới được giữ để tra cứu lịch sử. Kết quả và thứ tự ưu tiên mới nằm ở đầu tài liệu.
+
 # Điểm tiếp tục · 14/12/2026
 
 Nhánh feat/ui-redesign, nền 92e2cab. Dừng phát triển giữa 3D, còn nợ 3C. Trước audit, messy-final.log báo BOM ở ChatMessageAdapter.java. Khi kiểm kê, BOM Java đã hết, vẫn thiếu 4 symbol. Đã sửa riêng namespace R cho drawable và color. Bản hiện tại build được.

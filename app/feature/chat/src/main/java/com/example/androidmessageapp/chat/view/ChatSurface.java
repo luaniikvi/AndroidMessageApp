@@ -1,6 +1,8 @@
 package com.example.androidmessageapp.chat.view;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
+import android.view.inputmethod.InputMethodManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -62,12 +64,22 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private final EditText messageInput, searchInput;
     private final TextView status, replyLabel;
     private final Button send, refresh, search, group, picker, audio, video;
+    private final View tools, latest;
+    private final TextView empty;
+    private boolean applyingDraft;
+    private boolean compact;
+    private boolean syncNotice;
+    private ChatActionSheet actionSheet;
+    private String displayedQuery = "";
+    private String historyAnchor;
+    private int historyOffset;
     private final LinearLayoutManager layoutManager;
     private final ChatNavigation navigation;
     private final ChatFeatureApi features;
     private final Button attach, cancelTransfer;
     private final Button pinsButton;
     private final TextView pinStatus;
+    private final TextView syncStatus;
     private final RecyclerView pinsList;
     private final ChatMessageAdapter pinsAdapter;
     private final Button voiceRecord, voiceStop, voiceCancel, voicePlay;
@@ -104,9 +116,13 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         this.features = features;
         root = LayoutInflater.from(context).inflate(R.layout.chat_surface, null, false);
         list = root.findViewById(R.id.chat_messages);
+        latest = root.findViewById(R.id.chat_latest);
+        empty = root.findViewById(R.id.chat_empty);
+        tools = root.findViewById(R.id.chat_tools);
         messageInput = root.findViewById(R.id.chat_message_input);
         searchInput = root.findViewById(R.id.chat_search_input);
         status = root.findViewById(R.id.chat_status);
+        syncStatus = root.findViewById(R.id.chat_sync_status);
         replyLabel = root.findViewById(R.id.chat_reply_label);
         send = root.findViewById(R.id.chat_send);
         refresh = root.findViewById(R.id.chat_refresh);
@@ -161,14 +177,16 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         layoutManager.setStackFromEnd(true);
         list.setSaveEnabled(false);
         list.setLayoutManager(layoutManager);
+        list.setItemAnimator(null);
         list.setAdapter(adapter);
         adapter.setSelfUserId(model.conversationScope().userId);
         pinsButton.setOnClickListener(ignored -> {
             if (closed) return;
-            boolean showing = pinsList.getVisibility() == View.VISIBLE;
-            if (showing) {
-                pinsList.setVisibility(View.GONE); pinStatus.setVisibility(View.GONE);
+            if (!model.snapshot().active) return;
+            if (pinsList.getVisibility() == View.VISIBLE) {
+                hidePins();
             } else {
+                hideKeyboard(searchInput);
                 model.pins();
                 renderPins(model.snapshot());
             }
@@ -184,9 +202,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             }
             @Override public void select(ChatMessage message) {
                 if (closed || message.recalled) return;
-                replyToMessageId = message.id;
-                replyLabel.setText(R.string.chat_replying_to);
-                replyLabel.setVisibility(View.VISIBLE);
+                beginReply(message);
             }
             @Override public void copy(ChatMessage message) { copyMessage(message); }
             @Override public void messageMenu(View anchor, ChatMessage message) {
@@ -202,6 +218,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                     if (!state.searchQuery.isEmpty()) model.moreSearch();
                     else model.older();
                 }
+                updateLatest();
                 publishVisibleRows();
             }
         });
@@ -221,10 +238,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             }
             @Override public void select(ChatMessage message) {
                 if (closed || message.recalled) return;
-                replyToMessageId = message.id;
-                replyLabel.setText(R.string.chat_replying_to);
-                replyLabel.setVisibility(View.VISIBLE);
-                messageInput.requestFocus();
+                beginReply(message);
             }
             @Override public void copy(ChatMessage message) { copyMessage(message); }
             @Override public void messageMenu(View anchor, ChatMessage message) {
@@ -234,6 +248,33 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     }
 
     public View view() { return root; }
+
+    /** Present metadata only after the host has resolved the active conversation. */
+    public void showDetails(String title, boolean direct, Runnable details, Runnable createPoll) {
+        if (closed || !model.snapshot().active) return;
+        TextView heading = root.findViewById(R.id.chat_title);
+        heading.setText(title);
+        heading.setOnClickListener(v -> {
+            if (!closed && model.snapshot().active) details.run();
+        });
+        group.setText(direct ? R.string.chat_profile : R.string.chat_group);
+        group.setOnClickListener(v -> heading.performClick());
+        audio.setVisibility(direct ? View.VISIBLE : View.GONE);
+        video.setVisibility(direct ? View.VISIBLE : View.GONE);
+        Button poll = root.findViewById(R.id.chat_create_poll);
+        poll.setVisibility(direct ? View.GONE : View.VISIBLE);
+        poll.setOnClickListener(v -> {
+            if (!closed && model.snapshot().active && !direct) createPoll.run();
+        });
+        adapter.setParticipants(direct, Collections.emptyMap());
+        pinsAdapter.setParticipants(direct, Collections.emptyMap());
+    }
+
+    public void showGroupMembers(java.util.Map<String, String> names) {
+        if (closed || !model.snapshot().active) return;
+        adapter.setParticipants(false, names);
+        pinsAdapter.setParticipants(false, names);
+    }
 
     void bind(LifecycleOwner lifecycleOwner) {
         if (owner != null) throw new IllegalStateException("Chat surface already bound");
@@ -250,6 +291,41 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     }
 
     private void bindActions() {
+        View back = root.findViewById(R.id.chat_back);
+        if (context instanceof ComponentActivity) {
+            back.setOnClickListener(v -> {
+                if (closed) return;
+                if (tools.getVisibility() == View.VISIBLE) setToolsVisible(false);
+                else ((ComponentActivity) context).getOnBackPressedDispatcher().onBackPressed();
+            });
+        } else {
+            back.setVisibility(View.GONE);
+        }
+        root.findViewById(R.id.chat_more).setOnClickListener(v -> {
+            if (!closed && model.snapshot().active) setToolsVisible(tools.getVisibility() != View.VISIBLE);
+        });
+        root.findViewById(R.id.chat_close_tools).setOnClickListener(v -> setToolsVisible(false));
+        pinStatus.setOnClickListener(v -> {
+            if (!closed && model.snapshot().active && model.snapshot().pinsFailure != null) model.pins();
+        });
+        latest.setOnClickListener(v -> {
+            if (!closed && adapter.getItemCount() > 0) list.scrollToPosition(adapter.getItemCount() - 1);
+        });
+        // Keep the composer reachable on short, resized landscape windows with the IME open.
+        root.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (closed || b == t) return;
+            boolean shortWindow = b - t < 248 * v.getResources().getDisplayMetrics().density;
+            if (compact != shortWindow) {
+                compact = shortWindow;
+                replyLabel.setMaxLines(compact ? 1 : 2);
+                messageInput.setMaxLines(compact ? 1 : v.getResources().getInteger(R.integer.chat_composer_lines));
+                updateSyncVisibility();
+            }
+            boolean searching = tools.getVisibility() == View.VISIBLE && searchInput.hasFocus();
+            root.findViewById(R.id.chat_header).setVisibility(shortWindow ? View.GONE : View.VISIBLE);
+            root.findViewById(R.id.chat_commands).setVisibility(shortWindow ? View.GONE : View.VISIBLE);
+            root.findViewById(R.id.chat_composer).setVisibility(shortWindow && searching ? View.GONE : View.VISIBLE);
+        });
         send.setOnClickListener(ignored -> send());
         messageInput.setOnEditorActionListener((view, action, event) -> {
             if (action == EditorInfo.IME_ACTION_SEND) { send(); return true; }
@@ -258,10 +334,11 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         messageInput.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (!closed) {
-                    model.draft(s.toString());
-                    session.typing(s != null && s.toString().trim().length() > 0);
-                }
+                if (closed || applyingDraft) return;
+                model.draft(s.toString());
+                boolean hasText = ChatMessageFormat.hasContent(s);
+                session.typing(hasText);
+                updateComposer(true);
             }
             @Override public void afterTextChanged(android.text.Editable s) { }
         });
@@ -278,7 +355,17 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                 model.older();
             }
         });
-        search.setOnClickListener(ignored -> model.search(searchInput.getText().toString()));
+        search.setOnClickListener(ignored -> {
+            if (closed || !model.snapshot().active) return;
+            hidePins();
+            hideKeyboard(searchInput);
+            model.search(searchInput.getText().toString().trim());
+        });
+        searchInput.setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_SEARCH) return false;
+            search.performClick();
+            return true;
+        });
         group.setOnClickListener(ignored -> {
             if (!closed && navigation != null) navigation.openGroup(conversationId);
         });
@@ -290,10 +377,84 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         });
         picker.setOnClickListener(ignored -> pickConversation());
         attach.setOnClickListener(ignored -> pickAttachment());
-        replyLabel.setOnClickListener(ignored -> {
-            replyToMessageId = null;
-            replyLabel.setText(""); replyLabel.setVisibility(View.GONE);
+        replyLabel.setOnClickListener(ignored -> clearReply());
+    }
+
+    private void setToolsVisible(boolean visible) {
+        if (closed) return;
+        tools.setVisibility(visible ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.chat_more).setSelected(visible);
+        if (visible) {
+            hideKeyboard(messageInput);
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                tools.setAlpha(0f);
+                tools.animate().alpha(1f).setDuration(150L).start();
+            }
+        } else {
+            tools.animate().cancel();
+            tools.setAlpha(1f);
+            hidePins();
+            hideKeyboard(searchInput);
+            searchInput.clearFocus();
+            searchInput.setText("");
+            root.findViewById(R.id.chat_composer).setVisibility(View.VISIBLE);
+            if (model.snapshot().active && !model.snapshot().searchQuery.isEmpty()) model.search("");
+        }
+    }
+
+    private void hideKeyboard(EditText input) {
+        if (!input.isAttachedToWindow() || !input.hasFocus()) return;
+        InputMethodManager ime = context.getSystemService(InputMethodManager.class);
+        if (ime != null) ime.hideSoftInputFromWindow(input.getWindowToken(), 0);
+    }
+
+    private void hidePins() {
+        pinsList.setVisibility(View.GONE);
+        pinStatus.setVisibility(View.GONE);
+        pinsButton.setText(R.string.chat_pins);
+        list.setVisibility(View.VISIBLE);
+        ChatSnapshot state = model.snapshot();
+        boolean noMessages = state.searchQuery.isEmpty()
+                ? state.messages.isEmpty() && state.historyLoaded && state.historyFailure == null
+                : state.searchResults.isEmpty() && state.searchLoaded && state.searchFailure == null;
+        empty.setVisibility(noMessages ? View.VISIBLE : View.GONE);
+        updateLatest();
+        publishVisibleRows();
+    }
+
+    private void beginReply(ChatMessage message) {
+        if (closed || message.recalled || !model.snapshot().active) return;
+        if (tools.getVisibility() == View.VISIBLE) setToolsVisible(false);
+        replyToMessageId = ChatActions.reply(message);
+        String preview = ChatMessageFormat.preview(message.text);
+        if (preview.isEmpty()) preview = context.getString(message.type == ChatMessage.Type.POLL
+                ? R.string.chat_message_reply_poll : message.type == ChatMessage.Type.FILE
+                ? R.string.chat_message_reply_file : R.string.chat_message_reply_message);
+        String label = context.getString(R.string.chat_reply_preview, preview);
+        replyLabel.setText(label);
+        replyLabel.setContentDescription(context.getString(R.string.chat_reply_accessibility, label));
+        replyLabel.setVisibility(View.VISIBLE);
+        updateSyncVisibility();
+        messageInput.requestFocus();
+        messageInput.post(() -> {
+            if (closed || !messageInput.hasFocus() || replyToMessageId == null) return;
+            InputMethodManager ime = context.getSystemService(InputMethodManager.class);
+            if (ime != null) ime.showSoftInput(messageInput, InputMethodManager.SHOW_IMPLICIT);
         });
+    }
+
+    private void clearReply() {
+        replyToMessageId = null;
+        replyLabel.setText("");
+        replyLabel.setContentDescription(null);
+        replyLabel.setVisibility(View.GONE);
+        updateSyncVisibility();
+    }
+
+    private void updateLatest() {
+        boolean show = displayedQuery.isEmpty() && list.getVisibility() == View.VISIBLE
+                && adapter.getItemCount() > 0 && list.canScrollVertically(1);
+        latest.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     private void onVoiceRecord() {
@@ -355,7 +516,10 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         VoiceRecorder value = recorder;
         recorder = null;
         setRecordingControls(false);
-        if (value != null) value.cancel();
+        if (value != null) {
+            value.cancel();
+            voiceStatus.setVisibility(View.GONE);
+        }
     }
 
     private void uploadVoice(File file) {
@@ -391,6 +555,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                         voiceTransfer = null;
                         file.delete();
                         if (closed || !model.snapshot().active) return;
+                        setRecordingControls(false);
+                        if (reply != null && reply.equals(replyToMessageId)) clearReply();
                         model.sendFile(features, java.util.Collections.singletonList(metadata.id),
                                 null, reply);
                         voiceStatus.setVisibility(View.GONE);
@@ -402,6 +568,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                         voiceBusy = false;
                         voiceTransfer = null;
                         file.delete();
+                        if (closed || !model.snapshot().active) return;
+                        setRecordingControls(false);
                         showVoiceNotice(R.string.chat_voice_failed);
                     });
                 }
@@ -410,6 +578,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         } catch (RuntimeException failure) {
             voiceBusy = false;
             voiceTransfer = null;
+            setRecordingControls(false);
             file.delete();
             showVoiceNotice(R.string.chat_voice_failed);
         }
@@ -417,10 +586,29 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
 
     private void setRecordingControls(boolean recording) {
         boolean available = features != null && model.snapshot().active;
-        voiceRecord.setVisibility(recording || !available ? View.GONE : View.VISIBLE);
+        updateComposer(false);
         voiceStop.setVisibility(recording ? View.VISIBLE : View.GONE);
         voiceCancel.setVisibility(recording ? View.VISIBLE : View.GONE);
         voiceRecord.setEnabled(available && !voiceBusy);
+    }
+
+    private void updateComposer(boolean animated) {
+        boolean active = !closed && messageInput.isEnabled() && model.snapshot().active;
+        boolean filled = ChatMessageFormat.hasContent(messageInput.getText());
+        boolean showMic = active && features != null && recorder == null && !filled;
+        boolean changed = (voiceRecord.getVisibility() == View.VISIBLE) != showMic;
+        voiceRecord.setVisibility(showMic ? View.VISIBLE : View.GONE);
+        send.setVisibility(showMic ? View.GONE : View.VISIBLE);
+        send.setEnabled(active && filled && recorder == null);
+        if (changed) {
+            View action = showMic ? voiceRecord : send;
+            action.animate().cancel();
+            action.setAlpha(1f);
+            if (animated && ValueAnimator.areAnimatorsEnabled()) {
+                action.setAlpha(0.25f);
+                action.animate().alpha(1f).setDuration(120L).start();
+            }
+        }
     }
 
     private void setPlaybackVisible(boolean visible) {
@@ -549,13 +737,15 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         focusRequest = null;
     }
     private void send() {
-        if (closed) return;
+        if (closed || !model.snapshot().active || recorder != null) return;
         String text = messageInput.getText().toString();
-        if (text.trim().isEmpty()) return;
-        model.send(text, replyToMessageId);
+        if (!ChatMessageFormat.hasContent(text)) return;
+        if (tools.getVisibility() == View.VISIBLE) setToolsVisible(false);
+        String key = model.sendFromComposer(text, replyToMessageId);
+        if (key == null) return;
+        if (!list.canScrollVertically(1)) adapter.animateSend(key);
         session.typing(false);
-        replyToMessageId = null;
-        replyLabel.setText(""); replyLabel.setVisibility(View.GONE);
+        clearReply();
         messageInput.setText("");
     }
 
@@ -581,9 +771,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
      * empty and failure states so a pin outside the loaded window is still reachable. */
     private void renderPins(ChatSnapshot state) {
         if (closed) return;
-        if (!state.pinsLoaded && !state.loadingPins && state.pinsFailure == null
-                && (state.pins.isEmpty())) {
-            pinsList.setVisibility(View.GONE); pinStatus.setVisibility(View.GONE);
+        if (!state.pinsLoaded && !state.loadingPins && state.pinsFailure == null && state.pins.isEmpty()) {
+            hidePins();
             return;
         }
         List<MessageRow> rows = new ArrayList<>();
@@ -599,12 +788,21 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             pinStatus.setVisibility(View.GONE);
         }
         pinsList.setVisibility(View.VISIBLE);
+        pinsButton.setText(R.string.chat_close_pins);
+        list.setVisibility(View.INVISIBLE);
+        empty.setVisibility(View.GONE);
+        latest.setVisibility(View.GONE);
+        publishVisibleRows();
     }
 
     private void render(ChatSnapshot state) {
         if (closed) return;
         if (!state.active) {
+            dismissActions();
             status.setText(R.string.chat_session_ended);
+            syncNotice = false;
+            syncStatus.setVisibility(View.GONE);
+            syncStatus.setOnClickListener(null);
             status.setVisibility(View.VISIBLE);
             send.setEnabled(false); messageInput.setEnabled(false); search.setEnabled(false);
             refresh.setEnabled(false); group.setEnabled(false); picker.setEnabled(false);
@@ -617,8 +815,19 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             activePickerId = null;
             pickerRequest[0].close(); pickerRequest[0] = Subscription.NONE;
             // Revocation/logout must remove the old account's rows and draft from the View.
-            messageInput.setText(""); searchInput.setText(""); replyLabel.setText("");
-            replyLabel.setVisibility(View.GONE); replyToMessageId = null;
+            applyingDraft = true;
+            messageInput.setText("");
+            applyingDraft = false;
+            searchInput.setText("");
+            clearReply();
+            empty.setVisibility(View.GONE);
+            latest.setVisibility(View.GONE);
+            tools.setVisibility(View.GONE);
+            status.setOnClickListener(null);
+            cancelTransfer.setVisibility(View.GONE);
+            pinsButton.setEnabled(false);
+            root.<TextView>findViewById(R.id.chat_title).setText(R.string.chat_title);
+            updateComposer(false);
             firstRender = true;
             adapter.submitList(Collections.emptyList());
             pinsList.setVisibility(View.GONE); pinStatus.setVisibility(View.GONE);
@@ -626,35 +835,61 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             session.stop();
             return;
         }
-        messageInput.setEnabled(true); send.setEnabled(true); search.setEnabled(true);
+        messageInput.setEnabled(true); search.setEnabled(true); pinsButton.setEnabled(true);
         group.setEnabled(true); picker.setEnabled(true); audio.setEnabled(true); video.setEnabled(true);
         attach.setEnabled(features != null && navigation != null);
+        if (!messageInput.getText().toString().equals(state.draft)) {
+            applyingDraft = true;
+            messageInput.setText(state.draft);
+            messageInput.setSelection(messageInput.length());
+            applyingDraft = false;
+        }
         setRecordingControls(recorder != null);
-        if (!messageInput.getText().toString().equals(state.draft)) messageInput.setText(state.draft);
-        if (!messageInput.hasFocus()) messageInput.setSelection(messageInput.length());
+        if (firstRender && !state.searchQuery.isEmpty() && tools.getVisibility() != View.VISIBLE) {
+            tools.setVisibility(View.VISIBLE);
+            searchInput.setText(state.searchQuery);
+        }
         List<MessageRow> rows = state.searchQuery.isEmpty() ? state.messages : searchRows(state);
         int first = layoutManager.findFirstVisibleItemPosition();
-        int offset = 0;
-        String anchor = null;
         View firstView = layoutManager.findViewByPosition(first);
-        if (firstView != null && first >= 0 && first < adapter.getCurrentList().size()) {
-            anchor = adapter.getCurrentList().get(first).stableKey;
-            offset = firstView.getTop();
+        String anchor = firstView != null && first >= 0 && first < adapter.getItemCount()
+                ? adapter.getCurrentList().get(first).stableKey : null;
+        int offset = firstView == null ? 0 : firstView.getTop() - list.getPaddingTop();
+        boolean queryChanged = !displayedQuery.equals(state.searchQuery);
+        boolean searching = !state.searchQuery.isEmpty();
+        if (queryChanged && displayedQuery.isEmpty()) {
+            historyAnchor = anchor != null ? anchor : model.scrollAnchor;
+            historyOffset = anchor != null ? offset : model.scrollOffset;
         }
-        String preservedAnchor = anchor;
-        int preservedOffset = offset;
+        boolean wasAtEnd = !list.canScrollVertically(1);
+        int previousSize = adapter.getItemCount();
+        String previousLast = previousSize == 0 ? null : adapter.getCurrentList().get(previousSize - 1).stableKey;
+        boolean appended = !rows.isEmpty() && previousLast != null
+                && !rows.get(rows.size() - 1).stableKey.equals(previousLast);
+        boolean blank = rows.isEmpty() && (searching
+                ? state.searchLoaded && !state.searching && state.searchFailure == null
+                : state.historyLoaded && !state.loadingHistory && state.historyFailure == null);
+        empty.setText(searching ? R.string.chat_empty_search : R.string.chat_empty);
+        empty.setVisibility(blank && pinsList.getVisibility() != View.VISIBLE ? View.VISIBLE : View.GONE);
         adapter.submitList(rows, () -> {
             if (closed) return;
-            if (firstRender && !rows.isEmpty()) {
-                int position = model.scrollAnchor == null ? -1 : adapter.positionOf(model.scrollAnchor);
-                if (position >= 0) layoutManager.scrollToPositionWithOffset(position, model.scrollOffset);
+            displayedQuery = state.searchQuery;
+            if (searching && (queryChanged || previousSize == 0) && !rows.isEmpty()) {
+                list.scrollToPosition(0);
+            } else if (!searching && (queryChanged || firstRender) && !rows.isEmpty()) {
+                String key = queryChanged ? historyAnchor : model.scrollAnchor;
+                int position = key == null ? -1 : adapter.positionOf(key);
+                if (position >= 0) layoutManager.scrollToPositionWithOffset(position,
+                        queryChanged ? historyOffset : model.scrollOffset);
                 else list.scrollToPosition(rows.size() - 1);
-            }
-            else if (preservedAnchor != null) {
-                int position = adapter.positionOf(preservedAnchor);
-                if (position >= 0) layoutManager.scrollToPositionWithOffset(position, preservedOffset);
+            } else if (!searching && appended && wasAtEnd) {
+                list.scrollToPosition(rows.size() - 1);
+            } else if (anchor != null && (appended || rows.size() != previousSize)) {
+                int position = adapter.positionOf(anchor);
+                if (position >= 0) layoutManager.scrollToPositionWithOffset(position, offset);
             }
             if (!rows.isEmpty()) firstRender = false;
+            updateLatest();
             publishVisibleRows();
         });
         renderStatus(state);
@@ -673,19 +908,26 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         return rows;
     }
 
+    private void updateSyncVisibility() {
+        // Keep the retry action or quoted message accessible above a landscape IME.
+        boolean occupied = status.getVisibility() == View.VISIBLE || replyLabel.getVisibility() == View.VISIBLE;
+        syncStatus.setVisibility(syncNotice && !(compact && occupied) ? View.VISIBLE : View.GONE);
+    }
+
     private void renderStatus(ChatSnapshot state) {
         ChatViewModel.TransferState upload = model.transferState().getValue();
         cancelTransfer.setVisibility(state.active && upload != null ? View.VISIBLE : View.GONE);
         setPlaybackVisible(false);
         if (!state.active) return;
-        // Offline/subscribe failure outranks transfer notices: the room may be silently stale.
+        // Keep reconnect and command retry independent. They target different requests.
         com.example.androidmessageapp.chat.data.ChatFailure sync = session.syncFailure();
-        if (sync != null && upload == null) {
+        syncNotice = sync != null;
+        if (sync != null) {
             boolean retry = retryableSync(sync);
-            status.setText(retry ? R.string.chat_sync_failed_retry : R.string.chat_sync_failed);
-            status.setVisibility(View.VISIBLE);
-            status.setOnClickListener(retry ? ignored -> { if (!closed) session.retrySync(); } : null);
-            return;
+            syncStatus.setText(retry ? R.string.chat_sync_failed_retry : R.string.chat_sync_failed);
+            syncStatus.setOnClickListener(retry ? ignored -> { if (!closed) session.retrySync(); } : null);
+        } else {
+            syncStatus.setOnClickListener(null);
         }
         if (upload != null) {
             boolean retry = upload.failure != null
@@ -715,7 +957,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         } else if (model.actionFailure().getValue() != null) {
             ChatViewModel.ActionFailure action = model.actionFailure().getValue();
             boolean retry = action.failure.canRetryAt(java.time.Instant.now());
-            status.setText(retry ? R.string.chat_action_retry : R.string.chat_action_failed);
+            status.setText(retry ? R.string.chat_action_retry :
+                    "ACCESS_DENIED".equals(action.failure.code) ? R.string.chat_action_denied : R.string.chat_action_failed);
             status.setVisibility(View.VISIBLE);
             status.setOnClickListener(retry ? ignored -> model.retryAction() : null);
         } else if (transferNotice != null) {
@@ -724,7 +967,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             status.setOnClickListener(null);
         } else if (state.searchFailure != null
                 || state.searchQuery.isEmpty() && state.historyFailure != null) {
-            status.setOnClickListener(null);
+            status.setOnClickListener(v -> { if (!closed) refresh.performClick(); });
             status.setText(R.string.chat_load_failed);
             status.setVisibility(View.VISIBLE);
             refresh.setVisibility(View.VISIBLE);
@@ -737,14 +980,16 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             status.setOnClickListener(null);
             status.setText(""); status.setVisibility(View.GONE); refresh.setVisibility(View.VISIBLE);
         }
+        updateSyncVisibility();
         refresh.setText(state.searchFailure != null
                 || state.searchQuery.isEmpty() && state.historyFailure != null
                 ? R.string.chat_retry : R.string.chat_load_older);
         boolean searchCanContinue = !state.searchQuery.isEmpty()
                 && (!state.searchLoaded || state.searchCursor != null);
-        refresh.setVisibility(transferNotice != null ? View.GONE
-                : state.searchQuery.isEmpty() || state.searchFailure != null
-                || state.searching || searchCanContinue ? View.VISIBLE : View.GONE);
+        boolean canLoad = state.searchQuery.isEmpty()
+                ? state.historyFailure != null || state.olderCursor != null
+                : state.searchFailure != null || searchCanContinue;
+        refresh.setVisibility(transferNotice == null && canLoad ? View.VISIBLE : View.GONE);
         if (!state.searchQuery.isEmpty() && state.searchFailure == null) {
             refresh.setText(R.string.chat_load_more_search);
         }
@@ -754,6 +999,10 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private void publishVisibleRows() {
         if (closed || session == null) return;
         Collection<String> visibleIds = new ArrayList<>();
+        if (list.getVisibility() != View.VISIBLE) {
+            session.visibleMessages(visibleIds);
+            return;
+        }
         int first = layoutManager.findFirstVisibleItemPosition();
         int last = layoutManager.findLastVisibleItemPosition();
         List<MessageRow> rows = adapter.getCurrentList();
@@ -785,72 +1034,61 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     }
 
     private void showMessageMenu(View anchor, ChatMessage message) {
-        if (closed || message.recalled) return;
-        android.widget.PopupMenu menu = new android.widget.PopupMenu(context, anchor);
-        menu.getMenu().add(R.string.chat_reply).setOnMenuItemClickListener(item -> {
-            if (!closed) {
-                replyToMessageId = ChatActions.reply(message);
-                replyLabel.setText(R.string.chat_replying_to);
-                replyLabel.setVisibility(View.VISIBLE);
-                messageInput.requestFocus();
-            }
-            return true;
-        });
+        if (closed || message.recalled || !model.snapshot().active || !anchor.isAttachedToWindow()) return;
+        dismissActions();
+        ChatActionSheet sheet = new ChatActionSheet(context, message.text);
+        actionSheet = sheet;
+        sheet.action(context.getString(R.string.chat_reply), false, () -> beginReply(message));
         if (message.type == ChatMessage.Type.TEXT && message.text != null) {
-            menu.getMenu().add(R.string.chat_copy).setOnMenuItemClickListener(item -> {
-                copyMessage(message); return true;
-            });
+            sheet.action(context.getString(R.string.chat_copy), false, () -> copyMessage(message));
         }
         if (features != null) {
             for (ChatMessage.Attachment attachment : message.attachments) {
-                menu.getMenu().add(context.getString(R.string.chat_download, attachment.fileName))
-                        .setOnMenuItemClickListener(item -> {
-                            if (!closed) model.downloadAttachment(context.getApplicationContext().getCacheDir(),
-                                    attachment.id, features);
-                            return true;
-                        });
+                sheet.action(context.getString(R.string.chat_download, attachment.fileName), false, () -> {
+                    if (!closed && model.snapshot().active) {
+                        model.downloadAttachment(context.getApplicationContext().getCacheDir(),
+                                attachment.id, features);
+                    }
+                });
+            }
+            sheet.action(context.getString(message.pinned ? R.string.chat_unpin : R.string.chat_pin), false, () -> {
+                ChatActions.Kind kind = message.pinned ? ChatActions.Kind.UNPIN : ChatActions.Kind.PIN;
+                runAction(ChatActions.command(kind, message, null, null));
+            });
+            addReaction(sheet, message, "like", R.string.chat_reaction_like);
+            addReaction(sheet, message, "heart", R.string.chat_reaction_heart);
+            addReaction(sheet, message, "laugh", R.string.chat_reaction_laugh);
+            addReaction(sheet, message, "surprise", R.string.chat_reaction_surprise);
+            addReaction(sheet, message, "sad", R.string.chat_reaction_sad);
+            addReaction(sheet, message, "angry", R.string.chat_reaction_angry);
+            if (message.type != ChatMessage.Type.POLL && navigation != null) {
+                sheet.action(context.getString(R.string.chat_forward), false, () -> pickForwardTarget(message));
             }
             if (model.conversationScope().userId.equals(message.senderId)) {
-                menu.getMenu().add(R.string.chat_recall).setOnMenuItemClickListener(item -> {
-                    runAction(ChatActions.command(ChatActions.Kind.RECALL, message, null, null));
-                    return true;
-                });
-            }
-            menu.getMenu().add(message.pinned ? R.string.chat_unpin : R.string.chat_pin)
-                    .setOnMenuItemClickListener(item -> {
-                        ChatActions.Kind kind = message.pinned ? ChatActions.Kind.UNPIN : ChatActions.Kind.PIN;
-                        runAction(ChatActions.command(kind, message, null, null));
-                        return true;
-                    });
-            android.view.SubMenu reactions = menu.getMenu().addSubMenu(R.string.chat_react);
-            addReaction(reactions, message, "like", R.string.chat_reaction_like);
-            addReaction(reactions, message, "heart", R.string.chat_reaction_heart);
-            addReaction(reactions, message, "laugh", R.string.chat_reaction_laugh);
-            addReaction(reactions, message, "surprise", R.string.chat_reaction_surprise);
-            addReaction(reactions, message, "sad", R.string.chat_reaction_sad);
-            addReaction(reactions, message, "angry", R.string.chat_reaction_angry);
-            if (message.type != ChatMessage.Type.POLL) {
-                menu.getMenu().add(R.string.chat_forward).setOnMenuItemClickListener(item -> {
-                    pickForwardTarget(message); return true;
-                });
+                sheet.action(context.getString(R.string.chat_recall), true,
+                        () -> runAction(ChatActions.command(ChatActions.Kind.RECALL, message, null, null)));
             }
         }
-        menu.show();
+        sheet.show(() -> { if (actionSheet == sheet) actionSheet = null; });
     }
 
-    private void addReaction(android.view.SubMenu menu, ChatMessage message, String emoji, int label) {
+    private void dismissActions() {
+        if (actionSheet != null) actionSheet.dismiss();
+        actionSheet = null;
+    }
+
+    private void addReaction(ChatActionSheet sheet, ChatMessage message, String emoji, int label) {
         boolean mine = false;
         for (ChatMessage.ReactionCount reaction : message.reactions) {
             if (emoji.equals(reaction.emoji)) mine = reaction.mine;
         }
-        final ChatActions.Kind kind = mine ? ChatActions.Kind.UNREACT : ChatActions.Kind.REACT;
-        menu.add(label).setOnMenuItemClickListener(item -> {
-            runAction(ChatActions.command(kind, message, null, emoji)); return true;
-        });
+        ChatActions.Kind kind = mine ? ChatActions.Kind.UNREACT : ChatActions.Kind.REACT;
+        sheet.reaction(emoji, label, mine,
+                () -> runAction(ChatActions.command(kind, message, null, emoji)));
     }
 
     private void runAction(ChatActions.Command command) {
-        if (closed || features == null) return;
+        if (closed || features == null || !model.snapshot().active) return;
         model.performAction(features, command);
     }
 
@@ -920,12 +1158,16 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (closed) return;
         int first = layoutManager.findFirstVisibleItemPosition();
         View row = layoutManager.findViewByPosition(first);
-        if (row != null && first >= 0 && first < adapter.getItemCount()) {
+        if (!displayedQuery.isEmpty()) {
+            model.scrollAnchor = historyAnchor;
+            model.scrollOffset = historyOffset;
+        } else if (row != null && first >= 0 && first < adapter.getItemCount()) {
             model.scrollAnchor = adapter.getCurrentList().get(first).stableKey;
             model.scrollOffset = row.getTop() - list.getPaddingTop();
         }
         if (recordPermission != null) recordPermission.unregister();
         closed = true;
+        dismissActions();
         if (voiceTransfer != null) { voiceTransfer.close(); voiceTransfer = null; }
         cancelVoice();
         releasePlayer();
@@ -940,11 +1182,23 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             owner = null;
         }
         session.close();
+        if (navigation != null) navigation.onSurfaceClosed();
+        list.clearOnScrollListeners();
         list.setAdapter(null);
+        pinsList.setAdapter(null);
+        pinsAdapter.setActions(null);
+        adapter.setActions(null);
+        searchInput.setOnEditorActionListener(null);
+        pinsButton.setOnClickListener(null);
+        replyLabel.setOnClickListener(null);
+        latest.setOnClickListener(null);
         send.setOnClickListener(null); refresh.setOnClickListener(null); search.setOnClickListener(null);
         group.setOnClickListener(null); picker.setOnClickListener(null); attach.setOnClickListener(null);
+        root.findViewById(R.id.chat_title).setOnClickListener(null);
+        root.findViewById(R.id.chat_create_poll).setOnClickListener(null);
         audio.setOnClickListener(null); video.setOnClickListener(null);
         messageInput.setOnEditorActionListener(null);
+        syncStatus.setOnClickListener(null);
         status.setOnClickListener(null);
         cancelTransfer.setOnClickListener(null);
         voiceRecord.setOnClickListener(null); voiceStop.setOnClickListener(null);
