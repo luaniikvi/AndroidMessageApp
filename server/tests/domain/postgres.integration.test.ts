@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 import { withTestDatabase } from './database-host.js';
-import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
 import { seedDemo, ids } from '../../../scripts/db/demo.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { testConfig } from './test-host.js';
@@ -11,7 +9,6 @@ import { hashToken } from '../../src/foundation/security.js';
 
 test('real PostgreSQL: auth revocation, access/block/privacy, membership removal and transactional events', async () => {
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(resolve('migrations')));
     await seedDemo(db, 'test-only-password');
     const sessionId = randomUUID();
     await db.query(`INSERT INTO domain.sessions(id,user_id,refresh_token_hash,refresh_expires_at) VALUES($1,$2,$3,now()+interval '1 day')`, [sessionId, ids.alice, hashToken(randomUUID())]);

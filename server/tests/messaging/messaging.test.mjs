@@ -215,9 +215,15 @@ test("poll announcement rolls back atomically and emits only after commit", asyn
       pollId,
       clientMessageId: randomUUID(),
     };
+  const insertPoll = (t) =>
+    t.query(
+      `INSERT INTO domain.polls(id, conversation_id, creator_id, client_message_id, payload_fingerprint, question)
+       VALUES($1, $2, $3, $4, 'fixture', 'Test poll?')`,
+      [pollId, f.conversationId, f.alice, input.clientMessageId],
+    );
   await assert.rejects(
     h.tx(async (t) => {
-      await t.query("INSERT INTO domain.polls VALUES($1)", [pollId]);
+      await insertPoll(t);
       await h.ports.MessageCommands.createPollAnnouncement(t, input);
       throw Error("rollback");
     }),
@@ -235,7 +241,7 @@ test("poll announcement rolls back atomically and emits only after commit", asyn
     signal: AbortSignal.timeout(5000),
   });
   const data = await h.tx(async (t) => {
-    await t.query("INSERT INTO domain.polls VALUES($1)", [pollId]);
+    await insertPoll(t);
     return h.ports.MessageCommands.createPollAnnouncement(t, input);
   });
   assert.equal((await event)[0].data.message.id, data.id);

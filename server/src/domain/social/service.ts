@@ -12,7 +12,11 @@ export class SocialService {
   constructor(private readonly d: DomainDependencies, private readonly blockCalls: (tx: Tx, a: string, b: string) => Promise<void> = async () => {}) {}
   async users(actor: ActorSession, query: PageQuery) {
     return this.d.pagination.page(this.d.db, actor.userId, JSON.stringify(['users', query.q ?? '']), query,
-      () => this.repository.users(this.d.db, query.q ?? ''), id => this.d.access.getUserPublic(actor.userId, id));
+      () => this.repository.users(this.d.db, query.q ?? ''), id => this.user(actor, id));
+  }
+  async user(actor: ActorSession, id: string) {
+    const user = await this.d.access.getUserPublic(actor.userId, id);
+    return { ...user, relationship: await this.repository.relationship(this.d.db, actor.userId, id) };
   }
   async activity(actor: ActorSession, id: string) {
     if (!(await this.d.access.getActivityPolicy(actor.userId, id)).allowed) return { userId: id, state: 'UNKNOWN', lastSeenAt: null };
@@ -27,20 +31,24 @@ export class SocialService {
     return mutate(this.d.db, actor, async tx => {
       await lockUsers(tx, [actor.userId, target]);
       if (await this.repository.blocked(tx, actor.userId, target)) throw new AppError(403, 'USER_BLOCKED', 'Quan hệ bị chặn');
-      const pair = [actor.userId, target].sort();
-      const exists = await tx.query(`SELECT 1 FROM domain.friendships WHERE user_low=$1 AND user_high=$2
-        UNION ALL SELECT 1 FROM domain.friend_requests WHERE LEAST(from_user_id,to_user_id)=$1 AND GREATEST(from_user_id,to_user_id)=$2 AND status='PENDING'`, pair);
-      if (exists.rowCount) throw new AppError(409, 'ALREADY_EXISTS', 'Đã là bạn hoặc có lời mời đang chờ');
+      if (await this.repository.relationship(tx, actor.userId, target)) {
+        throw new AppError(409, 'ALREADY_EXISTS', 'Đã là bạn hoặc có lời mời đang chờ');
+      }
       const id = randomUUID();
       await tx.query("INSERT INTO domain.friend_requests(id,from_user_id,to_user_id,status) VALUES($1,$2,$3,'PENDING')", [id, actor.userId, target]);
       return this.project(actor.userId, (await this.repository.request(tx, id))!, tx);
     });
   }
-  async requests(actor: ActorSession, query: PageQuery) {
+  async requests(actor: ActorSession, query: PageQuery & { status?: 'PENDING' }) {
     const column = query.direction === 'incoming' ? 'to_user_id' : 'from_user_id';
-    return this.d.pagination.page(this.d.db, actor.userId, `requests:${query.direction}`, query,
-      async () => (await this.d.db.query<{ id: string }>(`SELECT id FROM domain.friend_requests WHERE ${column}=$1 ORDER BY created_at DESC,id`, [actor.userId])).rows.map(row => row.id),
-      async id => { const row = await this.repository.request(this.d.db, id); return row ? this.project(actor.userId, row) : null; });
+    const scope = `requests:${query.direction}` + (query.status ? ':pending' : '');
+    return this.d.pagination.page(this.d.db, actor.userId, scope, query,
+      async () => (await this.d.db.query<{ id: string }>(`SELECT id FROM domain.friend_requests
+        WHERE ${column}=$1 AND ($2::text IS NULL OR status=$2) ORDER BY created_at DESC,id`, [actor.userId, query.status])).rows.map(row => row.id),
+      async id => {
+        const row = await this.repository.request(this.d.db, id);
+        return row && (!query.status || row.status === query.status) ? this.project(actor.userId, row) : null;
+      });
   }
   async action(actor: ActorSession, id: string, action: 'ACCEPT'|'REJECT'|'CANCEL') {
     return mutate(this.d.db, actor, async tx => {

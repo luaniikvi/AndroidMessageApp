@@ -2,10 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
-import { fileURLToPath } from 'node:url';
 import type { FastifyInstance, HTTPMethods } from 'fastify';
 import { withTestDatabase } from '../domain/database-host.js';
-import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { integratedMessaging } from '../../src/bootstrap/integrated.js';
 import { loadConfig } from '../../src/foundation/config.js';
@@ -36,7 +34,6 @@ const PASSWORD = 'Revocation-race-password-1';
 
 async function withHost(work: (ctx: HostContext) => Promise<void>): Promise<void> {
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(fileURLToPath(new URL('../../migrations/', import.meta.url))));
     const config = loadConfig({ DATABASE_URL: process.env.TEST_DATABASE_URL, ACCESS_TOKEN_SECRET: 'revocation-race-integration-secret-32-bytes' });
     let capturedResetToken = '';
     const host = await createApp({

@@ -2329,6 +2329,17 @@
                 "outgoing"
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING"
+              ]
+            }
           }
         ],
         "responses": {

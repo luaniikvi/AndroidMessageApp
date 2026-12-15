@@ -1,69 +1,101 @@
-# Kiến trúc và điểm khởi động
+# Kiến trúc Android: một module, MVVM theo tính năng
 
-## Phạm vi
+Android chỉ còn Gradle module `:app`. Source nằm trong
+`app/src/main/java/com/example/androidmessageapp/`:
 
-Mô tả cây tích hợp sau T01–T13 và cấu hình T14. Các kết quả bên dưới là local; candidate merge cuối và GitHub Actions cần xác minh riêng. Tài liệu lịch sử không thay thế hướng dẫn này.
-
-## Ranh giới Android
-
-`settings.gradle.kts` đăng ký các module sau:
-
-| Module | Vị trí | Trách nhiệm |
-| --- | --- | --- |
-| `:app` | `app/` | APK chính, manifest/launcher, composition Application, Java/Room v2 và receiver Firebase. |
-| `:app-shell` | `android/app/` | Thư viện shell, startup/session binding và điều phối route; không phải APK độc lập. |
-| `:foundation:contracts` | `android/foundation/contracts/` | Hợp đồng host, session, route và cổng tích hợp feature. |
-| `:foundation:ui`, `:foundation:n4` | `android/foundation/` | UI và nền tảng dùng chung cho feature N4. |
-| `:foundation:network`, `:foundation:realtime` | `android/foundation/` | HTTP, session store/adapter và kết nối realtime. |
-| `:feature:identity`, `:feature:device` | `android/feature/` | Identity/profile/people, đăng ký thiết bị và cài đặt thông báo. |
-| `:feature:conversations`, `:feature:calls`, `:feature:chat` | `android/feature/` | Conversation/group/poll, call và chat qua các cổng dùng chung. |
-| `:demo:identity`, `:demo:conversations`, `:demo:chat` | `android/demo/` | APK demo riêng; chạy demo không nghiệm thu APK chính. |
-
-`:demo:chat` hiện là shell preview với manifest stub, chưa phải demo chat độc lập. Build file được khai báo rõ trong Git; không sinh module fallback khi thiếu source. Nghiệm thu chat chạy trên `:app`.
-
-### Android Application và route
-
-Manifest `app/src/main/AndroidManifest.xml` đăng ký `com.example.androidmessageapp.shell.ProductionApplication`; launcher là `ShellActivity`. Đăng nhập local đã bỏ; màn demo cũ chỉ còn trong debug, không export. Room v2 giữ profile và quan hệ, bỏ credential qua migration, không reset DB. Backup/cloud/device transfer chỉ cho phép file appearance dự phòng; session, device, ledger và DB không được backup.
-
-`ProductionApplication` sở hữu `SessionStore`, `HttpApi`, executors, `DeviceCoordinator` và chat surface factory. `ProductionBootstrap` restore session trên storage executor, rồi bind/dispose shell trên main thread. Trạng thái startup gồm `RESTORING`, `ANONYMOUS`, `READY`, `FAILED`, `CLOSED`. Endpoint thiếu/sai đi vào lỗi cấu hình có thể thấy được.
-
-Endpoint lấy từ Gradle property `appApiBaseUrl` vào `BuildConfig.API_BASE_URL`; mặc định trong `gradle.properties` là `https://luaniikvi.online/api/v1/`. `HttpApi` yêu cầu HTTPS và đường dẫn kết thúc bằng `/api/v1/`. Có thể ghi đè endpoint khi build từ root:
-
-```powershell
-.\gradlew.bat :app:assembleDebug -PappApiBaseUrl=https://luaniikvi.online/api/v1/
+```text
+com.example.androidmessageapp/
+├── App.java                # Application sở hữu dependency của tiến trình
+├── di/                     # Bootstrap, graph, vòng đời session
+├── navigation/             # Launcher và điều hướng giữa các tính năng
+├── push/                   # Firebase Messaging Service và tích hợp FCM
+├── core/
+│   ├── contracts/          # Hợp đồng host, route, transport
+│   ├── network/            # HTTP, encrypted session store, adapter
+│   ├── realtime/           # Kết nối Socket.IO dùng chung
+│   └── ui/                 # View/helper UI dùng chung
+├── data/
+│   ├── local/              # Room, DAO, entity, migration legacy
+│   └── social/             # API, model và quy tắc social dùng chung
+└── feature/
+    ├── identity/           # ui/, data/, model/, host và route
+    ├── conversations/      # ui/, data/, groups/, polls/
+    ├── chat/               # ui/, data/, model/, platform/
+    ├── calls/              # ui/, data/, model/, core/, media/, platform/
+    └── device/             # ui/, data/, platform/, host và route
 ```
 
-Thay host ví dụ bằng endpoint HTTPS thực tế có chứng chỉ được thiết bị tin cậy. Backend HTTP cần TLS reverse proxy. Với emulator và PostgreSQL dùng riêng, `npm run test:android:main` tạo proxy/certificate tạm và chạy APK chính; xem [CHECKS.md](../server/CHECKS.md). Production giữ TLS và hostname verification.
+Các thư mục trên là package, không có Gradle build hoặc Manifest riêng.
+Resource nằm trong `app/src/main/res`; component và permission trong
+`app/src/main/AndroidManifest.xml`; schema Room trong `app/schemas`.
 
-Application đăng ký entry `Auth`, `Profile`, `People`, `Settings`, `Chat`; shell điều phối các route feature còn lại qua registry. `ProductionSession` gắn HTTP/people/avatar/chat vào một identity epoch, đóng tài nguyên khi thay session. Chat surface dùng cùng session graph; navigation tới group/poll/call và callback picker được chặn theo session/lifecycle.
+## Trách nhiệm
 
-HTTP, realtime và chat dùng cùng `SessionStore`/identity epoch. Adapter HTTP lấy bearer/refresh qua session hiện tại; logout hoặc thay tài khoản vô hiệu callback cũ và đóng surface/socket cũ. Activity và bubble dùng chung chat host/session, kiểm tra lifecycle trước navigation. Socket.IO kiểm tra session và quyền hiện hành trên các socket ứng viên, không cache quyền xuyên request.
+Luồng cơ bản: **View → ViewModel → Repository → data source**. View quan sát
+LiveData và gửi thao tác qua method của ViewModel. Repository phối hợp dữ liệu;
+data source thực hiện HTTP, socket, database hoặc file. Chỉ thêm domain/UseCase
+khi nghiệp vụ phức tạp hoặc cần dùng lại, không tạo lớp chuyển tiếp cho mọi lời gọi.
 
-`ProductionMessagingService` nhận data message/token refresh, đăng ký qua `DeviceCoordinator`. Receiver chờ restore, dedup event, kiểm tra quyền/mute/foreground; cuộc gọi qua `VerifiedIncomingCalls`. Xem [PUSH.md](../server/PUSH.md) cho disabled/fcm, rotation và giới hạn logout offline.
+Java, XML, ViewBinding và LiveData được giữ nguyên. Screen/adapter/ViewModel nằm
+trong `ui`, repository trong `data`, model trong `model`. Bộ máy gọi điện,
+recording và session giữ nguyên trách nhiệm. `di` nối các tính năng qua
+constructor/host; feature không truy cập graph của feature khác.
 
-## Backend và hợp đồng
+Đợt refactor này hợp nhất module và package; không viết lại thuật toán đồng bộ,
+transfer, signaling hoặc toàn bộ API trạng thái ViewModel. `ChatSnapshot` và các
+state hiện có tiếp tục được dùng thay vì tạo UiState trùng lặp.
 
-| Vị trí | Trách nhiệm / entrypoint |
-| --- | --- |
-| `server/src/bootstrap/main.ts` | Production tích hợp N1 + N2; `npm run dev`, `npm start` và Docker mặc định chọn entrypoint này. |
-| `server/src/bootstrap/runtime.ts`, `integrated.ts` | Composition, provider injection, DB readiness, call sweep, shutdown và adapter N1–N2. |
-| `server/src/bootstrap/n1.ts` | Domain-only qua `dev:n1` / `start:n1`; không phải backend messaging đầy đủ. |
-| `server/src/foundation/` và các thư mục domain | Cấu hình, HTTP/auth/access, identity/device/conversation/group/poll/call. |
-| `server/src/messaging/` | Package N2 độc lập, HTTP messaging/Socket.IO và persistence; cài lockfile riêng. |
-| `server/src/push/` | Payload/delivery sẵn có và bộ nạp FCM provider qua `IntegratedOptions.sendPush`. |
-| `contracts/` | Schema, OpenAPI, examples/fixtures để kiểm tra các ranh giới. |
-| `scripts/db/`, `server/migrations/` | Công cụ migration/ownership và migration SQL theo checksum. |
+## Cấu hình và dữ liệu
 
-Production phục vụ REST dưới `/api/v1`, Socket.IO namespace `/v1`, cùng `/health` và `/ready`. Áp dụng migration trước startup; backend cùng vòng đời đóng messaging và DB khi nhận SIGINT/SIGTERM. Không sửa migration đã áp dụng.
+- SDK và Java compatibility khai báo một lần trong `app/build.gradle.kts`.
+- Dependency/plugin dùng `gradle/libs.versions.toml`, không còn `project(...)`.
+- `applicationId` giữ nguyên `com.example.androidmessageapp`.
+- Application là `App`, launcher là `navigation.ShellActivity`.
+- `appApiBaseUrl` lấy từ Gradle property; mặc định HTTPS qua tunnel trong
+  `gradle.properties`. Release vẫn kiểm tra endpoint theo cấu hình hiện có.
+- FCM tùy chọn qua `appPushProvider=fcm` và các property `appFcm*`.
+- Tên database, schema, preference, khóa Keystore, notification channel và
+  namespace offline giữ nguyên để tiếp tục đọc dữ liệu đã lưu.
+- Room legacy và offline chat store vẫn riêng biệt. Đổi cách lưu trữ phải có
+  migration riêng; không dùng destructive migration khi chỉnh package.
+- Logout, session generation, cancellation và account fencing giữ nguyên.
 
-Xem [README](../README.md) để chạy local, [RUNTIME.md](../server/RUNTIME.md) để build/stage/Docker, [CHECKS.md](../server/CHECKS.md) để cài cả hai package và chạy offline/PostgreSQL, [PUSH.md](../server/PUSH.md) để cấu hình provider và payload Android. Credentials chỉ đến từ runtime/provider; tài liệu không chứa giá trị thật.
+## Kiểm tra
 
-## Xác minh local và giới hạn
+Chạy từ root trên Windows:
 
-T09 đã chạy bốn pha APK chính với Application thật: login/list/chat gửi-nhận, gián đoạn polling/catch-up, profile/People/settings/logout/relogin; lưu session; force-stop/restore identity; lỗi transport rồi retry. T07 kiểm tra migration giữ dữ liệu, manifest và backup allowlist trên emulator. T08 dùng provider stub và kiểm tra receiver/call; FCM thật chưa chạy vì thiếu credentials và thiết bị đăng ký.
+```powershell
+.\gradlew.bat :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest
 
-T13 chạy offline gate, PostgreSQL migration/integration, packaged runtime và HTTP/Socket.IO tích hợp (46/46 N1 routes). T11 chạy root/standalone build, unit/lint và clean checkout; clean chỉ xóa output checkout của nó. Demo identity không có unit source, không tính là test đã chạy.
+# Social UI dùng debug fake, không gửi dữ liệu lên server
+.\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.package=com.example.androidmessageapp.social'
 
-T12 giảm tổng query N=2 từ 32 xuống 27, N=100 từ 914 xuống 713; summary còn 2 query/page, vẫn có việc O(N) cho membership/projection. T13 với 104 sockets giảm session/auth checks của subscriber event từ 104/104 còn 2/2, user event còn 3/3 kèm một membership query, targeted call còn 2/2. Presence giữ nguyên; socket không liên quan có thể chờ heartbeat/revoke/expiry để dọn.
+# Host lifecycle dùng Application fixture riêng
+.\gradlew.bat :app:connectedDebugAndroidTest '-PchatHostRunner=com.example.androidmessageapp.feature.chat.ChatHostTestRunner' '-Pandroid.testInstrumentationRunnerArguments.class=com.example.androidmessageapp.feature.chat.DeviceChatHostAndroidTest'
+```
 
-Các kết quả trên không xác nhận GitHub Actions/branch protection, live FCM, email/TURN hay WebSocket upgrade qua proxy HTTPS test. Candidate sau merge phải chạy gate cuối trước push main. Lệnh tái lập nằm trong README, CHECKS và RUNTIME; không cần commit generated output. Thiếu implementation module bắt buộc làm cấu hình root thất bại rõ. Dependency trùng dùng version catalog, giữ nguyên version.
+Unit test nằm trong `src/test`; test cần debug fake nằm trong `src/testDebug`.
+Instrumentation nằm trong `src/androidTest`. `src/chatHostTest` chỉ được thêm khi
+có property `chatHostRunner`; không thay Application trong bộ test mặc định.
+Demo/fake trong `src/debug` không đóng gói trong release.
+
+Live backend test không chạy trong bộ mặc định; chỉ bật bằng harness tương ứng
+trong `server/tests/android/`. Harness `main-live` xóa dữ liệu ứng dụng trên thiết
+bị test nên chỉ dùng emulator dùng riêng. Hướng dẫn backend ở [README](../README.md),
+vận hành ở [RUNBOOK](qa/RUNBOOK.md). Báo cáo có ngày là bằng chứng của snapshot
+tương ứng, không phải cam kết về artifact mới.
+
+## Xác minh sau refactor, 14/12/2026
+
+- Build debug/release (R8), lint debug và APK instrumentation: thành công.
+- JVM: 413 test, không lỗi. Lint: 39 cảnh báo, không lỗi.
+- OPPO CPH2375: 66 test Social/chat/Room/startup/identity/privacy, tất cả qua.
+- Chat host dùng Application fixture: 2 test, tất cả qua.
+- Harness phía server: `npm --prefix server run typecheck` thành công.
+- Qua UI điện thoại và tunnel: tạo tài khoản thử, đăng xuất/đăng nhập lại,
+  tải hồ sơ, mở cài đặt/hội thoại, khôi phục phiên sau force-stop.
+- Tài khoản thử còn trên backend, ứng dụng được để ở trạng thái đăng xuất.
+- Chưa kiểm thử gửi tin/gọi giữa hai thiết bị hoặc FCM trong lượt này.
+
+Log cục bộ: `app/build/reports/mvvm-refactor/`. Các file trong `build` không được
+commit. APK release vẫn chưa ký theo cấu hình hiện có; thiết bị chạy bản debug.

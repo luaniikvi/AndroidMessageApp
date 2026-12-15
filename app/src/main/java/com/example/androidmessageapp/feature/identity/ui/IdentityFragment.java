@@ -1,0 +1,655 @@
+package com.example.androidmessageapp.feature.identity.ui;
+
+import com.example.androidmessageapp.feature.identity.AvatarHost;
+import com.example.androidmessageapp.feature.identity.IdentityHost;
+import com.example.androidmessageapp.feature.identity.data.IdentityRepository;
+import com.example.androidmessageapp.feature.identity.model.Person;
+import com.example.androidmessageapp.feature.identity.model.Validation;
+import com.example.androidmessageapp.R;
+import android.animation.ValueAnimator;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import com.google.android.material.tabs.TabLayout;
+import com.example.androidmessageapp.data.local.AppDatabase;
+import static com.example.androidmessageapp.feature.identity.data.PeopleCache.*;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.lifecycle.ViewModelStoreOwner;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import com.example.androidmessageapp.databinding.IdScreenBinding;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+public final class IdentityFragment
+extends Fragment {
+    private IdScreenBinding b;
+    private IdentityViewModel vm;
+    private AvatarViewModel avatars;
+    private IdentityHost host;
+    private PeopleAdapter adapter;
+    private String screen;
+    private String target;
+    private static final List<String> TABS = Arrays.asList(FRIENDS, "users", INCOMING);
+    private String kind;
+    private String query = "";
+    private boolean filled;
+    private List<Person> rendered;
+    private final String[] retainedInputs = new String[4];
+    private boolean retainedPrivacy;
+    private boolean retainedActivity;
+    private final ActivityResultLauncher<String[]> avatarPicker = this.registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+        if (uri == null) {
+            return;
+        }
+        if (this.host instanceof AvatarHost && this.vm != null) {
+            this.vm.upload((AvatarHost)this.host, (Uri)uri);
+        }
+    });
+
+    public static IdentityFragment create(String screen, String userId) {
+        IdentityFragment f = new IdentityFragment();
+        Bundle args = new Bundle();
+        args.putString("screen", screen);
+        args.putString("userId", userId);
+        f.setArguments(args);
+        return f;
+    }
+
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
+        this.b = IdScreenBinding.inflate(inflater, container, false);
+        return this.b.getRoot();
+    }
+
+    public void onViewCreated(View view, Bundle saved) {
+        int i;
+        this.host = (IdentityHost)this.requireActivity();
+        this.screen = this.requireArguments().getString("screen", "login");
+        this.target = this.requireArguments().getString("userId");
+        this.vm = (IdentityViewModel)new ViewModelProvider((ViewModelStoreOwner)this).get(IdentityViewModel.class);
+        this.vm.attach(this.host, AppDatabase.getInstance(requireContext()));
+        if (kind == null) kind = saved == null ? screen : saved.getString("kind", screen);
+        this.avatars = (AvatarViewModel)new ViewModelProvider((ViewModelStoreOwner)this).get(AvatarViewModel.class);
+        this.avatars.image().observe(this.getViewLifecycleOwner(), bitmap -> {
+            this.b.avatar.setImageBitmap(bitmap);
+            this.b.avatar.setVisibility(bitmap == null ? View.GONE : View.VISIBLE);
+        });
+        this.b.toolbar.setTitle(this.title());
+        this.b.toolbar.setNavigationIcon(R.drawable.id_back);
+        this.b.toolbar.setNavigationContentDescription(R.string.id_back);
+        this.b.toolbar.setNavigationOnClickListener(v -> this.requireActivity().getOnBackPressedDispatcher().onBackPressed());
+        for (i = 0; i < 4; ++i) {
+            this.field(i).setVisibility(View.GONE);
+        }
+        this.b.privacy.setVisibility(View.GONE);
+        this.b.activity.setVisibility(View.GONE);
+        this.b.primary.setVisibility(View.GONE);
+        this.b.intro.setVisibility(View.GONE);
+        this.b.detail.setVisibility(View.GONE);
+        if (this.isList()) {
+            this.setupList();
+        } else {
+            this.setupForm();
+        }
+        this.b.retry.setOnClickListener(v -> {
+            if (((IdentityViewModel.State)this.vm.state().getValue()).error != null && ((IdentityViewModel.State)this.vm.state().getValue()).error.status == 401) {
+                this.open("login", null);
+            } else if (Arrays.asList("login", "register", "reset", "confirm-reset", "password").contains(this.screen)) {
+                this.submit();
+            } else if (isList()) {
+                vm.retry();
+            } else {
+                this.load();
+            }
+        });
+
+        if (saved != null) {
+            for (i = 0; i < 4; ++i) {
+                String value = saved.getString("input" + i);
+                if (value == null) continue;
+                if (this.secret(i)) continue;
+                this.input(i).setText((CharSequence)value);
+            }
+            this.filled = saved.getBoolean("filled");
+            this.query = saved.getString("query", "");
+        }
+        for (int field = 0; field < retainedInputs.length; field++) {
+            if (retainedInputs[field] != null) input(field).setText(retainedInputs[field]);
+        }
+        if (saved != null) {
+            b.privacy.setChecked(saved.getBoolean("privacy"));
+            b.activity.setChecked(saved.getBoolean("activity"));
+        } else if (filled) {
+            b.privacy.setChecked(retainedPrivacy);
+            b.activity.setChecked(retainedActivity);
+        }
+        this.vm.state().observe(this.getViewLifecycleOwner(), this::render);
+        IdentityViewModel.State current = vm.state().getValue();
+        if (!current.loading && (current.data == null || (isList() && saved == null))) {
+            load();
+        }
+    }
+
+    private int title() {
+        switch (this.screen) {
+            case "register": {
+                return R.string.id_register;
+            }
+            case "reset": {
+                return R.string.id_reset;
+            }
+            case "confirm-reset": {
+                return R.string.id_confirm_reset;
+            }
+            case "self": {
+                return R.string.id_self;
+            }
+            case "profile": {
+                return R.string.id_profile;
+            }
+            case "privacy": {
+                return R.string.id_privacy;
+            }
+            case "password": {
+                return R.string.id_password_change;
+            }
+            case "friends": {
+                return R.string.id_friends;
+            }
+            case "blocks": {
+                return R.string.id_blocks;
+            }
+            case "requests:incoming": {
+                return R.string.id_incoming;
+            }
+            case "requests:outgoing": {
+                return R.string.id_outgoing;
+            }
+            case "users": {
+                return R.string.id_friends;
+            }
+        }
+        return R.string.id_login;
+    }
+
+    private boolean isList() {
+        return Arrays.asList("users", "friends", "blocks", "requests:incoming", "requests:outgoing").contains(this.screen);
+    }
+
+    private TextInputLayout field(int i) {
+        return (new TextInputLayout[]{this.b.field0, this.b.field1, this.b.field2, this.b.field3})[i];
+    }
+
+    private TextInputEditText input(int i) {
+        return (new TextInputEditText[]{this.b.input0, this.b.input1, this.b.input2, this.b.input3})[i];
+    }
+
+    private void show(int i, int label, boolean password) {
+        this.field(i).setVisibility(View.VISIBLE);
+        this.field(i).setHint((CharSequence)this.getString(label));
+        this.input(i).setInputType(password ? 129 : 1 | (label == R.string.id_email ? 32 : 16384));
+        if (password) {
+            this.field(i).setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
+            this.input(i).setAutofillHints(new String[]{"password"});
+        } else {
+            this.input(i).setAutofillHints(new String[]{label == R.string.id_email ? "emailAddress" : "name"});
+        }
+    }
+
+    private void showSecret(int i, int label) {
+        this.field(i).setVisibility(View.VISIBLE);
+        this.field(i).setHint(this.getString(label));
+        this.input(i).setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        this.input(i).setAutofillHints(new String[0]);
+        this.input(i).setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        this.input(i).setSaveEnabled(false);
+    }
+
+    private boolean secret(int i) {
+        return (screen.equals("confirm-reset") && i == 0) || (this.input(i).getInputType() & 0x80) == 128;
+    }
+
+    private void action(int label, Runnable callback) {
+        MaterialButton button = (MaterialButton)this.getLayoutInflater().inflate(R.layout.id_action, (ViewGroup)this.b.actions, false);
+        button.setText(label);
+        button.setMinHeight((int)(48.0f * this.getResources().getDisplayMetrics().density));
+        this.b.actions.addView((View)button);
+        button.setOnClickListener(v -> callback.run());
+    }
+
+    private void open(String screen, String id2) {
+        if (getParentFragmentManager().isStateSaved()) return;
+        androidx.fragment.app.FragmentTransaction transition = getParentFragmentManager().beginTransaction();
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            transition.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out,
+                    android.R.anim.fade_in, android.R.anim.fade_out);
+        }
+        transition.replace(getId(), IdentityFragment.create(screen, id2)).addToBackStack(null).commit();
+    }
+
+    private void usernameField(int index) {
+        show(index, screen.equals("register") ? R.string.id_username_optional : R.string.id_username, false);
+        input(index).setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input(index).setAutofillHints(View.AUTOFILL_HINT_USERNAME);
+        field(index).setPrefixText("@");
+    }
+
+    private void setupForm() {
+        if (this.screen.equals("login") || this.screen.equals("register")) {
+            this.show(0, R.string.id_email, false);
+            this.show(1, R.string.id_password, true);
+            if (this.screen.equals("register")) {
+                this.show(2, R.string.id_name, false);
+                usernameField(3);
+            }
+            this.action(this.screen.equals("login") ? R.string.id_register : R.string.id_login, () -> this.open(this.screen.equals("login") ? "register" : "login", null));
+            this.action(R.string.id_reset, () -> this.open("reset", null));
+        }
+        if (this.screen.equals("reset")) {
+            this.show(0, R.string.id_email, false);
+            this.action(R.string.id_confirm_reset, () -> this.open("confirm-reset", null));
+        }
+        if (this.screen.equals("confirm-reset")) {
+            this.showSecret(0, R.string.id_reset_token);
+            this.show(1, R.string.id_new_password, true);
+        }
+        if (this.screen.equals("self")) {
+            this.show(0, R.string.id_name, false);
+            this.show(1, R.string.id_bio, false);
+            usernameField(2);
+            this.action(R.string.id_avatar, () -> this.avatarPicker.launch(new String[]{"image/jpeg", "image/png"}));
+            this.action(R.string.id_friends, () -> this.open(FRIENDS, null));
+            this.action(R.string.id_settings, () -> this.host.openSettings());
+            this.action(R.string.id_privacy, () -> this.open("privacy", null));
+            this.action(R.string.id_password_change, () -> this.open("password", null));
+            this.action(R.string.id_logout, () -> this.confirm(R.string.id_logout, () -> this.host.logout()));
+        }
+        if (this.screen.equals("password")) {
+            this.show(0, R.string.id_current_password, true);
+            this.show(1, R.string.id_new_password, true);
+        }
+        if (this.screen.equals("privacy")) {
+            this.b.privacy.setVisibility(View.VISIBLE);
+            this.b.activity.setVisibility(View.VISIBLE);
+        }
+        if (!this.screen.equals("profile")) {
+            this.b.primary.setVisibility(View.VISIBLE);
+            this.b.primary.setText(this.screen.equals("login") ? R.string.id_login : (this.screen.equals("register") ? R.string.id_register : (this.screen.equals("reset") ? R.string.id_reset : (this.screen.equals("confirm-reset") ? R.string.id_confirm_reset : R.string.id_save))));
+            this.b.primary.setOnClickListener(v -> this.submit());
+        }
+    }
+
+    private void setupList() {
+        b.formScroll.setFillViewport(false);
+        b.formScroll.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        b.refresh.setVisibility(View.VISIBLE);
+        b.refresh.setOnRefreshListener(() -> vm.list(kind, query, true));
+        b.list.setLayoutManager(new LinearLayoutManager(requireContext()));
+        b.more.setOnClickListener(v -> vm.more());
+        b.toolbar.getMenu().add(R.string.id_refresh).setOnMenuItemClickListener(item -> {
+            vm.list(kind, query, true);
+            return true;
+        });
+        if (TABS.contains(screen)) {
+            b.friendTabs.setVisibility(View.VISIBLE);
+            for (int label : new int[]{R.string.id_all, R.string.id_search, R.string.id_requests}) {
+                b.friendTabs.addTab(b.friendTabs.newTab().setText(label));
+            }
+            b.friendTabs.selectTab(b.friendTabs.getTabAt(TABS.indexOf(kind)));
+            b.friendTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+                @Override public void onTabSelected(TabLayout.Tab tab) {
+                    String selected = TABS.get(tab.getPosition());
+                    if (selected.equals(kind)) return;
+                    if (vm.writing()) {
+                        b.friendTabs.selectTab(b.friendTabs.getTabAt(TABS.indexOf(kind)));
+                        return;
+                    }
+                    hideKeyboard();
+                    kind = selected;
+                    bindList();
+                    load();
+                }
+                @Override public void onTabUnselected(TabLayout.Tab tab) { }
+                @Override public void onTabReselected(TabLayout.Tab tab) { vm.list(kind, query, true); }
+            });
+            show(0, R.string.id_query, false);
+            b.input0.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            b.input0.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+            b.input0.setSingleLine();
+            b.input0.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+            b.input0.setOnEditorActionListener((v, action, event) -> {
+                if (action != EditorInfo.IME_ACTION_SEARCH) return false;
+                search();
+                return true;
+            });
+            b.primary.setVisibility(View.VISIBLE);
+            b.primary.setText(R.string.id_search);
+            b.primary.setOnClickListener(v -> search());
+            b.toolbar.getMenu().add(R.string.id_outgoing).setOnMenuItemClickListener(item -> {
+                open(OUTGOING, null);
+                return true;
+            });
+            b.toolbar.getMenu().add(R.string.id_blocks).setOnMenuItemClickListener(item -> {
+                open("blocks", null);
+                return true;
+            });
+        }
+        bindList();
+    }
+
+    private void hideKeyboard() {
+        requireContext().getSystemService(InputMethodManager.class).hideSoftInputFromWindow(b.input0.getWindowToken(), 0);
+        b.input0.clearFocus();
+    }
+
+    private void search() {
+        String text = value(0).trim();
+        if (text.isEmpty() || text.equals("@") || text.codePointCount(0, text.length()) > 100) {
+            b.field0.setError(getString(R.string.id_invalid_query));
+            return;
+        }
+        hideKeyboard();
+        query = text;
+        vm.list(kind, query, true);
+    }
+
+    private void bindList() {
+        b.formScroll.setVisibility(kind.equals("users") ? View.VISIBLE : View.GONE);
+        b.refresh.setRefreshing(false);
+        b.more.setVisibility(View.GONE);
+        rendered = null;
+        adapter = new PeopleAdapter(kind, this::personAction);
+        b.list.setAdapter(adapter);
+    }
+
+    private void personAction(Person person, String action) {
+        if (vm.writing()) return;
+        if (!action.equals("OPEN")) {
+            vm.change(person, action);
+        } else if (kind.equals(OUTGOING)) {
+            confirm(R.string.id_cancel, () -> vm.change(person, "CANCEL"));
+        } else if (kind.equals("blocks")) {
+            confirm(R.string.id_unblock, () -> vm.submit("DELETE", "blocks/" + person.id, null, true, false));
+        } else if (kind.equals(FRIENDS)) {
+            new MaterialAlertDialogBuilder(requireContext()).setTitle(person.name)
+                    .setItems(new String[]{getString(R.string.id_profile), getString(R.string.id_remove)}, (d, index) -> {
+                        if (index == 0) open("profile", person.id);
+                        else confirm(R.string.id_remove, () -> vm.change(person, "REMOVE"));
+                    }).show();
+        } else {
+            open("profile", person.id);
+        }
+    }
+
+    private void load() {
+        if (this.isList()) {
+            vm.list(kind, query, false);
+        } else if (Arrays.asList("self", "privacy", "profile").contains(this.screen)) {
+            this.vm.submit("GET", this.screen.equals("profile") ? "users/" + Validation.id(this.target) : "me", null, true, false);
+        }
+    }
+
+    private String value(int i) {
+        return this.input(i).getText() == null ? "" : this.input(i).getText().toString();
+    }
+
+    private void submit() {
+        try {
+            String path;
+            JSONObject body;
+            String method = "POST";
+            boolean auth = false;
+            boolean login = false;
+            switch (this.screen) {
+                case "login":
+                case "register": {
+                    body = IdentityRepository.body("email", Validation.email(this.value(0)), "password", Validation.password(this.value(1)));
+                    if (this.screen.equals("register")) {
+                        body.put("displayName", (Object)Validation.text(this.value(2), 50, true));
+                    }
+                    path = "auth/" + this.screen;
+                    login = true;
+                    break;
+                }
+                case "reset": {
+                    path = "auth/password-reset/request";
+                    body = IdentityRepository.body("email", Validation.email(this.value(0)));
+                    break;
+                }
+                case "confirm-reset": {
+                    path = "auth/password-reset/confirm";
+                    body = IdentityRepository.body("token", Validation.text(this.value(0), 4096, true), "newPassword", Validation.password(this.value(1)));
+                    break;
+                }
+                case "self": {
+                    path = "me";
+                    method = "PATCH";
+                    auth = true;
+                    body = IdentityRepository.body("displayName", Validation.text(this.value(0), 50, true), "bio", Validation.text(this.value(1), 200, false));
+                    break;
+                }
+                case "password": {
+                    path = "me/password";
+                    method = "PUT";
+                    auth = true;
+                    body = IdentityRepository.body("currentPassword", Validation.password(this.value(0)), "newPassword", Validation.password(this.value(1)));
+                    break;
+                }
+                case "privacy": {
+                    path = "me/privacy";
+                    method = "PATCH";
+                    auth = true;
+                    body = new JSONObject().put("profileVisibility", (Object)(this.b.privacy.isChecked() ? "FRIENDS" : "EVERYONE")).put("activityVisible", this.b.activity.isChecked());
+                    break;
+                }
+                default: {
+                    return;
+                }
+            }
+            if (screen.equals("register") || screen.equals("self")) {
+                int index = screen.equals("register") ? 3 : 2;
+                String username = value(index).trim();
+                if (!username.isEmpty() || (screen.equals("self") && vm.state().getValue().data instanceof JSONObject
+                        && !((JSONObject) vm.state().getValue().data).isNull("username"))) {
+                    if (!username.matches("[a-zA-Z0-9_][a-zA-Z0-9_.]{2,29}")) {
+                        field(index).setError(getString(R.string.id_username_hint));
+                        return;
+                    }
+                    body.put("username", username);
+                }
+            }
+            this.vm.submit(method, path, body, auth, login);
+        }
+        catch (Exception error) {
+            this.b.status.setVisibility(View.VISIBLE);
+            this.b.status.setText(R.string.id_invalid);
+        }
+    }
+
+    private void confirm(int label, Runnable action) {
+        new MaterialAlertDialogBuilder(this.requireContext()).setMessage(label).setNegativeButton(R.string.id_close, null).setPositiveButton(label, (d, w) -> action.run()).show();
+    }
+
+    private void render(IdentityViewModel.State state) {
+        int i;
+        if (this.b == null) {
+            return;
+        }
+        if (!state.loading) b.refresh.setRefreshing(false);
+        b.refresh.setEnabled(!vm.writing() && (!"users".equals(kind) || !query.isEmpty()));
+        this.b.progress.setVisibility(state.loading && !b.refresh.isRefreshing() ? View.VISIBLE : View.GONE);
+        this.b.primary.setEnabled(!state.loading);
+        this.b.more.setEnabled(!state.loading);
+        for (i = 0; i < this.b.actions.getChildCount(); ++i) {
+            this.b.actions.getChildAt(i).setEnabled(!state.loading);
+        }
+        this.b.status.setVisibility(state.error != null || state.success ? View.VISIBLE : View.GONE);
+        this.b.retry.setVisibility(state.error != null && !state.loading ? View.VISIBLE : View.GONE);
+        for (i = 0; i < 4; ++i) {
+            this.field(i).setError(null);
+        }
+        if (state.error != null && state.error.fields != null) {
+            try {
+                JSONObject errors = new JSONObject(state.error.fields);
+                Iterator keys = errors.keys();
+                while (keys.hasNext()) {
+                    int index;
+                    String key = (String)keys.next();
+                    index = key.equals("password") || key.equals("newPassword") || key.equals("bio") ? 1 : (index = key.equals("displayName") && this.screen.equals("register") ? 2 : 0);
+                    if (key.equals("username")) index = screen.equals("register") ? 3 : 2;
+                    JSONArray messages = errors.optJSONArray(key);
+                    if (messages == null || messages.length() <= 0) continue;
+                    this.field(index).setError((CharSequence)messages.getString(0));
+                }
+            }
+            catch (JSONException errors) {
+                this.b.status.setText(R.string.id_error);
+            }
+        }
+        if (state.error != null) {
+            String code = state.error.code;
+            // On the credential screens the server's 401 is a rejected email/password
+            // (AUTH_REQUIRED, "Thông tin đăng nhập không đúng"), not an expired session.
+            // Mapping it by status alone showed "Phiên không còn hợp lệ" for a typo.
+            boolean credentialScreen = Arrays.asList("login", "register", "reset", "confirm-reset").contains(this.screen);
+            if (credentialScreen && (code.equals("AUTH_REQUIRED") || code.equals("ALREADY_EXISTS") || state.error.status == 401 || state.error.status == 409)) {
+                // Prefer the server's own wording: it distinguishes a duplicate email from
+                // a wrong password, which a status-only mapping cannot.
+                if (state.error.message != null && !state.error.message.isEmpty()) {
+                    this.b.status.setText(state.error.message);
+                } else {
+                    this.b.status.setText(state.error.status == 409 ? R.string.id_email_taken : R.string.id_login_rejected);
+                }
+            } else {
+                this.b.status.setText(code.equals("OFFLINE") || code.equals("TIMEOUT") ? R.string.id_offline : (code.equals("AUTH_REQUIRED") || code.equals("SESSION_REVOKED") ? R.string.id_unauthorized : (state.error.status == 403 ? R.string.id_denied : (state.error.status == 409 ? R.string.id_conflict : (state.error.status == 429 ? R.string.id_rate : R.string.id_error)))));
+            }
+        }
+        if (state.success) this.vm.consumeSuccess();
+        if (state.success && this.host.sessionStore().token() == null && !Arrays.asList("login", "register", "reset", "confirm-reset").contains(this.screen)) {
+            this.host.authenticated();
+            return;
+        }
+        if (state.success && this.screen.equals("profile")) {
+            this.load();
+            return;
+        }
+        if (state.success) {
+            this.b.status.setText(this.screen.equals("reset") ? R.string.id_reset_success : R.string.id_success);
+            if (this.screen.equals("login") || this.screen.equals("register")) {
+                this.input(1).setText((CharSequence)"");
+                this.host.authenticated();
+                return;
+            }
+            if (this.screen.equals("password") || this.screen.equals("confirm-reset")) {
+                this.input(0).setText((CharSequence)"");
+                this.input(1).setText((CharSequence)"");
+            }
+            if (this.isList()) {
+                vm.list(kind, query, false);
+                return;
+            }
+        }
+        if (this.isList() && state.data instanceof List) {
+            List<Person> items = vm.people();
+            if (this.rendered != items) {
+                this.adapter.submitList(items);
+                this.rendered = items;
+            }
+            this.b.more.setVisibility(this.vm.hasMore() ? View.VISIBLE : View.GONE);
+            if (items.isEmpty() && !state.loading && state.error == null && !vm.hasMore()
+                    && (!kind.equals("users") || !query.isEmpty())) {
+                b.status.setVisibility(View.VISIBLE);
+                b.status.setText(kind.equals(FRIENDS) ? R.string.id_no_friends : kind.equals(INCOMING) ? R.string.id_no_requests
+                        : kind.equals("users") ? R.string.id_no_results : R.string.id_empty);
+            }
+            if (vm.hasSavedList() && state.error != null && Arrays.asList("OFFLINE", "TIMEOUT", "NETWORK").contains(state.error.code)) {
+                b.status.setText(R.string.id_cached);
+            }
+        }
+        if (state.data instanceof JSONObject) {
+            JSONObject privacy;
+            JSONObject data = (JSONObject)state.data;
+            if ((this.screen.equals("self") || this.screen.equals("profile")) && data.has("avatarAttachmentId") && this.host instanceof AvatarHost) {
+                this.avatars.load((AvatarHost)this.host, data.isNull("avatarAttachmentId") ? null : data.optString("avatarAttachmentId"));
+            }
+            if (this.screen.equals("self") && (!this.filled || state.success) && data.has("displayName")) {
+                this.input(0).setText((CharSequence)data.optString("displayName"));
+                this.input(1).setText((CharSequence)(data.isNull("bio") ? "" : data.optString("bio")));
+                input(2).setText(data.optString("username", ""));
+                this.filled = true;
+            }
+            if (this.screen.equals("privacy") && !this.filled && (privacy = data.optJSONObject("privacy")) != null) {
+                this.b.privacy.setChecked(privacy.optString("profileVisibility").equals("FRIENDS"));
+                this.b.activity.setChecked(privacy.optBoolean("activityVisible"));
+                this.filled = true;
+            }
+            if (this.screen.equals("profile")) {
+                this.b.intro.setVisibility(View.VISIBLE);
+                this.b.detail.setVisibility(View.VISIBLE);
+                this.b.intro.setText((CharSequence)data.optString("displayName", this.getString(R.string.id_no_profile)));
+                String username = data.isNull("username") ? "" : "@" + data.optString("username");
+                b.detail.setText(data.isNull("bio") ? username : username + "\n" + data.optString("bio"));
+                if (data.has("displayName") && !state.loading && !target.equals(host.sessionStore().userId())) {
+                    b.actions.removeAllViews();
+                    if (data.isNull("relationship")) {
+                        action(R.string.id_add, () -> vm.submit("POST", "friend-requests", IdentityRepository.body("targetUserId", target), true, false));
+                    }
+                    action(R.string.id_block, () -> confirm(R.string.id_block, () -> vm.submit("PUT", "blocks/" + Validation.id(target), new JSONObject(), true, false)));
+                }
+            }
+        }
+        if (!state.loading && ValueAnimator.areAnimatorsEnabled()) {
+            this.b.status.animate().cancel();
+            this.b.status.setAlpha(0.7f);
+            this.b.status.animate().alpha(1.0f).setDuration(180L).start();
+        }
+    }
+
+    public void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (this.b != null) {
+            for (int i = 0; i < 4; ++i) {
+                if (this.secret(i)) continue;
+                out.putString("input" + i, this.value(i));
+            }
+            out.putBoolean("privacy", b.privacy.isChecked());
+            out.putBoolean("activity", b.activity.isChecked());
+            out.putBoolean("filled", this.filled);
+            out.putString("kind", kind);
+            out.putString("query", this.query);
+        }
+    }
+
+    public void onDestroyView() {
+        if (this.b != null) {
+            for (int field = 0; field < retainedInputs.length; field++) {
+                retainedInputs[field] = secret(field) ? null : value(field);
+            }
+            retainedPrivacy = b.privacy.isChecked();
+            retainedActivity = b.activity.isChecked();
+            this.b.status.animate().cancel();
+            this.b.list.setAdapter(null);
+        }
+        this.b = null;
+        this.host = null;
+        this.rendered = null;
+        super.onDestroyView();
+    }
+}
+

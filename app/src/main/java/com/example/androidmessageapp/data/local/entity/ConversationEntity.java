@@ -5,11 +5,7 @@ import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
-
-import com.example.androidmessageapp.domain.ConversationType;
-
 import java.util.UUID;
-
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -22,8 +18,8 @@ import lombok.Setter;
 )
 public class ConversationEntity {
 
-    private static final String TYPE_DIRECT = ConversationType.DIRECT.value();
-    private static final String TYPE_GROUP = ConversationType.GROUP.value();
+    private static final String TYPE_DIRECT = "DIRECT";
+    private static final String TYPE_GROUP = "GROUP";
 
     @PrimaryKey
     @NonNull
@@ -54,12 +50,5 @@ public class ConversationEntity {
         this.id = UUID.randomUUID().toString();
         this.conversationName = conversationName;
         this.type = type;
-    }
-
-    @Ignore
-    public ConversationEntity(String conversationName,ConversationType type) {
-        this.id = UUID.randomUUID().toString();
-        this.conversationName = conversationName;
-        this.type = type  == null ? TYPE_DIRECT : type.value();
     }
 }

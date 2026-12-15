@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent">
+  <org.webrtc.SurfaceViewRenderer
+    android:id="@+id/remote"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/social_remote_video"
+    android:visibility="gone" />
+  <org.webrtc.SurfaceViewRenderer
+    android:id="@+id/local"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/social_local_video"
+    android:visibility="gone" />
+  <View
+    android:id="@+id/videoShade"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/social_video_shade"
+    android:importantForAccessibility="no"
+    android:visibility="gone" />
+  <LinearLayout
+    android:id="@+id/callControls"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <com.google.android.material.appbar.MaterialToolbar
+      android:id="@+id/toolbar"
+      android:layout_width="match_parent"
+      android:layout_height="?attr/actionBarSize"
+      app:navigationIcon="@drawable/social_ic_back"
+      app:navigationIconTint="@color/social_call_text"
+      app:navigationContentDescription="@string/social_back" />
+    <TextView
+      android:id="@+id/demo"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:padding="@dimen/social_space_16"
+      android:text="@string/social_demo_media"
+      android:textColor="@color/social_call_text"
+      android:gravity="center"
+      android:visibility="gone" />
+    <androidx.core.widget.NestedScrollView
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:fillViewport="true">
+      <LinearLayout
+        android:id="@+id/callInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="@dimen/social_space_24">
+        <com.google.android.material.imageview.ShapeableImageView
+          app:shapeAppearanceOverlay="@style/Social.Shape.Avatar"
+          android:scaleType="centerCrop"
+          android:id="@+id/avatar"
+          android:layout_width="96dp"
+          android:layout_height="96dp"
+          android:padding="@dimen/social_space_24"
+          android:background="@drawable/social_avatar_background"
+          android:src="@drawable/social_ic_person"
+          android:importantForAccessibility="no" />
+        <TextView
+          android:id="@+id/name"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/social_space_24"
+          android:gravity="center"
+          android:textSize="@dimen/social_title"
+          android:textColor="@color/social_call_text"
+          android:maxLines="3"
+          android:ellipsize="end" />
+        <TextView
+          android:id="@+id/status"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/social_space_12"
+          android:gravity="center"
+          android:textSize="@dimen/social_body"
+          android:textColor="@color/social_call_text"
+          android:accessibilityLiveRegion="polite" />
+        <TextView
+          android:id="@+id/duration"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/social_space_8"
+          android:fontFamily="sans-serif"
+          android:textSize="@dimen/social_body"
+          android:textColor="@color/social_call_text" />
+      </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+    <TextView
+      android:id="@+id/error"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:padding="@dimen/social_space_16"
+      android:textColor="@color/social_call_text"
+      android:accessibilityLiveRegion="polite"
+      android:visibility="gone" />
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/start"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginHorizontal="@dimen/social_space_24"
+      android:minHeight="@dimen/social_space_48"
+      android:text="@string/social_grant_permission"
+      android:visibility="gone" />
+    <HorizontalScrollView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:fillViewport="true"
+      android:scrollbars="none">
+      <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:paddingHorizontal="@dimen/social_space_8">
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/mic"
+          style="@style/Widget.Material3.Button.TonalButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:minHeight="@dimen/social_space_48"
+          android:text="@string/social_microphone"
+          app:icon="@drawable/social_ic_mic"
+          android:checkable="true" />
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/speaker"
+          style="@style/Widget.Material3.Button.TonalButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:minHeight="@dimen/social_space_48"
+          android:text="@string/social_speaker"
+          app:icon="@drawable/social_ic_speaker"
+          android:checkable="true" />
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/camera"
+          style="@style/Widget.Material3.Button.TonalButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:minHeight="@dimen/social_space_48"
+          android:text="@string/social_camera"
+          app:icon="@drawable/social_ic_video"
+          android:checkable="true" />
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/switchCamera"
+          style="@style/Widget.Material3.Button.TonalButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:minHeight="@dimen/social_space_48"
+          android:text="@string/social_switch_camera"
+          app:icon="@drawable/social_ic_switch_camera" />
+      </LinearLayout>
+    </HorizontalScrollView>
+    <LinearLayout
+      android:id="@+id/incoming"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="horizontal"
+      android:paddingHorizontal="@dimen/social_space_24"
+      android:visibility="gone">
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/reject"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="@dimen/social_space_56"
+        android:text="@string/social_reject"
+        app:backgroundTint="@color/social_error"
+        android:textColor="@color/social_call_text" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/accept"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="@dimen/social_space_16"
+        android:minHeight="@dimen/social_space_56"
+        android:text="@string/social_accept"
+        app:backgroundTint="@color/social_success"
+        android:textColor="@color/social_call_text" />
+    </LinearLayout>
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/end"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginHorizontal="@dimen/social_space_24"
+      android:layout_marginBottom="@dimen/social_space_16"
+      android:minHeight="@dimen/social_space_56"
+      android:text="@string/social_end_call"
+      android:textColor="@color/social_call_text"
+      app:backgroundTint="@color/social_error" />
+  </LinearLayout>
+</FrameLayout>

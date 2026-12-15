@@ -24,9 +24,9 @@ export class AccessRepository {
   }
   async user(actorId: string, targetId: string, tx?: Tx) {
     const result = await (tx ?? this.sql).query<{
-      id: string; display_name: string; avatar_attachment_id: string | null; bio: string | null;
+      id: string; display_name: string; username: string; avatar_attachment_id: string | null; bio: string | null;
       profile_visibility: 'EVERYONE' | 'FRIENDS'; activity_visible: boolean; friends: boolean;
-    }>(`SELECT u.id,u.display_name,u.avatar_attachment_id,u.bio,p.profile_visibility,p.activity_visible,
+    }>(`SELECT u.id,u.display_name,u.username,u.avatar_attachment_id,u.bio,p.profile_visibility,p.activity_visible,
         EXISTS(SELECT 1 FROM domain.friendships f
           WHERE f.user_low=LEAST($1::uuid,$2::uuid) AND f.user_high=GREATEST($1::uuid,$2::uuid)) AS friends
         FROM domain.users u JOIN domain.user_privacy p ON p.user_id=u.id WHERE u.id=$2`, [actorId, targetId]);

@@ -35,7 +35,7 @@ Remove-Item Env:N2_TEST_POSTGRES
 
 ## Ghép vào server của N1
 
-1. Áp dụng ba migration ở `server/migrations/messaging` bằng migration runner chung, sau các migration domain trong `dependsOn`. DB cần các bảng domain.users, domain.conversations và domain.polls có khóa id UUID.
+1. Chạy `npm run db:migrate` trong `server/` để khởi tạo cả `domain` và `messaging` từ [schema.sql](../../server/schema.sql).
 2. Import `createMessagingHost` từ `server/src/messaging/index.mjs`. Truyền Fastify instance chung trước khi listen, sau khi đã đăng ký các module khác. Truyền `postgres(pool)` từ `db.mjs` và các adapter trong `ports.ts`. Factory trả app, io, tx và ports.
 3. N1 cung cấp xác thực, quyền, chính sách cuộc gọi, trạng thái phiên, danh sách thành viên và tùy chọn mute. Domain gọi MessageCommands trong cùng transaction tạo poll. Tx cần query và afterCommit. Khi thu hồi quyền, gọi revokeConversationAccess hoặc revokeSession. Khi gửi call.invited/call.updated hãy cung cấp đối tượng nhận phù hợp. Gọi CallPush(userId, type, callId, conversationId) sau commit để gửi thông báo cuộc gọi.
 4. Inject `firebaseSender(projectId, getAccessToken)` từ `server/src/push/delivery.mjs` làm hàm send. Token OAuth phải do môi trường server cấp. Demo dùng bộ thu push trong RAM. Dùng các adapter thật khi tích hợp.

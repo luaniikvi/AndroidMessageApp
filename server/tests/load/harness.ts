@@ -30,7 +30,6 @@ import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
 import { withTestDatabase } from '../domain/database-host.js';
-import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { integratedMessaging } from '../../src/bootstrap/integrated.js';
 import { loadConfig } from '../../src/foundation/config.js';
@@ -548,7 +547,6 @@ async function main(): Promise<number> {
 
   let report: LoadReport | undefined;
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(fileURLToPath(new URL('../../migrations/', import.meta.url))));
     const config = loadConfig({ DATABASE_URL: databaseUrl, ACCESS_TOKEN_SECRET: 'load-harness-test-secret-32-bytes-long-enough' });
     const serverErrorCodes = new Map<string, number>();
     const dbErrorCodes = new Map<string, number>();

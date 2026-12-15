@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:minHeight="72dp"
+  android:orientation="horizontal"
+  android:gravity="center_vertical"
+  android:paddingStart="@dimen/social_space_16"
+  android:paddingVertical="@dimen/social_space_8"
+  android:foreground="?attr/selectableItemBackground"
+  android:paddingEnd="@dimen/social_space_4">
+  <com.google.android.material.imageview.ShapeableImageView
+    app:shapeAppearanceOverlay="@style/Social.Shape.Avatar"
+    android:scaleType="centerCrop"
+    android:id="@+id/avatar"
+    android:layout_width="@dimen/social_space_48"
+    android:layout_height="@dimen/social_space_48"
+    android:background="@drawable/social_avatar_background"
+    android:padding="@dimen/social_space_12"
+    android:importantForAccessibility="no"
+    app:srcCompat="@drawable/social_ic_person"
+    app:tint="?attr/colorOnSurfaceVariant" />
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:layout_marginStart="@dimen/social_space_12"
+    android:orientation="vertical">
+    <TextView
+      android:id="@+id/name"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textAppearance="?attr/textAppearanceBodyLarge"
+      android:maxLines="2"
+      android:ellipsize="end" />
+    <TextView
+      android:id="@+id/role"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textAppearance="?attr/textAppearanceBodyMedium"
+      android:textColor="?attr/colorOnSurfaceVariant" />
+  </LinearLayout>
+  <com.google.android.material.checkbox.MaterialCheckBox
+    android:id="@+id/check"
+    android:layout_width="@dimen/social_space_48"
+    android:layout_height="@dimen/social_space_48"
+    android:importantForAccessibility="no"
+    android:clickable="false"
+    android:focusable="false" />
+  <ImageButton
+    android:id="@+id/options"
+    android:layout_width="@dimen/social_space_48"
+    android:layout_height="@dimen/social_space_48"
+    android:contentDescription="@string/social_options"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    app:srcCompat="@drawable/social_ic_more"
+    app:tint="?attr/colorOnSurfaceVariant" />
+</LinearLayout>

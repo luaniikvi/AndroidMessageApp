@@ -107,7 +107,7 @@ try {
   const sourceManifest = await computeManifest(container, credential, srcDb);
   summary.tables = Object.keys(sourceManifest.tables).length;
   summary.migrationRows = sourceManifest.tables['public.schema_migrations']?.rows ?? 0;
-  if (summary.migrationRows !== 9) throw new BackupError(`expected 9 applied migrations, saw ${summary.migrationRows}`);
+  if (summary.migrationRows !== 1) throw new BackupError(`expected one schema checksum, saw ${summary.migrationRows}`);
   const expected = { 'domain.users': 2, 'domain.memberships': 2, 'messaging.messages': 2, 'messaging.attachments': 1, 'messaging.message_attachments': 1, 'domain.polls': 1, 'domain.poll_votes': 1 };
   for (const [table, rows] of Object.entries(expected)) {
     if (sourceManifest.tables[table]?.rows !== rows) throw new BackupError(`seed sanity failed for ${table}: expected ${rows} rows`);

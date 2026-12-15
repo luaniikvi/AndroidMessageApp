@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 import { withTestDatabase } from '../domain/database-host.js';
-import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
 import type { Database } from '../../src/foundation/db.js';
 import { RetentionWorker } from '../../src/maintenance/retention.js';
 
@@ -67,7 +65,6 @@ async function present(db: Database, table: string, id: string) {
 
 async function setup(work: (db: Database) => Promise<void>) {
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(resolve('migrations')));
     await work(db);
   });
 }

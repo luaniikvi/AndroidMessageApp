@@ -1,6 +1,6 @@
 # Tiến độ hoàn thiện — ledger bằng chứng
 
-Cập nhật: **12/12/2026**, Asia/Bangkok. Snapshot mã nguồn: `0879328` cộng thay đổi local hiện có. Đây là ledger minh bạch cho [checklist](../PROJECT_COMPLETION_CHECKLIST.md), trạng thái đã được đồng bộ trực tiếp vào checklist bằng `[ ]` / `[/]` / `[X]`; ledger này **không** phải hồ sơ nghiệm thu release.
+Cập nhật: **12/12/2026**, Asia/Bangkok. Snapshot mã nguồn: `0879328` cộng thay đổi local hiện có. Đây là ledger minh bạch cho [checklist](../ARCHITECTURE.md), trạng thái đã được đồng bộ trực tiếp vào checklist bằng `[ ]` / `[/]` / `[X]`; ledger này **không** phải hồ sơ nghiệm thu release.
 
 ## Phạm vi wave này
 

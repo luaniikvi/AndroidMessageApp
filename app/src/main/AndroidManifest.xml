@@ -1,35 +1,37 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-
-    <application
-        android:name=".shell.ProductionApplication"
-        android:allowBackup="true"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.AndroidMessageApp">
+<?xml version='1.0' encoding='utf-8'?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <application android:name="com.example.androidmessageapp.App" android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.AndroidMessageApp">
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
-        <service android:name=".shell.ProductionMessagingService" android:exported="false">
-            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        <service android:name="com.example.androidmessageapp.push.ProductionMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
         </service>
-        <provider android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.attachments"
-            android:exported="false" android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/attachment_paths" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.attachments" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/attachment_paths" />
         </provider>
-        <!-- Only app-shell routing changes here; feature declarations merge from their modules. -->
-        <activity android:name=".shell.ShellActivity" android:exported="true" android:label="@string/n4_shell_title" android:theme="@style/Theme.N4" tools:replace="android:exported">
+        <activity android:name="com.example.androidmessageapp.navigation.ShellActivity" android:exported="true" android:label="@string/social_shell_title" android:theme="@style/Theme.Social">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name="com.example.androidmessageapp.feature.calls.platform.CallService" android:exported="false" android:foregroundServiceType="microphone|camera" />
+        <activity android:name="com.example.androidmessageapp.feature.conversations.groups.ui.CreateGroupActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.example.androidmessageapp.feature.device.ui.DeviceSettingsActivity" android:exported="false" />
+        <activity android:name="com.example.androidmessageapp.feature.device.ui.DeviceChatActivity" android:exported="false" android:resizeableActivity="true" android:allowEmbedded="true" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.example.androidmessageapp.feature.identity.IdentityRouteActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.example.androidmessageapp.navigation.SocialActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
     </application>
-
 </manifest>

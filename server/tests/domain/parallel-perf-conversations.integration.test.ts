@@ -1,10 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 import { withTestDatabase } from './database-host.js';
 import { seedDemo, ids } from '../../../scripts/db/demo.js';
-import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { integratedMessaging } from '../../src/bootstrap/integrated.js';
 import { testConfig } from './test-host.js';
@@ -14,7 +12,6 @@ import type { MessagingPorts } from '../../src/foundation/ports.js';
 
 test('parallel-perf real PostgreSQL list counts, snapshots and revoked membership', async () => {
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(resolve('migrations')));
     await seedDemo(db, 'parallel-perf-test-only');
     await db.query('UPDATE domain.conversations SET archived_at=now()');
     let counts = { membership: 0, projection: 0, summary: 0, other: 0 };

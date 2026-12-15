@@ -35,6 +35,20 @@
               "type": "null"
             }
           ]
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.]{2,29}$"
+        },
+        "relationship": {
+          "type": "string",
+          "enum": [
+            "FRIENDS",
+            "INCOMING",
+            "OUTGOING"
+          ]
         }
       },
       "required": [
@@ -585,6 +599,12 @@
         },
         "createdAt": {
           "$ref": "https://contracts.androidmessageapp.local/contracts/common/schema.json#/$defs/Timestamp"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.]{2,29}$"
         }
       },
       "required": [
@@ -1114,6 +1134,12 @@
           "minLength": 1,
           "maxLength": 50,
           "pattern": "\\S"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.]{2,29}$"
         }
       },
       "required": [
@@ -1205,6 +1231,12 @@
           "minLength": 1,
           "maxLength": 50,
           "pattern": "\\S"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.]{2,29}$"
         },
         "bio": {
           "anyOf": [
@@ -1347,6 +1379,12 @@
           "enum": [
             "incoming",
             "outgoing"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING"
           ]
         }
       },

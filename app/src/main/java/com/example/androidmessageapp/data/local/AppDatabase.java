@@ -8,6 +8,8 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
 import com.example.androidmessageapp.data.local.dao.ConversationDao;
+import com.example.androidmessageapp.data.local.dao.ChatCacheDao;
+import com.example.androidmessageapp.data.local.entity.ChatCacheEntity;
 import com.example.androidmessageapp.data.local.dao.FriendDao;
 import com.example.androidmessageapp.data.local.dao.FriendRequestDao;
 import com.example.androidmessageapp.data.local.dao.MessageDao;
@@ -26,9 +28,10 @@ import com.example.androidmessageapp.data.local.entity.UserEntity;
                 ConversationEntity.class,
                 ConversationMemberEntity.class,
                 FriendEntity.class,
-                FriendRequestEntity.class
+                FriendRequestEntity.class,
+                ChatCacheEntity.class
         },
-        version = 2
+        version = 3
 )
 public abstract class AppDatabase extends RoomDatabase {
     private static final String DATABASE_NAME = "app.db";
@@ -36,7 +39,7 @@ public abstract class AppDatabase extends RoomDatabase {
 
     /**
      * One connection per process. Main-thread queries stay disabled: every read and write runs on
-     * the executor owned by {@code AppContainer}, so a synchronous DAO call is a programming error
+     * a background executor owned by the process composition, so a synchronous DAO call is a programming error
      * rather than a frame drop.
      */
     @NonNull
@@ -50,7 +53,8 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             DATABASE_NAME
-                    ).addMigrations(LegacyCredentialMigration.FROM_1_TO_2).build();
+                    ).addMigrations(LegacyCredentialMigration.FROM_1_TO_2,
+                            LegacyCredentialMigration.FROM_2_TO_3).build();
                     instance = local;
                 }
             }
@@ -67,6 +71,7 @@ public abstract class AppDatabase extends RoomDatabase {
     }
 
     public abstract MessageDao messageDao();
+    public abstract ChatCacheDao chatCacheDao();
     public abstract UserDao userDao();
     public abstract ConversationDao conversationDao();
     public abstract FriendDao friendDao();

@@ -25,9 +25,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Install pinned Android SDK
         run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
-      - name: Build the app and every production module; lint and test all of them
+      - name: Build, lint and test the application
         run: bash gradlew :app:assembleDebug :app:assembleRelease lint testDebugUnitTest --max-workers=2 --console=plain
-      - name: Compile N4 device regressions
+      - name: Compile Social device regressions
         run: bash gradlew :app:assembleDebugAndroidTest --max-workers=2 --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
@@ -60,15 +60,12 @@ jobs:
           api-level: 34
           arch: x86_64
           disable-animations: true
-          # Only the n4 regression package runs here, which is the same scope the
-          # deleted :demo:conversations host provided. The chat, shell and
-          # ServerChat tests need -PchatHostRunner or a live backend, so they are
-          # not part of this gate and would fail if it ran every androidTest.
-          script: bash gradlew :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.package=com.example.androidmessageapp.n4' --max-workers=2 --console=plain
+          # Social uses debug fakes. Host and live-backend tests run separately.
+          script: bash gradlew :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.package=com.example.androidmessageapp.social' --max-workers=2 --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: n4-device-reports
+          name: social-device-reports
           path: app/build/reports/androidTests/
 
   android-main-apk:

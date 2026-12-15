@@ -6,7 +6,7 @@ export function createSocialModule(d: DomainDependencies, blockCalls?: (tx: Tx, 
   const service = new SocialService(d, blockCalls);
   return createModule('social', {
     'GET /users': request => service.users(actor(request), request.query as PageQuery),
-    'GET /users/{userId}': request => d.access.getUserPublic(actor(request).userId, params(request).userId!),
+    'GET /users/{userId}': request => service.user(actor(request), params(request).userId!),
     'GET /users/{userId}/activity': request => service.activity(actor(request), params(request).userId!),
     'POST /friend-requests': request => service.send(actor(request), body<{ targetUserId: string }>(request).targetUserId),
     'GET /friend-requests': request => service.requests(actor(request), request.query as PageQuery),

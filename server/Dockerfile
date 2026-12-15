@@ -4,7 +4,7 @@ COPY server/package.json server/package-lock.json ./
 RUN npm ci
 COPY server/src/messaging/package.json server/src/messaging/package-lock.json ./src/messaging/
 RUN npm ci --omit=dev --prefix src/messaging
-COPY server/tsconfig.json ./
+COPY server/tsconfig.json server/schema.sql ./
 COPY server/scripts ./scripts
 COPY server/src ./src
 COPY scripts/db /work/scripts/db
@@ -18,7 +18,6 @@ COPY --from=build --chown=node:node /work/server/node_modules ./node_modules
 COPY --from=build --chown=node:node /work/server/dist ./dist
 COPY --from=build --chown=node:node /work/server/src/messaging/node_modules ./dist/server/src/messaging/node_modules
 COPY --chown=node:node server/package.json ./
-COPY --chown=node:node server/migrations ./migrations
 USER node
 EXPOSE 3101
 CMD ["node", "dist/server/src/bootstrap/main.js"]

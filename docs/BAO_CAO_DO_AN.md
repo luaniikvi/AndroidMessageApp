@@ -1,3 +1,5 @@
+> Historical snapshot before the single-module refactor. Current architecture: [ARCHITECTURE](ARCHITECTURE.md).
+
 # Báo cáo đồ án — AndroidMessageApp
 
 Tài liệu này thay cho báo cáo Word: cùng nội dung, cùng ảnh, dạng Markdown trong repo nên luôn khớp

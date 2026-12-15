@@ -8,11 +8,9 @@ function once(socket:Socket,name:string,options:{signal:AbortSignal}) {
  socket.once(name,handler);
  return onceEvent(emitter,'event',options).finally(()=>socket.off(name,handler));
 }
-import { resolve } from 'node:path';
 import { io, type Socket } from 'socket.io-client';
 import type { HTTPMethods } from 'fastify';
 import { withTestDatabase } from '../domain/database-host.js';
-import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { integratedMessaging } from '../../src/bootstrap/integrated.js';
 import { loadConfig } from '../../src/foundation/config.js';
@@ -27,7 +25,6 @@ import { Pagination } from '../../src/foundation/pagination.js';
 
 test('real N1+N2 PostgreSQL HTTP/socket integration: auth, messages, files, policies, polls, calls, revoke and rollback',async()=>{
  await withTestDatabase(async db=>{
-  await migrate(db.pool,await discoverMigrations(resolve('migrations')));
   const config=loadConfig({DATABASE_URL:process.env.TEST_DATABASE_URL,ACCESS_TOKEN_SECRET:'integration-test-secret-32-bytes-only'});
   config.turnUrls=['turn:127.0.0.1:3478'];config.turnSecret='test-only-turn-secret';config.turnTtlSeconds=300;
   const spec=await loadSpecification(), ajv=new Ajv({strict:false});addFormats.default(ajv);ajv.addSchema(spec.common);ajv.addSchema(spec.domain);

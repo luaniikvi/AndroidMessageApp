@@ -27,6 +27,7 @@ export async function temporaryPostgres() {
       user: "n2test",
       password,
       persistent: false,
+      initdbFlags: ["--encoding=UTF8"],
       postgresFlags: ["-c", "listen_addresses=127.0.0.1"],
       onLog: () => {},
     });

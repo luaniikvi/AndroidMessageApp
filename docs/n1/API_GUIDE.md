@@ -565,6 +565,10 @@ Lỗi có thể gặp: AUTH_REQUIRED, SESSION_REVOKED, ALREADY_EXISTS, VALIDATIO
 
 ## GET /api/v1/users
 
+Tham số `q` tìm theo tên hiển thị hoặc username, bỏ qua hoa thường và ưu tiên username trùng khớp. Có thể thêm `@` trước username. Kết quả tìm kiếm và hồ sơ công khai có thêm `relationship` khi đã là bạn (`FRIENDS`) hoặc có lời mời đang chờ (`INCOMING`, `OUTGOING`).
+
+`POST /auth/register` và `PATCH /me` nhận `username` tùy chọn dài 3–30 ký tự gồm chữ cái ASCII, chữ số, dấu gạch dưới và dấu chấm (trừ ký tự đầu). Server lưu chữ thường, trả 409 khi trùng và tự cấp username khi đăng ký bỏ trống.
+
 Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /users. Auth: Bearer session hợp lệ. Success 200.
 
 File: `server/src/domain/social/index.ts` → `server/src/domain/social/service.ts` → `server/src/domain/social/repository.ts` hoặc port. Dependency: Không trực tiếp (UserPublic qua AccessPort N1). Test: `server/tests/domain/social-groups-polls.integration.test.ts`, thêm security/call-races theo chức năng; chạy npm run test:smoke:n1 hoặc gọi Postman request cùng method/path trên demo có auth.
@@ -756,6 +760,8 @@ Lỗi có thể gặp: NOT_FOUND, ACCESS_DENIED, USER_BLOCKED, ALREADY_EXISTS, S
 ```
 
 ## GET /api/v1/friend-requests
+
+Thêm `status=PENDING` để chỉ lấy lời mời đang chờ xử lý. Bỏ qua tham số này để lấy cả lịch sử.
 
 Mục đích: Tìm người/bạn bè/chặn/activity, thao tác /friend-requests. Auth: Bearer session hợp lệ. Success 200.
 

@@ -1,10 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 import { withTestDatabase } from './database-host.js';
 import { seedDemo, ids } from '../../../scripts/db/demo.js';
-import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
 import { AccessService } from '../../src/domain/access/service.js';
 import { AccessRepository } from '../../src/domain/access/repository.js';
 import { PgSessionLookup, type ActorSession } from '../../src/foundation/auth.js';
@@ -13,7 +11,6 @@ import { PgSessionLookup, type ActorSession } from '../../src/foundation/auth.js
 // with real PostgreSQL session and access policies, no timing assertions.
 test('parallel-perf socket candidates preserve routing and fresh PostgreSQL policy', async () => {
  await withTestDatabase(async db => {
-  await migrate(db.pool, await discoverMigrations(resolve('migrations')));
   await seedDemo(db, 'parallel-perf-test-only');
   const access = new AccessService(new AccessRepository(db));
   const sessions = new PgSessionLookup(db);

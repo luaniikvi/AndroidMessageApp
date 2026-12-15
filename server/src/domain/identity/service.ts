@@ -9,7 +9,7 @@ import { hashPassword, verifyPassword, newOpaqueToken, hashToken } from '../../f
 import type { DomainDependencies } from '../module.js';
 import { IdentityRepository } from './repository.js';
 
-export interface ProfilePatch { displayName?: string; bio?: string | null; avatarAttachmentId?: string | null }
+export interface ProfilePatch { displayName?: string; username?: string; bio?: string | null; avatarAttachmentId?: string | null }
 export class IdentityService {
   readonly repository = new IdentityRepository();
   private readonly dummyHash = hashPassword('internal-dummy-password');
@@ -23,11 +23,21 @@ export class IdentityService {
     return { user: await this.repository.self(tx, userId), accessToken,
       accessExpiresAt: new Date(Date.now() + this.d.config.accessLifetimeSeconds * 1000).toISOString(), refreshToken, refreshExpiresAt };
   }
-  async register(input: { email: string; password: string; displayName: string }) {
+  private async checkUsername(tx: Tx, id: string, username?: string) {
+    if (username && (await tx.query('SELECT 1 FROM domain.users WHERE username=$1 AND id<>$2', [username.toLowerCase(), id])).rowCount) {
+      const message = 'Tên người dùng đã được sử dụng';
+      throw new AppError(409, 'ALREADY_EXISTS', message, { username: [message] });
+    }
+  }
+  async register(input: { email: string; password: string; displayName: string; username?: string }) {
     const passwordHash = await hashPassword(input.password);
     return mutate(this.d.db, null, async tx => {
       const id = randomUUID();
-      const result = await tx.query('INSERT INTO domain.users(id,email,display_name) VALUES($1,$2,$3) ON CONFLICT(email) DO NOTHING RETURNING id', [id, input.email.trim().toLowerCase(), input.displayName]);
+      await this.checkUsername(tx, id, input.username);
+      const values = [id, input.email.trim().toLowerCase(), input.displayName];
+      if (input.username) values.push(input.username.toLowerCase());
+      const result = await tx.query(`INSERT INTO domain.users(id,email,display_name,username)
+        VALUES($1,$2,$3,${input.username ? '$4' : 'DEFAULT'}) ON CONFLICT(email) DO NOTHING RETURNING id`, values);
       if (!result.rowCount) throw new AppError(409, 'ALREADY_EXISTS', 'Email đã được sử dụng');
       await tx.query('INSERT INTO domain.credentials(user_id,password_hash) VALUES($1,$2)', [id, passwordHash]);
       await tx.query('INSERT INTO domain.user_privacy(user_id) VALUES($1)', [id]);
@@ -107,8 +117,9 @@ export class IdentityService {
     return mutate(this.d.db, actor, async tx => {
       if (input.avatarAttachmentId) await this.d.messaging.attachments.assertAssignable(actor.userId, input.avatarAttachmentId, 'AVATAR', undefined, tx);
       const old = await this.repository.self(tx, actor.userId);
-      await tx.query('UPDATE domain.users SET display_name=$2,bio=$3,avatar_attachment_id=$4 WHERE id=$1',
-        [actor.userId, input.displayName ?? old.displayName, input.bio === undefined ? old.bio : input.bio, input.avatarAttachmentId === undefined ? old.avatarAttachmentId : input.avatarAttachmentId]);
+      await this.checkUsername(tx, actor.userId, input.username);
+      await tx.query('UPDATE domain.users SET display_name=$2,bio=$3,avatar_attachment_id=$4,username=COALESCE($5,username) WHERE id=$1',
+        [actor.userId, input.displayName ?? old.displayName, input.bio === undefined ? old.bio : input.bio, input.avatarAttachmentId === undefined ? old.avatarAttachmentId : input.avatarAttachmentId, input.username?.toLowerCase()]);
       return this.repository.self(tx, actor.userId);
     });
   }

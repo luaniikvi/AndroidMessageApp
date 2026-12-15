@@ -11,7 +11,7 @@ and stops on the first failure. PostgreSQL is required for the complete gate.
 | Command (in `server/`) | Coverage / requirements |
 | --- | --- |
 | `npm test` or `npm run check:offline` | Root lint/typecheck, messaging port typecheck, all contracts, runner regression, domain unit tests, runtime lifecycle, messaging HTTP/realtime tests using in-process PGlite, runtime build. No external database or provider. |
-| `npm run check:postgres` | N1 integration with successful HTTP provider coverage, migration/upgrade tests, messaging on real temporary PostgreSQL, integrated N1+N2 HTTP/Socket.IO, staged runtime artifact. |
+| `npm run check:postgres` | N1 integration with successful HTTP provider coverage, schema initialization tests, messaging on real temporary PostgreSQL, integrated N1+N2 HTTP/Socket.IO, staged runtime artifact. |
 | `npm run test:domain` | Domain unit tests. |
 | `npm run test:runtime` | Offline startup/shutdown lifecycle tests. |
 | `npm run test:scripts` | Test selection, failure propagation and DB mode regression. |
@@ -19,7 +19,7 @@ and stops on the first failure. PostgreSQL is required for the complete gate.
 | `npm run test:messaging:postgres` | Delegates to messaging `npm run test:postgres`; starts embedded PostgreSQL on a temporary local port and removes its database on close. Requires the installed platform binary and a host that can run PostgreSQL. |
 | `npm run test:integration` | N1 domain PostgreSQL integration without the provider coverage gate. |
 | `npm run test:smoke:n1` | Same integration tests plus successful HTTP provider coverage gate (N2 ports are fakes). |
-| `npm run test:migrations` | Empty DB, upgrade, checksum and data preservation; requires Git base ref (default `origin/main`, override `MIGRATION_BASE_REF`). |
+| `npm run test:migrations` | Concurrent initialization from `schema.sql`, constraints, reapplication, checksum verification and rollback. |
 | `npm run test:server` or `npm run test:smoke` | All server tests: real integrated N1+N2 PostgreSQL HTTP/Socket.IO, staged runtime artifact and lifecycle. Build first. |
 | `npm run test:artifact` | Builds and checks staged runtime-only artifact; installs production dependencies in a temporary directory (registry access or npm cache needed). |
 | `npm run test:docker` | Additional opt-in image smoke; build the image as described in RUNTIME.md first. Requires Docker and test PostgreSQL reachable from Docker. |

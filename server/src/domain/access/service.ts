@@ -25,7 +25,7 @@ export class AccessService implements AccessPort, DomainPort {
     if (!user) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy người dùng');
     const allowed = actorId === targetId || (!await this.repository.blocked(actorId, targetId, tx)
       && (user.profile_visibility === 'EVERYONE' || user.friends));
-    return { id: user.id, displayName: user.display_name, avatarAttachmentId: user.avatar_attachment_id, bio: allowed ? user.bio : null };
+    return { id: user.id, displayName: user.display_name, username: user.username, avatarAttachmentId: user.avatar_attachment_id, bio: allowed ? user.bio : null };
   }
   async getActivityPolicy(actorId: string, targetId: string, tx?: Tx) {
     const user = await this.repository.user(actorId, targetId, tx);

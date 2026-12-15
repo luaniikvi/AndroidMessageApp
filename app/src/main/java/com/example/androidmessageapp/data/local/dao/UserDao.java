@@ -3,9 +3,7 @@ package com.example.androidmessageapp.data.local.dao;
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
-
 import com.example.androidmessageapp.data.local.entity.UserEntity;
-
 import java.util.List;
 
 @Dao

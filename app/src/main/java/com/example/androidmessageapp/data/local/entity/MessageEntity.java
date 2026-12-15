@@ -7,11 +7,7 @@ import androidx.room.ForeignKey;
 import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
-
-import com.example.androidmessageapp.common.TimeFormatter;
-
 import java.util.UUID;
-
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -75,7 +71,7 @@ public class MessageEntity {
                 senderId,
                 conversationId,
                 content,
-                TimeFormatter.getCurrentLongTimeStamp()
+                System.currentTimeMillis()
         );
     }
 }

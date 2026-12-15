@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
 import { withTestDatabase } from './database-host.js';
-import { migrate, discoverMigrations } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { testConfig } from './test-host.js';
 import { runtimePorts } from './runtime-ports.js';
@@ -15,7 +13,6 @@ import { recordProviderOperation } from './provider-host.js';
 
 test('M1 PostgreSQL provider: identity/session/reset/profile and concurrent DIRECT/preferences/snapshot', async () => {
   await withTestDatabase(async db => {
-    await migrate(db.pool, await discoverMigrations(resolve('migrations')));
     const deliveries: { email: string; token: string; expiresAt: string }[] = [];
     let fake!: ReturnType<typeof runtimePorts>;
     const { app } = await createApp({ config: testConfig, database: db, logger: false,
@@ -36,7 +33,9 @@ test('M1 PostgreSQL provider: identity/session/reset/profile and concurrent DIRE
     try {
       const input = { email: ' Alice@Example.invalid ', password: '  password one  ', displayName: 'Alice' };
       let alice: Session = await request('POST', '/auth/register', input, undefined, 201, 'Session');
-      const bob: Session = await request('POST', '/auth/register', { email: 'bob@example.invalid', password: 'password two', displayName: 'Bob' }, undefined, 201, 'Session');
+      assert.match(alice.user.username!, /^user_[a-f0-9]{16}$/);
+      const bob: Session = await request('POST', '/auth/register', { email: 'bob@example.invalid', password: 'password two', displayName: 'Bob', username: 'Bobby' }, undefined, 201, 'Session');
+      assert.equal(bob.user.username, 'bobby');
       await request('POST', '/auth/register', input, undefined, 409);
       await request('POST', '/auth/login', { email: input.email, password: input.password.trim() }, undefined, 401);
       const other: Session = await request('POST', '/auth/login', { email: input.email, password: input.password }, undefined, 200, 'Session');

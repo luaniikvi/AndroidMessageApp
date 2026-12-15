@@ -8,7 +8,6 @@ import { once } from 'node:events';
 import type { Socket } from 'node:net';
 import assert from 'node:assert/strict';
 import { withTestDatabase } from '../domain/database-host.js';
-import { migrate, discoverMigrations } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { integratedMessaging } from '../../src/bootstrap/integrated.js';
 import { loadConfig } from '../../src/foundation/config.js';
@@ -17,7 +16,6 @@ import { loadConfig } from '../../src/foundation/config.js';
 await withTestDatabase(async database => {
   const serial = process.env.ANDROID_SERIAL;
   if (!serial) throw new Error('ANDROID_SERIAL must select one disposable test emulator');
-  await migrate(database.pool, await discoverMigrations(resolve('migrations')));
   const config = loadConfig({ DATABASE_URL: process.env.TEST_DATABASE_URL,
     ACCESS_TOKEN_SECRET: 'isolated-android-session-test-secret' });
   const host = await createApp({ config, database, logger: false, messagingFactory: integratedMessaging() });
@@ -63,8 +61,8 @@ await withTestDatabase(async database => {
     if (existing.includes('tcp:31443')) throw new Error('Test reverse port already in use; existing mapping preserved');
     execFileSync(adb, [...adbArgs, 'reverse', 'tcp:31443', 'tcp:31443'], { stdio: 'inherit' }); reversed = true;
     const cert = (await readFile(join(directory, 'cert.pem'))).toString('base64');
-    const args = [':feature:chat:connectedDebugAndroidTest',
-      '-Pandroid.testInstrumentationRunnerArguments.class=com.example.member3.network.LiveChatIntegrationTest',
+    const args = [':app:connectedDebugAndroidTest',
+      '-Pandroid.testInstrumentationRunnerArguments.class=com.example.androidmessageapp.core.network.LiveChatIntegrationTest',
       '-Pandroid.testInstrumentationRunnerArguments.notAnnotation=org.junit.Ignore',
       `-Pandroid.testInstrumentationRunnerArguments.sessionTestCertificate=${cert}`,
       '--max-workers=2', '--console=plain'];

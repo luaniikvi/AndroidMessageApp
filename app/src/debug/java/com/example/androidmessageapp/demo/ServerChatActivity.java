@@ -23,7 +23,11 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import com.example.androidmessageapp.ui.common.BaseActivity;
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.example.androidmessageapp.databinding.ServerChatActivityBinding;
 import com.example.androidmessageapp.databinding.ServerChatItemBinding;
 import com.google.android.material.color.MaterialColors;
@@ -35,7 +39,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /** Debug entry for the N2 backend. Production authentication remains an N1/N3 integration. */
-public final class ServerChatActivity extends BaseActivity {
+public final class ServerChatActivity extends AppCompatActivity {
     private ServerChatActivityBinding binding;
     private ServerChatViewModel model;
     private LinearLayoutManager layout;
@@ -65,8 +69,15 @@ public final class ServerChatActivity extends BaseActivity {
     private final Runnable typingOff = () -> model.typing(false);
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        EdgeToEdge.enable(this);
         binding = ServerChatActivityBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
         model = new ViewModelProvider(this).get(ServerChatViewModel.class);
         model.resolver(getApplicationContext().getContentResolver());
         if (saved != null && saved.containsKey("downloadFile")) try {

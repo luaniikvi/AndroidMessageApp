@@ -9,7 +9,6 @@ import type { Socket } from 'node:net';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import { withTestDatabase } from '../domain/database-host.js';
-import { migrate, discoverMigrations } from '../../src/foundation/migrations.js';
 import { createApp } from '../../src/bootstrap/app.js';
 import { integratedMessaging } from '../../src/bootstrap/integrated.js';
 import { loadConfig } from '../../src/foundation/config.js';
@@ -18,7 +17,6 @@ import { loadConfig } from '../../src/foundation/config.js';
 await withTestDatabase(async database => {
   const serial = process.env.ANDROID_SERIAL;
   if (!serial) throw new Error('ANDROID_SERIAL must select one disposable test emulator');
-  await migrate(database.pool, await discoverMigrations(resolve('migrations')));
   const config = loadConfig({ DATABASE_URL: process.env.TEST_DATABASE_URL,
     ACCESS_TOKEN_SECRET: 'isolated-android-session-test-secret' });
   const host = await createApp({ config, database, logger: false, messagingFactory: integratedMessaging() });
@@ -116,7 +114,7 @@ await withTestDatabase(async database => {
     // Keep the installed package and its encrypted session across host-controlled phases.
     const phase = async (method: string) => {
       const runner = spawn(adb, [...adbArgs, 'shell', 'am', 'instrument', '-w', '-r',
-        '-e', 'class', `com.example.androidmessageapp.shell.LiveMainApplicationTest#${method}`,
+        '-e', 'class', `com.example.androidmessageapp.di.LiveMainApplicationTest#${method}`,
         '-e', 'notAnnotation', 'org.junit.Ignore', '-e', 'sessionTestCertificate', cert,
         `${packageName}.test/androidx.test.runner.AndroidJUnitRunner`], { timeout: 120000 });
       let output = '';

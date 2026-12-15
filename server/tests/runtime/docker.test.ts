@@ -4,10 +4,8 @@ import { execFile, spawnSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { resolve } from 'node:path';
 import { io } from 'socket.io-client';
 import { withTestDatabase } from '../domain/database-host.js';
-import { discoverMigrations, migrate } from '../../src/foundation/migrations.js';
 
 function docker(...args: string[]) {
   const result = spawnSync('docker', args, { encoding: 'utf8', timeout: 30000 });
@@ -19,7 +17,6 @@ function docker(...args: string[]) {
 test('Docker default CMD serves integrated auth/messages/socket and exits cleanly on SIGTERM',
   { timeout: 90000 }, async () => {
     await withTestDatabase(async db => {
-      await migrate(db.pool, await discoverMigrations(resolve('migrations')));
       const name = 'message-runtime-test-' + randomUUID();
       const database = new URL(db.pool.options.connectionString!);
       assert.ok(['127.0.0.1', 'localhost'].includes(database.hostname), 'Docker smoke expects local test PostgreSQL');

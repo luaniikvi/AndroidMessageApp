@@ -5,7 +5,7 @@ N1 phát triển và bàn giao trên `feat/server-domain`. **46 API thuộc N1**
 ## Lộ trình đọc source
 
 1. **Foundation:** `server/src/bootstrap/main.ts`, `app.ts`, `foundation/config.ts`, `http.ts`, `auth.ts`, `security.ts`; config → auth → validate → handler → envelope.
-2. **Database:** DATABASE.md; `foundation/db.ts`, `domain-tx.ts`, `migrations.ts`, sáu thư mục `server/migrations/domain/`; D_0001–4 giữ nguyên, D_0005 snapshot, D_0006 signaling metadata.
+2. **Database** — [Cấu trúc PostgreSQL](DATABASE.md), [schema.sql](../../server/schema.sql), `foundation/schema.ts`, `foundation/db.ts` và `domain-tx.ts`.
 3. **Authentication:** `domain/identity/index.ts` → `service.ts` → `repository.ts`; đọc `delivery.ts`, refresh/reset/revoke transaction và `identity.integration.test.ts`.
 4. **Profile/privacy:** cùng identity service; `domain/access/service.ts`/`repository.ts` che bio/activity, AttachmentPort xác nhận ảnh.
 5. **Friends/blocks:** `domain/social/index.ts`, `service.ts`, `repository.ts`; send/accept/reject/cancel, cặp user chuẩn hóa, block không xóa lịch sử hoặc nhóm.
