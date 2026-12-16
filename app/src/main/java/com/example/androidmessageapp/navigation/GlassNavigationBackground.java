@@ -18,6 +18,7 @@ import android.os.Build;
 import android.util.AttributeSet;
 import android.view.View;
 import androidx.annotation.RequiresApi;
+import com.example.androidmessageapp.R;
 
 /** Samples the active tab behind the pill without blurring the navigation controls. */
 public final class GlassNavigationBackground extends View {
@@ -29,9 +30,20 @@ public final class GlassNavigationBackground extends View {
     private RenderNode layer;
 
     private static final float WIDTH = 362f;
+    private static final float LEFT = 1f;
+    private static final float RIGHT = WIDTH - LEFT;
+    private static final float TOP = 20f;
+    private static final float BOTTOM = 70f;
+    private static final float MID = (TOP + BOTTOM) / 2f;
+    private static final float CAP_WIDTH = 29f;
+    private static final float NOTCH_WIDTH = 43f;
+    private static final float NOTCH_DEPTH = 15f;
+    private static final int BLUR_RADIUS_DP = 14;
     private final Path outline = new Path();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Shader tint;
+    private final boolean dark;
+    private final int backdropColor;
     private final Shader rim = new LinearGradient(0, 21, 0, 79,
             new int[]{0xE6ffffff, 0x1AFFFFFF, 0x3DFFFFFF, 0x8FDFF1FF},
             new float[]{0f, .32f, .72f, 1f}, Shader.TileMode.CLAMP);
@@ -43,9 +55,10 @@ public final class GlassNavigationBackground extends View {
 
     public GlassNavigationBackground(Context context, AttributeSet attrs) {
         super(context, attrs);
-        boolean dark = (getResources().getConfiguration().uiMode
+        dark = (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        backdropColor = context.getColor(R.color.messy_background);
         tint = new LinearGradient(0, 21, 0, 79,
                 dark ? new int[]{0x4A36495E, 0x2E22313F, 0x5C3A4D63}
                      : new int[]{0x66ffffff, 0x33f4f8fc, 0x4DDCEBFA},
@@ -133,6 +146,9 @@ public final class GlassNavigationBackground extends View {
             canvas.scale(1 / sx, 1 / sy);
             drawBackdrop(canvas, sx, sy, center);
             canvas.scale(sx, sy);
+        } else {
+            paint.setColor(backdropColor);
+            canvas.drawPath(outline, paint);
         }
         paint.setAlpha(255);
         paint.setShader(tint);
@@ -144,38 +160,51 @@ public final class GlassNavigationBackground extends View {
         canvas.drawPath(outline, paint);
         paint.setAlpha(255);
         canvas.restore();
-        paint.setStrokeWidth(0.9f);
+        if (!dark) {
+            paint.setShader(null);
+            paint.setColor(0xe6000000);
+        }
+        paint.setStrokeWidth(dark ? 0.9f : 1.25f);
         canvas.drawPath(outline, paint);
         canvas.restore();
     }
 
     private void buildOutline(float center) {
         outline.reset();
-        outline.moveTo(1, topAt(1, center));
-        for (int x = 2; x < WIDTH; x += 2) outline.lineTo(x, topAt(x, center));
-        outline.lineTo(WIDTH - 1, 50);
-        outline.cubicTo(WIDTH - 1, 66, WIDTH - 13, 79, WIDTH - 30, 79);
-        outline.lineTo(30, 79);
-        outline.cubicTo(13, 79, 1, 66, 1, 50);
+        outline.moveTo(LEFT, MID);
+        for (int i = 1; i <= 24; i++) {
+            float x = LEFT + CAP_WIDTH * (1 - (float) Math.cos(i * Math.PI / 48));
+            outline.lineTo(x, topAt(x, center));
+        }
+        for (float x = LEFT + CAP_WIDTH + 2; x < RIGHT - CAP_WIDTH; x += 2) {
+            outline.lineTo(x, topAt(x, center));
+        }
+        for (int i = 24; i >= 1; i--) {
+            float x = RIGHT - CAP_WIDTH * (1 - (float) Math.cos(i * Math.PI / 48));
+            outline.lineTo(x, topAt(x, center));
+        }
+        outline.lineTo(RIGHT, MID);
+        outline.cubicTo(RIGHT, MID + 13, RIGHT - 13, BOTTOM, RIGHT - CAP_WIDTH, BOTTOM);
+        outline.lineTo(LEFT + CAP_WIDTH, BOTTOM);
+        outline.cubicTo(LEFT + 13, BOTTOM, LEFT, MID + 13, LEFT, MID);
         outline.close();
     }
 
     private static float topAt(float x, float center) {
-        float end = Math.max(0, 30 - Math.min(x, WIDTH - x));
-        float top = 50 - (float) Math.sqrt(29 * 29 - Math.min(29 * 29, end * end));
-        float distance = Math.abs(x - center);
-        float valley = Math.max(0, 1 - distance / 43);
-        float bulge = valley * valley * (3 - 2 * valley);
-        float notch = 32 + 15 * bulge;
-        return Math.max(top, notch);
+        float cap = Math.max(0, 1 - Math.min(x - LEFT, RIGHT - x) / CAP_WIDTH);
+        float arc = (float) Math.sqrt(Math.max(0, 1 - cap * cap));
+        float valley = Math.max(0, 1 - Math.abs(x - center) / NOTCH_WIDTH);
+        float notch = NOTCH_DEPTH * valley * valley * (3 - 2 * valley);
+        return MID - arc * (MID - TOP - notch);
     }
 
     @RequiresApi(31) private void drawBackdrop(Canvas canvas, float sx, float sy, float center) {
         float density = getResources().getDisplayMetrics().density;
-        int bleed = Math.round(14 * density);
+        int bleed = Math.round(2 * BLUR_RADIUS_DP * density);
         if (layer == null) {
             layer = new RenderNode("Navigation backdrop");
-            RenderEffect blur = RenderEffect.createBlurEffect(14 * density, 14 * density, Shader.TileMode.CLAMP);
+            RenderEffect blur = RenderEffect.createBlurEffect(BLUR_RADIUS_DP * density,
+                    BLUR_RADIUS_DP * density, Shader.TileMode.CLAMP);
             if (Build.VERSION.SDK_INT >= 33) lens = new Lens(layer, blur);
             else layer.setRenderEffect(blur);
         }
@@ -184,6 +213,8 @@ public final class GlassNavigationBackground extends View {
         layer.setPosition(-bleed, -bleed, getWidth() + bleed, getHeight() + bleed);
         Canvas recording = layer.beginRecording();
         try {
+            // Cover transparent gaps in the sampled view so sharp text underneath cannot show through.
+            recording.drawColor(backdropColor);
             recording.translate(sourcePosition[0] - pillPosition[0] + bleed,
                     sourcePosition[1] - pillPosition[1] + bleed);
             source.draw(recording);
@@ -207,12 +238,15 @@ public final class GlassNavigationBackground extends View {
                 "uniform float notch;",
                 "",
                 "float edge(float2 p) {",
-                "    float end = max(0.0, 30.0 - min(p.x, 362.0 - p.x));",
-                "    float top = 50.0 - sqrt(max(0.0, 841.0 - end * end));",
-                "    float t = max(0.0, 1.0 - abs(p.x - notch) / 43.0);",
-                "    top = max(top, 32.0 + 15.0 * t * t * (3.0 - 2.0 * t));",
-                "    float2 q = abs(p - float2(181.0, 50.0)) - float2(151.0, 0.0);",
-                "    float capsule = 29.0 - length(max(q, 0.0));",
+                "    float side = min(p.x - " + LEFT + ", " + RIGHT + " - p.x);",
+                "    float cap = max(0.0, 1.0 - side / " + CAP_WIDTH + ");",
+                "    float arc = sqrt(max(0.0, 1.0 - cap * cap));",
+                "    float t = max(0.0, 1.0 - abs(p.x - notch) / " + NOTCH_WIDTH + ");",
+                "    float dip = " + NOTCH_DEPTH + " * t * t * (3.0 - 2.0 * t);",
+                "    float radius = " + (MID - TOP) + ";",
+                "    float top = " + MID + " - arc * (radius - dip);",
+                "    float2 q = float2(cap, (p.y - " + MID + ") / radius);",
+                "    float capsule = (1.0 - length(q)) * radius;",
                 "    return min(capsule, p.y - top);",
                 "}",
                 "",

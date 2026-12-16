@@ -5,6 +5,7 @@
     android:layout_height="wrap_content"
     android:layout_gravity="bottom|center_horizontal"
     android:paddingHorizontal="17dp"
+    android:paddingTop="16dp"
     android:clipChildren="false"
     android:clipToPadding="false"
     android:visibility="gone">

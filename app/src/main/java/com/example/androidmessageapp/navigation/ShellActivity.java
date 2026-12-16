@@ -348,7 +348,7 @@ public final class ShellActivity extends AppCompatActivity
         float density = getResources().getDisplayMetrics().density;
         params.width = params.height = Math.round((selected ? 40 : 22) * density);
         icon.setLayoutParams(params);
-        icon.setTranslationY((selected ? -17 : 2) * density);
+        icon.setTranslationY((selected ? -31 : 2) * density);
         ((android.widget.ImageView) icon).setColorFilter(getColor(
                 selected ? R.color.messy_glass_icon_selected : R.color.messy_glass_icon));
         icon.setElevation(0);
