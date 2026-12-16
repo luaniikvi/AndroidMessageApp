@@ -37,11 +37,11 @@ public class ProductionApplicationAndroidTest {
             try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
                 scenario.onActivity(activity -> {
                     assertEquals(android.view.View.VISIBLE, activity.findViewById(
-                            com.example.androidmessageapp.R.id.social_shell_retry).getVisibility());
+                            com.example.androidmessageapp.R.id.shell_welcome_retry).getVisibility());
                     assertEquals(android.view.View.GONE, activity.findViewById(
-                            com.example.androidmessageapp.R.id.social_shell_auth).getVisibility());
-                    assertFalse(activity.findViewById(
-                            com.example.androidmessageapp.R.id.social_shell_conversations).isEnabled());
+                            com.example.androidmessageapp.R.id.shell_welcome_auth).getVisibility());
+                    assertEquals(0, ((android.view.ViewGroup) activity.findViewById(
+                            com.example.androidmessageapp.R.id.shell_tab_content)).getChildCount());
                 });
             }
         } else {
@@ -53,10 +53,10 @@ public class ProductionApplicationAndroidTest {
             assertNull(ShellBootstrap.current());
             try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
                 scenario.onActivity(activity -> assertTrue(activity.findViewById(
-                        com.example.androidmessageapp.R.id.social_shell_auth).isEnabled()));
+                        com.example.androidmessageapp.R.id.shell_welcome_auth).isEnabled()));
                 scenario.recreate();
                 scenario.onActivity(activity -> assertTrue(activity.findViewById(
-                        com.example.androidmessageapp.R.id.social_shell_auth).isEnabled()));
+                        com.example.androidmessageapp.R.id.shell_welcome_auth).isEnabled()));
             }
         }
     }

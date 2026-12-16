@@ -16,6 +16,8 @@ export interface Config {
   dbStatementTimeoutMs: number;
   dbLockTimeoutMs: number;
   dbIdleInTransactionTimeoutMs: number;
+  /** Requests allowed per authenticated credential (or address) per minute. */
+  rateLimitMax: number;
 }
 
 const DEFAULT_TRUSTED_PROXIES = '127.0.0.1/32,::1/128';
@@ -74,5 +76,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     dbStatementTimeoutMs: milliseconds(env.DB_STATEMENT_TIMEOUT_MS, 15000),
     dbLockTimeoutMs: milliseconds(env.DB_LOCK_TIMEOUT_MS, 5000),
     dbIdleInTransactionTimeoutMs: milliseconds(env.DB_IDLE_IN_TRANSACTION_TIMEOUT_MS, 15000),
+    // One chat screen legitimately polls a few endpoints per message (inbox invalidation,
+    // presence, receipts); 100/min left no headroom and surfaced as "Thao tác quá nhanh".
+    rateLimitMax: seconds(env.RATE_LIMIT_MAX, 300),
   };
 }

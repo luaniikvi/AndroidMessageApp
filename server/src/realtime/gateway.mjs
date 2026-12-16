@@ -186,7 +186,7 @@ export function gateway(
           !s.rooms.has(room(b.conversationId))
         )
           throw { code: "ACCESS_DENIED" };
-        await access.authorize(a.userId, b.conversationId, "SEND");
+        await access.authorize(a.userId, b.conversationId, b.isTyping ? "MESSAGE" : "SEND");
         await publish(
           pack("typing.changed", b.conversationId, {
             conversationId: b.conversationId,

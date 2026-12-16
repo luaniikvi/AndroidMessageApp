@@ -93,7 +93,7 @@ export function messages({ access, emit, push }) {
     return x;
   }
   async function create(t, u, c, b, { source = null, poll = null } = {}) {
-    const { memberIds } = await auth(t, u, c, "SEND");
+    const { memberIds } = await auth(t, u, c, "MESSAGE");
     check(uuid(b.clientMessageId));
     const hash = createHash("sha256")
       .update(

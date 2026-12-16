@@ -9,6 +9,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
+import com.example.androidmessageapp.feature.chat.data.Subscription;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
@@ -30,6 +32,9 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         void select(ChatMessage message);
         void copy(ChatMessage message);
         void messageMenu(View anchor, ChatMessage message);
+        default boolean supportsMedia() { return false; }
+        default Subscription loadImage(ImageView view, ChatMessage.Attachment attachment) { return Subscription.NONE; }
+        default void playAudio(ChatMessage.Attachment attachment) { }
     }
     private Actions actions;
     private String nextSend;
@@ -85,10 +90,36 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         return new Holder(LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.chat_message_row, parent, false));
     }
+    @Override public void onViewRecycled(@NonNull Holder holder) {
+        holder.clearMedia();
+        super.onViewRecycled(holder);
+    }
+
+    ChatMessage messageAt(int position) {
+        return position >= 0 && position < getItemCount() ? getItem(position).message : null;
+    }
+
+    void addMessageSpacing(RecyclerView list) {
+        list.addItemDecoration(new RecyclerView.ItemDecoration() {
+            @Override public void getItemOffsets(@NonNull android.graphics.Rect out, @NonNull View view,
+                    @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                int position = parent.getChildAdapterPosition(view);
+                ChatMessage current = messageAt(position), previous = messageAt(position - 1);
+                boolean grouped = direct && current != null && previous != null && !current.recalled
+                        && !previous.recalled && current.senderId.equals(previous.senderId)
+                        && current.seq == previous.seq + 1
+                        && Math.abs(java.time.Duration.between(previous.createdAt, current.createdAt).getSeconds()) <= 120;
+                float density = view.getResources().getDisplayMetrics().density;
+                out.top = Math.round((grouped ? 2 : 8) * density);
+            }
+        });
+    }
+
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
         MessageRow row = getItem(position);
         Context context = holder.itemView.getContext();
         ChatMessage message = row.message;
+        holder.clearMedia();
         boolean mine = message == null || ChatMessageFormat.isMine(message.senderId, selfUserId);
         ((LinearLayout) holder.itemView).setGravity(mine ? Gravity.END : Gravity.START);
         holder.bubble.setBackgroundResource(mine
@@ -104,6 +135,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         if (message == null) {
             String pending = row.pendingRequest != null ? row.pendingRequest.text
                     : row.pendingFileRequest == null ? null : row.pendingFileRequest.text;
+            holder.message.setVisibility(View.VISIBLE);
             holder.message.setText(pending == null || pending.isEmpty()
                     ? context.getString(R.string.chat_pending_file) : pending);
             holder.meta.setText(failed ? R.string.chat_message_not_sent : R.string.chat_message_sending);
@@ -121,10 +153,16 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             if (message.pinned) appendTag(sender, context.getString(R.string.chat_message_pinned));
             show(holder.author, sender.toString());
             show(holder.quote, message.replyTo == null ? "" : replyLine(context, message.replyTo));
-            holder.message.setText(message.recalled
+            show(holder.message, message.recalled
                     ? context.getString(R.string.chat_message_recalled) : body(context, message));
+            if (!message.recalled && actions != null && actions.supportsMedia()) {
+                bindMedia(holder, message, context);
+            }
             StringBuilder meta = new StringBuilder(ChatMessageFormat.time(message.createdAt, ZoneId.systemDefault()));
-            if (!message.recalled) appendReceipts(context.getResources(), message, meta);
+            if (!message.recalled && !direct) appendReceipts(context.getResources(), message, meta);
+            if (!message.recalled && direct && mine && message.receiptCounts.readCount > 0) {
+                appendTag(meta, context.getString(R.string.chat_direct_seen));
+            }
             holder.meta.setText(meta);
             StringBuilder reactions = new StringBuilder();
             appendReactions(context.getResources(), message, reactions);
@@ -177,7 +215,25 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         text.append(value);
     }
 
-    private static String body(Context context, ChatMessage message) {
+    private void bindMedia(Holder holder, ChatMessage message, Context context) {
+        for (ChatMessage.Attachment attachment : message.attachments) {
+            if (attachment.mimeType.startsWith("image/")) {
+                ImageView preview = new ImageView(context);
+                int width = Math.round(176 * context.getResources().getDisplayMetrics().density);
+                preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                preview.setContentDescription(attachment.fileName);
+                preview.setImageResource(R.drawable.messy_nav_photo);
+                holder.media.addView(preview, new LinearLayout.LayoutParams(width, width));
+                holder.mediaRequests.add(actions.loadImage(preview, attachment));
+            } else if (attachment.mimeType.startsWith("audio/")) {
+                Button play = (Button) LayoutInflater.from(context).inflate(R.layout.chat_message_play, holder.media, false);
+                play.setOnClickListener(v -> { if (actions != null) actions.playAudio(attachment); });
+                holder.media.addView(play);
+            }
+        }
+    }
+
+    private String body(Context context, ChatMessage message) {
         if (message.type == ChatMessage.Type.POLL) {
             return context.getString(R.string.chat_message_poll);
         }
@@ -185,6 +241,8 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             StringBuilder body = new StringBuilder();
             if (message.text != null && !message.text.isEmpty()) body.append(message.text);
             for (ChatMessage.Attachment attachment : message.attachments) {
+                if (actions != null && actions.supportsMedia()
+                        && (attachment.mimeType.startsWith("image/") || attachment.mimeType.startsWith("audio/"))) continue;
                 if (body.length() > 0) body.append('\n');
                 body.append(attachment.fileName);
             }
@@ -237,12 +295,20 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     static final class Holder extends RecyclerView.ViewHolder {
         final TextView message, author, quote, meta, reactions;
         final View bubble;
+        final LinearLayout media;
+        final java.util.List<Subscription> mediaRequests = new java.util.ArrayList<>();
+        void clearMedia() {
+            for (Subscription request : mediaRequests) request.close();
+            mediaRequests.clear();
+            media.removeAllViews();
+        }
         String boundKey;
         final Button retry;
         Holder(@NonNull View itemView) {
             super(itemView);
             message = itemView.findViewById(R.id.chat_message_text);
             bubble = itemView.findViewById(R.id.chat_message_bubble);
+            media = itemView.findViewById(R.id.chat_message_media);
             author = itemView.findViewById(R.id.chat_message_author);
             quote = itemView.findViewById(R.id.chat_message_quote);
             meta = itemView.findViewById(R.id.chat_message_meta);

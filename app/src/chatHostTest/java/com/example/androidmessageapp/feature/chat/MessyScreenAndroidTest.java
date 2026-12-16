@@ -118,13 +118,21 @@ public class MessyScreenAndroidTest {
                     TextView author = last.itemView.findViewById(R.id.chat_message_author);
                     assertEquals(group, author.isShown());
                     if (group) assertEquals("Quốc Bảo", author.getText().toString());
-                    else assertTrue(last.itemView.performLongClick());
+
                 });
                 if (!group) {
-                    capture(prefix + "actions");
-                    androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText(R.string.chat_reply))
-                            .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
-                            .perform(androidx.test.espresso.action.ViewActions.click());
+                    int[] location = new int[4];
+                    chat.onActivity(a -> {
+                        androidx.recyclerview.widget.RecyclerView messages = a.findViewById(R.id.chat_messages);
+                        android.view.View row = messages.findViewHolderForAdapterPosition(2).itemView;
+                        row.getLocationOnScreen(location);
+                        location[2] = row.getWidth();
+                        location[3] = row.getHeight();
+                    });
+                    int y = location[1] + location[3] / 2;
+                    inst.getUiAutomation().executeShellCommand("input swipe " + (location[0] + location[2] * 3 / 4)
+                            + " " + y + " " + (location[0] + location[2] / 4) + " " + y + " 260").close();
+                    Thread.sleep(450);
                     capture(prefix + "reply");
                     chat.onActivity(a -> {
                         assertTrue(a.findViewById(R.id.chat_reply_label).isShown());

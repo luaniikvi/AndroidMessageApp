@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import Fastify from 'fastify';
 import { startRuntime, runBackend } from '../../src/bootstrap/runtime.js';
+import { verifySchema } from '../../src/foundation/schema.js';
 
 const address = { host: '127.0.0.1', port: 0 };
 function deferred() {
@@ -89,6 +90,31 @@ test('shutdown forces exit when resource close never settles', async () => {
   await delay(30);
   assert.equal(exitCode, 1);
   assert.equal(process.listenerCount('SIGTERM'), before);
+});
+
+test('a schema mismatch fails startup instead of serving 500 for every request', async () => {
+  const app = Fastify({ logger: false });
+  let closed = false;
+  app.addHook('onClose', async () => { closed = true; });
+  const before = process.listenerCount('SIGTERM');
+  const fail = async () => { throw new Error('Database schema is out of date: run `npm run db:migrate`'); };
+  await assert.rejects(startRuntime({ app, db: { query: async () => undefined },
+    calls: { sweep: async () => undefined }, verifySchema: fail }, address, 10), /schema is out of date/);
+  assert.equal(closed, true);
+  assert.equal(process.listenerCount('SIGTERM'), before);
+});
+
+test('verifySchema accepts the current schema checksum and rejects a stale or missing one', async () => {
+  const { createHash } = await import('node:crypto');
+  const { readFile } = await import('node:fs/promises');
+  const sql = (await readFile(new URL('../../schema.sql', import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
+  const current = createHash('sha256').update(sql).digest('hex');
+  const db = (rows: unknown) => ({ query: async () => ({ rows }) });
+  await verifySchema(db([{ id: 'schema.sql', checksum: current }]));
+  await assert.rejects(verifySchema(db([{ id: 'schema.sql', checksum: 'stale' }])), /out of date/);
+  await assert.rejects(verifySchema(db([])), /schema state is unknown/);
+  await assert.rejects(verifySchema({ query: async () => { throw new Error('relation does not exist'); } }),
+    /not initialized/);
 });
 
 test('runBackend redacts secrets, reports the cause and force-exits after boot failure', async () => {

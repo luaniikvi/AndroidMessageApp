@@ -312,6 +312,35 @@ public class SessionChatSocketTest {
         socket.close();
     }
 
+    @Test public void restoringTheNetworkClearsTheAdvisoryOfflineBanner() {
+        Networks networks = new Networks();
+        SessionChatSocket socket = networked(networks);
+        socket.connect(scope, listener);
+        wires.get(0).events.connected();
+        assertEquals(1, listener.connected);
+        networks.reachable(false);
+        assertEquals("OFFLINE", listener.failures.get(0));
+        networks.reachable(true);
+        // The wire was never lost; a retracted reachability drop must clear the banner instead of
+        // leaving the conversation pinned "offline" until the next real transport event.
+        assertEquals(2, listener.connected);
+        assertEquals(1, wires.size());
+        assertFalse(wires.get(0).closed);
+        socket.close();
+    }
+    @Test public void reachabilityWatchdogConfirmsTheSurvivingWireInsteadOfRebuildingIt() {
+        Networks networks = new Networks();
+        SessionChatSocket socket = networked(networks);
+        socket.connect(scope, listener);
+        wires.get(0).events.connected();
+        networks.reachable(false);
+        scheduler.tasks.get(0).run();
+        assertEquals("a connected transport must not be rebuilt for an advisory drop", 1, wires.size());
+        assertFalse(wires.get(0).closed);
+        assertEquals(2, listener.connected);
+        socket.close();
+    }
+
     @Test public void malformedCandidateSizeIncludesEncodedMetadata() {
         CallSignal ice = new CallSignal(USER, ROOM, SID, CallSignal.Type.ICE, null,
                 new CallSignal.Candidate("a".repeat(4096), null, null));

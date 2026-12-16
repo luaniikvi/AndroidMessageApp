@@ -31,8 +31,6 @@ public final class CallScreen implements SocialScreen {
     private final Avatar avatar = new Avatar();
     private final ActivityResultLauncher<String[]> permissions;
     private final Runnable ticker = new Runnable() { public void run() { duration(); handler.postDelayed(this, 1000); } };
-    /** Last authoritative outcome of a permission request; cleared when a new one is launched. */
-    private Map<String, Boolean> lastGrants;
     public CallScreen(AppCompatActivity activity, CallsHost graph, Route route) {
         this.activity = activity; this.graph = graph; this.route = route;
         graph.calls().error.setValue(null);
@@ -49,7 +47,6 @@ public final class CallScreen implements SocialScreen {
             // The returned map is authoritative: checkSelfPermission can still report the old
             // value inside this callback, which made a freshly granted permission look denied
             // until the app was restarted. It also drives the "grant permission" label.
-            lastGrants = result;
             boolean allowed = granted(result);
             render();
             if (action != null && allowed) execute(action); else if (action != null) permissionDenied();
@@ -69,7 +66,10 @@ public final class CallScreen implements SocialScreen {
         graph.calls().speakerEnabled.observe(activity, enabled -> controls());
         graph.calls().busy.observe(activity, busy -> render()); vm.busy.observe(activity, busy -> render());
         graph.calls().mediaReady.observe(activity, ready -> render()); graph.calls().ending.observe(activity, ending -> render());
-        graph.calls().error.observe(activity, error -> { Ui.error(binding.error, error); render(); if (error != null && error.accessLost()) { binding.name.setText(R.string.social_unknown_peer); avatar.close(); activity.finish(); } }); vm.error.observe(activity, error -> Ui.error(binding.error, error));
+        graph.calls().error.observe(activity, error -> { Ui.error(binding.error, error); render(); if (error != null && error.accessLost()) { binding.name.setText(R.string.social_unknown_peer); avatar.close(); activity.finish(); } }); vm.error.observe(activity, error -> {
+            Ui.error(binding.error, error);
+            render();
+        });
         graph.calls().call.observe(activity, c -> render());
         vm.created.observe(activity, id -> { if (id != null && route.name == Route.Name.StartCall && vm.consumeNavigation()) { graph.navigator().open(Route.of(Route.Name.Call, id)); activity.finish(); } });
         if (route.name == Route.Name.Call) { graph.calls().open(route.id); }
@@ -77,7 +77,7 @@ public final class CallScreen implements SocialScreen {
         render();
     }
     private String mode() { Call c = graph.calls().call.getValue(); return route.name == Route.Name.StartCall ? route.mode : c == null ? "AUDIO" : c.mode; }
-    private boolean granted() { return granted(lastGrants); }
+    private boolean granted() { return granted(null); }
     /** Decides the current grant; a just-returned grant map overrides a stale live check. */
     private boolean granted(Map<String, Boolean> result) {
         List<String> required = new ArrayList<>();
@@ -94,8 +94,6 @@ public final class CallScreen implements SocialScreen {
         if (mode().equals("VIDEO") && !activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) { permissionDenied(); return; }
         if (granted()) { execute(action); return; }
         vm.pendingPermission(action); List<String> needed = new ArrayList<>(); needed.add(Manifest.permission.RECORD_AUDIO); if (mode().equals("VIDEO")) needed.add(Manifest.permission.CAMERA);
-        if (Build.VERSION.SDK_INT >= 33) needed.add(Manifest.permission.POST_NOTIFICATIONS);
-        lastGrants = null; // The next decision must come from this request's own result.
         permissions.launch(needed.toArray(new String[0]));
     }
     private void permissionDenied() {
@@ -156,11 +154,14 @@ public final class CallScreen implements SocialScreen {
         boolean incoming = matches && c.calleeId.equals(graph.actorId()) && c.state.equals("RINGING") && c.canControl;
         boolean controlling = matches && c.canControl && !c.ended();
         boolean media = controlling && !c.state.equals("RINGING") && graph.calls().hasConsent();
-        Ui.visible(binding.start, starting || (controlling && !incoming && !graph.calls().hasConsent() && !Boolean.TRUE.equals(graph.calls().ending.getValue()) && !c.state.equals("RINGING")));
+        ApiError startFailure = vm.error.getValue();
+        boolean retryStart = starting && startFailure != null && !"STRANGER_CALLS_DISABLED".equals(startFailure.code);
+        boolean resumeCall = controlling && !incoming && !graph.calls().hasConsent() && !ending && !c.state.equals("RINGING");
+        Ui.visible(binding.start, retryStart || resumeCall);
         binding.start.setEnabled(!waiting); Ui.fade(binding.incoming, incoming); binding.accept.setEnabled(!waiting && !cExpired(c)); binding.reject.setEnabled(!waiting);
         boolean video = "VIDEO".equals(mode());
         binding.start.setText(!granted() ? R.string.social_grant_permission
-                : starting ? R.string.social_call_start : R.string.call_in_progress_action);
+                : starting ? R.string.social_retry : R.string.call_in_progress_action);
         binding.start.setIconResource(video ? R.drawable.social_ic_video : R.drawable.social_ic_call);
         Ui.visible(binding.callProgress, waiting || (!starting && !matches && graph.calls().error.getValue() == null)
                 || (matches && "CONNECTING".equals(c.state)));
@@ -182,9 +183,9 @@ public final class CallScreen implements SocialScreen {
         binding.end.setIconResource(controlling ? R.drawable.call_ic_end : R.drawable.social_ic_back);
         binding.end.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                 activity.getColor(controlling ? R.color.messy_red : R.color.call_controls_background)));
-        if (starting) binding.status.setText(waiting ? R.string.social_connection_wait
-                : granted() ? (video ? R.string.call_ready_video : R.string.call_ready_audio)
-                : (video ? R.string.call_access_video : R.string.call_access_audio));
+        if (starting && startFailure != null && granted()) binding.status.setText(null);
+        else if (starting) binding.status.setText(granted() ? R.string.social_connection_wait
+                : video ? R.string.call_access_video : R.string.call_access_audio);
         else if (ending) binding.status.setText(R.string.call_ending);
         else if (!matches) binding.status.setText(R.string.social_connection_wait);
         else if (!c.canControl && !c.ended()) binding.status.setText(R.string.social_call_taken);
@@ -219,7 +220,15 @@ public final class CallScreen implements SocialScreen {
         if (videoVisible) binding.toolbar.setSubtitle(show && "ACTIVE".equals(c.state)
                 ? binding.duration.getText() : binding.status.getText());
     }
-    @Override public void onStart() { if (route.name == Route.Name.Call) graph.calls().attach(binding.local, binding.remote); handler.removeCallbacks(ticker); handler.post(ticker); }
+    @Override public void onStart() {
+        if (route.name == Route.Name.Call) graph.calls().attach(binding.local, binding.remote);
+        else if (vm.pendingPermission() == null && vm.error.getValue() == null
+                && vm.created.getValue() == null && !Boolean.TRUE.equals(vm.busy.getValue())) {
+            permission("start");
+        }
+        handler.removeCallbacks(ticker);
+        handler.post(ticker);
+    }
     @Override public void onStop() { handler.removeCallbacks(ticker); if (route.name == Route.Name.Call) graph.calls().detach(binding.local); }
     @Override public void close() {
         handler.removeCallbacksAndMessages(null);

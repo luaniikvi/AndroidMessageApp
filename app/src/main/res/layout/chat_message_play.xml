@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<android.widget.Button xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/ChatAction"
+    android:text="@string/chat_voice_play" />

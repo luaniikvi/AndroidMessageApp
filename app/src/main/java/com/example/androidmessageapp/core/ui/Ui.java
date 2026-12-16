@@ -65,9 +65,12 @@ public final class Ui {
             case "OWNER_TRANSFER_REQUIRED": return R.string.social_error_owner;
             case "CALL_TAKEN": return R.string.social_call_taken;
             case "CALL_STATE_CONFLICT": case "CALL_SIGNAL_STALE": case "STATE_CONFLICT": return R.string.social_error_conflict;
+            case "STRANGER_MESSAGES_DISABLED": return R.string.id_stranger_messages_disabled;
+            case "STRANGER_CALLS_DISABLED": return R.string.id_stranger_calls_disabled;
             case "PERMISSION_DENIED": return R.string.social_permission_denied;
             case "RATE_LIMITED": return R.string.social_error_rate;
             case "TIMEOUT": case "TRANSPORT_ERROR": case "NETWORK_ERROR": return R.string.social_error_network;
+            case "INTERNAL_ERROR": case "SERVICE_UNAVAILABLE": return R.string.social_error_server;
             default: return R.string.social_error_generic;
         }
     }

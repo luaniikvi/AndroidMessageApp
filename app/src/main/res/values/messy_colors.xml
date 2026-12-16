@@ -21,4 +21,7 @@
     <color name="messy_green">#08775F</color>
     <color name="messy_white">#FFFFFF</color>
     <color name="messy_video">#162337</color>
+    <!-- Frosted bottom navigation: translucent fill so the list stays readable underneath. -->
+    <color name="messy_glass_icon">#44515F</color>
+    <color name="messy_glass_icon_selected">#1F63D6</color>
 </resources>

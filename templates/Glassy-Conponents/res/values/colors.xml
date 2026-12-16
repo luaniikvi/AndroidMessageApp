@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="color_235_235_235">#1AEBEBEB</color>
+    <color name="color_242_242_242">#52F2F2F2</color>
+    <color name="color_185_224_255">#FFB9E0FF</color>
+    <color name="color_219_239_255">#FFDBEFFF</color>
+    <color name="color_235_235_235">#FFEBEBEB</color>
+    <color name="red">#FFFF0000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

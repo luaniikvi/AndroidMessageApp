@@ -95,6 +95,8 @@ public final class App extends Application implements StartupHost, IdentityHost,
     @Override public void openChat(String id) { open(Route.of(Route.Name.Chat, id)); }
     @Override public void openConversation(String id) { openChat(id); }
     @Override public void openSettings() { open(Route.of(Route.Name.Settings, null)); }
+    /** The signed-in account's own profile; IdentityRoute maps the empty id to the "self" screen. */
+    @Override public void openProfile() { open(new Route(Route.Name.Profile, sessionStore().userId(), null)); }
     @Override public void logout() {
         if (api == null || provider == null) return;
         // Launcher/shell and identity/menu share one coordinator: device unregister hook +

@@ -2,14 +2,14 @@ export type UUID = string;
 export type Timestamp = string;
 export interface Page<T> { items: T[]; nextCursor: string | null }
 export interface UserPublic { id: UUID; displayName: string; username?: string; relationship?: 'FRIENDS'|'INCOMING'|'OUTGOING'; avatarAttachmentId: UUID | null; bio: string | null }
-export interface Privacy { profileVisibility: 'EVERYONE' | 'FRIENDS'; activityVisible: boolean }
+export interface Privacy { profileVisibility: 'EVERYONE' | 'FRIENDS'; activityVisible: boolean; allowStrangerMessages: boolean; allowStrangerCalls: boolean }
 export interface UserSelf extends UserPublic { email: string; privacy: Privacy; createdAt: Timestamp }
 export interface Session { user: UserSelf; accessToken: string; accessExpiresAt: Timestamp; refreshToken: string; refreshExpiresAt: Timestamp }
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER';
 export interface Member { user: UserPublic; role: Role; joinedAt: Timestamp }
 export interface ConversationSummary { conversationId: UUID; lastMessageId: UUID | null; lastSeq: number; lastMessagePreview: string | null; lastMessageAt: Timestamp | null; unreadCount: number }
 export interface ConversationPreferences { pinned: boolean; hidden: boolean; muted: boolean }
-export interface Conversation { id: UUID; type: 'DIRECT' | 'GROUP'; title: string; avatarAttachmentId: UUID | null; peer: UserPublic | null; myRole: Role | null; preferences: ConversationPreferences; summary: ConversationSummary; createdAt: Timestamp }
+export interface Conversation { id: UUID; type: 'DIRECT' | 'GROUP'; title: string; avatarAttachmentId: UUID | null; peer: UserPublic | null; stranger: boolean; myRole: Role | null; preferences: ConversationPreferences; summary: ConversationSummary; createdAt: Timestamp }
 export interface FriendRequest { id: UUID; from: UserPublic; to: UserPublic; status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED'; createdAt: Timestamp }
 export interface PollOption { id: UUID; text: string; voteCount: number }
 export interface Poll { id: UUID; conversationId: UUID; creatorId: UUID; question: string; options: PollOption[]; myOptionId: UUID | null; totalVoters: number; closed: boolean; version: number; createdAt: Timestamp }

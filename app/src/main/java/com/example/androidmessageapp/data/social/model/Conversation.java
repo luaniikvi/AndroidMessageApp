@@ -8,12 +8,16 @@ import com.example.androidmessageapp.data.social.Json;
 public final class Conversation {
     public final String id, type, title, avatarAttachmentId, myRole, createdAt, contentKey;
     public final UserPublic peer;
+    public final boolean stranger;
+    public final boolean hasStrangerStatus;
     public final Preferences preferences;
     public final Summary summary;
     public Conversation(JSONObject o) throws JSONException {
         id = Json.id(o, "id"); type = Json.oneOf(o, "type", "DIRECT", "GROUP");
         title = Json.text(o, "title"); avatarAttachmentId = Json.nullableId(o, "avatarAttachmentId");
         peer = o.get("peer") == JSONObject.NULL ? null : new UserPublic(o.getJSONObject("peer"));
+        hasStrangerStatus = peer == null || o.opt("stranger") instanceof Boolean;
+        stranger = "DIRECT".equals(type) && o.optBoolean("stranger", false);
         myRole = Json.nullable(o, "myRole");
         if ("DIRECT".equals(type) ? peer == null || myRole != null : peer != null || !Roles.valid(myRole)) throw new JSONException("conversation type");
         preferences = new Preferences(o.getJSONObject("preferences"));

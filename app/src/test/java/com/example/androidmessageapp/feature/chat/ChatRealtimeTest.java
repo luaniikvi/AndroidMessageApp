@@ -519,6 +519,25 @@ public class ChatRealtimeTest {
         assertNull("a new surface owns no failure of its own", second.syncFailure());
         second.close();
     }
+    @Test public void failedBackgroundReceiptDoesNotPaintTheRoomOffline() {
+        // Reproduces the "Mất kết nối - đang chờ đồng bộ" banner: a receipt request that timed out
+        // or was rate-limited is background reconciliation, not evidence the room stopped syncing.
+        ready(); ChatMessage m = message(1); page(0, null, m);
+        assertEquals(1, web.receiptRequests.size());
+        web.receiptRequests.get(0).callback.onFailure(new ChatFailure("RATE_LIMITED", clock.instant().plusSeconds(30)));
+        assertNull(surface.syncFailure());
+        assertTrue(rt.isOnline());
+        assertTrue(chat.snapshot().active);
+    }
+    @Test public void failedBackgroundMessageFetchKeepsTheRoomSynchronized() {
+        ready(); ChatMessage m = message(1); page(0, null, m);
+        surface.visibleMessages(Collections.singleton(m.id));
+        emit(new Receipt(room, peer, 1, 1));
+        assertFalse("receipt must reconcile the visible row", web.messages.isEmpty());
+        web.messages.get(0).callback.onFailure(new ChatFailure("RATE_LIMITED", clock.instant().plusSeconds(30)));
+        assertNull(surface.syncFailure());
+        assertTrue(rt.isOnline());
+    }
     static String id() { return UUID.randomUUID().toString(); }
     private ChatMessage message(long seq) {
         return new ChatMessage(id(),id(),room,peer,seq,ChatMessage.Type.TEXT,"text",

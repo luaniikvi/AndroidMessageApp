@@ -340,3 +340,8 @@ CREATE INDEX push_outbox_due ON messaging.push_outbox(next_attempt_at) WHERE sta
 ALTER TABLE domain.users ADD COLUMN username text NOT NULL UNIQUE
   DEFAULT ('user_' || left(replace(gen_random_uuid()::text, '-', ''), 16))
   CHECK (username ~ '^[a-z0-9_][a-z0-9_.]{2,29}$');
+
+-- Stranger privacy
+ALTER TABLE domain.user_privacy
+  ADD COLUMN allow_stranger_messages boolean NOT NULL DEFAULT true,
+  ADD COLUMN allow_stranger_calls boolean NOT NULL DEFAULT true;

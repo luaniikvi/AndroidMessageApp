@@ -31,27 +31,29 @@ public class StartupLauncherAndroidTest {
         try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
             scenario.onActivity(activity -> {
                 assertNull(ShellBootstrap.current());
-                assertEquals(View.GONE, activity.findViewById(R.id.social_shell_auth).getVisibility());
-                assertFalse(activity.findViewById(R.id.social_shell_conversations).isEnabled());
+                // No session: no tab surface is attached and the welcome page offers the way in.
+                assertEquals(View.GONE, activity.findViewById(R.id.shell_welcome_auth).getVisibility());
+                assertEquals(0, ((android.view.ViewGroup) activity.findViewById(R.id.shell_tab_content))
+                        .getChildCount());
                 storage.remove(0).run();
-                assertEquals(View.VISIBLE, activity.findViewById(R.id.social_shell_retry).getVisibility());
+                assertEquals(View.VISIBLE, activity.findViewById(R.id.shell_welcome_retry).getVisibility());
                 assertEquals(activity.getString(R.string.social_shell_startup_failed),
-                        ((android.widget.TextView) activity.findViewById(R.id.social_shell_status)).getText().toString());
+                        ((android.widget.TextView) activity.findViewById(R.id.shell_welcome_status)).getText().toString());
             });
             scenario.recreate();
             scenario.onActivity(activity -> {
-                activity.findViewById(R.id.social_shell_retry).performClick();
+                activity.findViewById(R.id.shell_welcome_retry).performClick();
                 assertEquals(1, storage.size());
-                assertEquals(View.GONE, activity.findViewById(R.id.social_shell_retry).getVisibility());
+                assertEquals(View.GONE, activity.findViewById(R.id.shell_welcome_retry).getVisibility());
                 storage.remove(0).run();
-                assertEquals(View.VISIBLE, activity.findViewById(R.id.social_shell_auth).getVisibility());
-                activity.findViewById(R.id.social_shell_auth).performClick();
+                assertEquals(View.VISIBLE, activity.findViewById(R.id.shell_welcome_auth).getVisibility());
+                activity.findViewById(R.id.shell_welcome_auth).performClick();
                 assertEquals(1, app.authOpens);
                 assertNull(ShellBootstrap.current());
             });
             scenario.recreate();
             scenario.onActivity(activity -> {
-                activity.findViewById(R.id.social_shell_auth).performClick();
+                activity.findViewById(R.id.shell_welcome_auth).performClick();
                 assertEquals(2, app.authOpens);
                 assertEquals(2, attempts[0]);
             });

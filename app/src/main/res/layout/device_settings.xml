@@ -10,12 +10,35 @@
         app:navigationIcon="@drawable/social_ic_back" app:navigationContentDescription="@string/device_back"
         app:navigationIconTint="@color/messy_text" />
     <ScrollView
+        android:id="@+id/settingsScroll"
         android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:fillViewport="true">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingBottom="24dp">
+            <!-- The profile moved here from the old welcome page: one entry point for the account. -->
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="16dp" android:layout_marginBottom="8dp"
+                android:accessibilityHeading="true" android:text="@string/device_account"
+                android:textAppearance="@style/Messy.SectionTitle"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingHorizontal="4dp" android:paddingVertical="4dp"
+                android:background="@drawable/messy_card">
+                <com.google.android.material.button.MaterialButton android:id="@+id/accountProfile"
+                    style="@style/Messy.ActionRow" app:icon="@drawable/social_ic_person"
+                    android:text="@string/id_self"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/accountPrivacy"
+                    style="@style/Messy.ActionRow" app:icon="@drawable/messy_nav_lock"
+                    android:text="@string/id_privacy"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/accountPassword"
+                    style="@style/Messy.ActionRow" app:icon="@drawable/messy_nav_lock"
+                    android:text="@string/id_password_change"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/accountLogout"
+                    style="@style/Messy.ActionRow" app:icon="@drawable/messy_nav_logout"
+                    android:textColor="@color/messy_danger" app:iconTint="@color/messy_danger"
+                    android:text="@string/id_logout"/>
+            </LinearLayout>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="24dp" android:layout_marginBottom="8dp"
                 android:accessibilityHeading="true" android:text="@string/device_theme"
                 android:textAppearance="@style/Messy.SectionTitle"/>
             <RadioGroup android:id="@+id/themes" android:layout_width="match_parent"

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/glass_bar_scrim"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|center_horizontal"
+    android:paddingHorizontal="17dp"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:visibility="gone">
+
+    <FrameLayout
+        android:id="@+id/glass_bar"
+        android:layout_width="352dp"
+        android:layout_height="80dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:layout_gravity="center_horizontal">
+
+        <com.example.androidmessageapp.navigation.GlassNavigationBackground
+            android:id="@+id/glass_backdrop"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingHorizontal="9dp">
+
+            <FrameLayout
+                android:id="@+id/glass_tab_conversations"
+                style="@style/Messy.GlassTab"
+                android:contentDescription="@string/social_tab_conversations"
+                android:tooltipText="@string/social_tab_conversations">
+                <ImageView
+                    style="@style/Messy.GlassTabIcon"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/messy_ic_chat" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/glass_tab_calls"
+                style="@style/Messy.GlassTab"
+                android:contentDescription="@string/social_tab_calls"
+                android:tooltipText="@string/social_tab_calls">
+                <ImageView
+                    style="@style/Messy.GlassTabIcon"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/social_ic_call" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/glass_tab_people"
+                style="@style/Messy.GlassTab"
+                android:contentDescription="@string/social_tab_people"
+                android:tooltipText="@string/social_tab_people">
+                <ImageView
+                    style="@style/Messy.GlassTabIcon"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/social_ic_group" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/glass_tab_settings"
+                style="@style/Messy.GlassTab"
+                android:contentDescription="@string/social_tab_settings"
+                android:tooltipText="@string/social_tab_settings">
+                <ImageView
+                    style="@style/Messy.GlassTabIcon"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/messy_nav_settings" />
+            </FrameLayout>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

@@ -71,6 +71,12 @@
         },
         "activityVisible": {
           "type": "boolean"
+        },
+        "allowStrangerMessages": {
+          "type": "boolean"
+        },
+        "allowStrangerCalls": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -685,6 +691,9 @@
             }
           ]
         },
+        "stranger": {
+          "type": "boolean"
+        },
         "myRole": {
           "anyOf": [
             {
@@ -1296,6 +1305,12 @@
           ]
         },
         "activityVisible": {
+          "type": "boolean"
+        },
+        "allowStrangerMessages": {
+          "type": "boolean"
+        },
+        "allowStrangerCalls": {
           "type": "boolean"
         }
       },

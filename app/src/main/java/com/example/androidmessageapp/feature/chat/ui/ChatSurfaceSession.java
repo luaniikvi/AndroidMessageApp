@@ -18,6 +18,7 @@ public final class ChatSurfaceSession implements Subscription {
     public interface Lease extends Subscription {
         void visibleMessages(Collection<String> ids);
         void typing(boolean value);
+        default java.util.Set<String> typingUsers() { return Collections.emptySet(); }
         /** Offline/subscribe failure to surface, or null when synced. */
         default com.example.androidmessageapp.feature.chat.data.ChatFailure syncFailure() { return null; }
         /** Explicit user retry of subscribe/catch-up; never retries a denied room. */
@@ -58,6 +59,10 @@ public final class ChatSurfaceSession implements Subscription {
     public void typing(boolean value) {
         if (!active.getAsBoolean()) { stop(); return; }
         if (lease != null) lease.typing(value);
+    }
+
+    public java.util.Set<String> typingUsers() {
+        return lease != null && active.getAsBoolean() ? lease.typingUsers() : Collections.emptySet();
     }
 
     /** Sync failure for the visible offline/retry affordance, or null when healthy. */

@@ -69,6 +69,8 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
     private volatile RealtimePorts.Listener listener;
     private volatile Subscription cleanup = Subscription.NONE;
     private volatile boolean refreshed;
+    /** Reachability of the last CONNECT/callback; false makes the UI banner while the wire lives. */
+    private volatile boolean networkReachable = true;
 
     public SessionChatSocket(URI origin, SessionStore store, HttpApi api, SessionScope scope) {
         this(origin, store, api, scope, null);
@@ -175,14 +177,27 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
      * deliver the server ping, so relying on ping timeout left the screen claiming to be online
      * for up to a minute. A restored network re-opens the wire at once instead of waiting for the
      * recovery watchdog, and an existing live wire is left alone because reachability is advisory.
+     *
+     * <p>Handsets report {@code onAvailable}/{@code onLost} on every Wi-Fi flap, so this signal is
+     * not a reliable predictor of a dead socket. A restored network must therefore also retract the
+     * banner it caused: previously the socket stayed "offline" for the rest of the screen's life
+     * even though the transport had never dropped (messages kept arriving behind the banner).
      */
     private void reachable(boolean reachable) {
         Attempt attempt = current.get();
+        boolean restored = reachable && !networkReachable;
+        networkReachable = reachable;
         if (attempt == null || !active(attempt)) return;
         if (reachable) {
             attempt.cancelRecovery();
             recoveryStreak.set(0);
-            if (attempt.wire == null) open();
+            if (attempt.wire == null) { open(); return; }
+            // The wire was never torn down for an advisory drop, so tell the surface it is live
+            // again; otherwise a two-second Wi-Fi flap pins the offline banner until the next
+            // real transport event. Only the confirmed CONNECT is reported, never a guess.
+            if (restored && attempt.connected) {
+                listener.connected();
+            }
             return;
         }
         if (attempt.wire == null) return;
@@ -211,6 +226,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
                     if (!active(attempt) || attempt.refreshing.get()) return;
                     // The transport came back on its own: the watchdog must not rebuild it.
                     attempt.cancelRecovery();
+                    attempt.connected = true;
                     recoveryStreak.set(0);
                     refreshed = false;
                     listener.connected();
@@ -236,6 +252,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
 
     private void failed(Attempt attempt, String code) {
         if (!active(attempt)) return;
+        attempt.connected = false;
         if ("TOKEN_EXPIRED".equals(code) || "SERVER_DISCONNECT".equals(code)) {
             if (!attempt.refreshing.compareAndSet(false, true)) return;
             attempt.cancelRecovery();
@@ -277,6 +294,13 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         try {
             handle = scheduler.schedule(delay, () -> {
                 if (!active(attempt) || attempt.refreshing.get()) return;
+                // The wire never dropped; only the platform's reachability report did. Rebuilding
+                // it would discard live subscriptions and a connected socket, so confirm the
+                // existing transport instead (ChatRealtime resubscribes and clears the banner).
+                if (attempt.connected && attempt.wire != null) {
+                    listener.connected();
+                    return;
+                }
                 open();
             });
         } catch (RuntimeException rejected) { close(); return; }
@@ -414,6 +438,8 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         final AtomicBoolean stopped = new AtomicBoolean(), refreshing = new AtomicBoolean();
         final AtomicInteger retries = new AtomicInteger();
         volatile Wire wire;
+        /** The transport reported CONNECT on this attempt; only then may a restore report it. */
+        volatile boolean connected;
         volatile Subscription refresh = Subscription.NONE;
         volatile Subscription retry = Subscription.NONE;
         volatile Subscription recovery = Subscription.NONE;

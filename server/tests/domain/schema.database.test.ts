@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { withEmptyDatabase } from './database-host.js';
 import { applySchema } from '../../src/foundation/schema.js';
@@ -61,5 +61,22 @@ test('a failed schema initialization rolls back DDL and checksum', async () => {
     await assert.rejects(applySchema(db), { code: '42P06' });
     assert.equal((await db.query("SELECT to_regnamespace('domain') AS name")).rows[0]?.name, null);
     assert.equal((await db.query("SELECT to_regclass('public.schema_migrations') AS name")).rows[0]?.name, null);
+  });
+});
+
+test('stranger privacy upgrade preserves existing choices and defaults both new controls on', async () => {
+  await withEmptyDatabase(async db => {
+    const sql = (await readFile(new URL('../../schema.sql', import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
+    const previous = sql.slice(0, sql.indexOf('\n-- Stranger privacy\n'));
+    await db.query(previous);
+    await db.query('CREATE TABLE public.schema_migrations(id text PRIMARY KEY, checksum text NOT NULL)');
+    await db.query("INSERT INTO public.schema_migrations VALUES ('schema.sql', $1)",
+      [createHash('sha256').update(previous).digest('hex')]);
+    await seedDemo(db, 'test-only-password');
+    await db.query("UPDATE domain.user_privacy SET activity_visible=false WHERE user_id=$1", [ids.alice]);
+    await applySchema(db);
+    await applySchema(db);
+    assert.deepEqual((await db.query('SELECT activity_visible, allow_stranger_messages, allow_stranger_calls FROM domain.user_privacy WHERE user_id=$1', [ids.alice])).rows[0],
+      { activity_visible: false, allow_stranger_messages: true, allow_stranger_calls: true });
   });
 });

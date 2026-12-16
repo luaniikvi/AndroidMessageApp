@@ -66,6 +66,7 @@ public final class ChatEntry {
                     realtimeSurface.visibleMessages(ids);
                 }
                 @Override public void typing(boolean value) { realtimeSurface.typing(value); }
+                @Override public java.util.Set<String> typingUsers() { return realtimeSurface.typingUsers(); }
                 @Override public com.example.androidmessageapp.feature.chat.data.ChatFailure syncFailure() {
                     return realtimeSurface.syncFailure();
                 }

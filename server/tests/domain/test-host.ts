@@ -8,6 +8,8 @@ export const testConfig: Config = {
   refreshLifetimeSeconds: 3600, resetLifetimeSeconds: 900,
   trustedProxies: ['127.0.0.1/32', '::1/128'],
   dbStatementTimeoutMs: 15000, dbLockTimeoutMs: 5000, dbIdleInTransactionTimeoutMs: 15000,
+  // Fixture keeps the original 100/min budget so limiter tests stay exact.
+  rateLimitMax: 100,
 };
 export async function createTestHost(sessions: SessionLookup = { async isActive() { return true; } }) {
   return createApp({ config: testConfig, sessionLookup: sessions, logger: false });

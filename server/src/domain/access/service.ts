@@ -15,10 +15,19 @@ export class AccessService implements AccessPort, DomainPort {
       if (action !== 'READ' && peer && await this.repository.blocked(actorId, peer, tx)) {
         throw new AppError(403, 'USER_BLOCKED', 'Không được tương tác riêng khi bị chặn');
       }
+      if (peer && (action === 'MESSAGE' || action === 'CALL')) await this.checkStrangerPolicy(actorId, peer, action, tx);
     } else if (['PIN', 'MANAGE'].includes(action) && !['OWNER', 'ADMIN'].includes(conversation.role ?? '')) {
       throw new AppError(403, 'ROLE_REQUIRED', 'Yêu cầu OWNER hoặc ADMIN');
     }
     return { conversationId, type: conversation.type, memberIds, myRole: conversation.type === 'DIRECT' ? null : conversation.role };
+  }
+  async checkStrangerPolicy(actorId: string, peerId: string, action: 'MESSAGE' | 'CALL', tx?: Tx) {
+    const peer = await this.repository.user(actorId, peerId, tx);
+    if (!peer) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy người dùng');
+    if (!peer.friends && !(action === 'MESSAGE' ? peer.allow_stranger_messages : peer.allow_stranger_calls)) {
+      throw new AppError(403, action === 'MESSAGE' ? 'STRANGER_MESSAGES_DISABLED' : 'STRANGER_CALLS_DISABLED', action === 'MESSAGE'
+        ? 'Người này không nhận tin nhắn từ người lạ' : 'Người này không nhận cuộc gọi từ người lạ');
+    }
   }
   async getUserPublic(actorId: string, targetId: string, tx?: Tx) {
     const user = await this.repository.user(actorId, targetId, tx);

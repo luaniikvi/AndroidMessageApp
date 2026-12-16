@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Frame: Liquid glass (284x195) -->
+
+    <!-- GROUP: Group 9 -->
+    <View
+        android:id="@+id/group_9"
+        android:layout_width="120dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="80dp"
+        android:layout_marginTop="82dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- GROUP: Container -->
+    <View
+        android:id="@+id/container"
+        android:layout_width="205dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="37dp"
+        android:layout_marginTop="30dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- FRAME: Icons -->
+    <LinearLayout
+        android:id="@+id/icons"
+        android:orientation="horizontal"
+        android:layout_width="205dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="37dp"
+        android:layout_marginTop="40dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        android:paddingLeft="20dp"
+        android:paddingTop="0dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="0dp">
+
+        <!-- FRAME: Frame -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/frame"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+            android:background="#FFFFFFFF">
+
+            <!-- VECTOR: Vector -->
+            <ImageView
+                android:id="@+id/vector"
+                android:src="@drawable/ic_vector"
+                android:scaleType="fitXY"
+        android:layout_width="12dp"
+        android:layout_height="14dp"
+        android:layout_marginStart="3dp"
+        android:layout_marginTop="2dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- FRAME: Frame -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/frame"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+            android:background="#FFFFFFFF">
+
+            <!-- VECTOR: Vector -->
+            <ImageView
+                android:id="@+id/vector"
+                android:src="@drawable/ic_vector"
+                android:scaleType="fitXY"
+        android:layout_width="15dp"
+        android:layout_height="15dp"
+        android:layout_marginStart="1dp"
+        android:layout_marginTop="1dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- FRAME: Frame -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/frame"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+            android:background="#FFFFFFFF">
+
+            <!-- VECTOR: Vector -->
+            <ImageView
+                android:id="@+id/vector"
+                android:src="@drawable/ic_vector"
+                android:scaleType="fitXY"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginTop="2dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- FRAME: Frame -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/frame"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+            android:background="#FFFFFFFF">
+
+            <!-- VECTOR: Vector -->
+            <ImageView
+                android:id="@+id/vector"
+                android:src="@drawable/ic_vector"
+                android:scaleType="fitXY"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_marginStart="2dp"
+        android:layout_marginTop="2dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
+
+    <!-- GROUP: Group 9 -->
+    <View
+        android:id="@+id/group_9"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="120dp"
+        android:layout_marginTop="134dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

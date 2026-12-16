@@ -51,7 +51,8 @@ final class InboxList implements AutoCloseable {
                 if (ids.isEmpty()) return;
                 int id = ids.get(0);
                 Filter filter = id == R.id.inbox_unread ? Filter.UNREAD
-                        : id == R.id.inbox_groups ? Filter.GROUPS : Filter.ALL;
+                        : id == R.id.inbox_groups ? Filter.GROUPS
+                        : id == R.id.inbox_strangers ? Filter.STRANGERS : Filter.ALL;
                 if (model.filter == filter) return;
                 rememberPosition();
                 model.filter = filter;
@@ -105,7 +106,8 @@ final class InboxList implements AutoCloseable {
     void syncFilter() {
         if (!filters) return;
         binding.inboxChoices.check(model.filter == Filter.UNREAD ? R.id.inbox_unread
-                : model.filter == Filter.GROUPS ? R.id.inbox_groups : R.id.inbox_all);
+                : model.filter == Filter.GROUPS ? R.id.inbox_groups
+                : model.filter == Filter.STRANGERS ? R.id.inbox_strangers : R.id.inbox_all);
         updateFilters();
     }
 
@@ -151,6 +153,7 @@ final class InboxList implements AutoCloseable {
         Map<String, String> presence = model.activity.getValue();
         for (Conversation c : model.items.getValue()) {
             if (c.preferences.hidden != model.isHidden()) continue;
+            if (!model.isHidden() && filters && (model.filter == Filter.STRANGERS) != model.isStranger(c)) continue;
             if (model.filter == Filter.UNREAD && c.summary.unreadCount == 0) continue;
             if (model.filter == Filter.GROUPS && !"GROUP".equals(c.type)) continue;
             values.add(new ConversationAdapter.Row(c, c.peer == null ? null : presence.get(c.peer.id)));
@@ -166,31 +169,41 @@ final class InboxList implements AutoCloseable {
     }
 
     private final Runnable restore = this::restorePosition;
+    private final Runnable moreStrangers = this::loadMoreStrangers;
+
+    private void loadMoreStrangers() {
+        if (!closed && model.filter == Filter.STRANGERS && renderedCount == 0) model.more();
+    }
 
     private void status() {
         boolean loading = Boolean.TRUE.equals(model.loading.getValue());
         ApiError error = model.error.getValue();
         boolean invalid = model.invalidQuery();
         binding.refresh.setRefreshing(false);
-        Ui.visible(binding.progress, loading);
         Ui.visible(binding.retry, error != null && !invalid);
         Ui.visible(binding.error, error != null);
         if (error != null) binding.error.setText(invalid ? R.string.social_search_limit : Ui.errorText(error));
-        boolean empty = renderedCount == 0 && !loading && error == null;
-        boolean limited = model.hasMore() && (model.filter != Filter.ALL || model.isHidden());
+        boolean fetchingStrangers = filters && model.filter == Filter.STRANGERS
+                && renderedCount == 0 && model.hasMore() && error == null;
+        binding.list.removeCallbacks(moreStrangers);
+        if (fetchingStrangers && !loading) binding.list.post(moreStrangers);
+        Ui.visible(binding.progress, loading || fetchingStrangers);
+        boolean empty = renderedCount == 0 && !loading && !fetchingStrangers && error == null;
+        boolean limited = model.hasMore() && (filters || model.isHidden());
         android.view.MenuItem more = binding.toolbar.getMenu().findItem(ConversationsScreen.MORE);
         if (more != null) more.setVisible(model.hasMore() && !loading && error == null);
-        boolean offerAction = !loading && error == null && (limited || (empty && (filters || model.isSearching())));
+        boolean offerAction = !loading && !fetchingStrangers && error == null && (limited || (empty && (filters || model.isSearching())));
         Ui.visible(binding.action, offerAction);
         if (offerAction) {
             binding.action.setText(limited ? R.string.social_more
                     : model.isSearching() ? R.string.inbox_clear_search
-                    : model.isHidden() || model.filter == Filter.UNREAD ? R.string.social_show_all
+                    : model.isHidden() || model.filter == Filter.UNREAD || model.filter == Filter.STRANGERS ? R.string.social_show_all
                     : model.filter == Filter.GROUPS ? R.string.social_new_group : R.string.social_new_direct);
         }
         int text = limited ? R.string.inbox_no_matches_yet
                 : model.isSearching() ? R.string.social_no_results
                 : model.isHidden() ? R.string.inbox_hidden_empty
+                : model.filter == Filter.STRANGERS ? R.string.inbox_strangers_empty
                 : model.filter == Filter.UNREAD ? R.string.inbox_unread_empty
                 : model.filter == Filter.GROUPS ? R.string.inbox_groups_empty : R.string.social_empty_conversations;
         if (empty && !binding.empty.getResources().getString(text).contentEquals(binding.empty.getText())) {
@@ -205,7 +218,7 @@ final class InboxList implements AutoCloseable {
         if (model.hasMore()) model.more();
         else if (model.isSearching()) binding.search.setText("");
         else if (model.isHidden()) binding.toolbar.getMenu().performIdentifierAction(ConversationsScreen.HIDDEN, 0);
-        else if (model.filter == Filter.UNREAD) binding.inboxChoices.check(R.id.inbox_all);
+        else if (model.filter == Filter.UNREAD || model.filter == Filter.STRANGERS) binding.inboxChoices.check(R.id.inbox_all);
         else binding.toolbar.getMenu().performIdentifierAction(model.filter == Filter.GROUPS
                 ? ConversationsScreen.NEW_GROUP : ConversationsScreen.NEW_DIRECT, 0);
     }
@@ -216,6 +229,7 @@ final class InboxList implements AutoCloseable {
         for (Runnable remove : cleanup) remove.run();
         cleanup.clear();
         binding.list.removeCallbacks(restore);
+        binding.list.removeCallbacks(moreStrangers);
         binding.search.removeTextChangedListener(searchWatcher);
         binding.search.setOnEditorActionListener(null);
         binding.inboxChoices.setOnCheckedStateChangeListener(null);

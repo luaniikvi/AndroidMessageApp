@@ -16,6 +16,12 @@ import com.example.androidmessageapp.core.network.SessionStore;
 
 /** Production host; dependencies and navigation belong to the Application. */
 public final class IdentityRouteActivity extends AppCompatActivity implements IdentityHost, AvatarHost {
+    private static final String ACCOUNT_PAGE = "identity.account_page";
+
+    public static android.content.Intent accountSettings(android.content.Context context, String page) {
+        return IdentityRoute.intent(context, Route.of(Route.Name.People, null)).putExtra(ACCOUNT_PAGE, page);
+    }
+
     private IdentityHost host;
     private AvatarHost avatars;
     private boolean protectedRoute;
@@ -53,6 +59,8 @@ public final class IdentityRouteActivity extends AppCompatActivity implements Id
         if (saved == null) {
             String screen = route.name == Route.Name.Auth ? "login" : route.name == Route.Name.People
                     ? "friends" : route.id.equals(sessionStore().userId()) ? "self" : "profile";
+            String accountPage = getIntent().getStringExtra(ACCOUNT_PAGE);
+            if (protectedRoute && ("privacy".equals(accountPage) || "password".equals(accountPage))) screen = accountPage;
             getSupportFragmentManager().beginTransaction().replace(content.getId(),
                     IdentityFragment.create(screen, route.id)).commit();
         }
@@ -85,5 +93,6 @@ public final class IdentityRouteActivity extends AppCompatActivity implements Id
     @Override public void authenticated() { host.authenticated(); finish(); }
     @Override public void openChat(String id) { host.openChat(id); }
     @Override public void openSettings() { host.openSettings(); }
+    @Override public void openProfile() { host.openProfile(); }
     @Override public void logout() { host.logout(); }
 }

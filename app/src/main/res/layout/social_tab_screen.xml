@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full-screen tab content with a floating navigation overlay. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/shell_tab_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/messy_background"
+    android:theme="@style/ThemeOverlay.Messy">
+
+    <FrameLayout
+        android:id="@+id/shell_tab_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Friends and settings render as fragments in the same full-screen content layer. -->
+    <FrameLayout
+        android:id="@+id/shell_tab_pages"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <FrameLayout
+        android:id="@+id/shell_tab_welcome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+        <include layout="@layout/social_shell_welcome" />
+    </FrameLayout>
+
+    <!-- Last child so the translucent pill floats above the active screen. -->
+    <include layout="@layout/messy_glass_navigation" />
+</FrameLayout>

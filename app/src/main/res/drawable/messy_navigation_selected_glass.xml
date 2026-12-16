@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A soft, cool liquid-glass highlight for the active navigation icon. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="28dp"
+        android:centerX="0.34"
+        android:centerY="0.22"
+        android:startColor="#F8FFFFFF"
+        android:centerColor="#C9F3F8FF"
+        android:endColor="#9DCDE4FA" />
+</shape>

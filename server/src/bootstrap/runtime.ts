@@ -5,6 +5,7 @@ import { loadConfig } from '../foundation/config.js';
 import type { Config } from '../foundation/config.js';
 import { loadPushSender } from '../push/provider.js';
 import { RetentionWorker } from '../maintenance/retention.js';
+import { verifySchema as checkSchema } from '../foundation/schema.js';
 
 export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -23,10 +24,12 @@ interface RuntimeHost {
   db: { query(sql: string): Promise<unknown> };
   calls: { sweep(): Promise<unknown> };
   retention?: RuntimeRetention;
+  /** Startup schema guard; supplied by runBackend so a drifted database fails at boot. */
+  verifySchema?: () => Promise<void>;
 }
 
 /** One lifecycle for integrated and explicitly domain-only processes. */
-export async function startRuntime({ app, db, calls, retention }: RuntimeHost,
+export async function startRuntime({ app, db, calls, retention, verifySchema }: RuntimeHost,
   address: { host: string; port: number }, intervalMs = 1000, shutdownTimeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS,
   forceExit: (code: number) => void = code => process.exit(code)) {
   let worker: NodeJS.Timeout | undefined;
@@ -65,6 +68,9 @@ export async function startRuntime({ app, db, calls, retention }: RuntimeHost,
   });
   try {
     await db.query('SELECT 1');
+    // A database left behind by an older schema.sql accepted connections but failed every request
+    // with 500 INTERNAL_ERROR; fail the boot instead so the mismatch is visible immediately.
+    if (verifySchema) await verifySchema();
     await calls.sweep();
     worker = setInterval(() => {
       if (pending) return;
@@ -109,7 +115,8 @@ export async function runBackend(n1Only = false,
       turn: Boolean(config.turnSecret && config.turnUrls?.length),
       turnUrls: config.turnUrls?.length ?? 0,
     }, 'Provider configuration');
-    await startRuntime({ ...host, retention: new RetentionWorker(host.db) }, { host: config.host, port: config.port });
+    await startRuntime({ ...host, retention: new RetentionWorker(host.db),
+      verifySchema: () => checkSchema(host.db) }, { host: config.host, port: config.port });
   } catch (error) {
     // Never expose database URLs or credentials; config errors are static, provider/driver
     // messages are redacted against connection strings before printing.

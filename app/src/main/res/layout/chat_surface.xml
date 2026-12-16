@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
     <!-- Reserve the composer before laying out the message area and transient notices. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_above="@+id/chat_composer"
-        android:layout_alignWithParentIfMissing="true"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical">
         <LinearLayout
             android:id="@+id/chat_header"
@@ -233,9 +233,12 @@
             android:textColor="@color/messy_ink" />
     </LinearLayout>
 
+    <TextView android:id="@+id/chat_typing" style="@style/ChatStatus"
+        android:layout_width="match_parent" android:text="@string/chat_typing_indicator"
+        android:accessibilityLiveRegion="polite" />
+
     <LinearLayout
-        android:id="@id/chat_composer"
-        android:layout_alignParentBottom="true"
+        android:id="@+id/chat_composer"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:background="@color/messy_surface"
         android:gravity="bottom" android:orientation="horizontal"
@@ -270,4 +273,4 @@
                 android:drawableTint="@color/messy_on_primary" />
         </FrameLayout>
     </LinearLayout>
-</RelativeLayout>
+</LinearLayout>

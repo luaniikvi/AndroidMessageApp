@@ -2,9 +2,10 @@ import type { ActorSession } from './auth.js';
 import type { Tx } from './db.js';
 import type { Activity, Attachment, CallSignal, ConversationSummary, Message, Role, UserPublic, UUID, V1Event } from './dto.js';
 
-export type AccessAction = 'READ' | 'SEND' | 'PIN' | 'MANAGE';
+export type AccessAction = 'READ' | 'SEND' | 'MESSAGE' | 'CALL' | 'PIN' | 'MANAGE';
 export interface AccessGrant { conversationId: UUID; type: 'DIRECT' | 'GROUP'; memberIds: UUID[]; myRole: Role | null }
 export interface AccessPort {
+  checkStrangerPolicy?(actorId: UUID, peerId: UUID, action: 'MESSAGE' | 'CALL', tx?: Tx): Promise<void>;
   authorize(actorId: UUID, conversationId: UUID, action: AccessAction, tx?: Tx): Promise<AccessGrant>;
   getUserPublic(actorId: UUID, targetUserId: UUID, tx?: Tx): Promise<UserPublic>;
   getActivityPolicy(actorId: UUID, targetUserId: UUID, tx?: Tx): Promise<{ allowed: boolean }>;

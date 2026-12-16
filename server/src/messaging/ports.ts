@@ -16,7 +16,7 @@ export interface AccessPort {
   authorize(
     actorId: UUID,
     conversationId: UUID,
-    action: "READ" | "SEND" | "PIN" | "MANAGE",
+    action: "READ" | "SEND" | "MESSAGE" | "CALL" | "PIN" | "MANAGE",
     tx?: Tx,
   ): Promise<{
     conversationId: UUID;

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="device_account">Tài khoản</string>
     <string name="device_back">Quay lại</string>
     <string name="device_bubbles">Bong bóng trò chuyện</string>
     <string name="device_channel_settings">Cài đặt thông báo của Android</string>

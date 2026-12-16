@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A low-contrast luminous lens that stays distinct on the dark glass bar. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="28dp"
+        android:centerX="0.34"
+        android:centerY="0.22"
+        android:startColor="#D9486381"
+        android:centerColor="#A82F4968"
+        android:endColor="#85334B69" />
+</shape>

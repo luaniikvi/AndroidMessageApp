@@ -18,7 +18,7 @@ export function media(access) {
     async upload(t, u, c, p, file, name) {
       check(["CHAT", "AVATAR", "GROUP_AVATAR"].includes(p));
       if (p !== "AVATAR")
-        await access.authorize(u, c, p === "CHAT" ? "SEND" : "MANAGE", t);
+        await access.authorize(u, c, p === "CHAT" ? "MESSAGE" : "MANAGE", t);
       else check(!c);
       if (file.length > 10485760) fault("FILE_TOO_LARGE", 413);
       let ext;

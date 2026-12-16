@@ -74,6 +74,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private String historyAnchor;
     private int historyOffset;
     private final LinearLayoutManager layoutManager;
+    private androidx.recyclerview.widget.ItemTouchHelper messageSwipes;
     private final ChatNavigation navigation;
     private final ChatFeatureApi features;
     private final Button attach, cancelTransfer;
@@ -107,6 +108,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private LifecycleOwner owner;
     private String replyToMessageId;
     private boolean closed, firstRender = true;
+    /** A keystroke must not cost a socket command: typing heartbeats are debounced. */
+    private boolean typingSent;
+    private long lastTypingPulse;
+    private String pendingAudio;
+    private final Runnable refreshTypingIndicator = this::updateTypingIndicator;
+    private final Runnable typingStop = this::sendTypingStop;
 
     ChatSurface(Context context, String conversationId, ChatViewModel model,
             ChatSurfaceSession session, ChatNavigation navigation, ChatFeatureApi features) {
@@ -210,10 +217,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             @Override public void openPoll(ChatMessage message) {
                 if (!closed && navigation != null && message.pollId != null) navigation.openPoll(message.pollId);
             }
-            @Override public void select(ChatMessage message) {
-                if (closed || message.recalled) return;
-                beginReply(message);
+            @Override public void select(ChatMessage message) { }
+            @Override public boolean supportsMedia() { return features != null; }
+            @Override public Subscription loadImage(android.widget.ImageView view, ChatMessage.Attachment attachment) {
+                return loadImagePreview(view, attachment);
             }
+            @Override public void playAudio(ChatMessage.Attachment attachment) { playAttachment(attachment); }
             @Override public void copy(ChatMessage message) { copyMessage(message); }
             @Override public void messageMenu(View anchor, ChatMessage message) {
                 showMessageMenu(anchor, message);
@@ -232,6 +241,30 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                 publishVisibleRows();
             }
         });
+        adapter.addMessageSpacing(list);
+        messageSwipes = new androidx.recyclerview.widget.ItemTouchHelper(new androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback(
+                0, androidx.recyclerview.widget.ItemTouchHelper.LEFT | androidx.recyclerview.widget.ItemTouchHelper.RIGHT) {
+            @Override public int getSwipeDirs(@NonNull RecyclerView recycler, @NonNull RecyclerView.ViewHolder holder) {
+                ChatMessage message = adapter.messageAt(holder.getBindingAdapterPosition());
+                if (closed || message == null || message.recalled) return 0;
+                if (features == null || navigation == null || message.type == ChatMessage.Type.POLL) {
+                    return androidx.recyclerview.widget.ItemTouchHelper.LEFT;
+                }
+                return super.getSwipeDirs(recycler, holder);
+            }
+            @Override public boolean onMove(@NonNull RecyclerView recycler, @NonNull RecyclerView.ViewHolder from,
+                    @NonNull RecyclerView.ViewHolder to) { return false; }
+            @Override public void onSwiped(@NonNull RecyclerView.ViewHolder holder, int direction) {
+                int position = holder.getBindingAdapterPosition();
+                ChatMessage message = adapter.messageAt(position);
+                if (message == null) return;
+                adapter.notifyItemChanged(position);
+                if (direction == androidx.recyclerview.widget.ItemTouchHelper.LEFT) beginReply(message);
+                else if (message.type != ChatMessage.Type.POLL) pickForwardTarget(message);
+            }
+            @Override public float getSwipeThreshold(@NonNull RecyclerView.ViewHolder holder) { return 0.20f; }
+        });
+        messageSwipes.attachToRecyclerView(list);
         adapter.setActions(new ChatMessageAdapter.Actions() {
             @Override public void retry(MessageRow row) {
                 String id = row.pendingRequest != null ? row.pendingRequest.clientMessageId
@@ -246,10 +279,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             @Override public void openPoll(ChatMessage message) {
                 if (!closed && navigation != null && message.pollId != null) navigation.openPoll(message.pollId);
             }
-            @Override public void select(ChatMessage message) {
-                if (closed || message.recalled) return;
-                beginReply(message);
+            @Override public void select(ChatMessage message) { }
+            @Override public boolean supportsMedia() { return features != null; }
+            @Override public Subscription loadImage(android.widget.ImageView view, ChatMessage.Attachment attachment) {
+                return loadImagePreview(view, attachment);
             }
+            @Override public void playAudio(ChatMessage.Attachment attachment) { playAttachment(attachment); }
             @Override public void copy(ChatMessage message) { copyMessage(message); }
             @Override public void messageMenu(View anchor, ChatMessage message) {
                 showMessageMenu(anchor, message);
@@ -347,7 +382,18 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                 if (closed || applyingDraft) return;
                 model.draft(s.toString());
                 boolean hasText = ChatMessageFormat.hasContent(s);
-                session.typing(hasText);
+                main.removeCallbacks(typingStop);
+                if (hasText) {
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    if (!typingSent || now - lastTypingPulse >= 2_500L) {
+                        typingSent = true;
+                        lastTypingPulse = now;
+                        session.typing(true);
+                    }
+                    main.postDelayed(typingStop, 3_500L);
+                } else if (typingSent) {
+                    typingStop.run();
+                }
                 updateComposer(true);
             }
             @Override public void afterTextChanged(android.text.Editable s) { }
@@ -637,6 +683,67 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         }, 4000);
     }
 
+    private Subscription loadImagePreview(android.widget.ImageView view, ChatMessage.Attachment attachment) {
+        if (closed || features == null || !model.snapshot().active) return Subscription.NONE;
+        java.util.concurrent.atomic.AtomicBoolean active = new java.util.concurrent.atomic.AtomicBoolean(true);
+        java.util.concurrent.Executor worker = java.util.concurrent.ForkJoinPool.commonPool();
+        com.example.androidmessageapp.feature.chat.data.AppPrivateTempDestination destination =
+                new com.example.androidmessageapp.feature.chat.data.AppPrivateTempDestination(context.getCacheDir());
+        AttachmentCoordinator coordinator = new AttachmentCoordinator(features, model.conversationScope(), worker,
+                () -> active.get() && model.snapshot().active);
+        AttachmentCoordinator.Operation<AttachmentModels.DownloadResult> download = coordinator.download(
+                attachment.id, destination, progress -> { }, new AttachmentCoordinator.Result<AttachmentModels.DownloadResult>() {
+                    @Override public void onSuccess(AttachmentModels.DownloadResult result) {
+                        worker.execute(() -> {
+                            android.graphics.Bitmap bitmap = null;
+                            try {
+                                File file = destination.committedFile();
+                                if (active.get() && file != null && result.metadata.mimeType.equals(attachment.mimeType)) {
+                                    android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+                                    options.inJustDecodeBounds = true;
+                                    android.graphics.BitmapFactory.decodeFile(file.getPath(), options);
+                                    options.inSampleSize = 1;
+                                    while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > 768) {
+                                        options.inSampleSize *= 2;
+                                    }
+                                    options.inJustDecodeBounds = false;
+                                    bitmap = android.graphics.BitmapFactory.decodeFile(file.getPath(), options);
+                                }
+                            } finally {
+                                destination.deletePrivateOutput();
+                            }
+                            android.graphics.Bitmap decoded = bitmap;
+                            main.post(() -> {
+                                if (active.get() && !closed && model.snapshot().active && decoded != null) view.setImageBitmap(decoded);
+                            });
+                        });
+                    }
+                    @Override public void onFailure(com.example.androidmessageapp.feature.chat.data.ChatFailure failure) {
+                        destination.deletePrivateOutput();
+                    }
+                });
+        download.start();
+        return () -> {
+            active.set(false);
+            view.setImageDrawable(null);
+            download.close();
+            worker.execute(destination::deletePrivateOutput);
+        };
+    }
+
+    private void playAttachment(ChatMessage.Attachment attachment) {
+        if (closed || features == null || !model.snapshot().active) return;
+        AttachmentModels.Metadata downloaded = model.completedDownloadMetadata();
+        if (downloaded != null && attachment.id.equals(downloaded.id)) {
+            togglePlayback();
+        } else if (!attachment.id.equals(pendingAudio) || !model.isDownloading()
+                || model.transferState().getValue() == null || !model.transferState().getValue().running) {
+            pendingAudio = attachment.id;
+            releasePlayer();
+            model.downloadAttachment(context.getCacheDir(), attachment.id, features);
+        }
+    }
+
     private void togglePlayback() {
         File file = model.completedDownload();
         AttachmentModels.Metadata metadata = model.completedDownloadMetadata();
@@ -754,7 +861,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         String key = model.sendFromComposer(text, replyToMessageId);
         if (key == null) return;
         if (!list.canScrollVertically(1)) adapter.animateSend(key);
-        session.typing(false);
+        main.removeCallbacks(typingStop);
+        typingStop.run();
         clearReply();
         messageInput.setText("");
     }
@@ -964,6 +1072,10 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                 final AttachmentModels.Metadata done = model.completedDownloadMetadata();
                 if (done != null && VoiceRecordingRules.MIME.equals(done.mimeType)) {
                     setPlaybackVisible(true);
+                    if (done.id.equals(pendingAudio)) {
+                        pendingAudio = null;
+                        togglePlayback();
+                    }
                     status.setText(player != null && playing != null && playing.id.equals(done.id)
                             && player.isPlaying() ? R.string.chat_voice_pause
                                     : R.string.chat_voice_play);
@@ -1059,7 +1171,6 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         dismissActions();
         ChatActionSheet sheet = new ChatActionSheet(context, message.text);
         actionSheet = sheet;
-        sheet.action(context.getString(R.string.chat_reply), false, () -> beginReply(message));
         if (message.type == ChatMessage.Type.TEXT && message.text != null) {
             sheet.action(context.getString(R.string.chat_copy), false, () -> copyMessage(message));
         }
@@ -1162,6 +1273,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     @Override public void onStart(@NonNull LifecycleOwner owner) {
         if (closed) return;
         session.start();
+        updateTypingIndicator();
         // Observe transport changes only while visible; renderStatus drives the offline banner.
         if (connectivity != null && connectivitySubscription == Subscription.NONE) {
             connectivitySubscription = connectivity.apply(this::renderStatusNow);
@@ -1179,9 +1291,28 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         });
     }
 
+    private void updateTypingIndicator() {
+        if (closed) return;
+        TextView indicator = root.findViewById(R.id.chat_typing);
+        boolean visible = !session.typingUsers().isEmpty() && tools.getVisibility() != View.VISIBLE;
+        indicator.setVisibility(visible ? View.VISIBLE : View.GONE);
+        main.postDelayed(refreshTypingIndicator, 500L);
+    }
+
+    /** Ends the typing flag; only reports once so a tapped send does not emit a duplicate stop. */
+    private void sendTypingStop() {
+        if (!typingSent) return;
+        typingSent = false;
+        if (!closed) session.typing(false);
+    }
+
     @Override public void onStop(@NonNull LifecycleOwner owner) {
         connectivitySubscription.close();
         connectivitySubscription = Subscription.NONE;
+        main.removeCallbacks(typingStop);
+        typingSent = false;
+        main.removeCallbacks(refreshTypingIndicator);
+        pendingAudio = null;
         cancelVoice();
         releasePlayer();
         session.stop();
@@ -1203,6 +1334,9 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (recordPermission != null) recordPermission.unregister();
         connectivitySubscription.close();
         connectivitySubscription = Subscription.NONE;
+        main.removeCallbacks(typingStop);
+        typingSent = false;
+        main.removeCallbacks(refreshTypingIndicator);
         closed = true;
         dismissActions();
         if (voiceTransfer != null) { voiceTransfer.close(); voiceTransfer = null; }
@@ -1220,6 +1354,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         }
         session.close();
         if (navigation != null) navigation.onSurfaceClosed();
+        messageSwipes.attachToRecyclerView(null);
         list.clearOnScrollListeners();
         list.setAdapter(null);
         pinsList.setAdapter(null);

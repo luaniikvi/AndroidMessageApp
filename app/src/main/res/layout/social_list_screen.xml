@@ -86,6 +86,10 @@
         android:id="@+id/inbox_groups"
         style="@style/InboxFilter"
         android:text="@string/inbox_groups" />
+      <com.google.android.material.chip.Chip
+        android:id="@+id/inbox_strangers"
+        style="@style/InboxFilter"
+        android:text="@string/inbox_strangers" />
     </com.google.android.material.chip.ChipGroup>
   </HorizontalScrollView>
   <HorizontalScrollView

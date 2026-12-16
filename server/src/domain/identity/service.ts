@@ -125,7 +125,8 @@ export class IdentityService {
   }
   async privacy(actor: ActorSession, input: Partial<Privacy>) {
     return mutate(this.d.db, actor, async tx => {
-      await tx.query('UPDATE domain.user_privacy SET profile_visibility=COALESCE($2,profile_visibility),activity_visible=COALESCE($3,activity_visible) WHERE user_id=$1', [actor.userId, input.profileVisibility, input.activityVisible]);
+      await tx.query('UPDATE domain.user_privacy SET profile_visibility=COALESCE($2,profile_visibility),activity_visible=COALESCE($3,activity_visible), allow_stranger_messages=COALESCE($4,allow_stranger_messages), allow_stranger_calls=COALESCE($5,allow_stranger_calls) WHERE user_id=$1',
+        [actor.userId, input.profileVisibility, input.activityVisible, input.allowStrangerMessages, input.allowStrangerCalls]);
       return (await this.repository.self(tx, actor.userId)).privacy;
     });
   }

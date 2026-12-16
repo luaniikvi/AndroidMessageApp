@@ -29,7 +29,7 @@ const common = {
 };
 const defs = {
   UserPublic: obj({ id: uuid, displayName: text(50), avatarAttachmentId: nullable(uuid), bio: nullable(str(200, 0)) }),
-  Privacy: obj({ profileVisibility: enumeration('EVERYONE', 'FRIENDS'), activityVisible: boolean }),
+  Privacy: obj({ profileVisibility: enumeration('EVERYONE', 'FRIENDS'), activityVisible: boolean, allowStrangerMessages: boolean, allowStrangerCalls: boolean }, ['profileVisibility', 'activityVisible']),
   ConversationPreferences: obj({ pinned: boolean, hidden: boolean, muted: boolean }),
   ConversationSummary: obj({ conversationId: uuid, lastMessageId: nullable(uuid), lastSeq: integer(0), lastMessagePreview: nullable(str(undefined, 0)), lastMessageAt: nullable(time), unreadCount: integer(0) }),
   FriendRequest: obj({ id: uuid, from: ref('UserPublic'), to: ref('UserPublic'), status: enumeration('PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED'), createdAt: time }),
@@ -46,7 +46,8 @@ defs.UserSelf.properties.username = username;
 defs.UserPublic.properties.username = username;
 defs.UserPublic.properties.relationship = enumeration('FRIENDS', 'INCOMING', 'OUTGOING');
 defs.Session = obj({ user: ref('UserSelf'), accessToken: str(), accessExpiresAt: time, refreshToken: str(), refreshExpiresAt: time });
-defs.Conversation = obj({ id: uuid, type: enumeration('DIRECT', 'GROUP'), title: str(), avatarAttachmentId: nullable(uuid), peer: nullable(ref('UserPublic')), myRole: nullable(enumeration('OWNER', 'ADMIN', 'MEMBER')), preferences: ref('ConversationPreferences'), summary: ref('ConversationSummary'), createdAt: time });
+defs.Conversation = obj({ id: uuid, type: enumeration('DIRECT', 'GROUP'), title: str(), avatarAttachmentId: nullable(uuid), peer: nullable(ref('UserPublic')), stranger: boolean, myRole: nullable(enumeration('OWNER', 'ADMIN', 'MEMBER')), preferences: ref('ConversationPreferences'), summary: ref('ConversationSummary'), createdAt: time },
+  ['id','type','title','avatarAttachmentId','peer','myRole','preferences','summary','createdAt']);
 // Bản chiếu Message cho response poll, sao chép nguyên trường từ bảng DTO v1; N2 review.
 defs.MessageProjection = obj({ id: uuid, clientMessageId: uuid, conversationId: uuid, senderId: uuid, seq: integer(1), type: enumeration('TEXT', 'FILE', 'POLL'), text: nullable(str(4000, 0)), attachments: array(ref('Attachment'), 0, 5), pollId: nullable(uuid), replyTo: nullable(obj({ messageId: uuid, senderId: uuid, textPreview: nullable(str(undefined, 0)), type: enumeration('TEXT', 'FILE', 'POLL'), recalled: boolean })), forwarded: boolean, recalled: boolean, reactions: array(obj({ emoji: enumeration('like', 'heart', 'laugh', 'surprise', 'sad', 'angry'), count: integer(1), mine: boolean })), pinned: boolean, receiptCounts: obj({ recipientCount: integer(0), deliveredCount: integer(0), readCount: integer(0) }), createdAt: time, revision: integer(1) });
 defs.PollAnnouncement = obj({ poll: ref('Poll'), message: ref('MessageProjection') });
@@ -268,7 +269,7 @@ const scenarios = [
 await save('fixtures/domain/scenarios.json', scenarios);
 const codes = {
   400: ['INVALID_CURSOR', 'INVALID_REQUEST'], 401: ['AUTH_REQUIRED', 'TOKEN_EXPIRED', 'SESSION_REVOKED'],
-  403: ['ACCESS_DENIED', 'USER_BLOCKED', 'ROLE_REQUIRED', 'CALL_NOT_PARTICIPANT'], 404: ['NOT_FOUND'],
+  403: ['ACCESS_DENIED', 'STRANGER_MESSAGES_DISABLED', 'STRANGER_CALLS_DISABLED', 'USER_BLOCKED', 'ROLE_REQUIRED', 'CALL_NOT_PARTICIPANT'], 404: ['NOT_FOUND'],
   409: ['ALREADY_EXISTS', 'IDEMPOTENCY_CONFLICT', 'POLL_CLOSED', 'OWNER_TRANSFER_REQUIRED', 'STATE_CONFLICT', 'USER_BUSY', 'CALL_TAKEN', 'CALL_STATE_CONFLICT', 'CALL_SIGNAL_STALE'],
   413: ['FILE_TOO_LARGE'], 415: ['UNSUPPORTED_FILE_TYPE'], 422: ['VALIDATION_ERROR'], 429: ['RATE_LIMITED'], 500: ['INTERNAL_ERROR'], 503: ['SERVICE_UNAVAILABLE'],
 };

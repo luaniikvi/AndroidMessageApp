@@ -181,6 +181,24 @@
                 android:text="@string/id_activity"
                 android:visibility="gone" />
 
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/strangerMessages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/social_space_56"
+                android:checked="true"
+                android:text="@string/id_stranger_messages"
+                android:visibility="gone" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/strangerCalls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/social_space_56"
+                android:checked="true"
+                android:text="@string/id_stranger_calls"
+                android:visibility="gone" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/primary"
                 android:layout_width="match_parent"

@@ -321,7 +321,8 @@ public final class ChatRealtime implements AutoCloseable {
         } else if (event.data instanceof MessageChanged) {
             fetch(room, ((MessageChanged) event.data).id);
         } else if (event.data instanceof Receipt) {
-            acceptReceipt(room, (Receipt) event.data); refreshVisible(room);
+            Receipt receipt = (Receipt) event.data;
+            acceptReceipt(room, receipt); refreshForReceipt(room, receipt);
         } else if (event.data instanceof Typing) {
             Typing value = (Typing) event.data;
             Instant old = room.typingTimes.get(value.userId);
@@ -334,16 +335,35 @@ public final class ChatRealtime implements AutoCloseable {
         }
     }
     private void fetch(Room room, String id) {
-        request(room, cb -> http.message(scope, id, cb), (ChatMessage message) -> {
+        background(room, cb -> http.message(scope, id, cb), (ChatMessage message) -> {
             if (!id.equals(message.id) || !room.chat.id.equals(message.conversationId))
                 throw new IllegalArgumentException("Mismatched message");
             room.chat.acceptRemote(message);
         });
     }
+    /** Re-reads the whole visible projection once after a reconnect/catch-up. */
     private void refreshVisible(Room room) {
         Set<String> ids = new HashSet<>();
         for (Surface surface : room.surfaces) ids.addAll(surface.visible);
         for (String id : ids) fetch(room, id);
+    }
+    /**
+     * Receipt reconciliation for a receipt event. Only rows the event can actually move are
+     * re-read: a busy conversation emits one receipt per reader, and re-fetching every visible row
+     * for each of them multiplied the request count until the credential's budget ran out (the UI
+     * then reported "Thao tác quá nhanh" on unrelated screens).
+     */
+    private void refreshForReceipt(Room room, Receipt changed) {
+        long frontier = Math.max(changed.delivered, changed.read);
+        Set<String> visible = new HashSet<>();
+        for (Surface surface : room.surfaces) visible.addAll(surface.visible);
+        if (visible.isEmpty()) return;
+        Set<String> affected = new HashSet<>();
+        for (MessageRow row : room.chat.snapshot().messages) {
+            if (row.message != null && visible.contains(row.message.id) && row.message.seq <= frontier)
+                affected.add(row.message.id);
+        }
+        for (String id : affected) fetch(room, id);
     }
     private void acceptReceipt(Room room, Receipt value) {
         if (!room.chat.id.equals(value.conversationId)) throw new IllegalArgumentException("Receipt room");
@@ -354,7 +374,7 @@ public final class ChatRealtime implements AutoCloseable {
     private void delivered(Room room, long seq) {
         Receipt own = room.receipts.get(scope.userId);
         if (own != null && own.delivered >= seq) return;
-        request(room, cb -> http.receipts(scope, room.chat.id, seq, 0, cb), (Receipt value) -> {
+        background(room, cb -> http.receipts(scope, room.chat.id, seq, 0, cb), (Receipt value) -> {
             if (!scope.userId.equals(value.userId)) throw new IllegalArgumentException("Receipt actor");
             acceptReceipt(room, value);
         });
@@ -377,9 +397,18 @@ public final class ChatRealtime implements AutoCloseable {
     private <T> void request(Room room, Start<T> start, Consumer<T> success) {
         new Pending<T>(room, success, null).start(start);
     }
+    /** Background reconciliation (receipt/fetch/catch-up). A failure here is not evidence that the
+     * room stopped syncing: the socket still delivers and the next change retries. Painting
+     * "Mất kết nối · đang chờ đồng bộ" for it was the reported banner while messages kept flowing. */
+    private <T> void background(Room room, Start<T> start, Consumer<T> success) {
+        Pending<T> call = new Pending<>(room, success, null);
+        call.background = true;
+        call.start(start);
+    }
     private void command(Room room, String name, Boolean typing, CallSignal signal, Consumer<Boolean> success) {
         String id = UUID.randomUUID().toString();
-        request(room, cb -> socket.command(name, id, room == null ? null : room.chat.id, typing, signal, cb),
+        // Presence heartbeats must never paint the room offline: typing is best effort.
+        background(room, cb -> socket.command(name, id, room == null ? null : room.chat.id, typing, signal, cb),
                 (Boolean ok) -> { if (!ok) throw new IllegalArgumentException("Invalid ACK"); success.accept(ok); });
     }
     /** No replay after reconnect. Social must GET Call before issuing a fresh negotiation. */
@@ -450,8 +479,10 @@ public final class ChatRealtime implements AutoCloseable {
                     }
                 }
                 if (online && room.subscribed && read > 0) {
+                    Receipt own = room.receipts.get(scope.userId);
+                    if (own != null && own.read >= read) return;
                     long upTo = read;
-                    request(room, cb -> http.receipts(scope, room.chat.id, upTo, upTo, cb),
+                    background(room, cb -> http.receipts(scope, room.chat.id, upTo, upTo, cb),
                             (Receipt value) -> {
                                 if (!scope.userId.equals(value.userId)) throw new IllegalArgumentException("Receipt actor");
                                 acceptReceipt(room, value);
@@ -476,6 +507,7 @@ public final class ChatRealtime implements AutoCloseable {
                     if (!ok) throw new IllegalArgumentException("Invalid ACK");
                     callback.onSuccess(true);
                 }, callback::onFailure);
+                request.background = true;
                 request.start(cb -> socket.command("typing.set", UUID.randomUUID().toString(),
                         room.chat.id, value, null, cb));
                 return request;
@@ -527,6 +559,8 @@ public final class ChatRealtime implements AutoCloseable {
         final Consumer<ChatFailure> error;
         Subscription handle;
         boolean done, leaseCommand;
+        /** Background reconciliation: a failure here never marks the room unsynchronized. */
+        boolean background;
         Runnable cancelled;
         Pending(Room room, Consumer<T> success, Consumer<ChatFailure> error) {
             this.room = room; this.success = success; this.error = error; pending.add(this);
@@ -564,8 +598,9 @@ public final class ChatRealtime implements AutoCloseable {
             if (value.endsSession()) { repository.close(); ChatRealtime.this.close(); }
             else if (room != null && ("ACCESS_DENIED".equals(value.code) || "NOT_FOUND".equals(value.code)
                     || "USER_BLOCKED".equals(value.code))) revoke(room, value);
-            else if (room != null) {
+            else if (room != null && !background) {
                 // Room-scoped: a failed catch-up must not report every other room as offline.
+                // A background receipt/fetch/typing failure is retried by the next change instead.
                 room.failed = value; room.synced = false;
                 completeReadiness(room, value);
             }

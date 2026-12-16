@@ -136,6 +136,11 @@ public final class ConversationRepository implements ConversationLookup {
             }
         });
     }
+    public Subscription friends(String cursor, Callback<Page<UserPublic>> callback) {
+        String path = "/friends?limit=100" + (cursor == null ? "" : "&cursor=" + SocialApi.query(cursor));
+        return api.getFresh(path, value -> new Page<>(value, UserPublic::new), callback);
+    }
+
     public Subscription get(String id, Callback<Conversation> callback) { return api.request("GET", "/conversations/" + InputRules.id(id), null, o -> decode(id, o), callback); }
     public Subscription getFresh(String id, Callback<Conversation> callback) { return api.getFresh("/conversations/" + InputRules.id(id), o -> decode(id, o), callback); }
     private Conversation decode(String id, JSONObject o) throws org.json.JSONException {

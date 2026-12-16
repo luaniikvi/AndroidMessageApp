@@ -6,6 +6,7 @@ import com.example.androidmessageapp.feature.conversations.data.ConversationRepo
 import com.example.androidmessageapp.data.social.*;
 import com.example.androidmessageapp.data.social.model.Conversation;
 import com.example.androidmessageapp.data.social.model.Page;
+import com.example.androidmessageapp.data.social.model.UserPublic;
 import com.example.androidmessageapp.core.ui.SocialViewModel;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,7 +25,10 @@ public final class ConversationsViewModel extends SocialViewModel {
     private final Runnable searchTask = this::refresh;
     private String q = "", cursor;
     private boolean hidden, hasMore;
-    enum Filter { ALL, UNREAD, GROUPS }
+    private Set<String> friendIds;
+    private boolean friendsCurrent;
+    private Set<String> loadingFriends;
+    enum Filter { ALL, UNREAD, GROUPS, STRANGERS }
     Filter filter = Filter.ALL;
     // Keep only a scroll anchor, never copies of conversation data across a search.
     String homeId;
@@ -67,8 +71,9 @@ public final class ConversationsViewModel extends SocialViewModel {
             if (inbox != null) {
                 List<Conversation> cached = new ArrayList<>(inbox.page.items);
                 cached.removeIf(c -> c.preferences.hidden || revoked.containsKey(c.id));
+                boolean classified = cached.stream().allMatch(c -> c.hasStrangerStatus);
                 items.setValue(Collections.unmodifiableList(cached));
-                if (inbox.fresh) {
+                if (inbox.fresh && classified) {
                     cursor = inbox.page.nextCursor;
                     hasMore = cursor != null;
                     loading.setValue(false);
@@ -79,9 +84,38 @@ public final class ConversationsViewModel extends SocialViewModel {
         });
     }
     private void scheduleRefresh() { handler.removeCallbacks(searchTask); handler.postDelayed(searchTask, 150); }
+    boolean isStranger(Conversation conversation) {
+        return conversation.hasStrangerStatus ? conversation.stranger
+                : friendIds != null && !friendIds.contains(conversation.peer.id);
+    }
+
+    private void readFriendPage(String cursor, Set<String> visited, Runnable done) {
+        this.<Page<UserPublic>>readOptional("friends", cb -> repository.friends(cursor, cb), page -> {
+            for (UserPublic person : page.items) loadingFriends.add(person.id);
+            if (page.nextCursor == null) {
+                friendIds = loadingFriends;
+                friendsCurrent = true;
+                loadingFriends = null;
+                done.run();
+            } else if (visited.add(page.nextCursor)) {
+                readFriendPage(page.nextCursor, visited, done);
+            } else {
+                friendLookupFailed(new ApiError("INVALID_RESPONSE", 0, null), done);
+            }
+        }, failure -> friendLookupFailed(failure, done));
+    }
+
+    private void friendLookupFailed(ApiError failure, Runnable publish) {
+        loadingFriends = null;
+        error.setValue(failure);
+        publish.run();
+    }
+
     public void search(String value) {
         if (q.equals(value)) return;
         cancel("page");
+        cancel("friends");
+        loadingFriends = null;
         handler.removeCallbacks(searchTask);
         q = value;
         cursor = null;
@@ -114,6 +148,9 @@ public final class ConversationsViewModel extends SocialViewModel {
         handler.removeCallbacks(searchTask);
         cursor = null;
         hasMore = false;
+        friendsCurrent = false;
+        cancel("friends");
+        loadingFriends = null;
         load(true);
     }
     public void more() { if (hasMore && !Boolean.TRUE.equals(loading.getValue())) load(false); }
@@ -126,21 +163,31 @@ public final class ConversationsViewModel extends SocialViewModel {
         loading.setValue(true); error.setValue(null);
         String requested = cursor;
         this.<Page<Conversation>>read("page", cb -> repository.list(q, hidden, requested, cb), page -> {
-            List<Conversation> next = replace ? new ArrayList<>() : new ArrayList<>(items.getValue());
-            Set<String> ids = new HashSet<>(); for (Conversation c : next) ids.add(c.id);
-            next.removeIf(c -> revoked.containsKey(c.id));
-            for (Conversation c : page.items) {
-                // A cursor snapshot may predate removal. Verify current access before restoring
-                // a row, including when the re-add event was missed while disconnected.
-                if (revoked.containsKey(c.id)) { recheckAccess(c.id); continue; }
-                if (hidden == c.preferences.hidden && ids.add(c.id)) next.add(c);
+            Runnable publish = () -> publishPage(page, requested, replace);
+            if (!hidden && !friendsCurrent && page.items.stream().anyMatch(c -> !c.hasStrangerStatus)) {
+                loadingFriends = new HashSet<>();
+                readFriendPage(null, new HashSet<>(), publish);
+            } else {
+                publish.run();
             }
-            cursor = page.nextCursor;
-            hasMore = cursor != null && !cursor.equals(requested);
-            items.setValue(Collections.unmodifiableList(next));
-            for (Conversation c : next) if (c.peer != null) requestActivity(c.peer.id);
-            loading.setValue(false);
         });
+    }
+
+    private void publishPage(Page<Conversation> page, String requested, boolean replace) {
+        List<Conversation> next = replace ? new ArrayList<>() : new ArrayList<>(items.getValue());
+        Set<String> ids = new HashSet<>(); for (Conversation c : next) ids.add(c.id);
+        next.removeIf(c -> revoked.containsKey(c.id));
+        for (Conversation c : page.items) {
+            // A cursor snapshot may predate removal. Verify current access before restoring
+            // a row, including when the re-add event was missed while disconnected.
+            if (revoked.containsKey(c.id)) { recheckAccess(c.id); continue; }
+            if (hidden == c.preferences.hidden && ids.add(c.id)) next.add(c);
+        }
+        cursor = page.nextCursor;
+        hasMore = cursor != null && !cursor.equals(requested);
+        items.setValue(Collections.unmodifiableList(next));
+        for (Conversation c : next) if (c.peer != null) requestActivity(c.peer.id);
+        loading.setValue(false);
     }
     private void recheckAccess(String id) {
         Object token = revoked.get(id);

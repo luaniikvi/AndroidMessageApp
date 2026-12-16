@@ -21,4 +21,24 @@
     <style name="Messy.SectionTitle" parent="Messy.Text.Label">
         <item name="android:textColor">@color/messy_ink</item>
     </style>
+
+    <!-- One destination inside the floating glass bar. Selected state comes from the host. -->
+    <style name="Messy.GlassTab" parent="">
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:foreground">@null</item>
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Messy.GlassTabIcon" parent="">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
 </resources>

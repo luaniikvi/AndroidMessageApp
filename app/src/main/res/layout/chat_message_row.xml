@@ -4,7 +4,6 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingHorizontal="@dimen/social_space_12"
-    android:paddingVertical="@dimen/social_space_4"
     android:gravity="start"
     android:orientation="vertical">
 
@@ -34,8 +33,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:paddingHorizontal="@dimen/social_space_8"
-            android:paddingVertical="@dimen/social_space_4"
-            android:textAppearance="@style/Messy.Text.Note"
+                    android:textAppearance="@style/Messy.Text.Note"
             android:visibility="gone" />
 
         <TextView
@@ -46,6 +44,12 @@
             android:textColor="@color/messy_text"
             android:textColorLink="@color/messy_ink"
             tools:text="Chiều nay mình họp lúc mấy giờ?" />
+
+        <LinearLayout
+            android:id="@+id/chat_message_media"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
         <TextView
             android:id="@+id/chat_message_meta"

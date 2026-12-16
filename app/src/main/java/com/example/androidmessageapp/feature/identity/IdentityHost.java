@@ -14,6 +14,9 @@ public interface IdentityHost {
 
     public void openSettings();
 
+    /** Opens the signed-in account's own profile ("Hồ sơ của tôi"). */
+    public void openProfile();
+
     public void logout();
 }
 

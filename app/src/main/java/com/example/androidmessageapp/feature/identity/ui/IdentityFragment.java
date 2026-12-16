@@ -14,7 +14,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.LinearLayout;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import com.google.android.material.tabs.TabLayout;
 import com.example.androidmessageapp.data.local.AppDatabase;
@@ -42,6 +41,7 @@ import org.json.JSONObject;
 
 public final class IdentityFragment
 extends Fragment {
+    static final String ARG_EMBEDDED = "identity.embedded";
     private IdScreenBinding b;
     private IdLoginFormBinding login;
     private IdentityViewModel vm;
@@ -59,6 +59,16 @@ extends Fragment {
     private final String[] retainedInputs = new String[4];
     private boolean retainedPrivacy;
     private boolean retainedActivity;
+    private boolean retainedStrangerMessages = true, retainedStrangerCalls = true;
+    private boolean submittingAfterPermission;
+    private final ActivityResultLauncher<String[]> signInPermissions = registerForActivityResult(
+            new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                if (getView() == null) return;
+                boolean submit = submittingAfterPermission;
+                submittingAfterPermission = false;
+                if (!SignInPermissions.granted(requireContext())) showPermissionPrompt();
+                else if (submit) submit();
+            });
     private final ActivityResultLauncher<String[]> avatarPicker = this.registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
         if (uri == null) {
             return;
@@ -75,6 +85,26 @@ extends Fragment {
         args.putString("userId", userId);
         f.setArguments(args);
         return f;
+    }
+
+    /**
+     * Same screen inside a tab. The glass bar already owns top-level navigation, so the toolbar
+     * drops its back arrow and the host decides what "back" means for the embedded flow.
+     */
+    public static IdentityFragment embeddedPeopleSearch() {
+        IdentityFragment fragment = embedded(FRIENDS, null);
+        fragment.requireArguments().putBoolean("showSearch", true);
+        return fragment;
+    }
+
+    public static IdentityFragment embedded(String screen, String userId) {
+        IdentityFragment f = create(screen, userId);
+        f.getArguments().putBoolean(ARG_EMBEDDED, true);
+        return f;
+    }
+
+    private boolean isEmbedded() {
+        return getArguments() != null && getArguments().getBoolean(ARG_EMBEDDED, false);
     }
 
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
@@ -94,7 +124,10 @@ extends Fragment {
         this.target = this.requireArguments().getString("userId");
         this.vm = (IdentityViewModel)new ViewModelProvider((ViewModelStoreOwner)this).get(IdentityViewModel.class);
         this.vm.attach(this.host, AppDatabase.getInstance(requireContext()));
-        if (kind == null) kind = saved == null ? screen : saved.getString("kind", screen);
+        if (kind == null) {
+            String initial = requireArguments().getBoolean("showSearch") ? "users" : screen;
+            kind = saved == null ? initial : saved.getString("kind", initial);
+        }
         if (login != null) {
             if (saved == null && !logoShown && ValueAnimator.areAnimatorsEnabled()) {
                 View mark = view.findViewById(R.id.brandMark);
@@ -119,6 +152,15 @@ extends Fragment {
         retry().setOnClickListener(v -> {
             IdentityViewModel.State current = vm.state().getValue();
             if (current != null && current.loading) return;
+        if (("login".equals(screen) || "register".equals(screen)) && !SignInPermissions.granted(requireContext())) {
+            String[] missing = SignInPermissions.missing(requireContext());
+            if (missing.length == 0) showPermissionPrompt();
+            else if (!submittingAfterPermission) {
+                submittingAfterPermission = true;
+                signInPermissions.launch(missing);
+            }
+            return;
+        }
             if (!isCredentialScreen() && current != null && current.error != null && current.error.status == 401) {
                 this.open("login", null);
             } else if (Arrays.asList("login", "register", "reset", "confirm-reset", "password").contains(this.screen)) {
@@ -131,6 +173,7 @@ extends Fragment {
         });
 
         if (saved != null) {
+            submittingAfterPermission = saved.getBoolean("submittingAfterPermission");
             for (i = 0; i < inputCount(); ++i) {
                 String value = saved.getString("input" + i);
                 if (value == null) continue;
@@ -146,15 +189,26 @@ extends Fragment {
         if (b != null && saved != null) {
             b.privacy.setChecked(saved.getBoolean("privacy"));
             b.activity.setChecked(saved.getBoolean("activity"));
+            b.strangerMessages.setChecked(saved.getBoolean("strangerMessages", true));
+            b.strangerCalls.setChecked(saved.getBoolean("strangerCalls", true));
         } else if (b != null && filled) {
             b.privacy.setChecked(retainedPrivacy);
             b.activity.setChecked(retainedActivity);
+            b.strangerMessages.setChecked(retainedStrangerMessages);
+            b.strangerCalls.setChecked(retainedStrangerCalls);
         }
         this.vm.state().observe(this.getViewLifecycleOwner(), this::render);
         IdentityViewModel.State current = vm.state().getValue();
         if (!current.loading && (current.data == null || (isList() && saved == null))) {
             load();
         }
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        if (!"login".equals(screen)) return;
+        String[] missing = SignInPermissions.firstRequest(requireContext());
+        if (missing.length > 0) signInPermissions.launch(missing);
     }
 
     private void setupIdentityScreen() {
@@ -166,9 +220,14 @@ extends Fragment {
         boolean auth = Arrays.asList("register", "reset", "confirm-reset", "password").contains(screen);
         b.brandPanel.setVisibility(auth ? View.VISIBLE : View.GONE);
         this.b.toolbar.setTitle(this.title());
-        this.b.toolbar.setNavigationIcon(R.drawable.id_back);
-        this.b.toolbar.setNavigationContentDescription(R.string.id_back);
-        this.b.toolbar.setNavigationOnClickListener(v -> this.requireActivity().getOnBackPressedDispatcher().onBackPressed());
+        if (isEmbedded() && FRIENDS.equals(screen)) {
+            // The tab host owns the back stack; a second arrow would duplicate the glass bar.
+            this.b.toolbar.setNavigationIcon(null);
+        } else {
+            this.b.toolbar.setNavigationIcon(R.drawable.id_back);
+            this.b.toolbar.setNavigationContentDescription(R.string.id_back);
+            this.b.toolbar.setNavigationOnClickListener(v -> this.requireActivity().getOnBackPressedDispatcher().onBackPressed());
+        }
         for (int i = 0; i < 4; ++i) {
             this.field(i).setVisibility(View.GONE);
         }
@@ -177,6 +236,8 @@ extends Fragment {
         this.b.primary.setVisibility(View.GONE);
         this.b.intro.setVisibility(View.GONE);
         this.b.detail.setVisibility(View.GONE);
+        if (isEmbedded()) com.example.androidmessageapp.navigation.ShellActivity.addOverlayClearance(
+                isList() ? b.list : b.formScroll);
         if (this.isList()) {
             this.setupList();
         } else {
@@ -341,7 +402,8 @@ extends Fragment {
             transition.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out,
                     android.R.anim.fade_in, android.R.anim.fade_out);
         }
-        transition.replace(getId(), IdentityFragment.create(screen, id2)).addToBackStack(null).commit();
+        transition.replace(getId(), isEmbedded() ? IdentityFragment.embedded(screen, id2)
+                : IdentityFragment.create(screen, id2), getTag()).addToBackStack(null).commit();
     }
 
     private void usernameField(int index) {
@@ -389,11 +451,6 @@ extends Fragment {
             ((ViewGroup.MarginLayoutParams)b.actions.getLayoutParams()).topMargin =
                     getResources().getDimensionPixelSize(com.example.androidmessageapp.R.dimen.social_space_16);
             this.action(R.string.id_avatar, () -> this.avatarPicker.launch(new String[]{"image/jpeg", "image/png"}));
-            this.action(R.string.id_friends, () -> this.open(FRIENDS, null));
-            this.action(R.string.id_settings, () -> this.host.openSettings());
-            this.action(R.string.id_privacy, () -> this.open("privacy", null));
-            this.action(R.string.id_password_change, () -> this.open("password", null));
-            this.action(R.string.id_logout, () -> this.confirm(R.string.id_logout, () -> this.host.logout()));
         }
         if (this.screen.equals("password")) {
             this.show(0, R.string.id_current_password, true);
@@ -404,6 +461,8 @@ extends Fragment {
             b.detail.setVisibility(View.VISIBLE);
             this.b.privacy.setVisibility(View.VISIBLE);
             this.b.activity.setVisibility(View.VISIBLE);
+            b.strangerMessages.setVisibility(View.VISIBLE);
+            b.strangerCalls.setVisibility(View.VISIBLE);
         }
         if (!this.screen.equals("profile")) {
             this.b.primary.setVisibility(View.VISIBLE);
@@ -505,13 +564,17 @@ extends Fragment {
             confirm(R.string.id_unblock, () -> vm.change(person, "UNBLOCK"));
         } else if (kind.equals(FRIENDS)) {
             new MaterialAlertDialogBuilder(requireContext()).setTitle(person.name)
-                    .setItems(new String[]{getString(R.string.id_profile), getString(R.string.id_remove)}, (d, index) -> {
+                    .setItems(new String[]{getString(R.string.id_profile), getString(R.string.id_message_person)}, (d, index) -> {
                         if (index == 0) open("profile", person.id);
-                        else confirm(R.string.id_remove, () -> vm.change(person, "REMOVE"));
+                        else openDirect(person.id);
                     }).show();
         } else {
             open("profile", person.id);
         }
+    }
+
+    private void openDirect(String peerId) {
+        vm.submit("POST", "conversations/direct", IdentityRepository.body("peerId", peerId), true, false);
     }
 
     private void load() {
@@ -528,9 +591,28 @@ extends Fragment {
         return this.input(i).getText() == null ? "" : this.input(i).getText().toString();
     }
 
+    private void showPermissionPrompt() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setMessage(R.string.id_required_permissions)
+                .setNegativeButton(R.string.id_close, null)
+                .setPositiveButton(R.string.id_permission_settings, (dialog, which) -> startActivity(
+                        new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", requireContext().getPackageName(), null))))
+                .show();
+    }
+
     private void submit() {
         IdentityViewModel.State current = vm.state().getValue();
         if (current != null && current.loading) return;
+        if (("login".equals(screen) || "register".equals(screen)) && !SignInPermissions.granted(requireContext())) {
+            String[] missing = SignInPermissions.missing(requireContext());
+            if (missing.length == 0) showPermissionPrompt();
+            else if (!submittingAfterPermission) {
+                submittingAfterPermission = true;
+                signInPermissions.launch(missing);
+            }
+            return;
+        }
         for (int i = 0; i < inputCount(); i++) field(i).setError(null);
         int active = 0;
         int errorLabel = R.string.id_invalid_email;
@@ -595,7 +677,9 @@ extends Fragment {
                     path = "me/privacy";
                     method = "PATCH";
                     auth = true;
-                    body = new JSONObject().put("profileVisibility", (Object)(this.b.privacy.isChecked() ? "FRIENDS" : "EVERYONE")).put("activityVisible", this.b.activity.isChecked());
+                    body = new JSONObject().put("profileVisibility", (Object)(this.b.privacy.isChecked() ? "FRIENDS" : "EVERYONE")).put("activityVisible", this.b.activity.isChecked())
+                            .put("allowStrangerMessages", b.strangerMessages.isChecked())
+                            .put("allowStrangerCalls", b.strangerCalls.isChecked());
                     break;
                 }
                 default: {
@@ -685,7 +769,10 @@ extends Fragment {
             // (AUTH_REQUIRED, "Thông tin đăng nhập không đúng"), not an expired session.
             // Mapping it by status alone showed "Phiên không còn hợp lệ" for a typo.
             boolean credentialScreen = isCredentialScreen();
-            if (credentialScreen && (code.equals("AUTH_REQUIRED") || code.equals("ALREADY_EXISTS") || state.error.status == 401 || state.error.status == 409)) {
+            if ("STRANGER_MESSAGES_DISABLED".equals(code)) {
+                status().setText(R.string.id_stranger_messages_disabled);
+                retry().setVisibility(View.GONE);
+            } else if (credentialScreen && (code.equals("AUTH_REQUIRED") || code.equals("ALREADY_EXISTS") || state.error.status == 401 || state.error.status == 409)) {
                 // Prefer the server's own wording: it distinguishes a duplicate email from
                 // a wrong password, which a status-only mapping cannot.
                 if (state.error.message != null && !state.error.message.isEmpty()) {
@@ -698,6 +785,12 @@ extends Fragment {
             }
         }
         if (state.success) this.vm.consumeSuccess();
+        if (state.success && state.data instanceof JSONObject
+                && "DIRECT".equals(((JSONObject) state.data).optString("type"))) {
+            host.openChat(((JSONObject) state.data).optString("id"));
+            load();
+            return;
+        }
         if (state.success && this.host.sessionStore().token() == null && !Arrays.asList("login", "register", "reset", "confirm-reset").contains(this.screen)) {
             this.host.authenticated();
             return;
@@ -761,6 +854,8 @@ extends Fragment {
             if (this.screen.equals("privacy") && !this.filled && (privacy = data.optJSONObject("privacy")) != null) {
                 this.b.privacy.setChecked(privacy.optString("profileVisibility").equals("FRIENDS"));
                 this.b.activity.setChecked(privacy.optBoolean("activityVisible"));
+                b.strangerMessages.setChecked(privacy.optBoolean("allowStrangerMessages", true));
+                b.strangerCalls.setChecked(privacy.optBoolean("allowStrangerCalls", true));
                 this.filled = true;
             }
             if (this.screen.equals("profile")) {
@@ -772,6 +867,11 @@ extends Fragment {
                 b.actions.removeAllViews();
                 if (IdentityViewModel.offline(state.error)) b.status.setText(R.string.id_cached_profile);
                 if (data.has("displayName") && !state.loading && state.error == null && !target.equals(host.sessionStore().userId())) {
+                    action(R.string.id_message_person, () -> openDirect(target));
+                    if ("FRIENDS".equals(data.optString("relationship"))) {
+                        action(R.string.id_remove, () -> confirm(R.string.id_remove,
+                                () -> vm.submit("DELETE", "friends/" + Validation.id(target), null, true, false)));
+                    }
                     if (data.isNull("relationship")) {
                         action(R.string.id_add, () -> vm.submit("POST", "friend-requests", IdentityRepository.body("targetUserId", target), true, false));
                     }
@@ -788,6 +888,7 @@ extends Fragment {
 
     public void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        out.putBoolean("submittingAfterPermission", submittingAfterPermission);
         if (login != null) out.putString("input0", value(0));
         if (this.b != null) {
             for (int i = 0; i < 4; ++i) {
@@ -795,6 +896,8 @@ extends Fragment {
                 out.putString("input" + i, this.value(i));
             }
             out.putBoolean("privacy", b.privacy.isChecked());
+            out.putBoolean("strangerMessages", b.strangerMessages.isChecked());
+            out.putBoolean("strangerCalls", b.strangerCalls.isChecked());
             out.putBoolean("activity", b.activity.isChecked());
             out.putBoolean("filled", this.filled);
             out.putString("kind", kind);
@@ -813,6 +916,8 @@ extends Fragment {
                 retainedInputs[field] = secret(field) ? null : value(field);
             }
             retainedPrivacy = b.privacy.isChecked();
+            retainedStrangerMessages = b.strangerMessages.isChecked();
+            retainedStrangerCalls = b.strangerCalls.isChecked();
             retainedActivity = b.activity.isChecked();
             status().animate().cancel();
             this.b.list.setAdapter(null);

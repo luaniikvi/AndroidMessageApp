@@ -68,7 +68,7 @@ public class LiveMainApplicationTest {
     }
     private void click(Activity activity, int id) throws Exception {
         View target = view(activity, id);
-        instrumentation.runOnMainSync(() -> assertTrue(target.performClick()));
+        instrumentation.runOnMainSync(() -> assertTrue(activity.getResources().getResourceName(id), target.performClick()));
     }
     private void text(Activity activity, int id, String value) throws Exception {
         TextView target = (TextView) view(activity, id);
@@ -78,12 +78,15 @@ public class LiveMainApplicationTest {
         instrumentation.runOnMainSync(() -> ((AppCompatActivity) activity).getOnBackPressedDispatcher().onBackPressed());
     }
     private void login() throws Exception {
-        click(screen(ShellActivity.class), com.example.androidmessageapp.R.id.social_shell_auth);
+        Activity launcher = screen(ShellActivity.class);
+        instrumentation.runOnMainSync(() -> assertFalse(launcher.findViewById(R.id.glass_bar_scrim).isShown()));
+        click(launcher, R.id.shell_welcome_auth);
         Activity auth = screen(IdentityRouteActivity.class);
         text(auth, com.example.androidmessageapp.R.id.input0, "launcher@example.invalid");
         text(auth, com.example.androidmessageapp.R.id.input1, "Integration-test-only");
         click(auth, com.example.androidmessageapp.R.id.primary);
-        click(screen(ShellActivity.class), com.example.androidmessageapp.R.id.social_shell_conversations);
+        // Authenticating returns to the shell, which already shows the conversation list tab.
+        screen(ShellActivity.class);
     }
     private void harness(String path) throws Exception {
         HttpsURLConnection request = (HttpsURLConnection) new java.net.URL("https://localhost:31443/__test/" + path).openConnection();
@@ -100,6 +103,83 @@ public class LiveMainApplicationTest {
         } while (System.nanoTime() < deadline);
         fail("Peer message not rendered: " + expected);
     }
+    private void capture(String name) throws Exception {
+        instrumentation.waitForIdleSync();
+        android.graphics.Bitmap image = instrumentation.getUiAutomation().takeScreenshot();
+        assertNotNull(image);
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(
+                new java.io.File(app().getExternalFilesDir(null), name + ".png"))) {
+            assertTrue(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out));
+        } finally { image.recycle(); }
+    }
+
+    private void verifyThemeScroll() throws Exception {
+        Activity settings = screen(ShellActivity.class);
+        android.widget.RadioGroup options = (android.widget.RadioGroup) view(settings, R.id.themes);
+        instrumentation.runOnMainSync(() -> options.check(R.id.light));
+        settings = screen(ShellActivity.class);
+        android.widget.ScrollView scroll = (android.widget.ScrollView) view(settings, R.id.settingsScroll);
+        java.util.concurrent.atomic.AtomicInteger offset = new java.util.concurrent.atomic.AtomicInteger();
+        instrumentation.runOnMainSync(() -> {
+            scroll.scrollTo(0, Math.round(175 * scroll.getResources().getDisplayMetrics().density));
+            offset.set(scroll.getScrollY());
+            assertTrue("Settings must be scrolled for the regression check", offset.get() > 0);
+        });
+        capture("settings-light");
+        android.widget.RadioGroup currentOptions = (android.widget.RadioGroup) view(settings, R.id.themes);
+        instrumentation.runOnMainSync(() -> currentOptions.check(R.id.dark));
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        Activity replacement;
+        do {
+            replacement = screen(ShellActivity.class);
+            if (replacement != settings) break;
+        } while (System.nanoTime() < deadline);
+        assertNotSame(settings, replacement);
+        android.widget.ScrollView restored = (android.widget.ScrollView) view(replacement, R.id.settingsScroll);
+        instrumentation.runOnMainSync(() -> {
+            assertTrue(((android.widget.RadioButton) restored.findViewById(R.id.dark)).isChecked());
+            assertEquals(offset.get(), restored.getScrollY());
+        });
+        capture("settings-dark");
+    }
+
+    private Activity ringingCall() throws Exception {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(25);
+        AtomicReference<Activity> ringing = new AtomicReference<>();
+        do {
+            Activity candidate = foreground();
+            if (candidate instanceof com.example.androidmessageapp.navigation.SocialActivity) {
+                instrumentation.runOnMainSync(() -> {
+                    TextView status = candidate.findViewById(R.id.status);
+                    if (status != null && candidate.getString(R.string.social_ringing).contentEquals(status.getText())) {
+                        ringing.set(candidate);
+                    }
+                });
+            }
+            if (ringing.get() != null) return ringing.get();
+            Thread.sleep(100);
+        } while (System.nanoTime() < deadline);
+        throw new AssertionError("Outgoing call never rang");
+    }
+
+    private void awaitImagePreview(Activity chat) throws Exception {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+        java.util.concurrent.atomic.AtomicBoolean loaded = new java.util.concurrent.atomic.AtomicBoolean();
+        do {
+            instrumentation.runOnMainSync(() -> {
+                java.util.ArrayList<View> matches = new java.util.ArrayList<>();
+                chat.getWindow().getDecorView().findViewsWithText(matches, "chat-preview.png", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                for (View match : matches) {
+                    if (match instanceof android.widget.ImageView && ((android.widget.ImageView) match).getDrawable()
+                            instanceof android.graphics.drawable.BitmapDrawable) loaded.set(true);
+                }
+            });
+            if (loaded.get()) return;
+            Thread.sleep(100);
+        } while (System.nanoTime() < deadline);
+        fail("Image preview never decoded");
+    }
+
     private boolean containsText(View view, String expected) {
         if (view instanceof TextView && ((TextView) view).getText().toString().contains(expected)) return true;
         if (view instanceof android.view.ViewGroup) {
@@ -145,8 +225,12 @@ public class LiveMainApplicationTest {
         assertFalse("Harness requires clean install", app.sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
             login();
-            Activity list = screen(com.example.androidmessageapp.navigation.SocialActivity.class);
-            RecyclerView rows = (RecyclerView) view(list, com.example.androidmessageapp.R.id.list);
+            // The conversation list is the launcher's first tab, not a separate Activity.
+            Activity shell = screen(ShellActivity.class);
+            com.google.android.material.chip.ChipGroup filters =
+                    (com.google.android.material.chip.ChipGroup) view(shell, R.id.inbox_choices);
+            instrumentation.runOnMainSync(() -> filters.check(R.id.inbox_strangers));
+            RecyclerView rows = (RecyclerView) view(shell, com.example.androidmessageapp.R.id.list);
             long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
             AtomicReference<View> row = new AtomicReference<>();
             do {
@@ -158,8 +242,25 @@ public class LiveMainApplicationTest {
                 Thread.sleep(100);
             } while (System.nanoTime() < deadline);
             assertNotNull("Backend conversation not rendered", row.get());
+            Activity inbox = shell;
+            instrumentation.runOnMainSync(() -> {
+                assertTrue(containsText(row.get(), "Launcher peer"));
+                View pill = inbox.findViewById(R.id.glass_bar);
+                assertTrue(pill.isShown());
+                assertTrue(pill.getWidth() < rows.getWidth());
+                for (int tab : new int[]{R.id.glass_tab_conversations, R.id.glass_tab_calls,
+                        R.id.glass_tab_people, R.id.glass_tab_settings}) {
+                    assertNull("Navigation tap ripple", inbox.findViewById(tab).getForeground());
+                }
+            });
+            capture("inbox-glass");
             instrumentation.runOnMainSync(() -> assertTrue(row.get().performClick()));
             Activity chat = screen(DeviceChatActivity.class);
+            click(chat, R.id.chat_more);
+            text(chat, R.id.chat_search_input, "unused search");
+            click(chat, R.id.chat_search);
+            view(chat, R.id.chat_messages);
+            click(chat, R.id.chat_close_tools);
             text(chat, com.example.androidmessageapp.R.id.chat_message_input, "Main launcher message");
             click(chat, com.example.androidmessageapp.R.id.chat_send);
             // Wait for composer completion; the harness separately asserts server message creation.
@@ -175,12 +276,38 @@ public class LiveMainApplicationTest {
             } while (System.nanoTime() < sentDeadline);
             assertTrue("Send did not clear composer", sent.get());
             harness("peer-send"); received(chat, "Peer live message");
+            harness("peer-typing");
+            view(chat, R.id.chat_typing);
+            harness("peer-media");
+            awaitImagePreview(chat);
+            received(chat, chat.getString(R.string.chat_voice_play));
+            java.util.concurrent.atomic.AtomicBoolean tapped = new java.util.concurrent.atomic.AtomicBoolean();
+            instrumentation.runOnMainSync(() -> {
+                java.util.ArrayList<View> matches = new java.util.ArrayList<>();
+                chat.getWindow().getDecorView().findViewsWithText(matches, chat.getString(R.string.chat_voice_play), View.FIND_VIEWS_WITH_TEXT);
+                for (View match : matches) {
+                    if (match instanceof android.widget.Button && match.isShown() && match.performClick()) {
+                        tapped.set(true);
+                        break;
+                    }
+                }
+            });
+            assertTrue("Voice playback button missing", tapped.get());
+            view(chat, R.id.chat_voice_seek);
             harness("socket-outage"); received(chat, "Peer reconnect message");
-            back(chat); screen(com.example.androidmessageapp.navigation.SocialActivity.class); back(list);
-            Activity shell = screen(ShellActivity.class);
-            click(shell, com.example.androidmessageapp.R.id.social_shell_profile);
-            Activity profile = screen(IdentityRouteActivity.class);
-            TextView name = (TextView) view(profile, com.example.androidmessageapp.R.id.input0);
+            click(chat, R.id.chat_audio_call);
+            Activity call = ringingCall();
+            instrumentation.runOnMainSync(() -> assertFalse(call.findViewById(R.id.start).isShown()));
+            click(call, R.id.end);
+            back(call);
+            screen(DeviceChatActivity.class);
+            back(chat); screen(ShellActivity.class);
+            // "Hồ sơ của tôi" lives in the settings tab now and opens in place.
+            click(shell, com.example.androidmessageapp.R.id.glass_tab_settings);
+            verifyThemeScroll();
+            shell = screen(ShellActivity.class);
+            click(shell, com.example.androidmessageapp.R.id.accountProfile);
+            TextView name = (TextView) view(shell, com.example.androidmessageapp.R.id.input0);
             long profileDeadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
             AtomicReference<String> loaded = new AtomicReference<>("");
             do {
@@ -189,14 +316,19 @@ public class LiveMainApplicationTest {
                 Thread.sleep(100);
             } while (System.nanoTime() < profileDeadline);
             assertEquals("Launcher account", loaded.get());
-            back(profile);
-            click(shell, com.example.androidmessageapp.R.id.social_shell_people);
-            Activity people = screen(IdentityRouteActivity.class);
+            // Back closes the embedded profile and returns to the settings tab.
+            back(shell);
+            view(shell, com.example.androidmessageapp.R.id.accountProfile);
+            click(shell, R.id.accountPrivacy);
+            android.widget.CompoundButton strangers = (android.widget.CompoundButton) view(shell, R.id.strangerMessages);
+            instrumentation.runOnMainSync(() -> assertTrue(strangers.isChecked()));
+            back(shell);
+            click(shell, com.example.androidmessageapp.R.id.glass_tab_people);
+            Activity people = shell;
             TabLayout tabs = (TabLayout) view(people, R.id.friendTabs);
-            TextView status = (TextView) view(people, R.id.status);
+            received(people, "Launcher friend");
             instrumentation.runOnMainSync(() -> {
                 assertEquals(0, tabs.getSelectedTabPosition());
-                assertEquals(people.getString(R.string.id_no_friends), status.getText().toString());
                 tabs.getTabAt(1).select();
             });
             String username = InstrumentationRegistry.getArguments().getString("peerUsername");
@@ -205,14 +337,17 @@ public class LiveMainApplicationTest {
             click(people, R.id.primary);
             TextView result = (TextView) view(people, R.id.name);
             instrumentation.runOnMainSync(() -> assertEquals("Launcher peer", result.getText().toString()));
-            back(people);
-            click(shell, com.example.androidmessageapp.R.id.social_shell_settings);
-            Activity settings = screen(DeviceSettingsActivity.class);
-            view(settings, com.example.androidmessageapp.R.id.device_settings_content); back(settings);
-            click(shell, com.example.androidmessageapp.R.id.social_shell_logout);
-            view(shell, com.example.androidmessageapp.R.id.social_shell_auth);
+            click(shell, com.example.androidmessageapp.R.id.glass_tab_settings);
+            view(shell, com.example.androidmessageapp.R.id.settingsToolbar);
+            click(shell, com.example.androidmessageapp.R.id.accountLogout);
+            // Logout asks first: the confirmation dialog must not sign the account out by itself.
+            instrumentation.runOnMainSync(() -> assertTrue(app.sessionStore().snapshot().authenticated));
+            back(shell);
+            // Confirming runs the same coordinator the dialog's positive button calls.
+            instrumentation.runOnMainSync(() -> app.logout());
+            view(shell, com.example.androidmessageapp.R.id.shell_welcome_auth);
             assertFalse(app.sessionStore().snapshot().authenticated);
-            login(); screen(com.example.androidmessageapp.navigation.SocialActivity.class);
+            login(); screen(ShellActivity.class);
         } finally {
             app.sessionStore().clear();
         }
@@ -222,7 +357,7 @@ public class LiveMainApplicationTest {
         return instrumentation.getTargetContext().getSharedPreferences("live_main_marker", 0);
     }
     private void ready() throws Exception {
-        view(screen(ShellActivity.class), com.example.androidmessageapp.R.id.social_shell_conversations);
+        view(screen(ShellActivity.class), com.example.androidmessageapp.R.id.glass_tab_conversations);
         assertEquals(ProductionBootstrap.State.READY, app().startup().state().getValue());
         assertTrue(app().sessionStore().snapshot().authenticated);
     }
@@ -230,7 +365,6 @@ public class LiveMainApplicationTest {
         assertFalse(app().sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
             login();
-            back(screen(com.example.androidmessageapp.navigation.SocialActivity.class));
             ready();
             assertTrue(marker().edit().putInt("pid", android.os.Process.myPid())
                     .putString("sid", app().sessionStore().sessionId())
@@ -246,9 +380,9 @@ public class LiveMainApplicationTest {
             assertEquals(marker().getString("sid", null), app().sessionStore().sessionId());
             assertEquals(marker().getString("user", null), app().sessionStore().snapshot().userId);
             Activity shell = screen(ShellActivity.class);
-            click(shell, com.example.androidmessageapp.R.id.social_shell_profile);
-            Activity profile = screen(IdentityRouteActivity.class);
-            TextView name = (TextView) view(profile, com.example.androidmessageapp.R.id.input0);
+            click(shell, com.example.androidmessageapp.R.id.glass_tab_settings);
+            click(shell, com.example.androidmessageapp.R.id.accountProfile);
+            TextView name = (TextView) view(shell, com.example.androidmessageapp.R.id.input0);
             long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
             AtomicReference<String> loaded = new AtomicReference<>("");
             do {
@@ -257,9 +391,9 @@ public class LiveMainApplicationTest {
                 Thread.sleep(100);
             } while (System.nanoTime() < deadline);
             assertEquals("Restored credentials must reach real backend", "Launcher account", loaded.get());
-            back(profile);
-            click(shell, com.example.androidmessageapp.R.id.social_shell_logout);
-            view(shell, com.example.androidmessageapp.R.id.social_shell_auth);
+            back(shell);
+            instrumentation.runOnMainSync(() -> app().logout());
+            view(shell, com.example.androidmessageapp.R.id.shell_welcome_auth);
             assertFalse(app().sessionStore().snapshot().authenticated);
         } finally {
             app().sessionStore().clear();
@@ -269,7 +403,7 @@ public class LiveMainApplicationTest {
     @Test public void connectionFailureThenRetryLogin() throws Exception {
         assertFalse(app().sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
-            click(screen(ShellActivity.class), com.example.androidmessageapp.R.id.social_shell_auth);
+            click(screen(ShellActivity.class), com.example.androidmessageapp.R.id.shell_welcome_auth);
             Activity auth = screen(IdentityRouteActivity.class);
             text(auth, com.example.androidmessageapp.R.id.input0, "launcher@example.invalid");
             text(auth, com.example.androidmessageapp.R.id.input1, "Integration-test-only");

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import Fastify, { LogController } from 'fastify';
 import { Ajv } from 'ajv';
 import addFormats from 'ajv-formats';
@@ -63,7 +64,25 @@ export async function createApp(options: AppOptions) {
       ||['/api/v1/auth/logout','/api/v1/auth/password-reset/confirm','/api/v1/me/password'].includes(route));
     if(eventWrite)throw new AppError(503,'SERVICE_UNAVAILABLE','Thao tác cần EventPublisher/ports N2 thật; dùng demo:n1 riêng khi kiểm thử độc lập');
   });
-  await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
+  await app.register(rateLimit, {
+    max: options.config.rateLimitMax, timeWindow: '1 minute',
+    // Bucket per credential, not per socket address: every client of this deployment reaches the
+    // API through one tunnel address, so an address key put all accounts (and all devices of one
+    // account) into a single 100/min budget and one chatty inbox starved every other request with
+    // 429. The digest keeps token material out of the LRU. Public routes (login, register, reset)
+    // stay keyed by address so a forged bearer value cannot mint a fresh brute-force budget.
+    keyGenerator: (request: {
+      headers: Record<string, string | string[] | undefined>; ip: string;
+      routeOptions?: { config?: { public?: boolean } };
+    }) => {
+      if (request.routeOptions?.config?.public === true) return `ip:${request.ip}`;
+      const header = request.headers.authorization;
+      const value = Array.isArray(header) ? header[0] : header;
+      const match = /^Bearer (\S+)$/i.exec(value ?? '');
+      if (match) return `u:${createHash('sha256').update(match[1]!).digest('hex').slice(0, 32)}`;
+      return `ip:${request.ip}`;
+    },
+  });
   app.get('/health', { config: { public: true } }, async request => success({ status: 'ok', milestone: 4 }, request.id));
   app.get('/ready', { config: { public: true } }, async request => {
     await db.query('SELECT 1');

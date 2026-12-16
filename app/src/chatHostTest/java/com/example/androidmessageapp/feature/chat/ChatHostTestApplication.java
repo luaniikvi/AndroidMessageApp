@@ -48,6 +48,7 @@ public final class ChatHostTestApplication extends Application implements Device
     @Override public void authenticated() { authenticatedCount++; }
     @Override public void openChat(String id) { throw new AssertionError("Unexpected navigation"); }
     @Override public void openSettings() { throw new AssertionError("Unexpected navigation"); }
+    @Override public void openProfile() { throw new AssertionError("Unexpected navigation"); }
     @Override public void logout() { store.clear(); }
     @Override public Api.Task loadAvatar(String id, Api.Callback callback) { throw new AssertionError("Unexpected avatar"); }
     @Override public Api.Task uploadAvatar(android.net.Uri uri, Api.Callback callback) { throw new AssertionError("Unexpected avatar"); }

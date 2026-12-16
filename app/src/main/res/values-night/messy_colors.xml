@@ -16,4 +16,7 @@
     <color name="messy_mint">#103C38</color>
     <color name="messy_lilac">#302954</color>
     <color name="messy_plum">#CEB8FF</color>
+    <!-- Dark glass keeps the same shape with a darker, faintly luminous fill. -->
+    <color name="messy_glass_icon">#D6DFE6</color>
+    <color name="messy_glass_icon_selected">#BFD8FF</color>
 </resources>

@@ -10,5 +10,6 @@
         <activity android:name=".demo.ServerChatActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity android:name="com.example.androidmessageapp.feature.chat.HostActivity" android:exported="false" />
+        <activity android:name="com.example.androidmessageapp.navigation.NavPreviewActivity" android:exported="true" />
     </application>
 </manifest>

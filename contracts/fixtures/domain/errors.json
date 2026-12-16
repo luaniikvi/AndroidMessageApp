@@ -69,6 +69,28 @@
     "status": 403,
     "body": {
       "error": {
+        "code": "STRANGER_MESSAGES_DISABLED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "STRANGER_CALLS_DISABLED",
+        "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
+        "fields": null
+      },
+      "requestId": "req-demo-001"
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "error": {
         "code": "USER_BLOCKED",
         "message": "Ví dụ lỗi contract, chưa phải kết quả nghiệp vụ đã triển khai",
         "fields": null

@@ -18,7 +18,11 @@ public final class SocialApi implements AutoCloseable {
     private final Map<String, Flight> reads = new HashMap<>();
     private final List<Flight> active = new ArrayList<>();
     private boolean closed;
-    private long rateLimitedAt, rateLimitMillis;
+    // One 429 must not mute reads of a different endpoint: the server keeps one budget per
+    // credential, so the remaining window is learnt from whichever call exhausted it. Keying by
+    // path used to let a limited conversation mute the inbox (or a presence probe) for a minute,
+    // which the UI showed as "Thao tác quá nhanh" on a screen the user had not touched.
+    private final Map<String, long[]> limits = new HashMap<>();
     public SocialApi(HttpTransport transport, Executor worker, Executor delivery) {
         this.transport = transport; this.worker = worker; this.delivery = delivery;
     }
@@ -39,15 +43,19 @@ public final class SocialApi implements AutoCloseable {
         Flight flight;
         synchronized (this) {
             if (closed) { pending.cancelled.set(true); return Subscription.NONE; }
-            long elapsed = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - rateLimitedAt);
-            if (rateLimitMillis > 0 && elapsed < rateLimitMillis) {
-                long remaining = rateLimitMillis - elapsed;
-                delivery.execute(() -> { synchronized (SocialApi.this) { if (closed || pending.cancelled.get()) return; } callback.onError(new ApiError("RATE_LIMITED", 429, null, remaining)); });
-                return () -> pending.cancelled.set(true);
+            long[] limit = limits.get(path);
+            if (limit != null) {
+                long elapsed = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - limit[0]);
+                if (elapsed < limit[1]) {
+                    long remaining = limit[1] - elapsed;
+                    delivery.execute(() -> { synchronized (SocialApi.this) { if (closed || pending.cancelled.get()) return; } callback.onError(new ApiError("RATE_LIMITED", 429, null, remaining)); });
+                    return () -> pending.cancelled.set(true);
+                }
+                limits.remove(path);
             }
             flight = key == null ? null : reads.get(key);
             if (flight != null) { flight.pending.add(pending); return () -> cancel(pending); }
-            flight = new Flight(key); flight.pending.add(pending); active.add(flight);
+            flight = new Flight(key, path); flight.pending.add(pending); active.add(flight);
             if (key != null) reads.put(key, flight);
         }
         Flight target = flight;
@@ -95,7 +103,7 @@ public final class SocialApi implements AutoCloseable {
                         Json.text(e, "message"); Object fields = e.get("fields");
                         long retryAfter = response.statusCode == 429 ? retryAfter(response.headers) : 0;
                         error = new ApiError(Json.text(e, "code"), response.statusCode, fields == JSONObject.NULL ? null : (JSONObject) fields, retryAfter);
-                        if (retryAfter > 0) synchronized (SocialApi.this) { rateLimitedAt = System.nanoTime(); rateLimitMillis = retryAfter; }
+                        if (retryAfter > 0) synchronized (SocialApi.this) { limits.put(flight.path, new long[]{System.nanoTime(), retryAfter}); }
                     } else envelope.get("data");
                 } catch (Exception e) { error = new ApiError("INVALID_RESPONSE", response == null ? 0 : response.statusCode, null); }
             }
@@ -138,15 +146,15 @@ public final class SocialApi implements AutoCloseable {
     @Override public synchronized void close() {
         closed = true;
         for (Flight flight : new ArrayList<>(active)) { flight.done = true; flight.transport.close(); for (Pending<?> p : flight.pending) p.cancelled.set(true); }
-        active.clear(); reads.clear();
+        active.clear(); reads.clear(); limits.clear();
     }
     private static final class Pending<T> {
         final Json.Parser<T> parser; final Callback<T> callback; final AtomicBoolean cancelled = new AtomicBoolean();
         Pending(Json.Parser<T> parser, Callback<T> callback) { this.parser = parser; this.callback = callback; }
     }
     private static final class Flight {
-        final String key; final List<Pending<?>> pending = new ArrayList<>();
+        final String key, path; final List<Pending<?>> pending = new ArrayList<>();
         Subscription transport = Subscription.NONE; boolean done;
-        Flight(String key) { this.key = key; }
+        Flight(String key, String path) { this.key = key; this.path = path; }
     }
 }

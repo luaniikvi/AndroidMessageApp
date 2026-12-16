@@ -7,6 +7,8 @@ import { loadConfig } from '../../src/foundation/config.js';
 const config = () => loadConfig({
   DATABASE_URL: 'postgres://unused:unused@127.0.0.1:1/messaging_test',
   ACCESS_TOKEN_SECRET: 'proxy-trust-test-secret-at-least-32-bytes',
+  // These tests pin the limiter identity, so keep the original per-minute budget.
+  RATE_LIMIT_MAX: '100',
 });
 
 async function hostWithIpRoute() {

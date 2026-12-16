@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_strangers">Người lạ</string>
+    <string name="inbox_strangers_empty">Chưa có cuộc trò chuyện với người lạ.</string>
+    <string name="id_message_person">Nhắn tin</string>
+    <string name="id_stranger_messages">Cho phép người lạ nhắn tin</string>
+    <string name="id_stranger_calls">Cho phép người lạ gọi</string>
+    <string name="id_required_permissions">Hãy cấp quyền bộ nhớ, video, camera và thông báo để đăng nhập.</string>
+    <string name="id_permission_settings">Mở cài đặt quyền</string>
+    <string name="chat_direct_seen">Đã xem</string>
+    <string name="chat_typing_indicator">Đang gõ…</string>
+    <string name="id_stranger_messages_disabled">Người này không nhận tin nhắn từ người lạ.</string>
+    <string name="id_stranger_calls_disabled">Người này không nhận cuộc gọi từ người lạ.</string>
+</resources>

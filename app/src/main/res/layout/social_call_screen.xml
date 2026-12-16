@@ -135,7 +135,6 @@
       android:visibility="gone" />
     <HorizontalScrollView
       android:id="@+id/callControls"
-      android:background="@color/call_overlay"
       android:paddingVertical="@dimen/social_space_8"
       android:visibility="gone"
       android:layout_width="match_parent"
@@ -216,6 +215,8 @@
     <com.google.android.material.button.MaterialButton
       android:id="@+id/end"
       style="@style/Messy.Button"
+      android:stateListAnimator="@null"
+      android:elevation="0dp"
       app:iconTint="@color/messy_white"
       app:iconGravity="textStart"
       android:layout_width="match_parent"

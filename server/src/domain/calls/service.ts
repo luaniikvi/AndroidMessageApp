@@ -73,7 +73,7 @@ export class CallService {
         if(existing.payload_fingerprint!==hash)throw new AppError(409,'IDEMPOTENCY_CONFLICT','clientRequestId đã dùng cho payload khác');
         return {created:false,call:this.project(await this.expire(tx,existing),actor)};
       }
-      const grant=await this.d.access.authorize(actor.userId,input.conversationId,'SEND',tx);
+      const grant=await this.d.access.authorize(actor.userId,input.conversationId,'CALL',tx);
       if(grant.type!=='DIRECT')throw new AppError(422,'VALIDATION_ERROR','Chỉ gọi trong DIRECT');
       const calleeId=grant.memberIds.find(id=>id!==actor.userId);
       if(!calleeId)throw new AppError(409,'STATE_CONFLICT','DIRECT thiếu peer');

@@ -57,6 +57,23 @@ android-app-server-api        Up
 
 Server lắng nghe tại `http://127.0.0.1:3101`, API dưới tiền tố `/api/v1`.
 
+### Nâng cấp database sau khi đổi `server/schema.sql`
+
+Container API dùng role `messaging_app` (không phải chủ bảng) nên **không tự migrate**. Khi
+`server/schema.sql` thay đổi, API sẽ từ chối khởi động (và ghi log `Database schema is out of
+date`) cho tới khi chạy migrate bằng role chủ sở hữu `messaging_owner`:
+
+```powershell
+cd server
+$env:DATABASE_URL = "postgresql://messaging_owner:<N1_DB_PASSWORD>@127.0.0.1:54311/messaging_dev"
+node dist/scripts/db/migrate.js   # hoặc: npx tsx ..\scripts\db\migrate.ts
+Remove-Item Env:DATABASE_URL
+```
+
+Thay `<N1_DB_PASSWORD>` bằng giá trị trong `ops\\.env`. Nếu bỏ qua bước này, mọi request sẽ trả
+`500 INTERNAL_ERROR` và app hiển thị "Không thể hoàn tất thao tác" / "Máy chủ đang gặp sự cố".
+
+
 ## Lệnh thường dùng
 
 ```powershell

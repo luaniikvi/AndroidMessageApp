@@ -6,9 +6,12 @@ import { AppError } from '../../foundation/errors.js';
 import { mutate, lockUsers } from '../../foundation/domain-tx.js';
 import type { PageQuery } from '../../foundation/pagination.js';
 import type { DomainDependencies } from '../module.js';
+import { conversationUpdated } from '../../foundation/events.js';
+import { ConversationRepository } from '../conversations/repository.js';
 import { SocialRepository, type RequestRow } from './repository.js';
 export class SocialService {
   readonly repository = new SocialRepository();
+  private readonly conversations = new ConversationRepository();
   constructor(private readonly d: DomainDependencies, private readonly blockCalls: (tx: Tx, a: string, b: string) => Promise<void> = async () => {}) {}
   async users(actor: ActorSession, query: PageQuery) {
     return this.d.pagination.page(this.d.db, actor.userId, JSON.stringify(['users', query.q ?? '']), query,
@@ -59,7 +62,12 @@ export class SocialService {
       const status = { ACCEPT: 'ACCEPTED', REJECT: 'REJECTED', CANCEL: 'CANCELLED' }[action] as RequestRow['status'];
       if (row.status !== 'PENDING') throw new AppError(409, 'STATE_CONFLICT', 'Lời mời đã được xử lý');
       await tx.query('UPDATE domain.friend_requests SET status=$2 WHERE id=$1', [id, status]);
-      if (action === 'ACCEPT') await tx.query('INSERT INTO domain.friendships(user_low,user_high) VALUES($1,$2) ON CONFLICT DO NOTHING', [row.from_user_id, row.to_user_id].sort());
+      if (action === 'ACCEPT') {
+        await tx.query('INSERT INTO domain.friendships(user_low,user_high) VALUES($1,$2) ON CONFLICT DO NOTHING', [row.from_user_id, row.to_user_id].sort());
+        const conversation = await this.conversations.ensureDirect(tx, row.from_user_id, row.to_user_id);
+        await tx.query('UPDATE domain.conversation_preferences SET hidden=false WHERE conversation_id=$1', [conversation.id]);
+        conversationUpdated(tx, this.d.messaging.events, conversation.id);
+      }
       return this.project(actor.userId, { ...row, status }, tx);
     });
   }
@@ -71,7 +79,12 @@ export class SocialService {
     });
   }
   async removeFriend(actor: ActorSession, target: string) {
-    return mutate(this.d.db, actor, async tx => { await tx.query('DELETE FROM domain.friendships WHERE user_low=$1 AND user_high=$2', [actor.userId, target].sort()); return null; });
+    return mutate(this.d.db, actor, async tx => {
+      await tx.query('DELETE FROM domain.friendships WHERE user_low=$1 AND user_high=$2', [actor.userId, target].sort());
+      const conversation = await this.conversations.findDirect(tx, actor.userId, target);
+      if (conversation) conversationUpdated(tx, this.d.messaging.events, conversation.id);
+      return null;
+    });
   }
   async block(actor: ActorSession, target: string, blocked: boolean) {
     if (target === actor.userId) throw new AppError(422, 'VALIDATION_ERROR', 'Không chặn chính mình');
