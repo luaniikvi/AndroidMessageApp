@@ -14,6 +14,9 @@ import com.example.androidmessageapp.feature.calls.model.Call;
 public final class CallNotifications implements VerifiedIncomingCalls.Notifications {
     private static final String INCOMING = "calls_incoming_v1", ONGOING = "calls_ongoing_v1", MISSED = "calls_missed_v1";
     public static final int SERVICE_ID = 4040;
+    public interface Foreground {
+        Activity resumedActivity();
+    }
     private final Context context;
     private final NotificationManager manager;
     public CallNotifications(Context context) {
@@ -29,12 +32,22 @@ public final class CallNotifications implements VerifiedIncomingCalls.Notificati
         Intent intent = host.routeIntent(context, Route.of(Route.Name.Call, call.id));
         intent.setData(android.net.Uri.parse("call:" + call.id));
         PendingIntent open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new NotificationCompat.Builder(context, INCOMING).setSmallIcon(R.drawable.social_ic_call)
+        Activity current = context instanceof Foreground ? ((Foreground) context).resumedActivity() : null;
+        boolean inApp = current != null && !current.isFinishing() && !current.isDestroyed()
+                && !context.getSystemService(KeyguardManager.class).isKeyguardLocked();
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, INCOMING).setSmallIcon(R.drawable.social_ic_call)
                 .setContentTitle(context.getString(call.mode.equals("VIDEO") ? R.string.social_incoming_video : R.string.social_incoming_audio))
                 .setContentText(context.getString(R.string.social_call_notification)).setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
-                .setTimeoutAfter(remaining(call)).build();
-        try { manager.notify("call_incoming_" + call.id, 1, notification); } catch (SecurityException ignored) { /* OS notification permission: user can open app. */ }
+                .setTimeoutAfter(remaining(call));
+        if (inApp) {
+            // The incoming call was verified and deduplicated before reaching this point.
+            current.startActivity(intent);
+        } else if (android.os.Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent()) {
+            builder.setFullScreenIntent(open, true);
+        }
+        try { manager.notify("call_incoming_" + call.id, 1, builder.build()); }
+        catch (SecurityException ignored) { /* In-app answering remains available without notifications. */ }
     }
     public Notification ongoing(String callId) {
         CallsHost host = CallsRuntime.current();

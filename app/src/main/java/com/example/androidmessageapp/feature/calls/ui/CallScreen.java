@@ -93,11 +93,21 @@ public final class CallScreen implements SocialScreen {
     private void permission(String action) {
         if (mode().equals("VIDEO") && !activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) { permissionDenied(); return; }
         if (granted()) { execute(action); return; }
-        vm.pendingPermission(action); List<String> needed = new ArrayList<>(); needed.add(Manifest.permission.RECORD_AUDIO); if (mode().equals("VIDEO")) needed.add(Manifest.permission.CAMERA);
+        if (vm.pendingPermission() != null) return;
+        vm.pendingPermission(action);
+        List<String> needed = new ArrayList<>();
+        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            needed.add(Manifest.permission.RECORD_AUDIO);
+        if (mode().equals("VIDEO") && ContextCompat.checkSelfPermission(activity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+            needed.add(Manifest.permission.CAMERA);
         permissions.launch(needed.toArray(new String[0]));
     }
     private void permissionDenied() {
-        if (route.name == Route.Name.Call) graph.calls().permissionDenied();
+        if (route.name == Route.Name.Call) {
+            Call current = graph.calls().call.getValue();
+            if (current != null && route.id.equals(current.id) && current.canControl && !current.ended())
+                graph.calls().permissionDenied();
+        }
         else vm.error.setValue(new ApiError("PERMISSION_DENIED", 403, null));
     }
     private void execute(String action) {
@@ -153,6 +163,10 @@ public final class CallScreen implements SocialScreen {
         if (matches) loadName(c.conversationId);
         boolean incoming = matches && c.calleeId.equals(graph.actorId()) && c.state.equals("RINGING") && c.canControl;
         boolean controlling = matches && c.canControl && !c.ended();
+        if (matches) {
+            activity.setShowWhenLocked(controlling && c.calleeId.equals(graph.actorId()));
+            activity.setTurnScreenOn(incoming);
+        }
         boolean media = controlling && !c.state.equals("RINGING") && graph.calls().hasConsent();
         ApiError startFailure = vm.error.getValue();
         boolean retryStart = starting && startFailure != null && !"STRANGER_CALLS_DISABLED".equals(startFailure.code);
@@ -189,6 +203,7 @@ public final class CallScreen implements SocialScreen {
         else if (ending) binding.status.setText(R.string.call_ending);
         else if (!matches) binding.status.setText(R.string.social_connection_wait);
         else if (!c.canControl && !c.ended()) binding.status.setText(R.string.social_call_taken);
+        else if ("MISSED".equals(c.endReason) && c.callerId.equals(graph.actorId())) binding.status.setText(R.string.call_no_answer);
         else binding.status.setText(state(c));
         duration();
     }

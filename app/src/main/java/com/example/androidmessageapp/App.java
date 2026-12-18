@@ -11,6 +11,9 @@ import com.example.androidmessageapp.navigation.ProductionChatNavigation;
 import com.example.androidmessageapp.navigation.ShellActivity;
 import com.example.androidmessageapp.push.ProductionPush;
 import android.app.Application;
+import android.app.Activity;
+import android.os.Bundle;
+import com.example.androidmessageapp.feature.calls.platform.CallNotifications;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
@@ -29,7 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Main APK composition. Credentials, HTTP and feature scopes have a single owner. */
-public final class App extends Application implements StartupHost, IdentityHost,
+public final class App extends Application implements StartupHost, IdentityHost, CallNotifications.Foreground,
         AvatarHost, DeviceHost, com.example.androidmessageapp.feature.device.ui.BubbleLauncher.Host, DeviceSettingsFragment.SettingsHost {
     private SessionStore sessions;
     private HttpApi api;
@@ -41,8 +44,20 @@ public final class App extends Application implements StartupHost, IdentityHost,
     private final ExecutorService storage = Executors.newSingleThreadExecutor();
     private final ExecutorService io = Executors.newFixedThreadPool(2);
 
+    private Activity resumed;
+    @Override public Activity resumedActivity() { return resumed; }
+
     @Override public void onCreate() {
         super.onCreate();
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(Activity activity) { resumed = activity; }
+            @Override public void onActivityPaused(Activity activity) { if (resumed == activity) resumed = null; }
+            @Override public void onActivityCreated(Activity activity, Bundle state) { }
+            @Override public void onActivityStarted(Activity activity) { }
+            @Override public void onActivityStopped(Activity activity) { }
+            @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
+            @Override public void onActivityDestroyed(Activity activity) { if (resumed == activity) resumed = null; }
+        });
         sessions = new SessionStore(this);
         AppCompatDelegate.setDefaultNightMode(new DeviceSettings(this).theme());
         Handler handler = new Handler(Looper.getMainLooper());

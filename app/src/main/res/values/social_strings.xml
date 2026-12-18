@@ -84,6 +84,7 @@
   <string name="social_call_back">Gọi lại</string>
   <string name="social_outgoing">Gọi đi</string>
   <string name="social_incoming">Gọi đến</string>
+  <string name="call_no_answer">Không có người trả lời</string>
   <string name="social_missed">Cuộc gọi nhỡ</string>
   <string name="social_declined">Đã từ chối</string>
   <string name="social_cancelled">Đã hủy</string>
