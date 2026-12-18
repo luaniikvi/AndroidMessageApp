@@ -10,6 +10,9 @@ import androidx.lifecycle.*;
 import com.example.androidmessageapp.core.contracts.*;
 import com.example.androidmessageapp.feature.calls.core.CallController;
 import com.example.androidmessageapp.feature.calls.data.CallRepository;
+import com.example.androidmessageapp.feature.calls.data.CallHistoryCache;
+import com.example.androidmessageapp.data.local.AppDatabase;
+import com.example.androidmessageapp.data.local.dao.ChatCacheDao;
 import com.example.androidmessageapp.feature.calls.media.*;
 import com.example.androidmessageapp.feature.calls.platform.*;
 import com.example.androidmessageapp.feature.conversations.data.ConversationRepository;
@@ -40,6 +43,7 @@ public final class SocialGraph implements AutoCloseable, ConversationsHost, Call
     public final GroupRepository groups;
     public final PollRepository polls;
     public final CallRepository callRepository;
+    public final CallHistoryCache callHistoryCache;
     public final SocialEvents events;
     public final CallController calls;
     public final VerifiedIncomingCalls incoming;
@@ -62,9 +66,10 @@ public final class SocialGraph implements AutoCloseable, ConversationsHost, Call
         Handler main = new Handler(Looper.getMainLooper());
         api = new SocialApi(transport, worker, main::post);
         java.net.URI endpoint = java.net.URI.create(com.example.androidmessageapp.BuildConfig.API_BASE_URL);
-        conversations = demo ? new ConversationRepository(api) : new ConversationRepository(api,
-                com.example.androidmessageapp.data.local.AppDatabase.getInstance(context).chatCacheDao(),
-                endpoint.getScheme() + "://" + endpoint.getRawAuthority(), actorId, worker);
+        String server = endpoint.getScheme() + "://" + endpoint.getRawAuthority();
+        ChatCacheDao cache = demo ? null : AppDatabase.getInstance(context).chatCacheDao();
+        conversations = new ConversationRepository(api, cache, server, actorId, worker);
+        callHistoryCache = demo ? null : new CallHistoryCache(cache, server, actorId, worker);
         groups = new GroupRepository(api, actorId);
         polls = new PollRepository(api); callRepository = new CallRepository(api); events = new SocialEvents(realtime, main::post);
         notifications = new CallNotifications(context);

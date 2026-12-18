@@ -19,6 +19,9 @@ import androidx.test.runner.lifecycle.Stage;
 import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.databinding.*;
 import com.example.androidmessageapp.feature.conversations.groups.ui.*;
+import com.example.androidmessageapp.feature.conversations.ui.ConversationAdapter;
+import com.example.androidmessageapp.feature.conversations.ui.ConversationsTab;
+import com.example.androidmessageapp.feature.conversations.ui.ConversationsViewModel;
 import com.example.androidmessageapp.di.*;
 import com.example.androidmessageapp.feature.social.demo.SocialDemoActivity;
 import com.example.androidmessageapp.navigation.SocialActivity;
@@ -34,12 +37,14 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 
 /** Real Activities on one device, with debug fixture transport. No backend/media E2E claims. */
 @RunWith(AndroidJUnit4.class)
 public class SocialUiJourneyInstrumentedTest {
     private static final String GROUP = "00000000-0000-4000-8000-000000000100";
     private static final String DIRECT = "00000000-0000-4000-8000-000000000101";
+    private static final String STRANGER = "00000000-0000-4000-8000-000000000104";
     private int originalNightMode;
     @Before public void before() { originalNightMode = AppCompatDelegate.getDefaultNightMode(); }
     @After public void after() {
@@ -49,7 +54,11 @@ public class SocialUiJourneyInstrumentedTest {
         try (ActivityScenario<SocialDemoActivity> hub = ActivityScenario.launch(SocialDemoActivity.class)) {
             graph();
             try (ActivityScenario<SocialActivity> screen = launch(Route.of(Route.Name.Conversations, null))) {
-                await(() -> listCount() == 5); capture("conversations");
+                await(() -> listCount() == 5 && hasConversation(STRANGER)); capture("conversations");
+                screen.onActivity(a -> a.findViewById(R.id.inbox_strangers).performClick());
+                await(() -> listCount() == 1 && hasConversation(STRANGER));
+                screen.onActivity(a -> a.findViewById(R.id.inbox_all).performClick());
+                await(() -> listCount() == 5 && hasConversation(STRANGER) && hasConversation(DIRECT));
                 screen.onActivity(a -> a.findViewById(R.id.inbox_unread).performClick());
                 await(() -> listCount() == 2);
                 screen.onActivity(a -> a.findViewById(R.id.inbox_groups).performClick());
@@ -61,12 +70,86 @@ public class SocialUiJourneyInstrumentedTest {
                 screen.onActivity(a -> ((EditText) a.findViewById(R.id.search)).setText("a".repeat(101)));
                 await(() -> visible(R.id.error)); capture("search-validation");
                 screen.onActivity(a -> ((EditText) a.findViewById(R.id.search)).setText("")); await(() -> listCount() == 5);
-                screen.onActivity(a -> toolbar(a).getMenu().performIdentifierAction(13, 0));
+                screen.onActivity(a -> clickMenu(a, R.string.social_hidden));
                 await(() -> listCount() == 1); capture("hidden-list");
-                screen.recreate(); screen.onActivity(a -> assertEquals(a.getString(R.string.social_hidden), toolbar(a).getTitle()));
+                screen.recreate(); screen.onActivity(a -> {
+                    assertEquals(a.getString(R.string.social_hidden), toolbar(a).getTitle());
+                    a.getOnBackPressedDispatcher().onBackPressed();
+                });
+                await(() -> listCount() == 5 && visible(R.id.inbox_filters));
+                screen.onActivity(a -> assertFalse(a.isFinishing()));
             }
         }
     }
+    @Test public void hiddenTabReturnsViaArrowBackMenuAndEmptyState() {
+        try (ActivityScenario<SocialDemoActivity> hub = ActivityScenario.launch(SocialDemoActivity.class)) {
+            graph();
+            ConversationsTab[] tab = new ConversationsTab[1];
+            hub.onActivity(a -> {
+                android.widget.FrameLayout content = new android.widget.FrameLayout(a);
+                com.example.androidmessageapp.core.ui.Ui.content(a, content);
+                content.requestApplyInsets();
+                tab[0] = new ConversationsTab(a, SocialFeature.current(), content);
+            });
+            try {
+                await(() -> listCount() == 5);
+                hub.onActivity(a -> clickMenu(a, R.string.social_hidden));
+                await(() -> listCount() == 1 && !visible(R.id.inbox_filters));
+                onView(withContentDescription(R.string.social_back)).perform(click());
+                await(() -> listCount() == 5 && visible(R.id.inbox_filters));
+                hub.onActivity(a -> {
+                    assertNull(toolbar(a).getNavigationIcon());
+                    clickMenu(a, R.string.social_hidden);
+                });
+                await(() -> listCount() == 1);
+                hub.onActivity(a -> {
+                    // Reattaching the tab keeps the model, so the toolbar must reflect hidden mode.
+                    ViewGroup parent = (ViewGroup) tab[0].root().getParent();
+                    tab[0].close();
+                    tab[0] = new ConversationsTab(a, SocialFeature.current(), parent);
+                    assertNotNull(toolbar(a).getNavigationIcon());
+                    assertEquals(a.getString(R.string.social_hidden), toolbar(a).getTitle());
+                    a.getOnBackPressedDispatcher().onBackPressed();
+                });
+                await(() -> listCount() == 5 && visible(R.id.inbox_filters));
+                hub.onActivity(a -> clickMenu(a, R.string.social_hidden));
+                await(() -> listCount() == 1);
+                hub.onActivity(a -> clickMenu(a, R.string.social_show_all));
+                await(() -> listCount() == 5 && hasConversation(STRANGER));
+                hub.onActivity(a -> clickMenu(a, R.string.social_hidden));
+                await(() -> listCount() == 1);
+                hub.onActivity(a -> {
+                    ConversationsViewModel vm = new androidx.lifecycle.ViewModelProvider(a)
+                            .get(ConversationsViewModel.class);
+                    vm.preference(vm.items.getValue().get(0), "hidden", false);
+                });
+                await(() -> listCount() == 0 && visible(R.id.action)
+                        && text(R.id.action).equals(current().getString(R.string.social_show_all)));
+                onView(withText(R.string.social_show_all)).perform(click());
+                await(() -> listCount() == 6 && visible(R.id.inbox_filters));
+                hub.onActivity(a -> {
+                    assertFalse(a.isFinishing());
+                    assertNull(toolbar(a).getNavigationIcon());
+                    assertEquals(a.getString(R.string.messy_brand_name), toolbar(a).getTitle());
+                });
+            } finally {
+                hub.onActivity(a -> tab[0].close());
+            }
+        }
+    }
+
+    private static void clickMenu(Activity activity, int title) {
+        android.view.Menu menu = toolbar(activity).getMenu();
+        for (int i = 0; i < menu.size(); i++) {
+            android.view.MenuItem item = menu.getItem(i);
+            if (item.isVisible() && activity.getString(title).contentEquals(item.getTitle())) {
+                assertTrue(menu.performIdentifierAction(item.getItemId(), 0));
+                return;
+            }
+        }
+        fail("Missing menu item " + activity.getString(title));
+    }
+
     @Test public void memberSelectionAndCreateGroupSurviveRotation() throws Exception {
         try (ActivityScenario<SocialDemoActivity> hub = ActivityScenario.launch(SocialDemoActivity.class)) {
             graph();
@@ -251,6 +334,11 @@ public class SocialUiJourneyInstrumentedTest {
     private static MaterialToolbar toolbar(Activity a) { return a.findViewById(R.id.toolbar); }
     private static boolean visible(int id) { Activity a = current(); View v = a == null ? null : a.findViewById(id); return v != null && v.getVisibility() == View.VISIBLE; }
     private static String text(int id) { Activity a = current(); TextView v = a == null ? null : a.findViewById(id); return v == null ? "" : v.getText().toString(); }
+    private static boolean hasConversation(String id) {
+        RecyclerView list = current().findViewById(R.id.list);
+        ConversationAdapter adapter = (ConversationAdapter) list.getAdapter();
+        return adapter.getCurrentList().stream().anyMatch(row -> row.conversation.id.equals(id));
+    }
     private static int listCount() {
         Activity a = current(); RecyclerView list = a == null ? null : a.findViewById(R.id.list);
         return list == null || list.getAdapter() == null ? -1 : list.getAdapter().getItemCount();

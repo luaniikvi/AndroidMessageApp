@@ -280,19 +280,7 @@ public class LiveMainApplicationTest {
             view(chat, R.id.chat_typing);
             harness("peer-media");
             awaitImagePreview(chat);
-            received(chat, chat.getString(R.string.chat_voice_play));
-            java.util.concurrent.atomic.AtomicBoolean tapped = new java.util.concurrent.atomic.AtomicBoolean();
-            instrumentation.runOnMainSync(() -> {
-                java.util.ArrayList<View> matches = new java.util.ArrayList<>();
-                chat.getWindow().getDecorView().findViewsWithText(matches, chat.getString(R.string.chat_voice_play), View.FIND_VIEWS_WITH_TEXT);
-                for (View match : matches) {
-                    if (match instanceof android.widget.Button && match.isShown() && match.performClick()) {
-                        tapped.set(true);
-                        break;
-                    }
-                }
-            });
-            assertTrue("Voice playback button missing", tapped.get());
+            click(chat, R.id.chat_voice_play);
             view(chat, R.id.chat_voice_seek);
             harness("socket-outage"); received(chat, "Peer reconnect message");
             click(chat, R.id.chat_audio_call);

@@ -10,6 +10,9 @@ import com.example.androidmessageapp.core.contracts.Route;
 import com.example.androidmessageapp.core.ui.Ui;
 import com.example.androidmessageapp.databinding.SocialListScreenBinding;
 import com.example.androidmessageapp.feature.calls.CallsHost;
+import com.example.androidmessageapp.feature.calls.model.CallPeer;
+import com.example.androidmessageapp.feature.calls.model.Call;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,8 +25,9 @@ public final class CallHistoryTab implements AutoCloseable {
     private final SocialListScreenBinding binding;
     private final CallHistoryViewModel model;
     private final CallHistoryAdapter adapter;
-    private final Observer<java.util.List<com.example.androidmessageapp.feature.calls.model.Call>> items;
-    private final Observer<java.util.Map<String, com.example.androidmessageapp.data.social.model.Conversation>> destinations;
+    private final Observer<List<Call>> items;
+    private final Observer<Map<String, CallPeer>> destinations;
+    private final Observer<Boolean> offline;
     private boolean closed;
 
     public CallHistoryTab(AppCompatActivity host, CallsHost graph, ViewGroup container) {
@@ -49,6 +53,8 @@ public final class CallHistoryTab implements AutoCloseable {
         });
         items = rows -> render();
         destinations = rows -> render();
+        offline = value -> binding.toolbar.setSubtitle(value ? host.getString(R.string.social_offline) : null);
+        model.offline.observe(host, offline);
         model.items.observe(host, items);
         model.destinations.observe(host, destinations);
     }
@@ -58,11 +64,8 @@ public final class CallHistoryTab implements AutoCloseable {
     private void render() {
         if (closed) return;
         List<CallHistoryAdapter.Row> rows = new ArrayList<>();
-        java.util.Map<String, com.example.androidmessageapp.data.social.model.Conversation> names =
-                model.destinations.getValue() == null ? java.util.Collections.emptyMap() : model.destinations.getValue();
-        java.util.List<com.example.androidmessageapp.feature.calls.model.Call> calls = model.items.getValue();
-        for (com.example.androidmessageapp.feature.calls.model.Call call : calls == null
-                ? java.util.Collections.<com.example.androidmessageapp.feature.calls.model.Call>emptyList() : calls)
+        Map<String, CallPeer> names = model.destinations.getValue();
+        for (Call call : model.items.getValue())
             rows.add(new CallHistoryAdapter.Row(call, names.get(call.conversationId)));
         adapter.submitList(rows);
         Ui.visible(binding.empty, rows.isEmpty() && !Boolean.TRUE.equals(model.loading.getValue())
@@ -72,6 +75,7 @@ public final class CallHistoryTab implements AutoCloseable {
     @Override public void close() {
         if (closed) return;
         closed = true;
+        model.offline.removeObserver(offline);
         model.items.removeObserver(items);
         model.destinations.removeObserver(destinations);
         binding.list.setAdapter(null);

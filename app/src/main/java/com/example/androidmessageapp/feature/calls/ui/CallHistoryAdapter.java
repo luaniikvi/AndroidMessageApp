@@ -8,23 +8,28 @@ import com.example.androidmessageapp.databinding.SocialConversationRowBinding;
 import com.example.androidmessageapp.feature.calls.model.Call;
 import com.example.androidmessageapp.core.ui.Ui;
 import com.example.androidmessageapp.core.ui.Avatar;
-import com.example.androidmessageapp.data.social.model.Conversation;
+import com.example.androidmessageapp.feature.calls.model.CallPeer;
 import com.example.androidmessageapp.core.contracts.AttachmentGateway;
 import java.time.Instant;
 import java.util.function.Consumer;
 
 public final class CallHistoryAdapter extends ListAdapter<CallHistoryAdapter.Row, CallHistoryAdapter.Holder> {
     public static final class Row {
-        final Call call; final Conversation conversation;
-        public Row(Call call, Conversation conversation) { this.call = call; this.conversation = conversation; }
-        String key() { return call.contentKey + (conversation == null ? "" : conversation.contentKey); }
+        final Call call; final CallPeer conversation;
+        public Row(Call call, CallPeer conversation) { this.call = call; this.conversation = conversation; }
+        boolean sameContent(Row other) {
+            if (!call.contentKey.equals(other.call.contentKey)) return false;
+            if (conversation == null || other.conversation == null) return conversation == other.conversation;
+            return conversation.title.equals(other.conversation.title)
+                    && java.util.Objects.equals(conversation.avatarAttachmentId, other.conversation.avatarAttachmentId);
+        }
     }
     private final String actorId; private final Consumer<Call> redial; private final AttachmentGateway attachments;
     private final java.util.Set<Holder> holders = new java.util.HashSet<>();
     public CallHistoryAdapter(String actorId, AttachmentGateway attachments, Consumer<Call> redial) {
         super(new DiffUtil.ItemCallback<Row>() {
             public boolean areItemsTheSame(@NonNull Row a, @NonNull Row b) { return a.call.id.equals(b.call.id); }
-            public boolean areContentsTheSame(@NonNull Row a, @NonNull Row b) { return a.key().equals(b.key()); }
+            public boolean areContentsTheSame(@NonNull Row a, @NonNull Row b) { return a.sameContent(b); }
         }); this.actorId = actorId; this.attachments = attachments; this.redial = redial;
     }
     @NonNull public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) { Holder h = new Holder(SocialConversationRowBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)); holders.add(h); return h; }

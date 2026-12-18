@@ -1,4 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<android.widget.Button xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/ChatAction"
-    android:text="@string/chat_voice_play" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="220dp" android:layout_height="wrap_content"
+    android:paddingStart="4dp" android:paddingEnd="14dp" android:paddingVertical="4dp"
+    android:gravity="center_vertical" android:orientation="horizontal"
+    android:background="@drawable/chat_voice_track">
+
+    <android.widget.Button android:id="@+id/chat_voice_play" style="@style/ChatIcon"
+        android:background="@drawable/chat_voice_control"
+        android:contentDescription="@string/chat_voice_play"
+        android:drawableStart="@drawable/chat_voice_play"
+        android:drawableTint="@color/messy_white" />
+
+    <com.example.androidmessageapp.feature.chat.ui.VoiceWaveform
+        android:id="@+id/chat_voice_seek" android:layout_width="0dp"
+        android:layout_height="48dp" android:layout_weight="1"
+        android:layout_marginHorizontal="10dp"
+        android:contentDescription="@string/chat_voice_seek_desc" />
+
+    <TextView android:id="@+id/chat_voice_duration"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium" android:textSize="14sp"
+        android:textColor="@color/messy_white" />
+</LinearLayout>

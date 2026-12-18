@@ -32,6 +32,10 @@ public final class SocialActivity extends AppCompatActivity {
         try { route = new Route(Route.Name.valueOf(getIntent().getStringExtra("route")), getIntent().getStringExtra("id"), getIntent().getStringExtra("mode")); }
         catch (RuntimeException e) { finish(); return; }
         graph.valid.observe(this, valid -> { if (!Boolean.TRUE.equals(valid)) { setContentView(new android.widget.FrameLayout(this)); finish(); } });
+        // Install the fallback first so a screen can handle its own nested navigation.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { finish(); }
+        });
         switch (route.name) {
             case Conversations: case PickConversation: screen = new ConversationsScreen(this, graph, route); break;
             case GroupDetails: screen = new GroupScreen(this, graph, route); break;
@@ -41,9 +45,6 @@ public final class SocialActivity extends AppCompatActivity {
             case CallHistory: screen = new CallHistoryScreen(this, graph, route); break;
             default: finish();
         }
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override public void handleOnBackPressed() { finish(); }
-        });
     }
     public void content(View view) {
         Ui.content(this, view);

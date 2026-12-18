@@ -56,6 +56,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000101",
+      "stranger": false,
       "type": "DIRECT",
       "title": "Quốc Bảo",
       "avatarAttachmentId": null,
@@ -127,6 +128,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000104",
+      "stranger": true,
       "type": "DIRECT",
       "title": "Thảo Vy",
       "avatarAttachmentId": null,
@@ -154,6 +156,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000105",
+      "stranger": true,
       "type": "DIRECT",
       "title": "Gia Linh",
       "avatarAttachmentId": null,

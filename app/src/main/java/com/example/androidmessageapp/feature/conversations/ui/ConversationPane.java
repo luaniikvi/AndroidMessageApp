@@ -40,7 +40,7 @@ public final class ConversationPane implements AutoCloseable {
             @Override public void options(View anchor, Conversation item) { }
         }, true);
         adapter.select(current);
-        list = new InboxList(host, binding, model, adapter, false);
+        list = new InboxList(host, binding, model, adapter, InboxList.Mode.PANE);
     }
 
     public void select(String id) { if (!closed) adapter.select(id); }

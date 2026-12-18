@@ -31,7 +31,7 @@ public final class SocialViewModelFactory implements ViewModelProvider.Factory {
         else if (type == CreatePollViewModel.class) value = new CreatePollViewModel(route.id, graph.actorId, graph.polls, graph.conversations, graph.events, saved);
         else if (type == PollViewModel.class) value = new PollViewModel(route.id, graph.actorId, graph.polls, graph.conversations, graph.events);
         else if (type == CallStartViewModel.class) value = new CallStartViewModel(graph.calls, saved);
-        else if (type == CallHistoryViewModel.class) value = new CallHistoryViewModel(route.id, graph.callRepository, graph.conversations, graph.events);
+        else if (type == CallHistoryViewModel.class) value = new CallHistoryViewModel(route.id, graph.callRepository, graph.conversations, graph.events, graph.callHistoryCache);
         else throw new IllegalArgumentException("Unknown Social ViewModel");
         return type.cast(value);
     }

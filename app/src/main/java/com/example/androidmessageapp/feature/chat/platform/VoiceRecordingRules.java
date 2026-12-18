@@ -8,7 +8,7 @@ public final class VoiceRecordingRules {
     public static final String EXTENSION = ".aac";
     public static final int MAX_DURATION_MS = 60_000;
     public static final long MAX_BYTES = 10L * 1024 * 1024;
-    public static final int TICK_MS = 250;
+    public static final int TICK_MS = 80;
 
     private VoiceRecordingRules() { }
 

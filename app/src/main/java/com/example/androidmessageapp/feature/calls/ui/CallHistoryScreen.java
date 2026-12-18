@@ -16,6 +16,7 @@ public final class CallHistoryScreen implements SocialScreen {
         binding.empty.setText(R.string.call_history_empty);
         CallHistoryAdapter adapter = new CallHistoryAdapter(graph.actorId(), graph.attachments(), c -> graph.navigator().open(c.ended() ? new Route(Route.Name.StartCall, c.conversationId, c.mode) : Route.of(Route.Name.Call, c.id)));
         Ui.list(binding.list, adapter, vm::more); Ui.status(binding, vm, activity, vm::refresh);
+        vm.offline.observe(activity, value -> binding.toolbar.setSubtitle(value ? activity.getString(R.string.social_offline) : null));
         Runnable render = () -> {
             java.util.List<CallHistoryAdapter.Row> rows = new java.util.ArrayList<>();
             for (com.example.androidmessageapp.feature.calls.model.Call call : vm.items.getValue())

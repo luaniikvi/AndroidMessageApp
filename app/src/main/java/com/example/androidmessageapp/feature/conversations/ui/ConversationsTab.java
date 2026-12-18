@@ -19,8 +19,6 @@ import com.example.androidmessageapp.feature.conversations.groups.ui.CreateGroup
  * {@link #close()} detaches every observer when another destination is selected.
  */
 public final class ConversationsTab implements AutoCloseable {
-    private static final int NEW_DIRECT = 10, NEW_GROUP = 11, HIDDEN = 12;
-
     private final AppCompatActivity host;
     private final ConversationsHost graph;
     private final SocialListScreenBinding binding;
@@ -32,10 +30,6 @@ public final class ConversationsTab implements AutoCloseable {
         this.host = host;
         this.graph = graph;
         binding = SocialListScreenBinding.inflate(host.getLayoutInflater(), container, true);
-        binding.toolbar.setTitle(R.string.messy_brand_name);
-        binding.toolbar.setLogo(R.drawable.messy_toolbar_logo);
-        binding.toolbar.setTitleTextAppearance(host, R.style.Messy_Text_Display);
-        binding.toolbar.setNavigationIcon(null);
         if (graph.demo()) binding.toolbar.setSubtitle(R.string.social_demo);
         model = new ViewModelProvider(host, graph.factory(host,
                 Route.of(Route.Name.Conversations, null))).get(ConversationsViewModel.class);
@@ -43,20 +37,17 @@ public final class ConversationsTab implements AutoCloseable {
             public void open(Conversation c) { if (!closed && !graph.isClosed()) model.open(c); }
             public void options(View anchor, Conversation c) { ConversationsTab.this.options(anchor, c); }
         }, true);
-        binding.toolbar.getMenu().add(0, NEW_DIRECT, 0, R.string.social_new_direct)
+        binding.toolbar.getMenu().add(0, InboxList.NEW_DIRECT, 0, R.string.social_new_direct)
                 .setIcon(R.drawable.messy_ic_plus).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM);
-        binding.toolbar.getMenu().add(0, NEW_GROUP, 1, R.string.social_new_group);
-        binding.toolbar.getMenu().add(0, HIDDEN, 2, R.string.social_hidden);
+        binding.toolbar.getMenu().add(0, InboxList.NEW_GROUP, 1, R.string.social_new_group);
         binding.toolbar.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
-                case NEW_DIRECT: pickDirect(); return true;
-                case NEW_GROUP: host.startActivity(new Intent(host, CreateGroupActivity.class)); return true;
-                case HIDDEN: toggleHidden(item); return true;
+                case InboxList.NEW_DIRECT: pickDirect(); return true;
+                case InboxList.NEW_GROUP: host.startActivity(new Intent(host, CreateGroupActivity.class)); return true;
                 default: return false;
             }
         });
-        list = new InboxList(host, binding, model, adapter, true);
-
+        list = new InboxList(host, binding, model, adapter, InboxList.Mode.TAB);
     }
 
     public View root() { return binding.getRoot(); }
@@ -65,13 +56,6 @@ public final class ConversationsTab implements AutoCloseable {
         if (host instanceof com.example.androidmessageapp.navigation.ShellActivity) {
             ((com.example.androidmessageapp.navigation.ShellActivity) host).openPeopleSearch();
         }
-    }
-
-    private void toggleHidden(android.view.MenuItem item) {
-        model.hidden(!model.isHidden());
-        list.syncFilter();
-        binding.toolbar.setTitle(model.isHidden() ? R.string.social_hidden : R.string.messy_brand_name);
-        item.setTitle(model.isHidden() ? R.string.social_show_all : R.string.social_hidden);
     }
 
     private void options(View anchor, Conversation c) {

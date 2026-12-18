@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.feature.chat.model.ChatMessage;
 import com.example.androidmessageapp.feature.chat.model.MessageRow;
+import com.example.androidmessageapp.feature.chat.platform.VoiceEnvelope;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -36,6 +37,8 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         default Subscription loadImage(ImageView view, ChatMessage.Attachment attachment) { return Subscription.NONE; }
         default void playAudio(ChatMessage.Attachment attachment) { }
     }
+    private VoicePlayback playback;
+    void setPlayback(VoicePlayback playback) { this.playback = playback; }
     private Actions actions;
     private String nextSend;
     void animateSend(String stableKey) { nextSend = stableKey; }
@@ -122,9 +125,14 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         holder.clearMedia();
         boolean mine = message == null || ChatMessageFormat.isMine(message.senderId, selfUserId);
         ((LinearLayout) holder.itemView).setGravity(mine ? Gravity.END : Gravity.START);
-        holder.bubble.setBackgroundResource(mine
-                ? com.example.androidmessageapp.R.drawable.messy_bubble_sent
-                : com.example.androidmessageapp.R.drawable.messy_bubble_received);
+        boolean voiceOnly = message != null && !message.recalled && actions != null && actions.supportsMedia()
+                && message.attachments.size() == 1 && message.attachments.get(0).mimeType.startsWith("audio/")
+                && (message.text == null || message.text.isEmpty()) && message.replyTo == null;
+        holder.bubble.setBackgroundResource(voiceOnly ? 0
+                : mine ? R.drawable.messy_bubble_sent : R.drawable.messy_bubble_received);
+        int horizontal = voiceOnly ? 0 : context.getResources().getDimensionPixelSize(R.dimen.social_space_12);
+        int vertical = voiceOnly ? 0 : context.getResources().getDimensionPixelSize(R.dimen.social_space_8);
+        holder.bubble.setPadding(horizontal, vertical, horizontal, vertical);
         boolean failed = row.sendState == MessageRow.SendState.FAILED;
         holder.meta.setTextColor(context.getColor(failed
                 ? com.example.androidmessageapp.R.color.messy_danger
@@ -226,9 +234,18 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                 holder.media.addView(preview, new LinearLayout.LayoutParams(width, width));
                 holder.mediaRequests.add(actions.loadImage(preview, attachment));
             } else if (attachment.mimeType.startsWith("audio/")) {
-                Button play = (Button) LayoutInflater.from(context).inflate(R.layout.chat_message_play, holder.media, false);
+                View clip = LayoutInflater.from(context).inflate(R.layout.chat_message_play, holder.media, false);
+                Button play = clip.findViewById(R.id.chat_voice_play);
+                VoiceWaveform wave = clip.findViewById(R.id.chat_voice_seek);
+                wave.setBars(VoiceEnvelope.preview(attachment.fileName));
                 play.setOnClickListener(v -> { if (actions != null) actions.playAudio(attachment); });
-                holder.media.addView(play);
+                play.setOnLongClickListener(v -> holder.itemView.performLongClick());
+                if (playback != null) {
+                    holder.mediaRequests.add(playback.bind(attachment.id, play, wave,
+                            clip.findViewById(R.id.chat_voice_duration), VoiceEnvelope.duration(attachment.fileName),
+                            R.string.chat_voice_play));
+                }
+                holder.media.addView(clip);
             }
         }
     }

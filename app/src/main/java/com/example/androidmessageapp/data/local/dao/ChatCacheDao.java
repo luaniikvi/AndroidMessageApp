@@ -23,6 +23,12 @@ public interface ChatCacheDao {
         }
     }
 
+    @Query("SELECT payload FROM chat_cache WHERE serverId = :server AND userId = :user AND cacheKey IN (:keys)")
+    java.util.List<String> loadSmallEntries(String server, String user, java.util.List<String> keys);
+
+    @Query("DELETE FROM chat_cache WHERE serverId = :server AND userId = :user AND cacheKey LIKE 'calls:%'")
+    void clearCalls(String server, String user);
+
     @Upsert void save(ChatCacheEntity row);
 
     @Query("DELETE FROM chat_cache WHERE serverId = :server AND userId = :user AND cacheKey = :key")

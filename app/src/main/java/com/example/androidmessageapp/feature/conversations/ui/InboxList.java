@@ -2,8 +2,10 @@ package com.example.androidmessageapp.feature.conversations.ui;
 
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -23,6 +25,13 @@ import java.util.Map;
 
 /** Shared presentation for the inbox, forward picker and landscape thread list. */
 final class InboxList implements AutoCloseable {
+    static final int MORE = 10, NEW_DIRECT = 11, NEW_GROUP = 12, HIDDEN = 13;
+    enum Mode { TAB, SCREEN, PICKER, PANE }
+
+    private final Mode mode;
+    private final OnBackPressedCallback hiddenBack = new OnBackPressedCallback(false) {
+        @Override public void handleOnBackPressed() { showHidden(false); }
+    };
     private final SocialListScreenBinding binding;
     private final ConversationsViewModel model;
     private final ConversationAdapter adapter;
@@ -32,11 +41,12 @@ final class InboxList implements AutoCloseable {
     private int renderedCount;
 
     InboxList(AppCompatActivity host, SocialListScreenBinding binding, ConversationsViewModel model,
-              ConversationAdapter adapter, boolean filters) {
+              ConversationAdapter adapter, Mode mode) {
         this.binding = binding;
         this.model = model;
         this.adapter = adapter;
-        this.filters = filters;
+        this.mode = mode;
+        filters = mode == Mode.TAB || mode == Mode.SCREEN;
         Ui.list(binding.list, adapter, model::more);
         binding.refresh.setOnChildScrollUpCallback((parent, child) -> binding.list.canScrollVertically(-1));
         binding.refresh.setOnRefreshListener(model::refresh);
@@ -46,7 +56,18 @@ final class InboxList implements AutoCloseable {
         androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(binding.empty,
                 android.content.res.ColorStateList.valueOf(host.getColor(R.color.messy_ink)));
         if (filters) {
-            syncFilter();
+            binding.toolbar.getMenu().add(0, HIDDEN, 3, R.string.social_hidden)
+                    .setOnMenuItemClickListener(item -> {
+                        showHidden(!model.isHidden());
+                        return true;
+                    });
+            binding.toolbar.setNavigationOnClickListener(v -> {
+                if (model.isHidden()) showHidden(false);
+                else if (mode == Mode.SCREEN) host.finish();
+            });
+            host.getOnBackPressedDispatcher().addCallback(host, hiddenBack);
+            cleanup.add(hiddenBack::remove);
+            syncNavigation();
             binding.inboxChoices.setOnCheckedStateChangeListener((group, ids) -> {
                 if (ids.isEmpty()) return;
                 int id = ids.get(0);
@@ -103,8 +124,30 @@ final class InboxList implements AutoCloseable {
         Ui.visible(binding.inboxFilters, filters && !model.isHidden() && !keyboardVisible);
     }
 
-    void syncFilter() {
-        if (!filters) return;
+    private void showHidden(boolean hidden) {
+        if (closed || model.isHidden() == hidden) return;
+        binding.search.clearFocus();
+        androidx.core.view.WindowInsetsControllerCompat controller = ViewCompat.getWindowInsetsController(binding.search);
+        if (controller != null) controller.hide(WindowInsetsCompat.Type.ime());
+        if (model.isSearching()) binding.search.setText("");
+        scrollToTop = true;
+        model.hidden(hidden);
+        syncNavigation();
+    }
+
+    private void syncNavigation() {
+        boolean hidden = model.isHidden();
+        hiddenBack.setEnabled(hidden);
+        boolean branded = !hidden && (mode == Mode.TAB || binding.getRoot().getResources()
+                .getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT);
+        if (branded) binding.toolbar.setLogo(R.drawable.messy_toolbar_logo);
+        else binding.toolbar.setLogo(null);
+        binding.toolbar.setTitleTextAppearance(binding.toolbar.getContext(),
+                branded ? R.style.Messy_Text_Display : R.style.Messy_Text_Heading);
+        binding.toolbar.setTitle(hidden ? R.string.social_hidden : R.string.messy_brand_name);
+        if (hidden || mode == Mode.SCREEN) binding.toolbar.setNavigationIcon(R.drawable.social_ic_back);
+        else binding.toolbar.setNavigationIcon(null);
+        binding.toolbar.getMenu().findItem(HIDDEN).setTitle(hidden ? R.string.social_show_all : R.string.social_hidden);
         binding.inboxChoices.check(model.filter == Filter.UNREAD ? R.id.inbox_unread
                 : model.filter == Filter.GROUPS ? R.id.inbox_groups
                 : model.filter == Filter.STRANGERS ? R.id.inbox_strangers : R.id.inbox_all);
@@ -153,8 +196,8 @@ final class InboxList implements AutoCloseable {
         Map<String, String> presence = model.activity.getValue();
         for (Conversation c : model.items.getValue()) {
             if (c.preferences.hidden != model.isHidden()) continue;
-            if (!model.isHidden() && filters && (model.filter == Filter.STRANGERS) != model.isStranger(c)) continue;
-            if (model.filter == Filter.UNREAD && c.summary.unreadCount == 0) continue;
+            if (model.filter == Filter.STRANGERS && !model.isStranger(c)) continue;
+            if (model.filter == Filter.UNREAD && (c.summary.unreadCount == 0 || model.isStranger(c))) continue;
             if (model.filter == Filter.GROUPS && !"GROUP".equals(c.type)) continue;
             values.add(new ConversationAdapter.Row(c, c.peer == null ? null : presence.get(c.peer.id)));
         }
@@ -190,7 +233,7 @@ final class InboxList implements AutoCloseable {
         Ui.visible(binding.progress, loading || fetchingStrangers);
         boolean empty = renderedCount == 0 && !loading && !fetchingStrangers && error == null;
         boolean limited = model.hasMore() && (filters || model.isHidden());
-        android.view.MenuItem more = binding.toolbar.getMenu().findItem(ConversationsScreen.MORE);
+        MenuItem more = binding.toolbar.getMenu().findItem(MORE);
         if (more != null) more.setVisible(model.hasMore() && !loading && error == null);
         boolean offerAction = !loading && !fetchingStrangers && error == null && (limited || (empty && (filters || model.isSearching())));
         Ui.visible(binding.action, offerAction);
@@ -217,10 +260,10 @@ final class InboxList implements AutoCloseable {
     private void handleAction() {
         if (model.hasMore()) model.more();
         else if (model.isSearching()) binding.search.setText("");
-        else if (model.isHidden()) binding.toolbar.getMenu().performIdentifierAction(ConversationsScreen.HIDDEN, 0);
+        else if (model.isHidden()) showHidden(false);
         else if (model.filter == Filter.UNREAD || model.filter == Filter.STRANGERS) binding.inboxChoices.check(R.id.inbox_all);
         else binding.toolbar.getMenu().performIdentifierAction(model.filter == Filter.GROUPS
-                ? ConversationsScreen.NEW_GROUP : ConversationsScreen.NEW_DIRECT, 0);
+                ? NEW_GROUP : NEW_DIRECT, 0);
     }
 
     @Override public void close() {

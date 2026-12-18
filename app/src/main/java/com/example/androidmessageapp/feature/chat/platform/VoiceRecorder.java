@@ -5,121 +5,135 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import java.io.File;
+import java.io.RandomAccessFile;
 import java.io.IOException;
+import java.io.FileInputStream;
 import java.util.UUID;
 
-/** Owns one private AAC_ADTS recording and a bounded tick that enforces duration/size limits. */
+/** Main-thread owner of a draft. Each pause closes the mic and finalizes playable ADTS frames. */
 public final class VoiceRecorder {
     public interface Listener {
-        void onTick(long elapsedMs, long bytes);
+        void onTick(long elapsedMs, int amplitude);
         void onLimitReached();
         void onFailure();
     }
 
-    private static final int SAMPLE_RATE = 44_100;
-    private static final int BIT_RATE = 64_000;
-
-    private final File directory;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::onTick;
+    private final File output;
+    private final File part;
+    private final Listener listener;
     private MediaRecorder recorder;
-    private File output;
     private long startedAt;
-    private boolean recording;
-    private Listener listener;
+    private long recordedMs;
 
-    public VoiceRecorder(File cacheDirectory) {
-        directory = new File(cacheDirectory, "voice");
-    }
-
-    public synchronized boolean isRecording() {
-        return recording;
-    }
-
-    public void start(Listener listener) {
-        if (recording) throw new IllegalStateException("Already recording");
+    public VoiceRecorder(File cacheDirectory, Listener listener) {
         this.listener = listener;
-        if (!directory.isDirectory() && !directory.mkdirs()) {
-            throw new IllegalStateException("Private storage unavailable");
-        }
-        File file = new File(directory, VoiceRecordingRules.fileName(UUID.randomUUID().toString()));
-        MediaRecorder value = new MediaRecorder();
-        try {
-            value.setAudioSource(MediaRecorder.AudioSource.MIC);
-            value.setOutputFormat(MediaRecorder.OutputFormat.AAC_ADTS);
-            value.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-            value.setAudioChannels(1);
-            value.setAudioSamplingRate(SAMPLE_RATE);
-            value.setAudioEncodingBitRate(BIT_RATE);
-            value.setOutputFile(file.getAbsolutePath());
-            value.prepare();
-            value.start();
-        } catch (IOException | RuntimeException failure) {
-            value.release();
-            file.delete();
-            throw new IllegalStateException("Recording unavailable", failure);
-        }
-        synchronized (this) {
-            recorder = value;
-            output = file;
-            startedAt = SystemClock.elapsedRealtime();
-            recording = true;
-        }
-        main.postDelayed(tick, VoiceRecordingRules.TICK_MS);
+        File directory = new File(cacheDirectory, "voice");
+        output = new File(directory, VoiceRecordingRules.fileName(UUID.randomUUID().toString()));
+        part = new File(directory, output.getName() + ".part");
     }
 
-    /** Stops and returns the private file, or null if nothing usable was recorded. */
-    public File stop() {
-        MediaRecorder value;
-        File file;
-        synchronized (this) {
-            if (!recording) return null;
-            recording = false;
-            value = recorder;
-            recorder = null;
-            file = output;
-        }
-        main.removeCallbacks(tick);
-        boolean complete = false;
+    public boolean isRecording() { return recorder != null; }
+    public long elapsedMs() {
+        return recordedMs + (isRecording() ? SystemClock.elapsedRealtime() - startedAt : 0);
+    }
+    public File draft() { return output; }
+
+    public boolean start() {
+        if (isRecording() || VoiceRecordingRules.isRecordingTooLong(recordedMs)) return false;
+        File directory = output.getParentFile();
+        if (!directory.isDirectory() && !directory.mkdirs()) return false;
         try {
-            value.stop();
-            complete = true;
-        } catch (RuntimeException tooShort) {
-            complete = false;
+            recorder = new MediaRecorder();
+            recorder.setOnErrorListener((source, what, extra) -> {
+                if (source == recorder) listener.onFailure();
+            });
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.AAC_ADTS);
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            recorder.setAudioChannels(1);
+            recorder.setAudioSamplingRate(44_100);
+            recorder.setAudioEncodingBitRate(64_000);
+            recorder.setOutputFile(part.getAbsolutePath());
+            recorder.prepare();
+            recorder.start();
+            startedAt = SystemClock.elapsedRealtime();
+            main.postDelayed(tick, VoiceRecordingRules.TICK_MS);
+            return true;
+        } catch (IOException | RuntimeException failure) {
+            release();
+            part.delete();
+            return false;
+        }
+    }
+
+    private void release() {
+        main.removeCallbacks(tick);
+        MediaRecorder value = recorder;
+        recorder = null;
+        if (value != null) value.release();
+    }
+
+    public boolean pause() {
+        if (!isRecording()) return output.length() > 0;
+        long total = elapsedMs();
+        try {
+            try {
+                recorder.stop();
+            } finally {
+                release();
+            }
+            if (part.length() == 0) return false;
+            // ADTS is a stream of self-contained frames with no per-file header.
+            if (recordedMs == 0) {
+                if (!part.renameTo(output)) return false;
+            } else {
+                try (RandomAccessFile stream = new RandomAccessFile(output, "rw");
+                        FileInputStream input = new FileInputStream(part)) {
+                    long previousSize = stream.length();
+                    stream.seek(previousSize);
+                    try {
+                        byte[] buffer = new byte[16 * 1024];
+                        int read;
+                        while ((read = input.read(buffer)) != -1) stream.write(buffer, 0, read);
+                    } catch (IOException failure) {
+                        stream.setLength(previousSize);
+                        throw failure;
+                    }
+                }
+            }
+            recordedMs = Math.min(total, VoiceRecordingRules.MAX_DURATION_MS);
+            return true;
+        } catch (IOException | RuntimeException failure) {
+            return false;
         } finally {
-            value.release();
+            part.delete();
         }
-        if (!complete || file == null || file.length() <= 0) {
-            if (file != null) file.delete();
-            synchronized (this) { output = null; }
-            return null;
-        }
-        return file;
     }
 
     public void cancel() {
-        File file = stop();
-        if (file != null) file.delete();
+        release();
+        part.delete();
+        output.delete();
     }
 
     private void onTick() {
-        long elapsed;
-        long bytes;
-        File file;
-        Listener value;
-        synchronized (this) {
-            if (!recording) return;
-            elapsed = SystemClock.elapsedRealtime() - startedAt;
-            file = output;
-            value = listener;
-        }
-        bytes = file == null ? 0 : file.length();
+        if (!isRecording()) return;
+        long elapsed = elapsedMs();
         if (VoiceRecordingRules.isRecordingTooLong(elapsed)
-                || VoiceRecordingRules.isRecordingTooLarge(bytes)) {
-            if (value != null) value.onLimitReached();
+                || VoiceRecordingRules.isRecordingTooLarge(output.length() + part.length())) {
+            listener.onLimitReached();
             return;
         }
-        if (value != null) value.onTick(elapsed, bytes);
-        main.postDelayed(tick, VoiceRecordingRules.TICK_MS);
+        int peak;
+        try {
+            peak = recorder.getMaxAmplitude();
+        } catch (RuntimeException failure) {
+            listener.onFailure();
+            return;
+        }
+        listener.onTick(elapsed, peak);
+        if (isRecording()) main.postDelayed(tick, VoiceRecordingRules.TICK_MS);
     }
 }

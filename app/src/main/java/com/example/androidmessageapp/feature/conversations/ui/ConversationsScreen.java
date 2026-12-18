@@ -16,7 +16,6 @@ import com.example.androidmessageapp.core.ui.*;
 import java.util.ArrayList;
 
 public final class ConversationsScreen implements SocialScreen {
-    static final int MORE = 10, NEW_DIRECT = 11, NEW_GROUP = 12, HIDDEN = 13;
     private final SocialListScreenBinding binding;
     private final InboxList list;
     public ConversationsScreen(AppCompatActivity activity, ConversationsHost graph, Route route) {
@@ -40,9 +39,10 @@ public final class ConversationsScreen implements SocialScreen {
         }
         ConversationsViewModel vm = new ViewModelProvider(activity, graph.factory(activity, route)).get(ConversationsViewModel.class);
         boolean picker = route.name == Route.Name.PickConversation;
-        if (picker) binding.toolbar.setTitle(R.string.social_pick_conversation);
-        else updateTitle(activity, vm.isHidden());
-        binding.toolbar.setNavigationOnClickListener(v -> activity.finish());
+        if (picker) {
+            binding.toolbar.setTitle(R.string.social_pick_conversation);
+            binding.toolbar.setNavigationOnClickListener(v -> activity.finish());
+        }
         if (graph.demo() && !picker) binding.toolbar.setSubtitle(R.string.social_demo);
         ConversationAdapter adapter = new ConversationAdapter(graph.attachments(), new ConversationAdapter.Actions() {
             public void open(Conversation c) {
@@ -74,40 +74,25 @@ public final class ConversationsScreen implements SocialScreen {
                 }); menu.show();
             }
         }, picker);
-        binding.toolbar.getMenu().add(0, MORE, 0, R.string.social_more).setVisible(false);
+        binding.toolbar.getMenu().add(0, InboxList.MORE, 0, R.string.social_more).setVisible(false);
         if (!picker) {
-            binding.toolbar.getMenu().add(0, NEW_DIRECT, 1, R.string.social_new_direct)
+            binding.toolbar.getMenu().add(0, InboxList.NEW_DIRECT, 1, R.string.social_new_direct)
                     .setIcon(R.drawable.messy_ic_plus).setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-            binding.toolbar.getMenu().add(0, NEW_GROUP, 2, R.string.social_new_group);
-            binding.toolbar.getMenu().add(0, HIDDEN, 3, vm.isHidden() ? R.string.social_show_all : R.string.social_hidden);
+            binding.toolbar.getMenu().add(0, InboxList.NEW_GROUP, 2, R.string.social_new_group);
             binding.toolbar.getMenu().add(0, 14, 4, R.string.social_history);
         }
-        list = new InboxList(activity, binding, vm, adapter, !picker);
+        list = new InboxList(activity, binding, vm, adapter, picker ? InboxList.Mode.PICKER : InboxList.Mode.SCREEN);
         binding.toolbar.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 15: graph.navigator().open(Route.of(Route.Name.People, null)); break;
                 case 16: graph.navigator().open(Route.of(Route.Name.Profile, graph.actorId())); break;
-                case MORE: vm.more(); break;
-                case NEW_DIRECT: if (activity.getSupportFragmentManager().findFragmentByTag("social_direct") == null) PeopleDialog.create("social_direct_result", false, 1, new ArrayList<>(), new ArrayList<>()).show(activity.getSupportFragmentManager(), "social_direct"); break;
-                case NEW_GROUP: activity.startActivity(new Intent(activity, CreateGroupActivity.class)); break;
-                case HIDDEN:
-                    vm.hidden(!vm.isHidden());
-                    list.syncFilter();
-                    updateTitle(activity, vm.isHidden());
-                    item.setTitle(vm.isHidden() ? R.string.social_show_all : R.string.social_hidden);
-                    break;
+                case InboxList.MORE: vm.more(); break;
+                case InboxList.NEW_DIRECT: if (activity.getSupportFragmentManager().findFragmentByTag("social_direct") == null) PeopleDialog.create("social_direct_result", false, 1, new ArrayList<>(), new ArrayList<>()).show(activity.getSupportFragmentManager(), "social_direct"); break;
+                case InboxList.NEW_GROUP: activity.startActivity(new Intent(activity, CreateGroupActivity.class)); break;
                 case 14: graph.navigator().open(Route.of(Route.Name.CallHistory, null)); break;
             } return true;
         });
         activity.getSupportFragmentManager().setFragmentResultListener("social_direct_result", activity, (key, result) -> { ArrayList<String> ids = result.getStringArrayList(PeopleDialog.RESULT_IDS); if (ids != null && !ids.isEmpty()) vm.direct(ids.get(0)); });
-    }
-    private void updateTitle(AppCompatActivity activity, boolean hidden) {
-        boolean branded = !hidden && activity.getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_PORTRAIT;
-        if (branded) binding.toolbar.setLogo(R.drawable.messy_toolbar_logo);
-        else binding.toolbar.setLogo(null);
-        binding.toolbar.setTitleTextAppearance(activity, branded ? R.style.Messy_Text_Display : R.style.Messy_Text_Heading);
-        binding.toolbar.setTitle(hidden ? R.string.social_hidden : R.string.messy_brand_name);
     }
     @Override public void close() { list.close(); }
 }

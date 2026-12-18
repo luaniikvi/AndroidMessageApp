@@ -69,7 +69,7 @@ public final class Ui {
             case "STRANGER_CALLS_DISABLED": return R.string.id_stranger_calls_disabled;
             case "PERMISSION_DENIED": return R.string.social_permission_denied;
             case "RATE_LIMITED": return R.string.social_error_rate;
-            case "TIMEOUT": case "TRANSPORT_ERROR": case "NETWORK_ERROR": return R.string.social_error_network;
+            case "OFFLINE": case "TIMEOUT": case "TRANSPORT_ERROR": case "NETWORK_ERROR": return R.string.social_error_network;
             case "INTERNAL_ERROR": case "SERVICE_UNAVAILABLE": return R.string.social_error_server;
             default: return R.string.social_error_generic;
         }
