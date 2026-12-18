@@ -2,13 +2,13 @@
  * Verifies a real TURN allocation against coturn using the same credential scheme
  * the server signs (RFC 5766 long-term credential + TURN REST API timestamp user).
  *
- * Usage: node ops/turn-check.mjs
- * Env: TURN_URLS (default turn:127.0.0.1:3478), TURN_SECRET (from ops/.env)
+ * Usage: node --env-file=ops/.env ops/turn-check.mjs
+ * Env: TURN_URLS (defaults to TURN_EXTERNAL_IP on UDP 3478), TURN_SECRET (from ops/.env)
  */
 import { createHmac, randomBytes, createHash } from 'node:crypto';
 import { createSocket } from 'node:dgram';
 
-const url = process.env.TURN_URLS ?? 'turn:127.0.0.1:3478';
+const url = process.env.TURN_URLS || `turn:${process.env.TURN_EXTERNAL_IP || '127.0.0.1'}:${process.env.TURN_PORT || 3478}`;
 const secret = process.env.TURN_SECRET ?? '';
 const [, host, portText] = /^turn:([^:]+):(\d+)/.exec(url) ?? [];
 if (!host) throw new Error(`TURN_URLS must look like turn:host:port, got ${url}`);
@@ -153,7 +153,7 @@ async function exchange(socket, request, expectTypes, { allowError = false } = {
 const socket = createSocket('udp4');
 const { username, credential } = credentials();
 try {
-  await new Promise(resolve => socket.bind(0, '127.0.0.1', resolve));
+  await new Promise(resolve => socket.bind(0, '0.0.0.0', resolve));
 
   // 1. Unauthenticated BIND proves the relay answers and speaks TURN.
   const bind = await exchange(socket, message(BIND, randomBytes(12)), [SUCCESS]);

@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.view.*;
 import com.example.androidmessageapp.databinding.MessyInboxBinding;
 import androidx.appcompat.widget.PopupMenu;
+import com.example.androidmessageapp.feature.device.ui.BubbleLauncher;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.androidmessageapp.R;
@@ -44,7 +45,7 @@ public final class ConversationsScreen implements SocialScreen {
             binding.toolbar.setNavigationOnClickListener(v -> activity.finish());
         }
         if (graph.demo() && !picker) binding.toolbar.setSubtitle(R.string.social_demo);
-        ConversationAdapter adapter = new ConversationAdapter(graph.attachments(), new ConversationAdapter.Actions() {
+        ConversationAdapter adapter = new ConversationAdapter(graph, new ConversationAdapter.Actions() {
             public void open(Conversation c) {
                 if (activity.isFinishing() || graph.isClosed()) return;
                 if (picker) {
@@ -52,9 +53,10 @@ public final class ConversationsScreen implements SocialScreen {
                     activity.finish();
                 } else vm.open(c);
             }
-            public void options(View anchor, Conversation c) {
-                if (picker) return;
+            public PopupMenu options(View anchor, Conversation c) {
+                if (picker) return null;
                 PopupMenu menu = new PopupMenu(activity, anchor);
+                BubbleLauncher.addTo(menu, activity, c.id, c.title);
                 menu.getMenu().add(0, 1, 0, c.preferences.pinned ? R.string.social_unpin : R.string.social_pin);
                 menu.getMenu().add(0, 2, 1, c.preferences.hidden ? R.string.social_unhide : R.string.social_hide);
                 menu.getMenu().add(0, 3, 2, c.preferences.muted ? R.string.social_unmute : R.string.social_mute);
@@ -71,9 +73,9 @@ public final class ConversationsScreen implements SocialScreen {
                         case 6: case 7: graph.navigator().open(new Route(Route.Name.StartCall, c.id, item.getItemId() == 6 ? "AUDIO" : "VIDEO")); break;
                         case 8: graph.navigator().open(Route.of(Route.Name.CallHistory, c.id)); break;
                     } return true;
-                }); menu.show();
+                }); return menu;
             }
-        }, picker);
+        }, picker ? InboxList.Mode.PICKER : InboxList.Mode.SCREEN);
         binding.toolbar.getMenu().add(0, InboxList.MORE, 0, R.string.social_more).setVisible(false);
         if (!picker) {
             binding.toolbar.getMenu().add(0, InboxList.NEW_DIRECT, 1, R.string.social_new_direct)

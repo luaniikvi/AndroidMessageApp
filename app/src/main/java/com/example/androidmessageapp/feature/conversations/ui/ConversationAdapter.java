@@ -10,7 +10,8 @@ import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.databinding.SocialConversationRowBinding;
 import com.example.androidmessageapp.data.social.model.Conversation;
 import com.example.androidmessageapp.core.ui.*;
-import com.example.androidmessageapp.core.contracts.AttachmentGateway;
+import androidx.appcompat.widget.PopupMenu;
+import com.example.androidmessageapp.feature.conversations.ConversationsHost;
 import java.util.*;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,19 +23,20 @@ public final class ConversationAdapter extends ListAdapter<ConversationAdapter.R
         public final Conversation conversation; public final String activity;
         public Row(Conversation conversation, String activity) { this.conversation = conversation; this.activity = activity; }
     }
-    public interface Actions { void open(Conversation c); void options(View anchor, Conversation c); }
-    private final AttachmentGateway attachments;
+    public interface Actions { void open(Conversation c); PopupMenu options(View anchor, Conversation c); }
+    private final ConversationsHost graph;
     private final Actions actions;
-    private final boolean picker;
+    private final InboxList.Mode mode;
     private final Set<Holder> holders = new HashSet<>();
-    public ConversationAdapter(AttachmentGateway attachments, Actions actions, boolean picker) {
+    public ConversationAdapter(ConversationsHost graph, Actions actions, InboxList.Mode mode) {
         super(new DiffUtil.ItemCallback<Row>() {
             public boolean areItemsTheSame(@NonNull Row a, @NonNull Row b) { return a.conversation.id.equals(b.conversation.id); }
             public boolean areContentsTheSame(@NonNull Row a, @NonNull Row b) { return a.conversation.contentKey.equals(b.conversation.contentKey) && Objects.equals(a.activity, b.activity); }
-        }); this.attachments = attachments; this.actions = actions; this.picker = picker;
+        }); this.graph = graph; this.actions = actions; this.mode = mode;
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
     }
     private String selected;
+    private ConversationPreview preview;
     public void select(String id) {
         if (Objects.equals(selected, id)) return;
         String previous = selected;
@@ -66,12 +68,24 @@ public final class ConversationAdapter extends ListAdapter<ConversationAdapter.R
         Ui.visible(b.pinned, c.preferences.pinned);
         Ui.visible(b.muted, c.preferences.muted);
         b.getRoot().setOnClickListener(v -> actions.open(c));
-        if (!picker) {
-            b.getRoot().setOnLongClickListener(v -> { actions.options(b.options, c); return true; });
-            b.options.setContentDescription(context.getString(R.string.inbox_options, c.title));
-            b.options.setOnClickListener(v -> actions.options(v, c));
+        if (mode != InboxList.Mode.PICKER) {
+            b.getRoot().setOnLongClickListener(v -> {
+                if (graph.isClosed()) return true;
+                if (preview != null) preview.dismiss();
+                preview = new ConversationPreview(context, graph, c, actions.options(b.options, c));
+                preview.setOnDismissListener(dialog -> {
+                    if (preview == dialog) preview = null;
+                });
+                preview.show();
+                return true;
+            });
         }
-        Ui.visible(b.options, !picker);
+        boolean showOptions = mode == InboxList.Mode.TAB || mode == InboxList.Mode.SCREEN;
+        if (showOptions) {
+            b.options.setContentDescription(context.getString(R.string.inbox_options, c.title));
+            b.options.setOnClickListener(v -> actions.options(v, c).show());
+        }
+        Ui.visible(b.options, showOptions);
         boolean online = "ONLINE".equals(row.activity);
         Ui.visible(b.presence, online);
         b.getRoot().setStateDescription(online ? context.getString(R.string.social_online)
@@ -84,7 +98,7 @@ public final class ConversationAdapter extends ListAdapter<ConversationAdapter.R
         Ui.visible(b.inboxInitials, initials);
         Ui.visible(b.avatar, !initials);
         if (!initials) {
-            h.avatar.bind(attachments, b.avatar, c.avatarAttachmentId, group);
+            h.avatar.bind(graph.attachments(), b.avatar, c.avatarAttachmentId, group);
             return;
         }
         h.avatar.close();
@@ -108,7 +122,13 @@ public final class ConversationAdapter extends ListAdapter<ConversationAdapter.R
         return date.format(DateTimeFormatter.ofPattern(now.getYear() == date.getYear() ? "dd/MM" : "dd/MM/yy"));
     }
     @Override public void onViewRecycled(@NonNull Holder h) { h.avatar.close(); holders.remove(h); }
-    @Override public void onDetachedFromRecyclerView(@NonNull RecyclerView view) { for (Holder h : holders) h.avatar.close(); holders.clear(); super.onDetachedFromRecyclerView(view); }
+    @Override public void onDetachedFromRecyclerView(@NonNull RecyclerView view) {
+        if (preview != null) preview.dismiss();
+        preview = null;
+        for (Holder h : holders) h.avatar.close();
+        holders.clear();
+        super.onDetachedFromRecyclerView(view);
+    }
     static final class Holder extends RecyclerView.ViewHolder {
         final SocialConversationRowBinding binding; final Avatar avatar = new Avatar();
         final Typeface titleFace, previewFace;

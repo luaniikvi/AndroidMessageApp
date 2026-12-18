@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { withEmptyDatabase } from './database-host.js';
-import { applySchema } from '../../src/foundation/schema.js';
+import { applySchema, verifySchema } from '../../src/foundation/schema.js';
 import { seedDemo, ids } from '../../../scripts/db/demo.js';
 
 test('concurrent schema initialization, seed, constraints and unique pairs/votes/locks', async () => {
@@ -44,10 +43,10 @@ test('reapplying schema preserves data and rejects a changed checksum', async ()
 
 test('username upgrade preserves existing accounts and assigns unique handles', async () => {
   await withEmptyDatabase(async db => {
-    const sql = await readFile(new URL('../../schema.sql', import.meta.url), 'utf8');
-    await db.query(sql.split('-- Public usernames')[0]!);
-    await db.query(`CREATE TABLE public.schema_migrations(id text PRIMARY KEY, checksum text NOT NULL);
-      INSERT INTO public.schema_migrations VALUES ('schema.sql', '4c95ed15ee1260774c6614d4220d86de7fa291b4110a2f59244e702f8f27e7fd')`);
+    await applySchema(db);
+    await db.query('ALTER TABLE domain.users DROP COLUMN username');
+    await db.query('ALTER TABLE domain.user_privacy DROP COLUMN allow_stranger_messages, DROP COLUMN allow_stranger_calls');
+    await db.query("UPDATE public.schema_migrations SET checksum='4c95ed15ee1260774c6614d4220d86de7fa291b4110a2f59244e702f8f27e7fd'");
     await seedDemo(db, 'test-only-password');
     await applySchema(db);
     await applySchema(db);
@@ -66,17 +65,26 @@ test('a failed schema initialization rolls back DDL and checksum', async () => {
 
 test('stranger privacy upgrade preserves existing choices and defaults both new controls on', async () => {
   await withEmptyDatabase(async db => {
-    const sql = (await readFile(new URL('../../schema.sql', import.meta.url), 'utf8')).replaceAll('\r\n', '\n');
-    const previous = sql.slice(0, sql.indexOf('\n-- Stranger privacy\n'));
-    await db.query(previous);
-    await db.query('CREATE TABLE public.schema_migrations(id text PRIMARY KEY, checksum text NOT NULL)');
-    await db.query("INSERT INTO public.schema_migrations VALUES ('schema.sql', $1)",
-      [createHash('sha256').update(previous).digest('hex')]);
+    await applySchema(db);
+    await db.query('ALTER TABLE domain.user_privacy DROP COLUMN allow_stranger_messages, DROP COLUMN allow_stranger_calls');
+    await db.query("UPDATE public.schema_migrations SET checksum='0fd2e7b0f0522040dc1da0eb505a6d31aefe15a3e1d8e470f3c19af21d4d46b8'");
     await seedDemo(db, 'test-only-password');
     await db.query("UPDATE domain.user_privacy SET activity_visible=false WHERE user_id=$1", [ids.alice]);
     await applySchema(db);
     await applySchema(db);
     assert.deepEqual((await db.query('SELECT activity_visible, allow_stranger_messages, allow_stranger_calls FROM domain.user_privacy WHERE user_id=$1', [ids.alice])).rows[0],
       { activity_visible: false, allow_stranger_messages: true, allow_stranger_calls: true });
+  });
+});
+
+test('consolidating an up-to-date database only advances its checksum', async () => {
+  await withEmptyDatabase(async db => {
+    await applySchema(db);
+    await seedDemo(db, 'test-only-password');
+    await db.query("UPDATE public.schema_migrations SET checksum='043357eba97803d3f9f6cf704402dd086fab2d88f4df312498d08c2a0c76a5c8'");
+    await db.query('UPDATE domain.user_privacy SET allow_stranger_calls=false WHERE user_id=$1', [ids.alice]);
+    await applySchema(db);
+    await verifySchema(db);
+    assert.equal((await db.query('SELECT allow_stranger_calls FROM domain.user_privacy WHERE user_id=$1', [ids.alice])).rows[0]?.allow_stranger_calls, false);
   });
 });

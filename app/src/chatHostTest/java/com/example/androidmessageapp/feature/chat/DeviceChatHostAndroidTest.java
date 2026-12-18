@@ -1,6 +1,10 @@
 package com.example.androidmessageapp.feature.chat;
 
 import android.widget.EditText;
+import android.os.SystemClock;
+import androidx.recyclerview.widget.RecyclerView;
+import com.example.androidmessageapp.feature.device.data.DeviceSettings;
+import com.example.androidmessageapp.feature.device.platform.DeviceCoordinator;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LifecycleRegistry;
@@ -26,6 +30,80 @@ public class DeviceChatHostAndroidTest {
         final ViewModelStore models = new ViewModelStore();
         @Override public Lifecycle getLifecycle() { return lifecycle; }
         @Override public ViewModelStore getViewModelStore() { return models; }
+    }
+
+    @Test public void expandedBubbleKeepsChatAndInboxInsidePanel() throws Exception {
+        org.junit.Assume.assumeTrue("true".equals(InstrumentationRegistry.getArguments().getString("verifySystemBubble")));
+        android.app.Instrumentation inst = InstrumentationRegistry.getInstrumentation();
+        ChatHostTestApplication app = (ChatHostTestApplication) inst.getTargetContext().getApplicationContext();
+        String id = "00000000-0000-4000-8000-000000000101";
+        inst.runOnMainSync(() -> {
+            try { app.prepare(id); } catch (Exception failure) { throw new AssertionError(failure); }
+        });
+        DeviceSettings prefs = new DeviceSettings(app);
+        boolean previous = prefs.bubbles();
+        prefs.set("bubbles", true);
+        android.app.Instrumentation.ActivityMonitor monitor = inst.addMonitor(DeviceChatActivity.class.getName(), null, false);
+        try (ActivityScenario<SocialDemoActivity> hub = ActivityScenario.launch(SocialDemoActivity.class);
+                DeviceCoordinator device = new DeviceCoordinator(app, app)) {
+            long until = SystemClock.uptimeMillis() + 12000;
+            while (ConversationsRuntime.current() == null && SystemClock.uptimeMillis() < until) SystemClock.sleep(50);
+            assertNotNull(ConversationsRuntime.current());
+            inst.runOnMainSync(() -> assertEquals(DeviceCoordinator.BubbleResult.POSTED, device.openBubble(id, "An")));
+            DeviceChatActivity chat = (DeviceChatActivity) inst.waitForMonitorWithTimeout(monitor, 12000);
+            assertNotNull("System bubble must host chat directly", chat);
+            inst.waitForIdleSync();
+            until = SystemClock.uptimeMillis() + 6000;
+            java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean();
+            while (!ready.get() && SystemClock.uptimeMillis() < until) {
+                inst.runOnMainSync(() -> ready.set(chat.hasWindowFocus()
+                        && chat.findViewById(R.id.chat_composer).isLaidOut()));
+                if (!ready.get()) SystemClock.sleep(100);
+            }
+            assertTrue("The expanded bubble must accept input", ready.get());
+            assertTrue(device.isBubble(id));
+            inst.runOnMainSync(() -> {
+                if (android.os.Build.VERSION.SDK_INT >= 31) assertTrue(chat.isLaunchedFromBubble());
+                android.graphics.Rect display = chat.getWindowManager().getMaximumWindowMetrics().getBounds();
+                android.graphics.Rect panel = chat.getWindowManager().getCurrentWindowMetrics().getBounds();
+                assertTrue("Keep space for the floating icons", panel.height() < display.height());
+                assertTrue("Use the lower part of the display: " + panel, panel.bottom > display.height() * .8);
+                assertTrue(chat.findViewById(R.id.chat_composer).isShown());
+                assertEquals(ChatSurfaceFactory.Host.BUBBLE, app.created.get(0));
+                chat.findViewById(R.id.chat_back).performClick();
+                assertTrue(app.visible.isEmpty());
+                assertTrue(chat.findViewById(R.id.threads).isShown());
+            });
+            java.util.concurrent.atomic.AtomicBoolean selected = new java.util.concurrent.atomic.AtomicBoolean();
+            until = SystemClock.uptimeMillis() + 10000;
+            while (!selected.get() && SystemClock.uptimeMillis() < until) {
+                SystemClock.sleep(100);
+                inst.runOnMainSync(() -> {
+                    RecyclerView list = chat.findViewById(R.id.list);
+                    if (list.getChildCount() < 2) return;
+                    for (int i = 0; i < list.getChildCount(); i++) {
+                        android.view.View row = list.getChildAt(i);
+                        if (row.isSelected()) continue;
+                        row.performClick();
+                        selected.set(true);
+                        break;
+                    }
+                });
+            }
+            assertTrue("A different conversation should be selectable", selected.get());
+            inst.runOnMainSync(() -> {
+                assertEquals(1, app.visible.size());
+                assertFalse(app.visible.containsValue(id));
+                assertTrue(chat.findViewById(R.id.chat_message_input).isShown());
+                chat.getOnBackPressedDispatcher().onBackPressed();
+                assertTrue(chat.findViewById(R.id.threads).isShown());
+                chat.getOnBackPressedDispatcher().onBackPressed();
+            });
+        } finally {
+            inst.removeMonitor(monitor);
+            prefs.set("bubbles", previous);
+            inst.runOnMainSync(() -> { SocialFeature.uninstall(); app.sessionStore().clear(); });
+        }
     }
 
     @Test public void resumedSwitchIsolatesDraftsAndReusesCurrentSurface() {

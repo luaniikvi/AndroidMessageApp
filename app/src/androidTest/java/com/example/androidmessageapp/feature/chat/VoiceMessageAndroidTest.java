@@ -129,8 +129,12 @@ public class VoiceMessageAndroidTest {
 
     @Test public void recordPreviewResumeRetryPlayAndCancel() {
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-        instrumentation.getUiAutomation().grantRuntimePermission(
-                instrumentation.getTargetContext().getPackageName(), Manifest.permission.RECORD_AUDIO);
+        android.content.Context context = instrumentation.getTargetContext();
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            instrumentation.getUiAutomation().grantRuntimePermission(
+                    context.getPackageName(), Manifest.permission.RECORD_AUDIO);
+        }
         ChatDemo.Harness demo = ChatDemo.create(id(), id());
         Transport transport = new Transport();
         try (ActivityScenario<HostActivity> scenario = ActivityScenario.launch(HostActivity.class)) {

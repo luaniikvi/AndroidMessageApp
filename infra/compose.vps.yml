@@ -1,0 +1,38 @@
+# Compose v2.24.4+ overlay for a VPS with a host-level HTTPS reverse proxy.
+name: luan-backend
+services:
+  postgres:
+    container_name: luan-backend-postgres
+    ports: !reset []
+  db-init:
+    image: luan-backend-api:latest
+  server:
+    image: luan-backend-api:latest
+    container_name: luan-backend-api
+    environment:
+      TURN_URLS: ${TURN_URLS:-turn:${TURN_EXTERNAL_IP}:${TURN_PORT:-62199}?transport=udp}
+  turn:
+    container_name: luan-backend-turn
+    image: coturn/coturn:4.19.2-r0
+    # Two callers using this same relay are mapped by coturn to its own
+    # container IP. Allow only that address within the denied private networks.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        relay_ip=$$(hostname -i | awk '{print $$1}')
+        test -n "$$relay_ip"
+        # Support clients that still allocate channels in the RFC 5766 range.
+        exec turnserver --allowed-peer-ip="$$relay_ip" --rfc5766-channel-numbers "$$@"
+      - turnserver
+    healthcheck:
+      test: ["CMD-SHELL", "turnutils_stunclient -p 3478 127.0.0.1 2>&1 | grep -q 'UDP reflexive addr'"]
+    # The provider permits only UDP for this allocation. Replace, don't append
+    # to, the development TCP/UDP bindings. Relay ports must map one-to-one.
+    ports: !override
+      - "${TURN_PORT:-62199}:3478/udp"
+      - "${TURN_MIN_PORT:-45000}-${TURN_MAX_PORT:-45040}:${TURN_MIN_PORT:-45000}-${TURN_MAX_PORT:-45040}/udp"
+    volumes:
+      - turn-data:/var/lib/coturn
+volumes:
+  turn-data:

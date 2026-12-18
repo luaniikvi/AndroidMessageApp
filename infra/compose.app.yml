@@ -1,13 +1,4 @@
-# Backend stack: `postgres`, `turn` and `server` as three services of one
-# compose project named `android-app-server`.
-#
-# Docker Desktop groups containers by compose project and shows the project name
-# as the collapsible parent row, with each service underneath. Keeping all three
-# services in this single file is what produces that grouping. `name:` below sets
-# the parent label, so it must stay `android-app-server`.
-#
-# Run:
-#   docker compose -f infra/compose.app.yml --env-file ops/.env --env-file infra/app.local.env up -d --build
+# docker compose -f infra/compose.app.yml --env-file ops/.env up -d --build
 name: android-app-server
 
 services:
@@ -49,33 +40,35 @@ services:
     command:
       - --no-cli
       - --fingerprint
-      - --lt-cred-mech
       - --use-auth-secret
       - --static-auth-secret=${TURN_SECRET:?Set TURN_SECRET}
       - --realm=${TURN_REALM:-luaniikvi.online}
       - --server-name=${TURN_REALM:-luaniikvi.online}
       - --listening-port=3478
-      - --tls-listening-port=5349
-      - --min-port=49160
-      - --max-port=49200
+      - --no-tls
+      - --external-ip=${TURN_EXTERNAL_IP:?Set TURN_EXTERNAL_IP to the IPv4 address reachable by phones}
+      - --pidfile=/tmp/turnserver.pid
+      - --min-port=${TURN_MIN_PORT:-45000}
+      - --max-port=${TURN_MAX_PORT:-45040}
       - --no-multicast-peers
+      - --no-tcp-relay
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
       - --stale-nonce=600
       - --log-file=stdout
     ports:
-      - "3478:3478/tcp"
-      - "3478:3478/udp"
-      - "5349:5349/tcp"
-      - "5349:5349/udp"
-      - "49160-49200:49160-49200/udp"
+      - "${TURN_PORT:-3478}:3478/tcp"
+      - "${TURN_PORT:-3478}:3478/udp"
+      - "${TURN_MIN_PORT:-45000}-${TURN_MAX_PORT:-45040}:${TURN_MIN_PORT:-45000}-${TURN_MAX_PORT:-45040}/udp"
     healthcheck:
-      # coturn runs with `use-auth-secret`, so a probe needs a `<timestamp>:<hmac>`
-      # credential; the old `-u probe -w probe` check hung until the timeout and
-      # reported `unhealthy` on a relay that was relaying fine. The image has no
-      # `nc`, but it does ship bash, so `/dev/tcp` confirms the listener.
-      #
-      # Only 3478 is probed: 5349 is the TLS listener and coturn refuses to open it
-      # without a certificate, which this deployment does not provide. Probing 5349
-      # would report `unhealthy` on a relay that is serving every call it can.
+      # Listener health only. A real allocation is checked by ops/turn-check.mjs.
       test: ["CMD-SHELL", "timeout 2 bash -c 'exec 3<>/dev/tcp/127.0.0.1/3478'"]
       interval: 30s
       timeout: 5s
@@ -88,20 +81,43 @@ services:
         max-size: "10m"
         max-file: "5"
 
+  # Owner privileges are confined to this one-shot job. The API only gets the DML role.
+  db-init:
+    image: android-app-server-server:latest
+    pull_policy: never
+    command: ["node", "dist/scripts/db/migrate.js"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-messaging_dev}
+      PGUSER: ${POSTGRES_USER:-messaging_owner}
+      PGPASSWORD: ${N1_DB_PASSWORD:?Set N1_DB_PASSWORD}
+      PROVISION_APP_ROLE: "1"
+      APP_RUN_USER: ${APP_RUN_USER:-messaging_app}
+      APP_RUN_PASSWORD: ${APP_RUN_PASSWORD:?Set APP_RUN_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   server:
+    image: android-app-server-server:latest
     build:
       context: ..
       dockerfile: server/Dockerfile
     container_name: android-app-server-api
     environment:
-      DATABASE_URL: postgresql://${APP_RUN_USER:-messaging_app}:${APP_RUN_PASSWORD:?Set APP_RUN_PASSWORD}@postgres:5432/${POSTGRES_DB:-messaging_dev}
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-messaging_dev}
+      PGUSER: ${APP_RUN_USER:-messaging_app}
+      PGPASSWORD: ${APP_RUN_PASSWORD:?Set APP_RUN_PASSWORD}
       ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET}
       HOST: 0.0.0.0
       PORT: 3101
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-127.0.0.1/32,::1/128}
       # Adapters are mounted from the repo instead of baked in, so the FCM private
       # key never becomes an image layer and the mail adapter stays editable.
-      RESET_DELIVERY_MODULE: file:///work/adapters/reset-delivery.mjs
-      FCM_TOKEN_PROVIDER_MODULE: file:///work/adapters/fcm-token-provider.mjs
+      RESET_DELIVERY_MODULE: ${MAILJET_API_KEY:+file:///work/adapters/reset-delivery.mjs}
+      FCM_TOKEN_PROVIDER_MODULE: ${FCM_PROJECT_ID:+file:///work/adapters/fcm-token-provider.mjs}
       FCM_SERVICE_ACCOUNT_FILE: /work/adapters/fcm-service-account.json
       MAILJET_SMTP_HOST: ${MAILJET_SMTP_HOST:-}
       MAILJET_SMTP_PORT: ${MAILJET_SMTP_PORT:-}
@@ -111,9 +127,9 @@ services:
       RESET_URL_BASE: ${RESET_URL_BASE:-}
       PUSH_PROVIDER: ${PUSH_PROVIDER:-disabled}
       FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
-      TURN_URLS: ${TURN_URLS:-}
+      TURN_URLS: ${TURN_URLS:-turn:${TURN_EXTERNAL_IP}:${TURN_PORT:-3478}?transport=udp,turn:${TURN_EXTERNAL_IP}:${TURN_PORT:-3478}?transport=tcp}
       TURN_SECRET: ${TURN_SECRET:-}
-      TURN_TTL_SECONDS: ${TURN_TTL_SECONDS:-}
+      TURN_TTL_SECONDS: ${TURN_TTL_SECONDS:-600}
     volumes:
       - ../ops/reset-delivery.mjs:/work/adapters/reset-delivery.mjs:ro
       - ../ops/fcm-token-provider.mjs:/work/adapters/fcm-token-provider.mjs:ro
@@ -121,8 +137,14 @@ services:
     ports:
       - "127.0.0.1:3101:3101"
     depends_on:
-      postgres:
-        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3101/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
     restart: unless-stopped
     stop_grace_period: 20s
     logging:

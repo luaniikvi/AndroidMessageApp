@@ -14,67 +14,123 @@ APK debug: `app/build/outputs/apk/debug/app-debug.apk`.
 Endpoint lấy từ `appApiBaseUrl` trong `gradle.properties`; bản debug mặc định tắt
 FCM, bật riêng bằng các Gradle property `appPushProvider` và `appFcm*`.
 
-## Chạy server
+## Chạy backend bằng Docker Compose
 
-**Yêu cầu:** Docker Desktop.
+Dùng Docker Compose v2 trở lên. Từ thư mục gốc, sao chép `ops/.env.example` thành
+`ops/.env` một lần. Giữ riêng file này trên máy triển khai.
 
-**1. Tạo file cấu hình** (chỉ lần đầu):
+- Thay `N1_DB_PASSWORD`, `APP_RUN_PASSWORD`, `ACCESS_TOKEN_SECRET` và `TURN_SECRET` bằng
+  bốn giá trị ngẫu nhiên khác nhau. Trên Linux có thể chạy `openssl rand -hex 32` cho mỗi giá trị.
+- Đặt `TURN_EXTERNAL_IP` bằng IPv4 public của VPS. Khi thử cùng Wi-Fi, dùng IPv4 LAN của máy chạy Docker.
+  Xóa dòng `TURN_URLS=turn:127.0.0.1:3478?transport=udp` nếu dùng file cấu hình cũ.
+- Có thể để `PUSH_PROVIDER=disabled` và các biến FCM trống khi chưa dùng thông báo đẩy.
+  Nếu bật FCM, xem [hướng dẫn push](server/PUSH.md).
+
+Cài mới và cập nhật dùng chung một lệnh.
+
+```sh
+docker compose -f infra/compose.app.yml --env-file ops/.env up -d --build
+```
+
+Compose chờ PostgreSQL sẵn sàng, chạy `db-init` bằng quyền chủ sở hữu rồi mới mở API.
+`db-init` tạo bảng từ [server/schema.sql](server/schema.sql), tạo role ứng dụng khi chưa có
+và cấp quyền đọc ghi. Khi chạy lại, job kiểm tra checksum, nâng cấp các phiên bản cũ
+đã biết trong một giao dịch và dừng nếu không nhận diện được cấu trúc. Job kết thúc
+với mã 0 là bình thường. API chỉ nhận tài khoản ứng dụng. Với volume có sẵn, giữ
+đúng tên role và mật khẩu đã dùng để tạo volume. Sao lưu trước mỗi lần nâng cấp.
+
+```sh
+docker compose -f infra/compose.app.yml --env-file ops/.env ps -a
+curl -fsS http://127.0.0.1:3101/ready
+```
+
+### Cập nhật VPS đang dùng
+
+Trong PowerShell ở thư mục gốc, chạy một trong hai lệnh dưới đây. Script dùng
+SSH và SCP, xác minh máy chủ trong `known_hosts` và kiểm tra SHA-256 của gói tải lên.
 
 ```powershell
-Copy-Item ops\.env.example ops\.env
+.\ops\publish-vps.ps1 -CheckOnly
+.\ops\publish-vps.ps1
 ```
 
-Mở `ops\.env` và điền các giá trị — mỗi biến đều có comment ngay phía trên. Bắt buộc phải có:
+Đích mặc định là `ubuntu@134.185.81.61`, thư mục `/opt/luan-backend`. Dùng
+`-IdentityFile` nếu lưu khóa SSH ngoài thư mục dự án. Script chỉ chuyển mã backend.
+Database, `ops/.env`, tài khoản dịch vụ Firebase và cấu hình Caddy được giữ nguyên.
+Khi thay đổi tuyến Caddy, kiểm tra và nạp lại riêng trên máy chủ.
+Với đích mặc định, cả hai lệnh đều kiểm tra thêm HTTPS từ máy tính. Nếu thấy
+cảnh báo về DNS hoặc TLS, API nội bộ đã sẵn sàng nhưng chưa xác nhận được
+ứng dụng đang đi vào VPS. Khi chuyển từ Tunnel, giữ máy cũ đến khi kiểm tra
+xong tuyến mới và đối chiếu các thay đổi dữ liệu phát sinh trong lúc chuyển.
 
-| Biến | Ý nghĩa |
-| --- | --- |
-| `N1_DB_PASSWORD` | Mật khẩu PostgreSQL |
-| `APP_RUN_PASSWORD` | Mật khẩu role server dùng để kết nối DB |
-| `ACCESS_TOKEN_SECRET` | Chuỗi ngẫu nhiên ≥ 32 byte |
-| `TURN_SECRET` | Secret chia sẻ với coturn |
+Trên VPS, `sh ops/deploy-vps.sh` dùng Compose riêng `luan-backend` với
+`infra/compose.app.yml` và `infra/compose.vps.yml`. API nghe tại `127.0.0.1:3101`,
+PostgreSQL chỉ nằm trong mạng Docker. Dùng lệnh sau để xem trạng thái từ thư mục triển khai.
 
-**2. Chạy:**
-
-```powershell
-docker compose -f infra\compose.app.yml --env-file ops\.env up -d --build
+```sh
+sudo docker compose -p luan-backend -f infra/compose.app.yml -f infra/compose.vps.yml --env-file ops/.env ps -a
 ```
 
-**3. Kiểm tra:**
+### Dựng VPS mới
 
-```powershell
-docker compose -f infra\compose.app.yml --env-file ops\.env ps
-Invoke-RestMethod http://127.0.0.1:3101/health
+Chạy `node ops/package-vps.mjs` rồi chép `build/messy-vps.tar.gz` vào thư mục
+riêng trên VPS Linux có Docker Compose v2.24.4 trở lên. Thay IP ví dụ bằng IP public.
+
+```sh
+tar -xzf messy-vps.tar.gz
+sh ops/deploy-vps.sh 203.0.113.10
+curl -fsS http://127.0.0.1:3101/ready
 ```
 
-Kết quả mong đợi — 3 service trong project `android-app-server`:
+Nếu chưa có `ops/.env`, script tạo thông tin đăng nhập ngẫu nhiên, mặc định tắt FCM
+và email. Cấu hình dịch vụ theo `ops/.env.example`. Đặt tài khoản dịch vụ FCM trong
+`ops/fcm-service-account.json` trước khi bật FCM. Khi chuyển hệ thống có dữ liệu,
+phục hồi bản sao PostgreSQL riêng và giữ khóa ký của API để các phiên tiếp tục hoạt động.
 
-```
-NAME                          STATUS
-android-app-server-postgres   Up (healthy)
-android-app-server-turn       Up (healthy)
-android-app-server-api        Up
-```
+### HTTPS và cuộc gọi
 
-Server lắng nghe tại `http://127.0.0.1:3101`, API dưới tiền tố `/api/v1`.
+Caddy trên máy chủ phục vụ nhiều tên miền. Thêm khối trong `infra/Caddyfile.luan`
+đúng một lần vào Caddyfile đang dùng, kiểm tra cấu hình rồi nạp lại. Mở TCP 80/443,
+trỏ bản ghi A của `luaniikvi.online` đến IP public. Khi Caddy có chứng chỉ hợp lệ,
+có thể bật Cloudflare Proxied và Full (strict). Kiểm tra `https://luaniikvi.online/ready`
+trả HTTP 200 cùng header `X-Backend: luan-backend`.
 
-### Nâng cấp database sau khi đổi `server/schema.sql`
+Trên VPS hiện tại, hai Compose dùng hai TURN riêng với hai khóa riêng.
+Dải UDP 62000–62199 đã được mở trên Oracle. Giữ các cổng theo bảng dưới
+để hai dịch vụ không cấp trùng cổng relay.
 
-Container API dùng role `messaging_app` (không phải chủ bảng) nên **không tự migrate**. Khi
-`server/schema.sql` thay đổi, API sẽ từ chối khởi động (và ghi log `Database schema is out of
-date`) cho tới khi chạy migrate bằng role chủ sở hữu `messaging_owner`:
+| Dịch vụ | Cổng kết nối UDP | Dải cổng relay UDP |
+| --- | --- | --- |
+| `luan-backend` | 62199 | 62158–62198 |
+| `chatapp` | 3478 | 62000–62157 |
 
-```powershell
-cd server
-$env:DATABASE_URL = "postgresql://messaging_owner:<N1_DB_PASSWORD>@127.0.0.1:54311/messaging_dev"
-node dist/scripts/db/migrate.js   # hoặc: npx tsx ..\scripts\db\migrate.ts
-Remove-Item Env:DATABASE_URL
-```
+Trong `/opt/luan-backend/ops/.env`, đặt `TURN_PORT=62199`, `TURN_MIN_PORT=62158`,
+`TURN_MAX_PORT=62198` và `TURN_EXTERNAL_IP` bằng IP public của VPS. Để trống
+`TURN_URLS` để API tự tạo URL UDP. Mỗi cổng relay phải ánh xạ đúng số cổng
+trong container. Khi dựng trên máy khác, chọn các cổng UDP khả dụng ở cả
+firewall và nhà cung cấp. Không cần tạo bản ghi DNS cho TURN khi dùng IP.
+Nếu mạng của người gọi chặn UDP, cấu hình này không có TURN qua TCP để dự phòng.
 
-Thay `<N1_DB_PASSWORD>` bằng giá trị trong `ops\\.env`. Nếu bỏ qua bước này, mọi request sẽ trả
-`500 INTERNAL_ERROR` và app hiển thị "Không thể hoàn tất thao tác" / "Máy chủ đang gặp sự cố".
+Sau khi cập nhật, thử cấp cổng và truyền dữ liệu theo cả hai chiều từ bên ngoài
+VPS, kể cả trường hợp hai máy cùng sử dụng TURN. Coturn ánh xạ địa chỉ public
+của chính nó về IP container khi hai đầu đều dùng relay. Cấu hình VPS cho phép
+riêng IP này và tiếp tục chặn các địa chỉ nội bộ khác.
 
+#### Đổi từ Cloudflare Tunnel sang VPS hiện tại
 
-## Lệnh thường dùng
+1. Vào Cloudflare, chọn `luaniikvi.online` → **DNS → Records**. Chụp lại
+   cấu hình của dòng có **Name** là `luaniikvi.online` (tên miền gốc, ký hiệu `@`).
+2. Chọn **Edit**, đổi **Type** thành `A`, **Name** thành `@`, **IPv4 address**
+   thành `134.185.81.61`. Đặt **Proxy status** ở **DNS only** (mây xám),
+   **TTL** ở **Auto** rồi lưu. Giữ nguyên các bản ghi mail và tên miền con.
+   Nếu có nhiều dòng A/AAAA cho tên miền gốc, kiểm tra từng đích trước khi thay đổi.
+3. Chờ Caddy cấp chứng chỉ. Chạy `.\ops\publish-vps.ps1 -CheckOnly` trong
+   PowerShell. Khi thấy `Public HTTPS confirmed luan-backend.`, kiểm tra
+   đăng nhập, tải tệp và gửi tin nhắn trên điện thoại. Chỉ ngừng tuyến cũ sau khi
+   đã đối chiếu dữ liệu. Nếu cần quay lại, dùng bản ghi đã lưu ở bước 1 và
+   đối chiếu những thay đổi trên VPS trước khi cho phép ghi ở máy cũ.
+
+## Lệnh thường dùng trên máy phát triển
 
 ```powershell
 # Xem log
@@ -113,7 +169,7 @@ sau khi API khởi động. Lệnh giữ nguyên bảng, quyền truy cập và 
 
 **Chỉ dùng khi muốn bỏ toàn bộ cụm PostgreSQL.** Lệnh dưới đây xóa các container
 và volume chứa mọi database, cấu trúc bảng và role PostgreSQL của dự án.
-Bạn sẽ phải khởi tạo lại schema và cấp lại quyền cho `messaging_app`.
+Lần chạy `up` tiếp theo sẽ tự tạo schema trống và cấp quyền cho `messaging_app`.
 
 ```powershell
 docker compose -f infra\compose.app.yml --env-file ops\.env down -v
@@ -121,12 +177,13 @@ docker compose -f infra\compose.app.yml --env-file ops\.env down -v
 
 ## Cấu hình
 
-Một compose project tên `android-app-server` gồm 3 service:
+Project `android-app-server` có ba dịch vụ chạy liên tục và một job khởi tạo.
 
 | Service | Vai trò | Image |
 | --- | --- | --- |
 | `postgres` | Database, port nội bộ 5432 | `postgres:17.7-alpine` |
 | `turn` | TURN relay cho gọi thoại/video, port 3478 | `coturn/coturn:4.6.2` |
+| `db-init` | Khởi tạo hoặc nâng cấp PostgreSQL một lần | dùng chung image với API |
 | `server` | API Node.js, port 3101 | build từ `server/Dockerfile` |
 
 Dữ liệu nằm trong volume `android-app-server_postgres-data`, không mất khi `down` hay rebuild.

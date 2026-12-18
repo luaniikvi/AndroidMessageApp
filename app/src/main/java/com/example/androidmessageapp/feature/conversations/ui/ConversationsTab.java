@@ -5,6 +5,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
+import com.example.androidmessageapp.feature.device.ui.BubbleLauncher;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.core.contracts.Route;
@@ -33,10 +34,10 @@ public final class ConversationsTab implements AutoCloseable {
         if (graph.demo()) binding.toolbar.setSubtitle(R.string.social_demo);
         model = new ViewModelProvider(host, graph.factory(host,
                 Route.of(Route.Name.Conversations, null))).get(ConversationsViewModel.class);
-        ConversationAdapter adapter = new ConversationAdapter(graph.attachments(), new ConversationAdapter.Actions() {
+        ConversationAdapter adapter = new ConversationAdapter(graph, new ConversationAdapter.Actions() {
             public void open(Conversation c) { if (!closed && !graph.isClosed()) model.open(c); }
-            public void options(View anchor, Conversation c) { ConversationsTab.this.options(anchor, c); }
-        }, true);
+            public PopupMenu options(View anchor, Conversation c) { return ConversationsTab.this.options(anchor, c); }
+        }, InboxList.Mode.TAB);
         binding.toolbar.getMenu().add(0, InboxList.NEW_DIRECT, 0, R.string.social_new_direct)
                 .setIcon(R.drawable.messy_ic_plus).setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM);
         binding.toolbar.getMenu().add(0, InboxList.NEW_GROUP, 1, R.string.social_new_group);
@@ -58,8 +59,9 @@ public final class ConversationsTab implements AutoCloseable {
         }
     }
 
-    private void options(View anchor, Conversation c) {
+    private PopupMenu options(View anchor, Conversation c) {
         PopupMenu menu = new PopupMenu(host, anchor);
+        BubbleLauncher.addTo(menu, host, c.id, c.title);
         menu.getMenu().add(0, 1, 0, c.preferences.pinned ? R.string.social_unpin : R.string.social_pin);
         menu.getMenu().add(0, 2, 1, c.preferences.hidden ? R.string.social_unhide : R.string.social_hide);
         menu.getMenu().add(0, 3, 2, c.preferences.muted ? R.string.social_unmute : R.string.social_mute);
@@ -85,7 +87,7 @@ public final class ConversationsTab implements AutoCloseable {
             }
             return true;
         });
-        menu.show();
+        return menu;
     }
 
     @Override public void close() {

@@ -17,4 +17,13 @@
     <string name="device_sound">Âm thanh thông báo</string>
     <string name="device_system">Theo hệ thống</string>
     <string name="device_theme">Giao diện</string>
+    <item type="id" name="open_chat_bubble"/>
+    <string name="device_open_bubble">Mở bong bóng chat</string>
+    <string name="device_self">Bạn</string>
+    <string name="device_bubble_active">Bong bóng trò chuyện</string>
+    <string name="device_bubble_enable">Bật thông báo tin nhắn và bong bóng trò chuyện để mở cuộc trò chuyện này trên các ứng dụng khác?</string>
+    <string name="device_bubble_hint">Trong cài đặt Android, hãy cho phép bong bóng cho cuộc trò chuyện này hoặc cho tất cả cuộc trò chuyện, rồi quay lại ứng dụng.</string>
+    <string name="device_notification_hint">Hãy cho phép thông báo tin nhắn trong cài đặt Android, rồi quay lại ứng dụng để mở bong bóng.</string>
+    <string name="device_bubble_failed">Chưa mở được bong bóng. Hãy kiểm tra cài đặt bong bóng và thông báo của Android.</string>
+    <string name="device_bubble_settings">Cài đặt bong bóng của Android</string>
 </resources>

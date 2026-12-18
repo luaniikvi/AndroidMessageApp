@@ -38,6 +38,7 @@ public class ChatWindowAndroidTest {
     @Test public void scrollingReportsOnlyRowsInTheWindowViewport() {
         ChatDemo.Harness demo = ChatDemo.create(UUID.randomUUID().toString(), UUID.randomUUID().toString());
         List<Long> reads = new ArrayList<>();
+        List<Runnable> acknowledgements = new ArrayList<>();
         RealtimePorts.Http http =
                 new RealtimePorts.Http() {
             @Override public Subscription conversation(
@@ -53,9 +54,15 @@ public class ChatWindowAndroidTest {
             @Override public Subscription receipts(
                     SessionScope scope, String id, long delivered,
                     long read, ChatApi.Callback<RealtimePorts.Receipt> cb) {
-                if (read > 0) reads.add(read);
-                cb.onSuccess(new RealtimePorts.Receipt(
+                // The first layout opens at the newest message. Once that receipt
+                // is acknowledged, the monotonic cursor suppresses all earlier reads.
+                // Simulate network latency so the scroll is observable before the ACK.
+                Runnable complete = () -> cb.onSuccess(new RealtimePorts.Receipt(
                         id, scope.userId, delivered, read));
+                if (read > 0) {
+                    reads.add(read);
+                    acknowledgements.add(complete);
+                } else complete.run();
                 return Subscription.NONE;
             }
         };
@@ -104,6 +111,7 @@ public class ChatWindowAndroidTest {
                 assertFalse(reads.isEmpty());
                 assertEquals(Long.valueOf(last + 1L), reads.get(reads.size() - 1));
                 assertNull(manager.findViewByPosition(79));
+                for (Runnable complete : new ArrayList<>(acknowledgements)) complete.run();
             });
         } finally {
             main(() -> { if (surface[0] != null) surface[0].close(); realtime.close(); demo.close(); });

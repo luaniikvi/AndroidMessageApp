@@ -62,6 +62,28 @@ public final class ConversationRepository implements ConversationLookup {
         return () -> cancelled.set(true);
     }
 
+    /** A history snapshot only. Never open a chat session or advance receipt cursors. */
+    public Subscription preview(String id, Callback<Page<PreviewMessage>> callback) {
+        return api.getFresh("/conversations/" + InputRules.id(id) + "/messages?limit=20",
+                value -> new Page<>(value, item -> new PreviewMessage(id, item)), callback);
+    }
+
+    public static final class PreviewMessage {
+        public final String sender, createdAt, text, type, file;
+        public final boolean recalled;
+
+        private PreviewMessage(String id, JSONObject item) throws JSONException {
+            if (!id.equals(Json.id(item, "conversationId"))) throw new JSONException("conversationId");
+            sender = Json.id(item, "senderId");
+            createdAt = Json.time(item, "createdAt", false);
+            recalled = Json.bool(item, "recalled");
+            type = Json.text(item, "type");
+            text = recalled ? null : Json.nullable(item, "text");
+            JSONArray files = item.getJSONArray("attachments");
+            file = recalled || files.length() == 0 ? null : Json.text(files.getJSONObject(0), "fileName");
+        }
+    }
+
     public Subscription list(String q, boolean includeHidden, String cursor, Callback<Page<Conversation>> callback) {
         if (q.codePointCount(0, q.length()) > 100) throw new IllegalArgumentException("q");
         String path = "/conversations?q=" + SocialApi.query(q) + "&includeHidden=" + includeHidden + "&limit=30" + (cursor == null ? "" : "&cursor=" + SocialApi.query(cursor));

@@ -241,7 +241,15 @@ public class SocialUiJourneyInstrumentedTest {
                     try {
                         await(() -> current() instanceof SocialActivity);
                         if (route.name != Route.Name.StartCall) await(() -> listCount() > 0);
-                        else await(() -> !text(R.id.name).isEmpty());
+                        else {
+                            // StartCall finishes when creation succeeds. Inspect the actual
+                            // call screen after navigation, not the transient launcher.
+                            await(() -> current() instanceof SocialActivity
+                                    && Route.Name.Call.name().equals(current().getIntent().getStringExtra("route"))
+                                    && visible(R.id.end) && !text(R.id.name).isEmpty()
+                                    && SocialFeature.current().calls.call.getValue() != null
+                                    && route.mode.equals(SocialFeature.current().calls.call.getValue().mode));
+                        }
                         main(() -> {
                             Activity a = current();
                             if (route.name == Route.Name.StartCall) {
@@ -251,6 +259,12 @@ public class SocialUiJourneyInstrumentedTest {
                             } else assertEquals(Integer.valueOf(com.google.android.material.color.MaterialColors.getColor(toolbar(a), com.google.android.material.R.attr.colorOnSurface)), toolbar(a).getNavigationIconTint());
                         });
                         capture(theme + String.format(Locale.ROOT, "%02d-", index++) + route.name + (route.mode == null ? "" : "-" + route.mode));
+                        if (route.name == Route.Name.StartCall) {
+                            // Release the demo user's active call before starting the next mode.
+                            main(() -> current().findViewById(R.id.end).performClick());
+                            await(() -> SocialFeature.current().calls.call.getValue() != null
+                                    && SocialFeature.current().calls.call.getValue().ended());
+                        }
                         if (route.name == Route.Name.PollDetails && route.id.endsWith("200")) {
                             main(() -> current().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
                             await(() -> current() != null && current().getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);

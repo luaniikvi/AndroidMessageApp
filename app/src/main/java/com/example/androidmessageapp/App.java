@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
 
 /** Main APK composition. Credentials, HTTP and feature scopes have a single owner. */
 public final class App extends Application implements StartupHost, IdentityHost,
-        AvatarHost, DeviceHost, DeviceSettingsFragment.SettingsHost {
+        AvatarHost, DeviceHost, com.example.androidmessageapp.feature.device.ui.BubbleLauncher.Host, DeviceSettingsFragment.SettingsHost {
     private SessionStore sessions;
     private HttpApi api;
     private ProductionBootstrap startup;
@@ -110,9 +110,12 @@ public final class App extends Application implements StartupHost, IdentityHost,
     @Override public void themeChanged(int mode) { AppCompatDelegate.setDefaultNightMode(mode); }
     @Override public void devicePreferencesChanged() {
         if (push != null) push.refresh();
-        if (!new DeviceSettings(this).enabled() || !new DeviceSettings(this).bubbles()) closeBubbles();
+        DeviceSettings settings = new DeviceSettings(this);
+        if (!settings.enabled()) device.dismissNotifications();
+        else if (!settings.bubbles()) closeBubbles();
     }
-    @Override public void closeBubbles() { if (device != null) device.dismissNotifications(); }
+    @Override public void closeBubbles() { if (device != null) device.closeBubbles(); }
+    @Override public DeviceCoordinator bubbleCoordinator() { return device; }
     @Override public void incomingCall(Map<String, String> payload) {
         ShellBootstrap shell = ShellBootstrap.current();
         if (shell != null) shell.incoming(payload);

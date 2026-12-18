@@ -1,6 +1,7 @@
 package com.example.androidmessageapp.feature.conversations.ui;
 
 import android.view.View;
+import androidx.appcompat.widget.PopupMenu;
 import android.view.ViewGroup;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
@@ -31,14 +32,14 @@ public final class ConversationPane implements AutoCloseable {
                 graph.factory(host, Route.of(Route.Name.Conversations, null)),
                 host.getDefaultViewModelCreationExtras())
                 .get(ConversationsViewModel.class);
-        adapter = new ConversationAdapter(graph.attachments(), new ConversationAdapter.Actions() {
+        adapter = new ConversationAdapter(graph, new ConversationAdapter.Actions() {
             @Override public void open(Conversation item) {
                 if (closed || graph.isClosed() || host.isFinishing() || item.preferences.hidden) return;
                 select.accept(item.id);
                 adapter.select(item.id);
             }
-            @Override public void options(View anchor, Conversation item) { }
-        }, true);
+            @Override public PopupMenu options(View anchor, Conversation item) { return null; }
+        }, InboxList.Mode.PANE);
         adapter.select(current);
         list = new InboxList(host, binding, model, adapter, InboxList.Mode.PANE);
     }

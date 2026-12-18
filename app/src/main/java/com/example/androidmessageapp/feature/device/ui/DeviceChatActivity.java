@@ -21,6 +21,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+import androidx.core.view.WindowCompat;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -42,6 +44,10 @@ extends AppCompatActivity {
 
     private ConversationPane pane;
     private ViewGroup detail;
+    private ViewGroup threads;
+    private final OnBackPressedCallback backToInbox = new OnBackPressedCallback(false) {
+        @Override public void handleOnBackPressed() { showInbox(); }
+    };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -63,9 +69,10 @@ extends AppCompatActivity {
         kind = ((Build.VERSION.SDK_INT >= 31 && isLaunchedFromBubble())
                 || getIntent().getBooleanExtra("bubble", false))
                 ? ChatSurfaceFactory.Host.BUBBLE : ChatSurfaceFactory.Host.MAIN;
-        setContentView(R.layout.device_chat);
+        boolean bubble = kind == ChatSurfaceFactory.Host.BUBBLE;
+        setContentView(bubble ? R.layout.bubble_chat : R.layout.device_chat);
         detail = findViewById(R.id.chat_detail);
-        ViewGroup threads = findViewById(R.id.threads);
+        threads = findViewById(R.id.threads);
         if (threads != null && threads.getVisibility() != View.GONE) {
             ConversationsHost graph = ConversationsRuntime.current();
             if (kind == ChatSurfaceFactory.Host.MAIN && graph != null && !graph.isClosed()
@@ -76,7 +83,9 @@ extends AppCompatActivity {
                 threads.setVisibility(View.GONE);
             }
         }
-        display(conversation);
+        if (bubble) getOnBackPressedDispatcher().addCallback(this, backToInbox);
+        if (bubble && state != null && state.getBoolean("bubble_inbox")) showInbox();
+        else display(conversation);
         View window = findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(window, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
@@ -99,7 +108,11 @@ extends AppCompatActivity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (kind == ChatSurfaceFactory.Host.MAIN && !intent.getBooleanExtra("bubble", false)) openRoom(intent);
+        if (kind == ChatSurfaceFactory.Host.BUBBLE && intent.getBooleanExtra("bubble", false)) {
+            selectBubbleRoom(intent.getStringExtra(ChatRoute.CONVERSATION_ID));
+        } else if (kind == ChatSurfaceFactory.Host.MAIN && !intent.getBooleanExtra("bubble", false)) {
+            openRoom(intent);
+        }
     }
 
     private void openRoom(Intent intent) {
@@ -111,7 +124,33 @@ extends AppCompatActivity {
         if (pane != null) pane.select(id);
     }
 
-    private void display(String id) {
+    private void hideKeyboard() {
+        WindowCompat.getInsetsController(getWindow(), detail).hide(WindowInsetsCompat.Type.ime());
+        if (getCurrentFocus() != null) getCurrentFocus().clearFocus();
+    }
+
+    private void showInbox() {
+        ConversationsHost graph = ConversationsRuntime.current();
+        if (!currentSession() || graph == null || graph.isClosed()) { finish(); return; }
+        hideKeyboard();
+        // Release the room lease so messages arriving behind the list stay unread.
+        closeRoom();
+        backToInbox.setEnabled(false);
+        detail.setVisibility(View.GONE);
+        if (pane == null) pane = new ConversationPane(this, graph, threads, conversation, this::selectBubbleRoom);
+        threads.setVisibility(View.VISIBLE);
+    }
+
+    private void selectBubbleRoom(String id) {
+        if (isFinishing() || !validRoom(id) || !currentSession()) return;
+        if (surface != null && id.equals(conversation)) return;
+        hideKeyboard();
+        setIntent(new Intent(getIntent()).putExtra(ChatRoute.CONVERSATION_ID, id));
+        if (pane != null) pane.select(id);
+        display(id);
+    }
+
+    private void closeRoom() {
         titleRequest.close();
         memberRequest.close();
         memberRequest = Subscription.NONE;
@@ -119,6 +158,15 @@ extends AppCompatActivity {
         if (surface != null) {
             surface.close();
             surface = null;
+        }
+    }
+
+    private void display(String id) {
+        closeRoom();
+        if (kind == ChatSurfaceFactory.Host.BUBBLE) {
+            threads.setVisibility(View.GONE);
+            detail.setVisibility(View.VISIBLE);
+            backToInbox.setEnabled(true);
         }
         conversation = id;
         surface = host.chatSurfaces().create(this, id, kind, this, this);
@@ -160,14 +208,13 @@ extends AppCompatActivity {
         super.onSaveInstanceState(state);
         state.putString(ChatRoute.CONVERSATION_ID, conversation);
         state.putString("chat_session", sessionId);
+        state.putBoolean("bubble_inbox", kind == ChatSurfaceFactory.Host.BUBBLE && surface == null);
     }
 
     @Override protected void onDestroy() {
-        titleRequest.close();
-        memberRequest.close();
+        closeRoom();
         if (pane != null) pane.close();
         if (this.host != null) {
-            if (surface != null) { surface.close(); surface = null; }
             this.host.sessionStore().removeCleanup(this.logout);
         }
         super.onDestroy();

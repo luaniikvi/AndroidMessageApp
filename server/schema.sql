@@ -9,7 +9,9 @@ CREATE TABLE domain.users (
   display_name text NOT NULL CHECK (char_length(btrim(display_name)) BETWEEN 1 AND 50),
   avatar_attachment_id uuid,
   bio text CHECK (char_length(bio) <= 200),
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  username text NOT NULL UNIQUE DEFAULT ('user_' || left(replace(gen_random_uuid()::text, '-', ''), 16))
+    CHECK (username ~ '^[a-z0-9_][a-z0-9_.]{2,29}$')
 );
 
 CREATE TABLE domain.credentials (
@@ -41,7 +43,9 @@ CREATE TABLE domain.password_resets (
 CREATE TABLE domain.user_privacy (
   user_id uuid PRIMARY KEY REFERENCES domain.users(id),
   profile_visibility text NOT NULL DEFAULT 'EVERYONE' CHECK (profile_visibility IN ('EVERYONE', 'FRIENDS')),
-  activity_visible boolean NOT NULL DEFAULT true
+  activity_visible boolean NOT NULL DEFAULT true,
+  allow_stranger_messages boolean NOT NULL DEFAULT true,
+  allow_stranger_calls boolean NOT NULL DEFAULT true
 );
 
 -- Quan hệ bạn bè và chặn người dùng
@@ -335,13 +339,3 @@ CREATE TABLE messaging.push_outbox (
   UNIQUE (message_id, recipient_id)
 );
 CREATE INDEX push_outbox_due ON messaging.push_outbox(next_attempt_at) WHERE status = 'pending';
-
--- Public usernames
-ALTER TABLE domain.users ADD COLUMN username text NOT NULL UNIQUE
-  DEFAULT ('user_' || left(replace(gen_random_uuid()::text, '-', ''), 16))
-  CHECK (username ~ '^[a-z0-9_][a-z0-9_.]{2,29}$');
-
--- Stranger privacy
-ALTER TABLE domain.user_privacy
-  ADD COLUMN allow_stranger_messages boolean NOT NULL DEFAULT true,
-  ADD COLUMN allow_stranger_calls boolean NOT NULL DEFAULT true;

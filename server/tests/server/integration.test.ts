@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { once as onceEvent, EventEmitter } from 'node:events';
 function once(socket:Socket,name:string,options:{signal:AbortSignal}) {
  const emitter=new EventEmitter();
@@ -59,7 +60,9 @@ test('real N1+N2 PostgreSQL HTTP/socket integration: auth, messages, files, poli
    const request=await req<{id:string}>('POST','/friend-requests',{targetUserId:b.user.id},a,201);
    await req('PUT','/friend-requests/'+request.id,{action:'ACCEPT'},b);
    assert.equal((await req<{state:string}>('GET','/users/'+b.user.id+'/activity',undefined,a)).state,'ONLINE');
-   const direct=await req<Conversation>('POST','/conversations/direct',{peerId:b.user.id},a,201);
+   // Accepting the friendship already created the direct conversation.
+   const direct=await req<Conversation>('POST','/conversations/direct',{peerId:b.user.id},a,200);
+   assert.equal(direct.stranger,false);
    assert.equal((await req<Conversation>('POST','/conversations/direct',{peerId:b.user.id},a)).id,direct.id);
    assert.equal((await command(cSocket,'conversation.subscribe',{conversationId:direct.id})).ok,false);
    for(const s of [aSocket,bSocket])assert.equal((await command(s,'conversation.subscribe',{conversationId:direct.id})).ok,true);
@@ -98,12 +101,21 @@ test('real N1+N2 PostgreSQL HTTP/socket integration: auth, messages, files, poli
    const file: {id:string}=(await upload.json()).data;
    assert.equal((await fetch(base+`/api/v1/attachments/${file.id}/content`,{headers:{authorization:'Bearer '+b.accessToken}})).status,403);
    await req('POST',`/conversations/${direct.id}/messages`,{type:'FILE',attachmentIds:[file.id],clientMessageId:randomUUID()},a,201);
+   const preview=async()=> (await req<Conversation>('GET','/conversations/'+direct.id,undefined,b)).summary.lastMessagePreview;
+   assert.equal(await preview(),'Tệp đính kèm');
+   const audio=await readFile(new URL('../messaging/fixtures/voice-100ms.aac',import.meta.url));
+   form.set('file',new Blob([new Uint8Array(audio)],{type:'audio/aac'}),'voice.aac');
+   const voice=await fetch(base+'/api/v1/attachments',{method:'POST',headers:{authorization:'Bearer '+a.accessToken},body:form});
+   assert.equal(voice.status,201);
+   await req('POST',`/conversations/${direct.id}/messages`,{type:'FILE',attachmentIds:[(await voice.json()).data.id],clientMessageId:randomUUID()},a,201);
+   assert.equal(await preview(),'Tin nhắn thoại');
    assert.equal(await(await fetch(base+`/api/v1/attachments/${file.id}/content`,{headers:{authorization:'Bearer '+b.accessToken}})).text(),'server file');
    const group=await req<Conversation>('POST','/groups',{name:'Integrated group',memberIds:[b.user.id,c.user.id],clientRequestId:randomUUID()},a,201);
    await command(bSocket,'conversation.subscribe',{conversationId:group.id});
    const pollMessage=once(bSocket,'message.created',{signal:AbortSignal.timeout(5000)});
    const poll=await req<{poll:Poll;message:Message}>('POST',`/conversations/${group.id}/polls`,{question:'When?',options:['AM','PM'],clientMessageId:randomUUID()},a,201);
    assert.equal(poll.message.type,'POLL');assert.equal((await pollMessage)[0].data.message.pollId,poll.poll.id);
+   assert.equal((await req<Conversation>('GET','/conversations/'+group.id,undefined,b)).summary.lastMessagePreview,'Bình chọn');
    const voteEvent=once(aSocket,'poll.updated',{signal:AbortSignal.timeout(5000)});
    await req('PUT',`/polls/${poll.poll.id}/vote`,{optionId:poll.poll.options[0]!.id},b);await voteEvent;
    await req('PUT',`/polls/${poll.poll.id}/vote`,{optionId:poll.poll.options[1]!.id},b);

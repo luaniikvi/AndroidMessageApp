@@ -42,6 +42,15 @@ function proxyList(value: string | undefined): string[] {
   return entries;
 }
 
+// Compose supplies raw credentials separately so punctuation in passwords is safe.
+export function databaseUrl(env: NodeJS.ProcessEnv): string {
+  if (env.DATABASE_URL) return env.DATABASE_URL;
+  if (!env.PGHOST || !env.PGUSER || !env.PGPASSWORD || !env.PGDATABASE) {
+    throw new Error('DATABASE_URL is required');
+  }
+  return `postgresql://${encodeURIComponent(env.PGUSER)}:${encodeURIComponent(env.PGPASSWORD)}@${env.PGHOST}:5432/${encodeURIComponent(env.PGDATABASE)}`;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const pushMode = env.PUSH_PROVIDER ?? 'disabled';
   if (!['disabled', 'fcm'].includes(pushMode)) throw new Error('Invalid PUSH_PROVIDER');
@@ -51,8 +60,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (pushMode === 'disabled' && (env.FCM_PROJECT_ID || env.FCM_TOKEN_PROVIDER_MODULE)) {
     throw new Error('FCM configuration requires PUSH_PROVIDER=fcm');
   }
-  if (!env.DATABASE_URL) throw new Error('DATABASE_URL is required');
-  const url = new URL(env.DATABASE_URL);
+  const connection = databaseUrl(env);
+  const url = new URL(connection);
   if (!['postgres:', 'postgresql:'].includes(url.protocol)) throw new Error('PostgreSQL URL required');
   if (!env.ACCESS_TOKEN_SECRET || Buffer.byteLength(env.ACCESS_TOKEN_SECRET) < 32) {
     throw new Error('ACCESS_TOKEN_SECRET must contain at least 32 bytes');
@@ -60,7 +69,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const port = seconds(env.PORT, 3101);
   if (port > 65535) throw new Error('Invalid PORT');
   return {
-    port, host: env.HOST ?? '127.0.0.1', databaseUrl: env.DATABASE_URL,
+    port, host: env.HOST ?? '127.0.0.1', databaseUrl: connection,
     accessSecret: env.ACCESS_TOKEN_SECRET,
     accessLifetimeSeconds: seconds(env.ACCESS_LIFETIME_SECONDS, 900),
     refreshLifetimeSeconds: seconds(env.REFRESH_LIFETIME_SECONDS, 2592000),

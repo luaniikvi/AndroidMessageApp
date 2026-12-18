@@ -5,10 +5,12 @@ RUN npm ci
 COPY server/src/messaging/package.json server/src/messaging/package-lock.json ./src/messaging/
 RUN npm ci --omit=dev --prefix src/messaging
 COPY server/tsconfig.json server/schema.sql ./
-COPY server/scripts ./scripts
+COPY server/scripts/package-runtime.mjs ./scripts/
 COPY server/src ./src
-COPY scripts/db /work/scripts/db
-COPY contracts /work/contracts
+COPY scripts/db/migrate.ts scripts/db/package.json /work/scripts/db/
+COPY contracts/common/schema.json /work/contracts/common/
+COPY contracts/domain/routes.json contracts/domain/schema.json /work/contracts/domain/
+COPY contracts/messaging/openapi.json /work/contracts/messaging/
 RUN npm run build && npm prune --omit=dev
 
 FROM node:24.17.0-bookworm-slim

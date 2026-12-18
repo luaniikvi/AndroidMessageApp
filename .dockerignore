@@ -11,3 +11,7 @@
 **/local.properties
 **/*.jks
 **/*.keystore
+ops/
+**/*.dump
+**/turnserver.local.conf
+**/*.key

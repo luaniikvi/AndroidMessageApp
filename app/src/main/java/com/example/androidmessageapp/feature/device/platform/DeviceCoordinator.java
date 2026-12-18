@@ -15,6 +15,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Handler;
@@ -164,7 +167,7 @@ implements AutoCloseable {
                 }
                 if (this.dedup.claim(message)) {
                     this.ledger.edit().putStringSet(actor, this.dedup.snapshot()).apply();
-                    this.notifyConversation(conversation, conv.optString("title", this.context.getString(R.string.device_message)));
+                    this.notifyConversation(conversation, conv.optString("title", this.context.getString(R.string.device_message)), false);
                 }
             }));
             this.pending.put(message, task);
@@ -181,30 +184,117 @@ implements AutoCloseable {
         return value;
     }
 
-    private void notifyConversation(String id, String title) {
-        if (!NotificationManagerCompat.from((Context)this.context).areNotificationsEnabled()) {
-            return;
+    public enum BubbleResult { POSTED, NOTIFICATIONS_BLOCKED, BUBBLES_BLOCKED, CHANNEL_BLOCKED, FAILED }
+
+    public BubbleResult openBubble(String id, String title) {
+        if (host.sessionStore().userId() == null || !settings.bubbles()) return BubbleResult.FAILED;
+        return notifyConversation(uuid(id), title, true);
+    }
+
+    public String messageChannel() {
+        return settings.sound() ? "member3_messages_sound" : "member3_messages_silent";
+    }
+
+    private BubbleResult notifyConversation(String id, String title, boolean expand) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (!settings.enabled() || !permission() || !manager.areNotificationsEnabled()) {
+            return BubbleResult.NOTIFICATIONS_BLOCKED;
         }
-        if (!permission()) return;
-        String channel = this.settings.sound() ? "member3_messages_sound" : "member3_messages_silent";
-        NotificationManager manager = (NotificationManager)this.context.getSystemService(NotificationManager.class);
-        NotificationChannel c = new NotificationChannel(channel, (CharSequence)this.context.getString(R.string.device_messages), NotificationManager.IMPORTANCE_DEFAULT);
-        c.setAllowBubbles(true);
-        if (!this.settings.sound()) {
-            c.setSound(null, null);
+        if (expand && Build.VERSION.SDK_INT >= 31 && (!manager.areBubblesEnabled()
+                || manager.getBubblePreference() == NotificationManager.BUBBLE_PREFERENCE_NONE)) {
+            return BubbleResult.BUBBLES_BLOCKED;
         }
-        manager.createNotificationChannel(c);
-        Intent intent = ChatRoute.intent(this.context, id);
-        PendingIntent open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Icon icon = Icon.createWithResource((Context)this.context, (int)R.drawable.device_chat);
-        Person person = new Person.Builder().setName((CharSequence)title).setKey(id).setIcon(icon).build();
-        ShortcutInfo shortcut = new ShortcutInfo.Builder(this.context, "member3_" + id).setShortLabel((CharSequence)(title.isEmpty() ? this.context.getString(R.string.device_message) : title)).setLongLived(true).setPerson(person).setIcon(icon).setIntent(intent).build();
-        ((ShortcutManager)this.context.getSystemService(ShortcutManager.class)).pushDynamicShortcut(shortcut);
-        Notification.Builder builder = new Notification.Builder(this.context, channel).setSmallIcon(R.drawable.device_chat).setContentTitle((CharSequence)title).setContentText((CharSequence)this.context.getString(R.string.device_new_message)).setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).setShortcutId(shortcut.getId()).setCategory(Notification.CATEGORY_MESSAGE).setStyle((Notification.Style)new Notification.MessagingStyle(person).addMessage((CharSequence)this.context.getString(R.string.device_new_message), System.currentTimeMillis(), person));
-        if (this.settings.bubbles() && manager.areBubblesAllowed()) {
-            builder.setBubbleMetadata(new Notification.BubbleMetadata.Builder(PendingIntent.getActivity((Context)this.context, (int)0, (Intent)new Intent(intent).setAction("member3.bubble." + id).putExtra("bubble", true), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE), icon).setDesiredHeight(540).build());
+        String channel = messageChannel();
+        NotificationChannel messages = new NotificationChannel(channel,
+                context.getString(R.string.device_messages), NotificationManager.IMPORTANCE_DEFAULT);
+        if (!settings.sound()) messages.setSound(null, null);
+        manager.createNotificationChannel(messages);
+        if (manager.getNotificationChannel(channel).getImportance() == NotificationManager.IMPORTANCE_NONE) {
+            return BubbleResult.CHANNEL_BLOCKED;
         }
-        manager.notify(id, 0, builder.build());
+
+        try {
+            manager.notify(id, 0, conversationNotification(id, title, channel, settings.bubbles(), expand));
+            return BubbleResult.POSTED;
+        } catch (SecurityException denied) {
+            return BubbleResult.NOTIFICATIONS_BLOCKED;
+        } catch (IllegalArgumentException | IllegalStateException unavailable) {
+            return BubbleResult.FAILED;
+        }
+    }
+
+    Notification conversationNotification(String id, String title, String channel, boolean bubbles, boolean expand) {
+        Intent intent = ChatRoute.intent(context, id);
+        PendingIntent open = PendingIntent.getActivity(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String name = title.trim().isEmpty() ? context.getString(R.string.device_message) : title.trim();
+        Icon icon = conversationIcon(name);
+        Person sender = new Person.Builder().setName(name).setKey(id).setIcon(icon).build();
+        Person self = new Person.Builder().setName(context.getString(R.string.device_self)).build();
+        String text = context.getString(expand ? R.string.device_bubble_active : R.string.device_new_message);
+        Notification.Builder builder = new Notification.Builder(context, channel)
+                .setSmallIcon(R.drawable.device_chat).setContentTitle(name).setContentText(text)
+                .setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .setStyle(new Notification.MessagingStyle(self).setConversationTitle(name)
+                        .setGroupConversation(false).addMessage(text, System.currentTimeMillis(), sender));
+        ShortcutInfo shortcut = new ShortcutInfo.Builder(context, "member3_" + id)
+                .setShortLabel(name).setLongLived(true).setPerson(sender).setIcon(icon).setIntent(intent).build();
+        try {
+            context.getSystemService(ShortcutManager.class).pushDynamicShortcut(shortcut);
+            builder.setShortcutId(shortcut.getId());
+            // Android decides eligibility per conversation, including in "selected only" mode.
+            if (bubbles) {
+                Intent bubble = new Intent(intent).setAction("member3.bubble." + id)
+                        .putExtra("bubble", true);
+                PendingIntent launch = PendingIntent.getActivity(context, 0, bubble,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+                // Request the long edge in dp even if the notification arrives in landscape.
+                // SystemUI reserves the bubble row, navigation area and its own controls.
+                android.content.res.Configuration screen = context.getResources().getConfiguration();
+                builder.setBubbleMetadata(new Notification.BubbleMetadata.Builder(launch, icon)
+                        .setDesiredHeight(Math.max(screen.screenHeightDp, screen.screenWidthDp))
+                        .setAutoExpandBubble(expand)
+                        .setSuppressNotification(expand).build());
+            }
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException unavailable) {
+            // Some launchers reject dynamic shortcuts. Preserve ordinary incoming notifications.
+            if (expand) throw unavailable;
+        }
+        return builder.build();
+    }
+
+    private Icon conversationIcon(String title) {
+        Bitmap image = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(image);
+        canvas.drawColor(context.getColor(R.color.messy_brand_blue));
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(context.getColor(R.color.messy_white));
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTextSize(60);
+        paint.setFakeBoldText(true);
+        canvas.drawText(title.substring(0, title.offsetByCodePoints(0, 1)),
+                72, 72 - (paint.ascent() + paint.descent()) / 2, paint);
+        return Icon.createWithAdaptiveBitmap(image);
+    }
+
+    public boolean isBubble(String id) {
+        for (StatusBarNotification entry : context.getSystemService(NotificationManager.class).getActiveNotifications()) {
+            if (id.equals(entry.getTag()) && (entry.getNotification().flags & Notification.FLAG_BUBBLE) != 0)
+                return true;
+        }
+        return false;
+    }
+
+    public void closeBubbles() {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        for (StatusBarNotification entry : manager.getActiveNotifications()) {
+            Notification notification = entry.getNotification();
+            if (notification.getChannelId().startsWith("member3_messages_")
+                    && (notification.flags & Notification.FLAG_BUBBLE) != 0) {
+                manager.cancel(entry.getTag(), entry.getId());
+            }
+        }
     }
 
     public void closeBubble(String id) {

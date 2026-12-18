@@ -26,7 +26,7 @@ let text;
 if (existsSync(file)) {
   text = await readFile(file, 'utf8');
   const existing = /^TURN_SECRET=(.+)$/m.exec(text)?.[1]?.trim();
-  if (existing && !force) {
+  if (existing && existing !== 'THAY_BANG_SECRET_COTURN' && !force) {
     console.log(`EXISTS ${file} with TURN_SECRET (len=${existing.length}); use --force to rotate`);
     process.exit(0);
   }

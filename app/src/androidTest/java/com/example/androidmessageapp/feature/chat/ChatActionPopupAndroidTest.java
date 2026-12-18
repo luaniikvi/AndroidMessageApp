@@ -24,6 +24,20 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 /** Popup interaction in a real Window; transport failures are deterministic fakes. */
 public class ChatActionPopupAndroidTest {
+    private static void awaitStatus(ActivityScenario<HostActivity> scenario, int expected) {
+        long deadline = android.os.SystemClock.uptimeMillis() + 5000;
+        boolean[] ready = {false};
+        do {
+            scenario.onActivity(activity -> {
+                android.widget.TextView status = activity.findViewById(R.id.chat_status);
+                ready[0] = status.isShown() && activity.getString(expected).contentEquals(status.getText());
+            });
+            if (ready[0]) return;
+            android.os.SystemClock.sleep(25);
+        } while (android.os.SystemClock.uptimeMillis() < deadline);
+        fail("Chat action did not publish the expected status: " + expected);
+    }
+
     @Test public void pinPopupAndStatusRetryKeepCommandAndRespectDeniedFailure() {
         ChatDemo.Harness demo = ChatDemo.create(UUID.randomUUID().toString(), UUID.randomUUID().toString());
         List<ChatActions.Command> commands = new ArrayList<>();
@@ -69,11 +83,13 @@ public class ChatActionPopupAndroidTest {
             scenario.onActivity(activity -> assertTrue(list[0].findViewHolderForAdapterPosition(0)
                     .itemView.performLongClick()));
             onView(withText(R.string.chat_pin)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
+            awaitStatus(scenario, R.string.chat_action_retry);
             scenario.onActivity(activity -> {
                 assertEquals(1, commands.size());
                 assertEquals(ChatActions.Kind.PIN, commands.get(0).kind);
             });
             onView(withText(R.string.chat_action_retry)).perform(click());
+            awaitStatus(scenario, R.string.chat_action_denied);
             scenario.onActivity(activity -> {
                 assertEquals(2, commands.size());
                 assertSame(commands.get(0), commands.get(1));

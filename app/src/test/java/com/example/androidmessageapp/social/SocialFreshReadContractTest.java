@@ -1,6 +1,9 @@
 package com.example.androidmessageapp.social;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
+import com.example.androidmessageapp.data.social.model.Page;
+import com.example.androidmessageapp.feature.conversations.data.ConversationRepository.PreviewMessage;
 import org.junit.Test;
 import com.example.androidmessageapp.feature.conversations.data.ConversationRepository;
 import com.example.androidmessageapp.data.social.*;
@@ -13,6 +16,40 @@ import com.example.androidmessageapp.social.ApiConsumerContractTest.Queue;
 import com.example.androidmessageapp.social.ApiConsumerContractTest.Wire;
 
 public class SocialFreshReadContractTest {
+    @Test public void previewOnlyGetsHistoryAndDiscardsRecalledContent() {
+        Wire wire = new Wire();
+        try (SocialApi api = new SocialApi(wire, Runnable::run, Runnable::run)) {
+            String id = Fixtures.id(100);
+            Capture<Page<PreviewMessage>> result = new Capture<>();
+            new ConversationRepository(api).preview(id, result);
+            JSONObject message = Json.object("conversationId", id, "senderId", Fixtures.id(2),
+                    "createdAt", "2026-12-12T12:00:00Z", "type", "TEXT", "text", "private",
+                    "recalled", true, "attachments", new JSONArray().put(Json.object("fileName", "private")));
+            wire.success(0, Json.object("items", new JSONArray().put(message), "nextCursor", null));
+            assertNull(result.error);
+            assertNull(result.value.items.get(0).text);
+            assertNull(result.value.items.get(0).file);
+            assertEquals(1, wire.requests.size());
+            assertEquals("GET", wire.requests.get(0).method);
+            assertEquals("/api/v1/conversations/" + id + "/messages?limit=20", wire.requests.get(0).path);
+            assertNull(wire.requests.get(0).jsonBody);
+        }
+    }
+
+    @Test public void closingPreviewSuppressesPendingHistory() {
+        Wire wire = new Wire();
+        Queue delivery = new Queue();
+        try (SocialApi api = new SocialApi(wire, Runnable::run, delivery)) {
+            Capture<Page<PreviewMessage>> result = new Capture<>();
+            Subscription request = new ConversationRepository(api).preview(Fixtures.id(100), result);
+            wire.success(0, Json.object("items", new JSONArray(), "nextCursor", null));
+            request.close();
+            delivery.drain();
+            assertEquals(0, result.successes);
+            assertNull(result.error);
+        }
+    }
+
     @Test public void freshAccessChecksCannotJoinOrReplaceAnOlderSharedRead() throws Exception {
         Wire wire = new Wire();
         try (SocialApi api = new SocialApi(wire, Runnable::run, Runnable::run)) {

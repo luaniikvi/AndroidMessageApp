@@ -371,7 +371,12 @@ export function messages({ access, emit, push }) {
     if (!unique.length) return new Map();
     const values = await rows(t, `
       SELECT requested.conversation_id, x.id, x.seq, x.recalled, x.body,
-        x.type, x.created_at, unread.n
+        x.type, x.created_at, unread.n,
+        CASE WHEN x.type='FILE' AND NOT x.recalled AND x.body IS NULL THEN (
+          SELECT a.mime FROM messaging.message_attachments ma
+          JOIN messaging.attachments a ON a.id=ma.attachment_id
+          WHERE ma.message_id=x.id ORDER BY ma.position LIMIT 1
+        ) END AS attachment_mime
       FROM unnest($1::uuid[]) WITH ORDINALITY AS requested(conversation_id, position)
       LEFT JOIN messaging.conversation_summaries s USING (conversation_id)
       LEFT JOIN messaging.messages x ON x.id=s.last_message_id
@@ -386,9 +391,12 @@ export function messages({ access, emit, push }) {
       conversationId: x.conversation_id,
       lastMessageId: x.id ?? null,
       lastSeq: Number(x.seq ?? 0),
-      lastMessagePreview: x.id
-        ? x.recalled ? "Tin nhắn đã thu hồi" : (x.body ?? x.type)
-        : null,
+      lastMessagePreview: !x.id ? null
+        : x.recalled ? "Tin nhắn đã thu hồi"
+        : x.body ?? (x.type === "POLL" ? "Bình chọn"
+          : x.attachment_mime === "audio/aac" ? "Tin nhắn thoại"
+          : x.attachment_mime?.startsWith("image/") ? "Hình ảnh"
+          : "Tệp đính kèm"),
       lastMessageAt: x.id ? date(x.created_at) : null,
       unreadCount: x.n,
     }]));

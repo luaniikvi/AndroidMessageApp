@@ -79,10 +79,15 @@ extends Fragment {
         this.b.sound.setChecked(settings.sound());
         this.b.notifications.setOnCheckedChangeListener((v, on) -> {
             settings.set("notifications", on);
+            b.bubbles.setEnabled(on);
             this.changed();
         });
+        b.bubbles.setEnabled(settings.enabled());
         this.b.bubbles.setOnCheckedChangeListener((v, on) -> {
             settings.set("bubbles", on);
+            if (on && Build.VERSION.SDK_INT >= 33 && requireContext().checkSelfPermission(
+                    android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                permission.launch(android.Manifest.permission.POST_NOTIFICATIONS);
             this.changed();
         });
         this.b.sound.setOnCheckedChangeListener((v, on) -> {
@@ -104,6 +109,7 @@ extends Fragment {
             }
         });
         this.b.channels.setOnClickListener(v -> this.startActivity(new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", this.requireContext().getPackageName())));
+        b.bubbleSettings.setOnClickListener(v -> startActivity(BubbleLauncher.settingsIntent(requireContext(), true)));
         this.b.closeBubbles.setOnClickListener(v -> {
             if (this.getApplicationHost() instanceof SettingsHost) {
                 ((SettingsHost)this.getApplicationHost()).closeBubbles();

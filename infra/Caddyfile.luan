@@ -1,0 +1,14 @@
+luaniikvi.online {
+    tls {
+        issuer acme {
+            disable_tlsalpn_challenge
+        }
+    }
+    header X-Backend luan-backend
+    reverse_proxy 127.0.0.1:3101 {
+        header_up -Forwarded
+        header_up X-Forwarded-For {client_ip}
+        header_up X-Real-IP {client_ip}
+        header_up X-Forwarded-Proto https
+    }
+}

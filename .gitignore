@@ -40,6 +40,7 @@ dist/
 *.local.env
 !.env.example
 !.env.*.example
+*.key
 
 # Deployment env for ops scripts and the TURN relay (contains secrets)
 /ops/.env

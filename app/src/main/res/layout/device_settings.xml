@@ -90,6 +90,9 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/channels"
                 style="@style/Messy.ActionRow" android:layout_marginTop="12dp"
                 app:icon="@drawable/messy_nav_settings" android:text="@string/device_channel_settings"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/bubbleSettings"
+                style="@style/Messy.ActionRow" android:layout_marginTop="8dp"
+                app:icon="@drawable/messy_ic_chat" android:text="@string/device_bubble_settings"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/closeBubbles"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
