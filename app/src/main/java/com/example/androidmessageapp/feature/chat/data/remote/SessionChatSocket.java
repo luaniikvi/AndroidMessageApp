@@ -51,7 +51,6 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         @Override void close();
     }
 
-    private static final int MAX_REAUTH_ATTEMPTS = 5;
     private static final long MAX_REAUTH_DELAY_MILLIS = 30_000L;
     /** A transport that never reports CONNECTED within this window is assumed dead. */
     private static final long TRANSPORT_RECOVERY_DELAY_MILLIS = 4_000L;
@@ -168,7 +167,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         if (!started.compareAndSet(false, true)) throw new IllegalStateException("Coordinator already connected");
         this.listener = Objects.requireNonNull(listener);
         if (networks != null) networks.watch(this::reachable);
-        open();
+        open(null);
         return this::close;
     }
 
@@ -188,10 +187,22 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         boolean restored = reachable && !networkReachable;
         networkReachable = reachable;
         if (attempt == null || !active(attempt)) return;
+        // A missing wire is expected during refresh. Never reconnect with the expired
+        // bearer or cancel an in-flight refresh on a capabilities update.
+        if (attempt.refreshing.get()) {
+            if (restored) retryNetworkRefresh(attempt);
+            return;
+        }
         if (reachable) {
+            if (attempt.wire != null && !attempt.connected) {
+                // A network capability update is not a transport CONNECT. Keep the
+                // watchdog armed unless a restored network can rebuild a dropped wire.
+                if (restored && attempt.dropped) open(attempt);
+                return;
+            }
             attempt.cancelRecovery();
             recoveryStreak.set(0);
-            if (attempt.wire == null) { open(); return; }
+            if (attempt.wire == null) { if (attempt.dropped) open(attempt); return; }
             // The wire was never torn down for an advisory drop, so tell the surface it is live
             // again; otherwise a two-second Wi-Fi flap pins the offline banner until the next
             // real transport event. Only the confirmed CONNECT is reported, never a guess.
@@ -210,13 +221,31 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
     private boolean active() { return !closed.get() && credentials.active(); }
     private boolean active(Attempt attempt) { return active() && current.get() == attempt && !attempt.stopped.get(); }
 
-    private void open() {
+    /** Resume a dropped connection without disturbing live calls or an in-flight handshake. */
+    public void foreground() {
+        Attempt attempt = current.get();
+        if (attempt == null || !active(attempt)) return;
+        if (attempt.refreshing.get()) {
+            retryNetworkRefresh(attempt);
+        } else if (attempt.dropped) {
+            recoveryStreak.set(0);
+            open(attempt);
+        }
+    }
+
+    private void retryNetworkRefresh(Attempt attempt) {
+        if (attempt.networkRetry.compareAndSet(true, false)) {
+            attempt.retry.close();
+            reauthenticate(attempt);
+        }
+    }
+
+    private void open(Attempt expected) {
         if (!active()) { close(); return; }
         Attempt attempt = new Attempt();
-        Attempt old = current.getAndSet(attempt);
-        if (old != null) old.close();
-        // A recovery timer that already fired must not supersede the wire it just created.
-        attempt.cancelRecovery();
+        // Foreground, network restoration and the watchdog may race for the same attempt.
+        if (!current.compareAndSet(expected, attempt)) return;
+        if (expected != null) expected.close();
         if (!active(attempt)) { attempt.close(); return; }
         try {
             String token = credentials.token();
@@ -226,6 +255,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
                     if (!active(attempt) || attempt.refreshing.get()) return;
                     // The transport came back on its own: the watchdog must not rebuild it.
                     attempt.cancelRecovery();
+                    attempt.dropped = false;
                     attempt.connected = true;
                     recoveryStreak.set(0);
                     refreshed = false;
@@ -253,6 +283,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
     private void failed(Attempt attempt, String code) {
         if (!active(attempt)) return;
         attempt.connected = false;
+        attempt.dropped = true;
         if ("TOKEN_EXPIRED".equals(code) || "SERVER_DISCONNECT".equals(code)) {
             if (!attempt.refreshing.compareAndSet(false, true)) return;
             attempt.cancelRecovery();
@@ -283,8 +314,8 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
      */
     private void scheduleRecovery(Attempt attempt) {
         if (!active(attempt) || attempt.refreshing.get()) return;
-        // Repeated disconnect callbacks must extend the single watchdog, not stack voters.
-        attempt.cancelRecovery();
+        // Socket.IO may report errors faster than the deadline. Keep the earliest retry.
+        if (!attempt.recoveryPending.compareAndSet(false, true)) return;
         // The streak lives on the socket, not the attempt: a rebuild creates a new attempt and
         // would otherwise restart the backoff at the first rung forever.
         int count = recoveryStreak.incrementAndGet();
@@ -293,7 +324,8 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         final Subscription handle;
         try {
             handle = scheduler.schedule(delay, () -> {
-                if (!active(attempt) || attempt.refreshing.get()) return;
+                if (!attempt.recoveryPending.compareAndSet(true, false)
+                        || !active(attempt) || attempt.refreshing.get()) return;
                 // The wire never dropped; only the platform's reachability report did. Rebuilding
                 // it would discard live subscriptions and a connected socket, so confirm the
                 // existing transport instead (ChatRealtime resubscribes and clears the banner).
@@ -301,7 +333,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
                     listener.connected();
                     return;
                 }
-                open();
+                open(attempt);
             });
         } catch (RuntimeException rejected) { close(); return; }
         attempt.recovery = handle;
@@ -319,7 +351,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
                 public void onSuccess(Boolean ignored) {
                     if (!completed.compareAndSet(false, true)) return;
                     attempt.retries.set(0);
-                    if (active(attempt)) open();
+                    if (active(attempt)) open(attempt);
                 }
                 public void onFailure(ChatFailure failure) {
                     if (!completed.compareAndSet(false, true) || !active(attempt)) return;
@@ -341,11 +373,15 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
 
     private void scheduleRetry(Attempt attempt, ChatFailure failure) {
         int count = attempt.retries.incrementAndGet();
-        if (count > MAX_REAUTH_ATTEMPTS) { terminate(failure.code); return; }
+        // A long outage must not permanently close the session-scoped socket.
+        boolean networkFailure = "OFFLINE".equals(failure.code) || "NETWORK_ERROR".equals(failure.code)
+                || "TRANSPORT_FAILURE".equals(failure.code) || "TIMEOUT".equals(failure.code);
         long delay = Math.min(MAX_REAUTH_DELAY_MILLIS, 1_000L << Math.min(count - 1, 5));
         final Subscription handle;
         try {
+            attempt.networkRetry.set(networkFailure);
             handle = scheduler.schedule(delay, () -> {
+                if (networkFailure && !attempt.networkRetry.compareAndSet(true, false)) return;
                 if (active(attempt)) reauthenticate(attempt);
             });
         } catch (RuntimeException rejected) { terminate(failure.code); return; }
@@ -439,12 +475,14 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         final AtomicInteger retries = new AtomicInteger();
         volatile Wire wire;
         /** The transport reported CONNECT on this attempt; only then may a restore report it. */
-        volatile boolean connected;
+        volatile boolean connected, dropped;
+        final AtomicBoolean networkRetry = new AtomicBoolean();
         volatile Subscription refresh = Subscription.NONE;
         volatile Subscription retry = Subscription.NONE;
+        final AtomicBoolean recoveryPending = new AtomicBoolean();
         volatile Subscription recovery = Subscription.NONE;
         void stopWire() { Wire value = wire; wire = null; if (value != null) value.close(); }
-        void cancelRecovery() { Subscription value = recovery; recovery = Subscription.NONE; value.close(); }
+        void cancelRecovery() { recoveryPending.set(false); Subscription value = recovery; recovery = Subscription.NONE; value.close(); }
         void close() { stopped.set(true); cancelRecovery(); stopWire(); refresh.close(); retry.close(); }
     }
 }

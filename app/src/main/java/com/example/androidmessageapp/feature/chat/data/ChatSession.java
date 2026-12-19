@@ -107,6 +107,13 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
         }
     }
 
+    public static void foreground(SessionStore store, Executor io) {
+        ChatSession session = ACTIVE.get(store);
+        if (session != null) io.execute(() -> {
+            if (session.isActive()) session.socket.foreground();
+        });
+    }
+
     public boolean isActive() { return !closed.get() && repository.isActive(scope); }
     public ChatActions.Api actions() { return http; }
     public ChatFileApi files() { return http; }

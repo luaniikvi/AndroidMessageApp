@@ -4,5 +4,5 @@
     <dimen name="id_login_gap">@dimen/social_space_12</dimen>
     <dimen name="id_login_heading_height">@dimen/social_space_64</dimen>
     <dimen name="id_login_heading_size">@dimen/messy_text_display</dimen>
-    <string name="id_sign_up">Đăng ký</string>
+    <string name="id_sign_up">Sign up</string>
 </resources>

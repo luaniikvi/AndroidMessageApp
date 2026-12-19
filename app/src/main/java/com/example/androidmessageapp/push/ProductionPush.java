@@ -21,11 +21,33 @@ public final class ProductionPush {
     private FirebaseMessaging messaging;
     private String state = "disabled";
     private long tokenRevision;
+    private long retryDelay = 5_000;
+    private final Runnable retry = this::refresh;
+
+    private void retryLater() {
+        if (sessions.userId() == null || main.hasCallbacks(retry)) return;
+        main.postDelayed(retry, retryDelay);
+        retryDelay = Math.min(300_000, retryDelay * 2);
+    }
+
+    public void foreground() {
+        if (main.hasCallbacks(retry)) refresh();
+    }
 
     public ProductionPush(App app, SessionStore sessions, DeviceCoordinator device) {
         this.sessions = sessions; this.device = device;
         registration = new PushRegistration((token, done) ->
-                device.register(token, (data, error) -> main.post(() -> done.accept(error == null))));
+                device.register(token, (data, error) -> main.post(() -> {
+                    done.accept(error == null);
+                    if (BuildConfig.DEBUG) android.util.Log.d("ProductionPush",
+                            error == null ? "Device registered" : "Registration failed");
+                    if (error == null) {
+                        main.removeCallbacks(retry);
+                        retryDelay = 5_000;
+                    } else if (error.status == 0 || error.status >= 500 || error.status == 429) {
+                        retryLater();
+                    }
+                })));
         if (!BuildConfig.FCM_ENABLED) return;
         try {
             try { FirebaseApp.getInstance(); }
@@ -40,6 +62,7 @@ public final class ProductionPush {
             sessions.observeState().observeForever(ignored -> {
                 registration.session(sessions.sessionId());
                 if (sessions.userId() != null) refresh();
+                else main.removeCallbacks(retry);
             });
             refresh();
         } catch (RuntimeException failure) { state = "unavailable"; }
@@ -48,12 +71,13 @@ public final class ProductionPush {
     public String state() { return state; }
     public void refresh() {
         if (messaging == null) return;
+        main.removeCallbacks(retry);
         registration.retry();
         long expected = tokenRevision;
         messaging.getToken().addOnCompleteListener(result -> {
             if (expected != tokenRevision) return;
             if (result.isSuccessful()) token(result.getResult());
-            else state = "unavailable";
+            else { state = "unavailable"; retryLater(); }
         });
     }
     public void token(String token) {

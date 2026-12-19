@@ -50,7 +50,11 @@ public final class App extends Application implements StartupHost, IdentityHost,
     @Override public void onCreate() {
         super.onCreate();
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
-            @Override public void onActivityResumed(Activity activity) { resumed = activity; }
+            @Override public void onActivityResumed(Activity activity) {
+                resumed = activity;
+                if (push != null) push.foreground();
+                com.example.androidmessageapp.feature.chat.data.ChatSession.foreground(sessions, io);
+            }
             @Override public void onActivityPaused(Activity activity) { if (resumed == activity) resumed = null; }
             @Override public void onActivityCreated(Activity activity, Bundle state) { }
             @Override public void onActivityStarted(Activity activity) { }

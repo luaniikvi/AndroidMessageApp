@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="social_shell_restoring">Đang khôi phục phiên đăng nhập…</string>
-    <string name="social_shell_startup_failed">Không thể khởi động phiên đăng nhập. Vui lòng thử lại.</string>
-    <string name="social_shell_title">Tin nhắn</string>
-    <string name="social_shell_welcome">Chào mừng đến với Messy</string>
-    <string name="social_shell_signed_in">Chào mừng trở lại</string>
-    <string name="social_shell_ready">Tiếp tục trò chuyện cùng bạn bè và nhóm của bạn.</string>
-    <string name="social_shell_needs_session">Đăng nhập hoặc tạo tài khoản để trò chuyện cùng bạn bè.</string>
-    <string name="social_shell_integration_unavailable">Chưa thể mở các cuộc trò chuyện. Vui lòng thử lại sau khi phần kết nối được hoàn tất.</string>
-    <string name="social_shell_entry_unavailable">Màn hình này đang chờ được kết nối. Dữ liệu tài khoản và cuộc trò chuyện của bạn chưa bị thay đổi.</string>
-    <string name="social_shell_auth">Đăng nhập</string>
-    <string name="social_shell_retry">Thử kết nối lại</string>
-    <string name="social_shell_conversations">Cuộc trò chuyện</string>
+    <string name="social_shell_restoring">Restoring your session…</string>
+    <string name="social_shell_startup_failed">Couldn’t start your session. Try again.</string>
+    <string name="social_shell_title">Messages</string>
+    <string name="social_shell_welcome">Welcome to Messy</string>
+    <string name="social_shell_signed_in">Welcome back</string>
+    <string name="social_shell_ready">Keep chatting with your friends and groups.</string>
+    <string name="social_shell_needs_session">Sign in or create an account to chat with friends.</string>
+    <string name="social_shell_integration_unavailable">Can’t open conversations yet. Try again once the connection is ready.</string>
+    <string name="social_shell_entry_unavailable">This screen is waiting for a connection. Your account and conversations are unchanged.</string>
+    <string name="social_shell_auth">Sign in</string>
+    <string name="social_shell_retry">Reconnect</string>
+    <string name="social_shell_conversations">Conversations</string>
     <string name="social_shell_people">@string/id_friends</string>
-    <string name="social_shell_profile">Hồ sơ của tôi</string>
-    <string name="social_shell_history">Lịch sử cuộc gọi</string>
-    <string name="social_shell_settings">Cài đặt</string>
-    <string name="social_shell_chat">Trò chuyện</string>
-    <string name="social_shell_logout">Đăng xuất</string>
-    <string name="social_shell_back">Quay lại</string>
-    <string name="social_shell_logout_pending">Đang đăng xuất…</string>
-    <string name="social_shell_logout_failed">Chưa thể xóa phiên đăng nhập khỏi thiết bị. Vui lòng thử lại.</string>
+    <string name="social_shell_profile">My profile</string>
+    <string name="social_shell_history">Call history</string>
+    <string name="social_shell_settings">Settings</string>
+    <string name="social_shell_chat">Chat</string>
+    <string name="social_shell_logout">Sign out</string>
+    <string name="social_shell_back">Back</string>
+    <string name="social_shell_logout_pending">Signing out…</string>
+    <string name="social_shell_logout_failed">Couldn’t remove your session from this device. Try again.</string>
 </resources>

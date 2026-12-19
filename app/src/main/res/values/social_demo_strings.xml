@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string
-        name="social_demo_hub">Dữ liệu tiếng Việt được lưu trong bộ nhớ của Demo. Gọi thoại/video ở đây chỉ mô phỏng trạng thái, không truyền media thật.</string>
+        name="social_demo_hub">The demo stores sample data in Vietnamese in memory. Voice and video calls are simulated. No audio or video is transmitted.</string>
     <string
-        name="social_demo_open_poll">Bình chọn đang mở</string>
+        name="social_demo_open_poll">Open poll</string>
     <string
-        name="social_demo_closed_poll">Bình chọn đã đóng</string>
+        name="social_demo_closed_poll">Closed poll</string>
 </resources>

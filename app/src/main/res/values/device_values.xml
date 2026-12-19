@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_account">Tài khoản</string>
-    <string name="device_back">Quay lại</string>
-    <string name="device_bubbles">Bong bóng trò chuyện</string>
-    <string name="device_channel_settings">Cài đặt thông báo của Android</string>
-    <string name="device_close_bubbles">Đóng tất cả bong bóng</string>
-    <string name="device_dark">Tối</string>
-    <string name="device_light">Sáng</string>
-    <string name="device_message">Cuộc trò chuyện</string>
-    <string name="device_messages">Tin nhắn</string>
-    <string name="device_new_message">Bạn có tin nhắn mới</string>
-    <string name="device_notifications">Thông báo tin nhắn</string>
-    <string name="device_permission">Cho phép thông báo</string>
-    <string name="device_permission_hint">Bạn vẫn nhận tin trong ứng dụng khi không cấp quyền.</string>
-    <string name="device_settings">Cài đặt</string>
-    <string name="device_sound">Âm thanh thông báo</string>
-    <string name="device_system">Theo hệ thống</string>
-    <string name="device_theme">Giao diện</string>
+    <string name="device_account">Account</string>
+    <string name="device_back">Back</string>
+    <string name="device_bubbles">Chat bubbles</string>
+    <string name="device_channel_settings">Android notification settings</string>
+    <string name="device_close_bubbles">Close all bubbles</string>
+    <string name="device_dark">Dark</string>
+    <string name="device_light">Light</string>
+    <string name="device_message">Conversations</string>
+    <string name="device_messages">Messages</string>
+    <string name="device_new_message">You have a new message</string>
+    <string name="device_notifications">Message notifications</string>
+    <string name="device_permission">Allow notifications</string>
+    <string name="device_permission_hint">You’ll still receive messages in the app if you turn off notifications.</string>
+    <string name="device_settings">Settings</string>
+    <string name="device_sound">Notification sound</string>
+    <string name="device_system">System default</string>
+    <string name="device_theme">Theme</string>
     <item type="id" name="open_chat_bubble"/>
-    <string name="device_open_bubble">Mở bong bóng chat</string>
-    <string name="device_self">Bạn</string>
-    <string name="device_bubble_active">Bong bóng trò chuyện</string>
-    <string name="device_bubble_enable">Bật thông báo tin nhắn và bong bóng trò chuyện để mở cuộc trò chuyện này trên các ứng dụng khác?</string>
-    <string name="device_bubble_hint">Trong cài đặt Android, hãy cho phép bong bóng cho cuộc trò chuyện này hoặc cho tất cả cuộc trò chuyện, rồi quay lại ứng dụng.</string>
-    <string name="device_notification_hint">Hãy cho phép thông báo tin nhắn trong cài đặt Android, rồi quay lại ứng dụng để mở bong bóng.</string>
-    <string name="device_bubble_failed">Chưa mở được bong bóng. Hãy kiểm tra cài đặt bong bóng và thông báo của Android.</string>
-    <string name="device_bubble_settings">Cài đặt bong bóng của Android</string>
+    <string name="device_open_bubble">Open in bubble</string>
+    <string name="device_self">You</string>
+    <string name="device_bubble_active">Chat bubbles</string>
+    <string name="device_bubble_enable">Turn on message notifications and chat bubbles to open this conversation over other apps?</string>
+    <string name="device_bubble_hint">In Android settings, allow bubbles for this conversation or all conversations, then return to the app.</string>
+    <string name="device_notification_hint">Allow message notifications in Android settings, then return to the app to open the bubble.</string>
+    <string name="device_bubble_failed">Couldn’t open the bubble. Check your Android bubble and notification settings.</string>
+    <string name="device_bubble_settings">Android bubble settings</string>
 </resources>

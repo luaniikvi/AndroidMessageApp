@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <plurals name="social_votes">
-        <item quantity="one">%1$d người tham gia</item>
-        <item quantity="other">%1$d người tham gia</item>
+        <item quantity="one">%1$d participant</item>
+        <item quantity="other">%1$d participants</item>
     </plurals>
     <plurals name="social_option_result">
-        <item quantity="one">%1$d phiếu · %2$d%%</item>
-        <item quantity="other">%1$d phiếu · %2$d%%</item>
+        <item quantity="one">%1$d vote · %2$d%%</item>
+        <item quantity="other">%1$d votes · %2$d%%</item>
     </plurals>
     <plurals name="social_unread">
-        <item quantity="one">%1$d tin chưa đọc</item>
-        <item quantity="other">%1$d tin chưa đọc</item>
+        <item quantity="one">%1$d unread message</item>
+        <item quantity="other">%1$d unread messages</item>
     </plurals>
 </resources>

@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">@string/messy_brand_name</string>
-    <string name="empty_string" />
+    <string name="empty_string" translatable="false" />
 </resources>
 

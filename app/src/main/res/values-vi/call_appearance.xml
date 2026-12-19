@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_history_empty">Bạn chưa có cuộc gọi nào.</string>
+    <string name="call_ready_audio">Sẵn sàng gọi thoại</string>
+    <string name="call_ready_video">Sẵn sàng gọi video</string>
+    <string name="call_access_audio">Cho phép dùng micro để bắt đầu cuộc gọi.</string>
+    <string name="call_access_video">Cho phép dùng camera và micro để gọi video.</string>
+    <string name="call_in_progress_action">Trở lại cuộc gọi</string>
+    <string name="call_control_on">Đang bật</string>
+    <string name="call_control_off">Đã tắt</string>
+    <string name="call_ending">Đang kết thúc cuộc gọi…</string>
+</resources>

@@ -24,6 +24,9 @@ import com.example.androidmessageapp.data.social.model.Page;
 import com.example.androidmessageapp.feature.conversations.ConversationsHost;
 import com.example.androidmessageapp.feature.conversations.data.ConversationRepository.PreviewMessage;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import com.example.androidmessageapp.core.ui.MessageTime;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -144,10 +147,12 @@ final class ConversationPreview extends Dialog {
 
     private void addMessage(PreviewMessage message, PreviewMessage previous) {
         boolean mine = graph.actorId().equals(message.sender);
-        boolean gap = previous == null || Instant.parse(message.createdAt).getEpochSecond()
-                - Instant.parse(previous.createdAt).getEpochSecond() >= 900;
+        ZoneId zone = ZoneId.systemDefault();
+        Instant sent = Instant.parse(message.createdAt);
+        boolean gap = MessageTime.startsGroup(previous == null ? null : Instant.parse(previous.createdAt), sent, zone);
         if (gap) {
-            TextView time = label(Ui.time(message.createdAt, true), 12, R.color.messy_sub);
+            TextView time = label(MessageTime.label(sent, zone, LocalDate.now(zone),
+                    getContext().getString(R.string.inbox_yesterday)), 12, R.color.messy_sub);
             time.setPadding(0, dp(12), 0, dp(6));
             messages.addView(time);
         }

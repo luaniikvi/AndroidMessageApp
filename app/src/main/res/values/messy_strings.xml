@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="messy_brand_name">Messy</string>
-    <string name="messy_brand_tagline">Gần nhau qua từng tin nhắn</string>
-    <string name="messy_auth_welcome">Chào mừng trở lại</string>
-    <string name="messy_show_password">Hiện hoặc ẩn mật khẩu</string>
+    <string name="messy_brand_name" translatable="false">Messy</string>
+    <string name="messy_brand_tagline">Stay close with every message</string>
+    <string name="messy_auth_welcome">Welcome back</string>
+    <string name="messy_show_password">Show or hide password</string>
 </resources>

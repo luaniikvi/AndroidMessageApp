@@ -54,6 +54,9 @@ final class MessageSwipeHandler extends RecyclerView.ItemDecoration
                 View row = list.findChildViewUnder(event.getX(), event.getY());
                 if (row == null || list.getScrollState() != RecyclerView.SCROLL_STATE_IDLE) return false;
                 ChatMessageAdapter.Holder holder = (ChatMessageAdapter.Holder) list.getChildViewHolder(row);
+                // Keep the space below the timestamp in the swipe target for short messages.
+                if (holder.time.getVisibility() == View.VISIBLE
+                        && event.getY() < row.getY() + holder.time.getBottom() - holder.time.getPaddingBottom()) return false;
                 ChatMessage message = adapter.messageAt(holder.getBindingAdapterPosition());
                 if (message == null || message.recalled) return false;
                 // Leave a playing voice message's seek gesture to its waveform.
@@ -132,7 +135,7 @@ final class MessageSwipeHandler extends RecyclerView.ItemDecoration
         float travel = Math.min(distance, threshold) + Math.max(0, distance - threshold) * .2f;
         float center = target.itemView.getLeft() + target.bubble.getLeft() + target.bubble.getWidth() / 2f;
         float limit = Math.min(76 * density, dx < 0 ? center : list.getWidth() - center);
-        target.itemView.setTranslationX(Math.copySign(Math.min(limit, travel), dx));
+        translateMessage(Math.copySign(Math.min(limit, travel), dx));
         list.invalidate();
         return true;
     }
@@ -157,6 +160,11 @@ final class MessageSwipeHandler extends RecyclerView.ItemDecoration
         canvas.restore();
     }
 
+    private void translateMessage(float offset) {
+        target.itemView.setTranslationX(offset);
+        target.time.setTranslationX(-offset);
+    }
+
     private void restore() {
         View row = target.itemView;
         if (!ValueAnimator.areAnimatorsEnabled() || row.getTranslationX() == 0) {
@@ -168,7 +176,7 @@ final class MessageSwipeHandler extends RecyclerView.ItemDecoration
         returning.setDuration(160);
         returning.setInterpolator(new DecelerateInterpolator());
         returning.addUpdateListener(animation -> {
-            row.setTranslationX((float) animation.getAnimatedValue());
+            translateMessage((float) animation.getAnimatedValue());
             list.invalidate();
             if (animation.getAnimatedFraction() == 1f) {
                 target = null;
@@ -182,7 +190,7 @@ final class MessageSwipeHandler extends RecyclerView.ItemDecoration
         if (returning != null) returning.cancel();
         returning = null;
         if (target != null && target.itemView.getTranslationX() != 0) {
-            target.itemView.setTranslationX(0);
+            translateMessage(0);
             list.invalidate();
         }
         target = null;

@@ -711,6 +711,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         empty.setText(searching ? R.string.chat_empty_search : R.string.chat_empty);
         empty.setVisibility(blank && pinsList.getVisibility() != View.VISIBLE ? View.VISIBLE : View.GONE);
         if (!queryChanged && adapter.hasSameRows(rows)) return;
+        adapter.setTimeline(!searching);
         adapter.submitList(rows, () -> {
             if (closed) return;
             displayedQuery = state.searchQuery;
@@ -858,9 +859,10 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         for (int i = Math.max(0, first); i <= last && i < rows.size(); i++) {
             View child = layoutManager.findViewByPosition(i);
             MessageRow row = rows.get(i);
-            if (child != null && child.getVisibility() == View.VISIBLE && row.message != null
-                    && child.getBottom() > list.getPaddingTop()
-                    && child.getTop() < list.getHeight() - list.getPaddingBottom()) {
+            View bubble = child == null ? null : child.findViewById(R.id.chat_message_bubble);
+            if (bubble != null && child.getVisibility() == View.VISIBLE && row.message != null
+                    && child.getTop() + bubble.getBottom() > list.getPaddingTop()
+                    && child.getTop() + bubble.getTop() < list.getHeight() - list.getPaddingBottom()) {
                 visibleIds.add(row.message.id);
             }
         }
@@ -987,9 +989,21 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                 conversationId, messageInput.getText().toString(), replyToMessageId);
     }
 
+    private final Runnable dateChanged = this::refreshMessageTimes;
+
+    private void refreshMessageTimes() {
+        main.removeCallbacks(dateChanged);
+        if (closed) return;
+        adapter.refreshTimes();
+        java.time.ZonedDateTime now = java.time.ZonedDateTime.now();
+        java.time.ZonedDateTime midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.getZone());
+        main.postDelayed(dateChanged, java.time.Duration.between(now, midnight).toMillis() + 1);
+    }
+
     @Override public void onStart(@NonNull LifecycleOwner owner) {
         if (closed) return;
         session.start();
+        refreshMessageTimes();
         updateTypingIndicator();
         // Observe transport changes only while visible; renderStatus drives the offline banner.
         if (connectivity != null && connectivitySubscription == Subscription.NONE) {
@@ -1030,6 +1044,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         main.removeCallbacks(typingStop);
         typingSent = false;
         main.removeCallbacks(refreshTypingIndicator);
+        main.removeCallbacks(dateChanged);
         pendingAudio = null;
         voice.cancel();
         playback.release();
@@ -1055,6 +1070,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         main.removeCallbacks(typingStop);
         typingSent = false;
         main.removeCallbacks(refreshTypingIndicator);
+        main.removeCallbacks(dateChanged);
         closed = true;
         dismissActions();
         voice.close();

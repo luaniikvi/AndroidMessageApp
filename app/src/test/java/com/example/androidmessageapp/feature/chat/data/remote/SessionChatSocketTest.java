@@ -183,13 +183,65 @@ public class SessionChatSocketTest {
         assertEquals(1, credentials.refreshes); assertEquals(1, wires.size());
         assertEquals(1, listener.connected);
     }
-    @Test public void reauthenticationRetriesAreBounded() {
+    @Test public void longOutageCapsDelayAndRecoversWithoutRestart() {
         connect().events.disconnected("TOKEN_EXPIRED");
-        for (int attempt = 1; attempt <= 6; attempt++) {
+        for (int i = 0; i < 12; i++) {
             credentials.completion.onFailure(new ChatFailure("NETWORK_ERROR"));
-            if (attempt < 6) scheduler.tasks.get(attempt - 1).run();
+            assertFalse(scheduler.closed);
+            assertEquals(Math.min(30000L, 1000L << i), scheduler.tasks.get(i).delay);
+            scheduler.tasks.get(i).run();
         }
-        assertEquals(5, scheduler.tasks.size()); assertTrue(scheduler.closed);
+        credentials.refreshed();
+        wires.get(1).events.connected();
+        assertEquals(2, listener.connected);
+        assertEquals(0, credentials.revoked);
+        socket.close();
+    }
+    @Test public void restoredNetworkRetriesRefreshOnceWithoutReusingExpiredToken() {
+        Networks networks = new Networks();
+        SessionChatSocket client = networked(networks);
+        client.connect(scope, listener);
+        wires.get(0).events.connected();
+        wires.get(0).events.disconnected("TOKEN_EXPIRED");
+        networks.reachable(true);
+        assertEquals(1, wires.size());
+        networks.reachable(false);
+        credentials.completion.onFailure(new ChatFailure("OFFLINE"));
+        networks.reachable(true);
+        networks.reachable(true);
+        scheduler.tasks.get(0).run();
+        assertEquals(2, credentials.refreshes);
+        assertEquals(1, wires.size());
+        credentials.refreshed();
+        assertEquals("second", wires.get(1).token);
+        client.close();
+    }
+    @Test public void capabilityChangeDoesNotCancelRecoveryOfDisconnectedWire() {
+        Networks networks = new Networks();
+        SessionChatSocket client = networked(networks);
+        client.connect(scope, listener);
+        wires.get(0).events.connected();
+        wires.get(0).events.disconnected("TRANSPORT_FAILURE");
+        networks.reachable(true);
+        scheduler.tasks.get(0).run();
+        assertEquals(2, wires.size());
+        client.close();
+    }
+    @Test public void foregroundReopensOnlyDroppedWireAndDoesNotStackAttempts() {
+        Wire first = connect();
+        socket.foreground();
+        assertEquals(1, wires.size());
+        first.events.disconnected("TRANSPORT_FAILURE");
+        first.events.disconnected("TRANSPORT_FAILURE");
+        assertEquals(1, scheduler.tasks.size());
+        socket.foreground();
+        socket.foreground();
+        scheduler.tasks.get(0).run();
+        assertEquals(2, wires.size());
+        assertTrue(first.closed);
+        wires.get(1).events.connected();
+        assertEquals(2, listener.connected);
+        socket.close();
     }
     @Test public void transportFailureRecoversWithoutProcessRestart() throws Exception {
         Wire wire = connect(); Result pending = new Result(); subscribe(pending);

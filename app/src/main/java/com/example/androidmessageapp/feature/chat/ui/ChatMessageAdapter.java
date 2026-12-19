@@ -20,7 +20,11 @@ import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.feature.chat.model.ChatMessage;
 import com.example.androidmessageapp.feature.chat.model.MessageRow;
 import com.example.androidmessageapp.feature.chat.platform.VoiceEnvelope;
+import com.example.androidmessageapp.core.ui.MessageTime;
 import java.time.ZoneId;
+import java.time.LocalDate;
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 
 /** Stable identity and item-level updates; message text is never written to logs. */
@@ -46,6 +50,10 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     private String selfUserId = "";
     private List<MessageRow> submittedRows = java.util.Collections.emptyList();
     private boolean direct;
+    private boolean timeline;
+    private static final Object TIME_ONLY = new Object();
+    private static final Object RECEIPT_ONLY = new Object();
+    private long lastSeenSeq, lastSentSeq;
     private java.util.Map<String, String> names = java.util.Collections.emptyMap();
 
     void setParticipants(boolean isDirect, java.util.Map<String, String> updated) {
@@ -83,7 +91,10 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     @Override public void submitList(List<MessageRow> rows) {
         submitList(rows, null);
     }
-    void setSelfUserId(String selfUserId) { this.selfUserId = selfUserId == null ? "" : selfUserId; }
+    void setSelfUserId(String selfUserId) {
+        this.selfUserId = selfUserId == null ? "" : selfUserId;
+        updateReceipts(getCurrentList());
+    }
     int positionOf(String key) {
         List<MessageRow> rows = getCurrentList();
         for (int i = 0; i < rows.size(); i++) if (rows.get(i).stableKey.equals(key)) return i;
@@ -100,6 +111,89 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
 
     ChatMessage messageAt(int position) {
         return position >= 0 && position < getItemCount() ? getItem(position).message : null;
+    }
+
+    void setTimeline(boolean enabled) {
+        if (timeline == enabled) return;
+        timeline = enabled;
+        notifyItemRangeChanged(0, getItemCount());
+    }
+
+    void refreshTimes() {
+        if (timeline) notifyItemRangeChanged(0, getItemCount(), TIME_ONLY);
+    }
+
+    private void updateReceipts(List<MessageRow> rows) {
+        long seen = 0, sent = 0;
+        for (MessageRow row : rows) {
+            ChatMessage message = row.message;
+            if (message == null || message.recalled || !selfUserId.equals(message.senderId)) continue;
+            sent = Math.max(sent, message.seq);
+            if (message.receiptCounts.readCount > 0) seen = Math.max(seen, message.seq);
+        }
+        if (seen == sent) sent = 0;
+        if (seen == lastSeenSeq && sent == lastSentSeq) return;
+        long oldSeen = lastSeenSeq, oldSent = lastSentSeq;
+        lastSeenSeq = seen;
+        lastSentSeq = sent;
+        // An unchanged older row can lose its label when the next message arrives.
+        for (int i = 0; i < rows.size(); i++) {
+            ChatMessage message = rows.get(i).message;
+            if (message == null) continue;
+            long seq = message.seq;
+            if ((seq == oldSeen) != (seq == seen) || (seq == oldSent) != (seq == sent))
+                notifyItemChanged(i, RECEIPT_ONLY);
+        }
+    }
+
+    @Override public void onCurrentListChanged(@NonNull List<MessageRow> before, @NonNull List<MessageRow> after) {
+        super.onCurrentListChanged(before, after);
+        updateReceipts(after);
+        if (!timeline || before.isEmpty() || after.isEmpty()) return;
+        // Appends and receipt updates leave existing timestamps in place.
+        int common = 0;
+        while (common < Math.min(before.size(), after.size())) {
+            MessageRow old = before.get(common), next = after.get(common);
+            if (!old.stableKey.equals(next.stableKey) || (old.message == null) != (next.message == null)
+                    || (old.message != null && !old.message.createdAt.equals(next.message.createdAt))) break;
+            common++;
+        }
+        if (common == before.size() || common == after.size()) return;
+        // DiffUtil cannot see the previous row changing when older history is prepended.
+        HashMap<String, Instant> predecessors = new HashMap<>();
+        Instant last = null;
+        for (MessageRow row : before) {
+            predecessors.put(row.stableKey, last);
+            last = row.message == null ? null : row.message.createdAt;
+        }
+        last = null;
+        for (int i = 0; i < after.size(); i++) {
+            MessageRow row = after.get(i);
+            if (predecessors.containsKey(row.stableKey)
+                    && !java.util.Objects.equals(predecessors.get(row.stableKey), last)) {
+                notifyItemChanged(i, TIME_ONLY);
+            }
+            last = row.message == null ? null : row.message.createdAt;
+        }
+    }
+
+    private void bindTime(Holder holder, int position) {
+        ChatMessage current = messageAt(position);
+        ChatMessage previous = messageAt(position - 1);
+        ZoneId zone = ZoneId.systemDefault();
+        boolean visible = timeline && current != null && MessageTime.startsGroup(
+                previous == null ? null : previous.createdAt, current.createdAt, zone);
+        show(holder.time, visible ? MessageTime.label(current.createdAt, zone, LocalDate.now(zone),
+                holder.itemView.getContext().getString(R.string.inbox_yesterday)) : "");
+    }
+
+    @Override public void onBindViewHolder(@NonNull Holder holder, int position, @NonNull List<Object> payloads) {
+        if (payloads.isEmpty() || payloads.stream().anyMatch(p -> p != TIME_ONLY && p != RECEIPT_ONLY)) {
+            super.onBindViewHolder(holder, position, payloads);
+            return;
+        }
+        if (payloads.contains(TIME_ONLY)) bindTime(holder, position);
+        if (payloads.contains(RECEIPT_ONLY)) bindReceipt(holder, getItem(position).message);
     }
 
     void addMessageSpacing(RecyclerView list) {
@@ -119,6 +213,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     }
 
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
+        bindTime(holder, position);
         MessageRow row = getItem(position);
         Context context = holder.itemView.getContext();
         ChatMessage message = row.message;
@@ -146,6 +241,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             holder.message.setVisibility(View.VISIBLE);
             holder.message.setText(pending == null || pending.isEmpty()
                     ? context.getString(R.string.chat_pending_file) : pending);
+            holder.meta.setVisibility(View.VISIBLE);
             holder.meta.setText(failed ? R.string.chat_message_not_sent : R.string.chat_message_sending);
             show(holder.author, "");
             show(holder.quote, "");
@@ -166,12 +262,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             if (!message.recalled && actions != null && actions.supportsMedia()) {
                 bindMedia(holder, message, context);
             }
-            StringBuilder meta = new StringBuilder(ChatMessageFormat.time(message.createdAt, ZoneId.systemDefault()));
-            if (!message.recalled && !direct) appendReceipts(context.getResources(), message, meta);
-            if (!message.recalled && direct && mine && message.receiptCounts.readCount > 0) {
-                appendTag(meta, context.getString(R.string.chat_direct_seen));
-            }
-            holder.meta.setText(meta);
+            bindReceipt(holder, message);
             StringBuilder reactions = new StringBuilder();
             appendReactions(context.getResources(), message, reactions);
             show(holder.reactions, reactions.toString());
@@ -283,14 +374,18 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         return context.getString(R.string.chat_message_reply_line, preview);
     }
 
-    private static void appendReceipts(Resources resources, ChatMessage message, StringBuilder text) {
-        if (message.receiptCounts.recipientCount <= 0) return;
-        if (message.receiptCounts.readCount > 0) {
-            text.append(" · ").append(resources.getQuantityString(R.plurals.chat_message_seen_by,
-                    message.receiptCounts.readCount, message.receiptCounts.readCount));
-        } else if (message.receiptCounts.deliveredCount > 0) {
-            text.append(" · ").append(resources.getString(R.string.chat_message_delivered));
+    private void bindReceipt(Holder holder, ChatMessage message) {
+        Resources resources = holder.itemView.getResources();
+        StringBuilder meta = new StringBuilder(timeline ? "" : ChatMessageFormat.time(message.createdAt, ZoneId.systemDefault()));
+        if (message.seq == lastSeenSeq) {
+            int count = message.receiptCounts.readCount;
+            appendTag(meta, direct ? resources.getString(R.string.chat_direct_seen)
+                    : resources.getQuantityString(R.plurals.chat_message_seen_by, count, count));
+        } else if (message.seq == lastSentSeq) {
+            appendTag(meta, resources.getString(!direct && message.receiptCounts.deliveredCount > 0
+                    ? R.string.chat_message_delivered : R.string.chat_message_sent));
         }
+        show(holder.meta, meta.toString());
     }
 
     private static void appendReactions(Resources resources, ChatMessage message, StringBuilder text) {
@@ -310,7 +405,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                 && a.pendingRequest == b.pendingRequest && a.pendingFileRequest == b.pendingFileRequest;
     }
     static final class Holder extends RecyclerView.ViewHolder {
-        final TextView message, author, quote, meta, reactions;
+        final TextView message, author, quote, meta, reactions, time;
         final View bubble;
         final LinearLayout media;
         final java.util.List<Subscription> mediaRequests = new java.util.ArrayList<>();
@@ -323,6 +418,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         final Button retry;
         Holder(@NonNull View itemView) {
             super(itemView);
+            time = itemView.findViewById(R.id.chat_time_separator);
             message = itemView.findViewById(R.id.chat_message_text);
             bubble = itemView.findViewById(R.id.chat_message_bubble);
             media = itemView.findViewById(R.id.chat_message_media);

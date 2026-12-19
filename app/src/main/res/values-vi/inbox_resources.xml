@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_all">Tất cả</string>
+    <string name="inbox_unread">Chưa đọc</string>
+    <string name="inbox_groups">Nhóm</string>
+    <string name="inbox_unread_empty">Bạn đã đọc hết tin nhắn</string>
+    <string name="inbox_groups_empty">Bạn chưa có cuộc trò chuyện nhóm nào</string>
+    <string name="inbox_hidden_empty">Chưa có cuộc trò chuyện nào bị ẩn</string>
+    <string name="inbox_clear_search">Xóa tìm kiếm</string>
+    <string name="inbox_no_matches_yet">Chưa có kết quả trong danh sách đã tải</string>
+    <string name="inbox_yesterday">Hôm qua</string>
+    <string name="inbox_options">Tùy chọn cho %1$s</string>
+</resources>

@@ -7,6 +7,19 @@
     android:gravity="start"
     android:orientation="vertical">
 
+    <TextView
+        android:id="@+id/chat_time_separator"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp"
+        android:textAppearance="@style/Messy.Text.Small"
+        android:textColor="@color/messy_sub"
+        android:visibility="gone"
+        tools:text="Hôm qua · 14:26"
+        tools:visibility="visible" />
+
     <com.example.androidmessageapp.feature.chat.ui.ChatBubbleLayout
         android:id="@+id/chat_message_bubble"
         style="@style/Messy.Bubble"
@@ -58,7 +71,7 @@
             android:layout_gravity="end"
             android:layout_marginTop="@dimen/social_space_4"
             android:textAppearance="@style/Messy.Text.Small"
-            tools:text="14:26" />
+            tools:text="Đã xem" />
 
         <TextView
             android:id="@+id/chat_message_reactions"

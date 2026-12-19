@@ -51,6 +51,9 @@ public final class ProductionSession implements AutoCloseable {
             catch (RuntimeException failure) {
                 peopleApi.close(); avatars.close(); throw failure;
             }
+            if (com.example.androidmessageapp.BuildConfig.DEBUG) {
+                chat.realtime.addConnectionListener(state -> android.util.Log.d("ChatConnection", state.name()));
+            }
             sessions.addCleanup(cleanup);
             ACTIVE.put(sessions, this);
         }
