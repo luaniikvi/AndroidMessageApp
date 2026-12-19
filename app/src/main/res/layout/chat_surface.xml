@@ -227,7 +227,7 @@
 
         <android.widget.Button android:id="@+id/chat_attach"
             style="@style/ChatIcon" android:contentDescription="@string/chat_attach"
-            android:drawableStart="@drawable/messy_ic_attach" />
+            android:drawableStart="@drawable/chat_gallery_icon" />
 
         <EditText android:id="@+id/chat_message_input" style="@style/ChatField"
             android:importantForAutofill="no"
@@ -253,4 +253,9 @@
                 android:drawableTint="@color/messy_on_primary" />
         </FrameLayout>
     </LinearLayout>
+    <ViewStub
+        android:id="@+id/chat_gallery_stub"
+        android:layout="@layout/chat_gallery"
+        android:layout_width="match_parent"
+        android:layout_height="300dp" />
 </LinearLayout>

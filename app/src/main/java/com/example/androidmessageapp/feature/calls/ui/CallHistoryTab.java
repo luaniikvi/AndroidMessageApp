@@ -28,6 +28,7 @@ public final class CallHistoryTab implements AutoCloseable {
     private final Observer<List<Call>> items;
     private final Observer<Map<String, CallPeer>> destinations;
     private final Observer<Boolean> offline;
+    private final Runnable releaseStatus;
     private boolean closed;
 
     public CallHistoryTab(AppCompatActivity host, CallsHost graph, ViewGroup container) {
@@ -46,11 +47,7 @@ public final class CallHistoryTab implements AutoCloseable {
                     : Route.of(Route.Name.Call, c.id));
         });
         Ui.list(binding.list, adapter, model::more);
-        Ui.status(binding, model, host, model::refresh);
-        binding.toolbar.getMenu().add(R.string.social_more).setOnMenuItemClickListener(item -> {
-            model.more();
-            return true;
-        });
+        releaseStatus = Ui.status(binding, model, host, model::refresh);
         items = rows -> render();
         destinations = rows -> render();
         offline = value -> binding.toolbar.setSubtitle(value ? host.getString(R.string.social_offline) : null);
@@ -75,6 +72,7 @@ public final class CallHistoryTab implements AutoCloseable {
     @Override public void close() {
         if (closed) return;
         closed = true;
+        releaseStatus.run();
         model.offline.removeObserver(offline);
         model.items.removeObserver(items);
         model.destinations.removeObserver(destinations);

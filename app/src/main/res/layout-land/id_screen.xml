@@ -8,15 +8,19 @@
     android:baselineAligned="false"
     android:theme="@style/ThemeOverlay.Messy">
 
-    <ScrollView
+    <LinearLayout
         android:id="@+id/brandPanel"
         android:layout_width="@dimen/messy_sidebar"
         android:layout_height="match_parent"
-        android:background="@color/messy_secondary"
-        android:fillViewport="true">
-
-        <include layout="@layout/id_login_brand" />
-    </ScrollView>
+        android:orientation="vertical"
+        android:background="@color/messy_secondary">
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true">
+            <include layout="@layout/id_login_brand" />
+        </ScrollView>
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -185,6 +189,24 @@
                     android:layout_height="wrap_content"
                     android:minHeight="@dimen/social_space_56"
                     android:text="@string/id_activity"
+                    android:visibility="gone" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/strangerMessages"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/social_space_56"
+                    android:checked="true"
+                    android:text="@string/id_stranger_messages"
+                    android:visibility="gone" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/strangerCalls"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/social_space_56"
+                    android:checked="true"
+                    android:text="@string/id_stranger_calls"
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton

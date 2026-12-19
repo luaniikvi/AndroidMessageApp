@@ -12,6 +12,8 @@ import com.example.androidmessageapp.navigation.ShellActivity;
 import com.example.androidmessageapp.push.ProductionPush;
 import android.app.Application;
 import android.app.Activity;
+import com.example.androidmessageapp.feature.chat.data.ChatMedia;
+import com.example.androidmessageapp.feature.chat.data.ChatSession;
 import android.os.Bundle;
 import com.example.androidmessageapp.feature.calls.platform.CallNotifications;
 import android.content.Intent;
@@ -32,7 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Main APK composition. Credentials, HTTP and feature scopes have a single owner. */
-public final class App extends Application implements StartupHost, IdentityHost, CallNotifications.Foreground,
+public final class App extends Application implements ChatMedia.Host, StartupHost, IdentityHost, CallNotifications.Foreground,
         AvatarHost, DeviceHost, com.example.androidmessageapp.feature.device.ui.BubbleLauncher.Host, DeviceSettingsFragment.SettingsHost {
     private SessionStore sessions;
     private HttpApi api;
@@ -49,6 +51,10 @@ public final class App extends Application implements StartupHost, IdentityHost,
 
     @Override public void onCreate() {
         super.onCreate();
+        if (BuildConfig.DEBUG) {
+            com.example.androidmessageapp.core.network.ConnectionDiagnostics.setLogger(
+                    line -> android.util.Log.w("ChatConnection", line));
+        }
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity activity) {
                 resumed = activity;
@@ -94,6 +100,7 @@ public final class App extends Application implements StartupHost, IdentityHost,
     }
 
     @Override public ProductionBootstrap startup() { return startup; }
+    @Override public ChatMedia chatMedia(String actor) { return ChatSession.mediaFor(sessions, actor); }
     @Override public SessionStore sessionStore() { return sessions; }
     @Override public Api identityApi() { return api; }
     @Override public Api deviceApi() { return api; }

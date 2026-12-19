@@ -4,6 +4,7 @@ import com.example.androidmessageapp.feature.chat.data.*;
 import com.example.androidmessageapp.feature.chat.model.ChatValues;
 import com.example.androidmessageapp.core.realtime.SocketIoConnection;
 import com.example.androidmessageapp.core.network.HttpApi;
+import com.example.androidmessageapp.core.network.ConnectionDiagnostics;
 import com.example.androidmessageapp.core.network.SessionStore;
 import java.net.URI;
 import java.time.Instant;
@@ -187,6 +188,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         boolean restored = reachable && !networkReachable;
         networkReachable = reachable;
         if (attempt == null || !active(attempt)) return;
+        if (restored) ConnectionDiagnostics.log("android network=RESTORED");
         // A missing wire is expected during refresh. Never reconnect with the expired
         // bearer or cancel an in-flight refresh on a capabilities update.
         if (attempt.refreshing.get()) {
@@ -214,6 +216,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         if (attempt.wire == null) return;
         // Do not tear the wire down: it may still be delivering. Only report the expected drop.
         attempt.cancelRecovery();
+        ConnectionDiagnostics.log("android network=UNAVAILABLE");
         listener.disconnected(new ChatFailure("OFFLINE"));
         scheduleRecovery(attempt);
     }

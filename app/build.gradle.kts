@@ -99,6 +99,7 @@ android {
 
 dependencies {
     // Receiver/token lifecycle requires the provider SDK; no Google Services config file is packaged.
+    implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation(libs.firebase.messaging)
     implementation(libs.lifecycle.viewmodel.savedstate)
     implementation(libs.lifecycle.livedata)

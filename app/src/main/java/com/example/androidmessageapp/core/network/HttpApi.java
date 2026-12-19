@@ -239,6 +239,9 @@ AutoCloseable {
             throw new ApiFailure("INVALID_REQUEST");
         }
         HttpsURLConnection connection = connections.open(target);
+        String operation = "GET".equals(method) && target.getPath().endsWith("/messages")
+                ? "chat_history" : "api";
+        int status = 0;
         try {
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(12000);
@@ -257,8 +260,21 @@ AutoCloseable {
                     out.write(bytes);
                 }
             }
-            return readJson(connection, raw);
+            status = connection.getResponseCode();
+            return readJson(connection, raw, status, operation);
 
+        }
+        catch (Exception failure) {
+            if (ConnectionDiagnostics.enabled()) {
+                String prefix = operation + (status > 0 ? " http=" + status : "");
+                if (failure instanceof ApiFailure) {
+                    ApiFailure api = (ApiFailure) failure;
+                    ConnectionDiagnostics.log(prefix + " server=" + ConnectionDiagnostics.serverCode(api.code));
+                } else {
+                    ConnectionDiagnostics.log(prefix + " cause=" + ConnectionDiagnostics.cause(failure));
+                }
+            }
+            throw failure;
         }
         finally {
             connection.disconnect();
@@ -266,9 +282,11 @@ AutoCloseable {
     }
 
     private Object readJson(HttpsURLConnection connection, boolean raw) throws Exception {
-        int status;
-        InputStream stream;
-        stream = (status = connection.getResponseCode()) >= 400 ? connection.getErrorStream() : connection.getInputStream();
+        return readJson(connection, raw, connection.getResponseCode(), "api");
+    }
+
+    private Object readJson(HttpsURLConnection connection, boolean raw, int status, String operation) throws Exception {
+        InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
         if (stream == null) {
             throw new ApiFailure("INVALID_RESPONSE", status, null, null);
         }
@@ -292,6 +310,8 @@ AutoCloseable {
         if (raw && (status < 200 || status >= 300)) {
             JSONObject issue = envelope.getJSONObject("error");
             if (status == 401) throw new ApiFailure(issue.getString("code"), status, issue.optJSONObject("fields") == null ? null : issue.getJSONObject("fields").toString(), connection.getHeaderField("Retry-After"), issue.optString("message", null));
+            ConnectionDiagnostics.log(operation + " http=" + status + " server="
+                    + ConnectionDiagnostics.serverCode(issue.optString("code")));
             return response(connection, status, envelope);
         }
         if (status < 200 || status >= 300) {

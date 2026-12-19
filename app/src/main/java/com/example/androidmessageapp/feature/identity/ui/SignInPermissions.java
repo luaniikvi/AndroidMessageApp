@@ -16,15 +16,7 @@ public final class SignInPermissions {
         List<String> missing = new ArrayList<>();
         addIfMissing(context, missing, Manifest.permission.CAMERA);
         if (Build.VERSION.SDK_INT >= 33) {
-            addIfMissing(context, missing, Manifest.permission.READ_MEDIA_IMAGES);
-            addIfMissing(context, missing, Manifest.permission.READ_MEDIA_VIDEO);
-            if (Build.VERSION.SDK_INT >= 34 && (missing.contains(Manifest.permission.READ_MEDIA_IMAGES)
-                    || missing.contains(Manifest.permission.READ_MEDIA_VIDEO))) {
-                missing.add(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
-            }
             addIfMissing(context, missing, Manifest.permission.POST_NOTIFICATIONS);
-        } else {
-            addIfMissing(context, missing, Manifest.permission.READ_EXTERNAL_STORAGE);
         }
         return missing.toArray(new String[0]);
     }

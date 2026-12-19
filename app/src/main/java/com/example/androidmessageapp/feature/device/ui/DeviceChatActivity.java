@@ -171,6 +171,11 @@ extends AppCompatActivity {
         conversation = id;
         surface = host.chatSurfaces().create(this, id, kind, this, this);
         detail.addView(surface.view(), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        // The inbox pane already owns the back arrow in the two-column layout.
+        if (kind == ChatSurfaceFactory.Host.MAIN && pane != null) {
+            View back = surface.view().findViewById(R.id.chat_back);
+            if (back != null) back.setVisibility(View.GONE);
+        }
         ConversationsHost graph = ConversationsRuntime.current();
         if (!(surface instanceof ChatSurface) || graph == null || graph.isClosed()) return;
         ChatSurface owner = (ChatSurface) surface;

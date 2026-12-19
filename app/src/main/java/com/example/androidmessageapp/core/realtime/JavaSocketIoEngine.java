@@ -1,5 +1,6 @@
 package com.example.androidmessageapp.core.realtime;
 
+import com.example.androidmessageapp.core.network.ConnectionDiagnostics;
 import io.socket.client.AckWithTimeout;
 import io.socket.client.IO;
 import io.socket.client.Socket;
@@ -19,13 +20,28 @@ final class JavaSocketIoEngine implements SocketIoConnection.Engine {
                 .setForceNew(true).setTimeout(10_000)
                 .setReconnection(true).setReconnectionDelay(1_000)
                 .setReconnectionDelayMax(30_000).setRandomizationFactor(0.5).build();
+        if (ConnectionDiagnostics.enabled()) {
+            options.callFactory = DiagnosticTransport.POLLING;
+            options.webSocketFactory = (request, listener) -> DiagnosticTransport.WEBSOCKET
+                    .newWebSocket(request, new DiagnosticTransport(listener));
+        }
         socket = IO.socket(namespace, options);
     }
 
     @Override public void start(Events events) {
         socket.on(Socket.EVENT_CONNECT, args -> events.connected());
-        socket.on(Socket.EVENT_DISCONNECT, args -> events.disconnected(disconnectCode(args)));
-        socket.on(Socket.EVENT_CONNECT_ERROR, args -> events.disconnected(connectionError(args)));
+        socket.on(Socket.EVENT_DISCONNECT, args -> {
+            ConnectionDiagnostics.log("socket.io disconnect cause=" + disconnectReason(args));
+            events.disconnected(disconnectCode(args));
+        });
+        socket.on(Socket.EVENT_CONNECT_ERROR, args -> {
+            String code = connectionError(args);
+            Object detail = args.length == 0 ? null : args[0];
+            ConnectionDiagnostics.log("socket.io connect_error " + (detail instanceof Throwable
+                    ? "cause=" + ConnectionDiagnostics.cause((Throwable) detail)
+                    : "server=" + ConnectionDiagnostics.serverCode(code)));
+            events.disconnected(code);
+        });
         for (String name : new String[]{"message.created", "message.recalled", "message.reactionChanged",
                 "message.pinChanged", "receipt.updated", "typing.changed", "presence.changed",
                 "conversation.updated", "membership.changed", "poll.updated", "call.invited",
@@ -33,6 +49,20 @@ final class JavaSocketIoEngine implements SocketIoConnection.Engine {
             socket.on(name, args -> events.event(name, args.length == 1 ? args[0] : null));
         }
         socket.connect();
+    }
+
+    static String disconnectReason(Object[] args) {
+        if (args == null || args.length == 0 || !(args[0] instanceof String)) return "UNKNOWN";
+        switch ((String) args[0]) {
+            case "io server disconnect": return "SERVER_DISCONNECT";
+            case "io client disconnect": return "CLIENT_DISCONNECT";
+            case "transport close": return "TRANSPORT_CLOSE";
+            case "transport error": return "TRANSPORT_ERROR";
+            case "ping timeout": return "PING_TIMEOUT";
+            case "parse error": return "PARSE_ERROR";
+            case "forced close": return "FORCED_CLOSE";
+            default: return "UNKNOWN";
+        }
     }
 
     /** The library destroys the socket on a server DISCONNECT and never reconnects it, so the

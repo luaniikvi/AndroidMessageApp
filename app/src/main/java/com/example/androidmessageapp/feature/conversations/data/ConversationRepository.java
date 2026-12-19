@@ -6,6 +6,8 @@ import com.example.androidmessageapp.data.social.*;
 import com.example.androidmessageapp.data.social.model.*;
 import org.json.JSONObject;
 import org.json.JSONArray;
+import com.example.androidmessageapp.feature.chat.data.MessageJson;
+import com.example.androidmessageapp.feature.chat.model.ChatMessage;
 import org.json.JSONException;
 import com.example.androidmessageapp.data.local.dao.ChatCacheDao;
 import com.example.androidmessageapp.data.local.entity.ChatCacheEntity;
@@ -71,6 +73,7 @@ public final class ConversationRepository implements ConversationLookup {
     public static final class PreviewMessage {
         public final String sender, createdAt, text, type, file;
         public final boolean recalled;
+        public final java.util.List<ChatMessage.Attachment> attachments;
 
         private PreviewMessage(String id, JSONObject item) throws JSONException {
             if (!id.equals(Json.id(item, "conversationId"))) throw new JSONException("conversationId");
@@ -79,8 +82,8 @@ public final class ConversationRepository implements ConversationLookup {
             recalled = Json.bool(item, "recalled");
             type = Json.text(item, "type");
             text = recalled ? null : Json.nullable(item, "text");
-            JSONArray files = item.getJSONArray("attachments");
-            file = recalled || files.length() == 0 ? null : Json.text(files.getJSONObject(0), "fileName");
+            attachments = recalled ? java.util.Collections.emptyList() : MessageJson.attachments(item);
+            file = attachments.isEmpty() ? null : attachments.get(0).fileName;
         }
     }
 

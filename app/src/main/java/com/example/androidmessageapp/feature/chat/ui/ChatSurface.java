@@ -24,7 +24,6 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.androidmessageapp.R;
-import com.example.androidmessageapp.feature.chat.data.AttachmentCoordinator;
 import com.example.androidmessageapp.feature.chat.data.AttachmentModels;
 import com.example.androidmessageapp.feature.chat.data.Subscription;
 import com.example.androidmessageapp.feature.chat.data.ChatActions;
@@ -66,6 +65,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private final ChatNavigation navigation;
     private final ChatFeatureApi features;
     private final Button attach, cancelTransfer;
+    private final ChatGallery gallery;
     private final Button pinsButton;
     private final TextView pinStatus;
     private final TextView syncStatus;
@@ -75,6 +75,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private final TextView voiceStatus;
     private final VoiceComposer voice;
     private final VoicePlayback playback;
+    private final ChatMediaViews media;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable hideVoiceNotice = this::hideVoiceStatus;
     private final Subscription[] pickerRequest = { Subscription.NONE };
@@ -111,6 +112,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         this.session = session;
         this.navigation = navigation;
         this.features = features;
+        media = new ChatMediaViews(context, model.conversationScope().userId, conversationId);
         root = LayoutInflater.from(context).inflate(R.layout.chat_surface, null, false);
         list = root.findViewById(R.id.chat_messages);
         latest = root.findViewById(R.id.chat_latest);
@@ -129,6 +131,9 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         audio = root.findViewById(R.id.chat_audio_call);
         video = root.findViewById(R.id.chat_video_call);
         attach = root.findViewById(R.id.chat_attach);
+        gallery = context instanceof ComponentActivity && features != null && navigation != null
+                ? new ChatGallery((ComponentActivity) context, root, this::uploadAttachment, this::pickAttachment)
+                : null;
         cancelTransfer = root.findViewById(R.id.chat_cancel_transfer);
         cancelTransfer.setOnClickListener(ignored -> { pendingAudio = null; model.cancelTransfer(); });
         pinsButton = root.findViewById(R.id.chat_pins);
@@ -149,6 +154,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             @Override public void onRecordingChanged() {
                 main.removeCallbacks(hideVoiceNotice);
                 if (voice.active()) {
+                    hideGallery();
                     pendingAudio = null;
                     hideKeyboard(messageInput);
                 }
@@ -294,7 +300,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (context instanceof ComponentActivity) {
             back.setOnClickListener(v -> {
                 if (closed) return;
-                if (voice.active()) voice.cancel();
+                if (gallery != null && gallery.visible()) gallery.hide();
+                else if (voice.active()) voice.cancel();
                 else if (tools.getVisibility() == View.VISIBLE) setToolsVisible(false);
                 else ((ComponentActivity) context).getOnBackPressedDispatcher().onBackPressed();
             });
@@ -387,8 +394,22 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             if (!closed && navigation != null) navigation.startCall(conversationId, ChatNavigation.CallMode.VIDEO);
         });
         picker.setOnClickListener(ignored -> pickConversation());
-        attach.setOnClickListener(ignored -> pickAttachment());
+        attach.setOnClickListener(ignored -> {
+            if (closed || !model.snapshot().active || voice.active()) return;
+            if (gallery == null) { pickAttachment(); return; }
+            if (gallery.visible()) { gallery.hide(); return; }
+            if (tools.getVisibility() == View.VISIBLE) setToolsVisible(false);
+            hideKeyboard(messageInput);
+            messageInput.clearFocus();
+            gallery.show();
+        });
+        messageInput.setOnClickListener(v -> hideGallery());
+        messageInput.setOnFocusChangeListener((v, focused) -> { if (focused) hideGallery(); });
         replyLabel.setOnClickListener(ignored -> clearReply());
+    }
+
+    private void hideGallery() {
+        if (gallery != null) gallery.hide();
     }
 
     private void setToolsVisible(boolean visible) {
@@ -396,6 +417,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         tools.setVisibility(visible ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.chat_more).setSelected(visible);
         if (visible) {
+            hideGallery();
             hideKeyboard(messageInput);
             if (ValueAnimator.areAnimatorsEnabled()) {
                 tools.setAlpha(0f);
@@ -478,7 +500,9 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         boolean recording = voice.active();
         messageInput.setVisibility(recording ? View.GONE : View.VISIBLE);
         attach.setVisibility(!recording && features != null && navigation != null ? View.VISIBLE : View.GONE);
-        attach.setEnabled(active && features != null && navigation != null && !model.hasVoiceUpload());
+        ChatViewModel.TransferState transfer = model.transferState().getValue();
+        attach.setEnabled(active && features != null && navigation != null && !model.hasVoiceUpload()
+                && (transfer == null || !transfer.running));
         root.findViewById(R.id.chat_compose_action).setVisibility(recording ? View.GONE : View.VISIBLE);
         boolean showMic = active && features != null && !filled;
         voiceRecord.setEnabled(active && !hasPendingUpload());
@@ -511,50 +535,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
 
     private Subscription loadImagePreview(android.widget.ImageView view, ChatMessage.Attachment attachment) {
         if (closed || features == null || !model.snapshot().active) return Subscription.NONE;
-        java.util.concurrent.atomic.AtomicBoolean active = new java.util.concurrent.atomic.AtomicBoolean(true);
-        java.util.concurrent.Executor worker = java.util.concurrent.ForkJoinPool.commonPool();
-        com.example.androidmessageapp.feature.chat.data.AppPrivateTempDestination destination =
-                new com.example.androidmessageapp.feature.chat.data.AppPrivateTempDestination(context.getCacheDir());
-        AttachmentCoordinator coordinator = new AttachmentCoordinator(features, model.conversationScope(), worker,
-                () -> active.get() && model.snapshot().active);
-        AttachmentCoordinator.Operation<AttachmentModels.DownloadResult> download = coordinator.download(
-                attachment.id, destination, progress -> { }, new AttachmentCoordinator.Result<AttachmentModels.DownloadResult>() {
-                    @Override public void onSuccess(AttachmentModels.DownloadResult result) {
-                        worker.execute(() -> {
-                            android.graphics.Bitmap bitmap = null;
-                            try {
-                                File file = destination.committedFile();
-                                if (active.get() && file != null && result.metadata.mimeType.equals(attachment.mimeType)) {
-                                    android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
-                                    options.inJustDecodeBounds = true;
-                                    android.graphics.BitmapFactory.decodeFile(file.getPath(), options);
-                                    options.inSampleSize = 1;
-                                    while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > 768) {
-                                        options.inSampleSize *= 2;
-                                    }
-                                    options.inJustDecodeBounds = false;
-                                    bitmap = android.graphics.BitmapFactory.decodeFile(file.getPath(), options);
-                                }
-                            } finally {
-                                destination.deletePrivateOutput();
-                            }
-                            android.graphics.Bitmap decoded = bitmap;
-                            main.post(() -> {
-                                if (active.get() && !closed && model.snapshot().active && decoded != null) view.setImageBitmap(decoded);
-                            });
-                        });
-                    }
-                    @Override public void onFailure(com.example.androidmessageapp.feature.chat.data.ChatFailure failure) {
-                        destination.deletePrivateOutput();
-                    }
-                });
-        download.start();
-        return () -> {
-            active.set(false);
-            view.setImageDrawable(null);
-            download.close();
-            worker.execute(destination::deletePrivateOutput);
-        };
+        return media.bind(view, attachment);
     }
 
     private void playAttachment(ChatMessage.Attachment attachment) {
@@ -572,6 +553,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
 
     private void send() {
         if (closed || !model.snapshot().active || voice.active()) return;
+        if (gallery != null && gallery.sendSelection()) return;
         String text = messageInput.getText().toString();
         if (!ChatMessageFormat.hasContent(text)) return;
         if (tools.getVisibility() == View.VISIBLE) setToolsVisible(false);
@@ -643,7 +625,9 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             send.setEnabled(false); messageInput.setEnabled(false); search.setEnabled(false);
             refresh.setEnabled(false); group.setEnabled(false); picker.setEnabled(false);
             audio.setEnabled(false); video.setEnabled(false); attach.setEnabled(false);
+            hideGallery();
             voice.cancel();
+            media.close();
             playback.release();
             voiceStatus.setVisibility(View.GONE);
             pendingAudio = null;
@@ -1000,6 +984,10 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         main.postDelayed(dateChanged, java.time.Duration.between(now, midnight).toMillis() + 1);
     }
 
+    @Override public void onResume(@NonNull LifecycleOwner owner) {
+        if (!closed && gallery != null) gallery.refresh();
+    }
+
     @Override public void onStart(@NonNull LifecycleOwner owner) {
         if (closed) return;
         session.start();
@@ -1047,6 +1035,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         main.removeCallbacks(dateChanged);
         pendingAudio = null;
         voice.cancel();
+        media.close();
         playback.release();
         session.stop();
     }
@@ -1072,8 +1061,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         main.removeCallbacks(refreshTypingIndicator);
         main.removeCallbacks(dateChanged);
         closed = true;
+        if (gallery != null) gallery.close();
+        messageInput.setOnClickListener(null);
+        messageInput.setOnFocusChangeListener(null);
         dismissActions();
         voice.close();
+        media.close();
         playback.release();
         pickerRequest[0].close(); pickerRequest[0] = Subscription.NONE;
         activePickerId = null;

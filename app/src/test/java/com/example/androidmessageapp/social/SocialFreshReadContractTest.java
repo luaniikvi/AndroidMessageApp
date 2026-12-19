@@ -36,6 +36,31 @@ public class SocialFreshReadContractTest {
         }
     }
 
+    @Test public void previewKeepsImagesVoiceAndCaptionWithoutSendingReceipts() throws Exception {
+        Wire wire = new Wire();
+        try (SocialApi api = new SocialApi(wire, Runnable::run, Runnable::run)) {
+            String id = Fixtures.id(100), created = "2026-12-12T12:00:00Z";
+            Capture<Page<PreviewMessage>> result = new Capture<>();
+            new ConversationRepository(api).preview(id, result);
+            JSONArray files = new JSONArray();
+            files.put(Json.object("id", Fixtures.id(3), "purpose", "CHAT", "fileName", "photo.jpg",
+                    "mimeType", "image/jpeg", "sizeBytes", 300, "createdAt", created));
+            files.put(Json.object("id", Fixtures.id(4), "purpose", "CHAT", "fileName", "voice.aac",
+                    "mimeType", "audio/aac", "sizeBytes", 80, "createdAt", created));
+            JSONObject message = Json.object("conversationId", id, "senderId", Fixtures.id(2),
+                    "createdAt", created, "type", "FILE", "text", "caption", "recalled", false, "attachments", files);
+            wire.success(0, Json.object("items", new JSONArray().put(message), "nextCursor", null));
+            assertNull(result.error);
+            PreviewMessage row = result.value.items.get(0);
+            assertEquals("caption", row.text);
+            assertEquals(2, row.attachments.size());
+            assertEquals("image/jpeg", row.attachments.get(0).mimeType);
+            assertEquals("audio/aac", row.attachments.get(1).mimeType);
+            assertEquals(1, wire.requests.size());
+            assertEquals("GET", wire.requests.get(0).method);
+        }
+    }
+
     @Test public void closingPreviewSuppressesPendingHistory() {
         Wire wire = new Wire();
         Queue delivery = new Queue();

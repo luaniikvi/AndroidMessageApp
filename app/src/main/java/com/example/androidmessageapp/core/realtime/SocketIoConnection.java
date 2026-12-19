@@ -2,6 +2,7 @@ package com.example.androidmessageapp.core.realtime;
 
 import com.example.androidmessageapp.core.contracts.Subscription;
 import com.example.androidmessageapp.core.contracts.V1Event;
+import com.example.androidmessageapp.core.network.ConnectionDiagnostics;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
@@ -193,12 +194,14 @@ public final class SocketIoConnection implements AutoCloseable {
                     Object rawCode = ack.getJSONObject("error").get("code");
                     if (!(rawCode instanceof String)
                             || !rawCode.equals(safeCode((String) rawCode, null))) throw new IllegalArgumentException();
+                    ConnectionDiagnostics.log("socket.io ack server=" + ConnectionDiagnostics.serverCode((String) rawCode));
                     finish(null, (String) rawCode);
                 }
             } catch (JSONException | IllegalArgumentException invalid) { finish(null, "INVALID_RESPONSE"); }
         }
         void finish(Object data, String code) {
             if (pending.get(id) != this) return;
+            if ("ACK_TIMEOUT".equals(code)) ConnectionDiagnostics.log("socket.io cause=ACK_TIMEOUT");
             remove();
             deliver(data, code);
         }

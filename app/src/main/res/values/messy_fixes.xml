@@ -5,7 +5,7 @@
     <string name="id_message_person">Message</string>
     <string name="id_stranger_messages">Allow messages from non-friends</string>
     <string name="id_stranger_calls">Allow calls from non-friends</string>
-    <string name="id_required_permissions">Allow access to storage, videos, camera and notifications to sign in.</string>
+    <string name="id_required_permissions">Allow camera access and notifications to sign in.</string>
     <string name="id_permission_settings">Open permission settings</string>
     <string name="chat_direct_seen">Seen</string>
     <string name="chat_typing_indicator">Typing…</string>

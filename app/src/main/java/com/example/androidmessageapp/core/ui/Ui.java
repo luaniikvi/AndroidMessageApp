@@ -79,16 +79,31 @@ public final class Ui {
         org.json.JSONArray messages = error.fields.optJSONArray(field);
         input.setError(messages == null || messages.length() == 0 ? input.getContext().getString(R.string.social_error_validation) : messages.optString(0, input.getContext().getString(R.string.social_error_validation)));
     }
-    public static void status(SocialListScreenBinding b, SocialViewModel vm, androidx.lifecycle.LifecycleOwner owner, Runnable retry) {
+    public static Runnable status(SocialListScreenBinding b, SocialViewModel vm, androidx.lifecycle.LifecycleOwner owner, Runnable retry) {
         Runnable empty = () -> visible(b.empty, !Boolean.TRUE.equals(vm.loading.getValue()) && vm.error.getValue() == null && b.list.getAdapter() != null && b.list.getAdapter().getItemCount() == 0);
-        vm.loading.observe(owner, loading -> { b.refresh.setRefreshing(false); visible(b.progress, Boolean.TRUE.equals(loading)); empty.run(); });
-        vm.error.observe(owner, e -> { error(b.error, e); visible(b.retry, e != null); empty.run(); }); b.retry.setOnClickListener(v -> retry.run());
+        androidx.lifecycle.Observer<Boolean> progress = loading -> {
+            b.refresh.setRefreshing(false);
+            visible(b.progress, Boolean.TRUE.equals(loading));
+            empty.run();
+        };
+        androidx.lifecycle.Observer<ApiError> failure = e -> {
+            error(b.error, e);
+            visible(b.retry, e != null);
+            empty.run();
+        };
+        vm.loading.observe(owner, progress);
+        vm.error.observe(owner, failure);
+        b.retry.setOnClickListener(v -> retry.run());
         if (b.list.getAdapter() != null) b.list.getAdapter().registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
             @Override public void onChanged() { empty.run(); }
             @Override public void onItemRangeInserted(int start, int count) { empty.run(); }
             @Override public void onItemRangeRemoved(int start, int count) { empty.run(); }
         });
         b.refresh.setOnRefreshListener(retry::run);
+        return () -> {
+            vm.loading.removeObserver(progress);
+            vm.error.removeObserver(failure);
+        };
     }
     public static String time(String value, boolean date) {
         if (value == null) return "";

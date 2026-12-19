@@ -105,4 +105,14 @@
     <string name="chat_close_pins">Close pinned messages</string>
     <string name="chat_reply_preview">Reply · %1$s</string>
     <string name="chat_reply_accessibility">%1$s. Tap to cancel reply.</string>
+    <string name="gallery_recent">Recent photos</string>
+    <string name="gallery_files">Files</string>
+    <string name="gallery_send">Send photo</string>
+    <string name="gallery_more">Select more</string>
+    <string name="gallery_close">Close photo picker</string>
+    <string name="gallery_explain">Allow photo access to choose photos here. You can also use Files to pick an attachment.</string>
+    <string name="gallery_allow">Allow access</string>
+    <string name="gallery_empty">No JPEG or PNG photos up to 10 MB found.</string>
+    <string name="gallery_error">Couldn’t load photos.</string>
+    <string name="gallery_photo">Photo %1$d</string>
 </resources>

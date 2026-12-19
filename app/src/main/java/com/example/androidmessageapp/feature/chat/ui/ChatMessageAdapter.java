@@ -217,7 +217,10 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         MessageRow row = getItem(position);
         Context context = holder.itemView.getContext();
         ChatMessage message = row.message;
-        holder.clearMedia();
+        boolean hasMedia = message != null && !message.recalled && !message.attachments.isEmpty()
+                && actions != null && actions.supportsMedia();
+        boolean keepMedia = hasMedia && row.stableKey.equals(holder.boundKey) && holder.sameMedia(message);
+        if (!keepMedia) holder.clearMedia();
         boolean mine = message == null || ChatMessageFormat.isMine(message.senderId, selfUserId);
         ((LinearLayout) holder.itemView).setGravity(mine ? Gravity.END : Gravity.START);
         boolean voiceOnly = message != null && !message.recalled && actions != null && actions.supportsMedia()
@@ -259,8 +262,9 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             show(holder.quote, message.replyTo == null ? "" : replyLine(context, message.replyTo));
             show(holder.message, message.recalled
                     ? context.getString(R.string.chat_message_recalled) : body(context, message));
-            if (!message.recalled && actions != null && actions.supportsMedia()) {
+            if (hasMedia && !keepMedia) {
                 bindMedia(holder, message, context);
+                holder.boundMedia = message.attachments;
             }
             bindReceipt(holder, message);
             StringBuilder reactions = new StringBuilder();
@@ -317,12 +321,8 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     private void bindMedia(Holder holder, ChatMessage message, Context context) {
         for (ChatMessage.Attachment attachment : message.attachments) {
             if (attachment.mimeType.startsWith("image/")) {
-                ImageView preview = new ImageView(context);
-                int width = Math.round(176 * context.getResources().getDisplayMetrics().density);
-                preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                preview.setContentDescription(attachment.fileName);
-                preview.setImageResource(R.drawable.messy_nav_photo);
-                holder.media.addView(preview, new LinearLayout.LayoutParams(width, width));
+                ImageView preview = ChatMediaViews.addImage(holder.media, attachment);
+                preview.setOnLongClickListener(v -> holder.itemView.performLongClick());
                 holder.mediaRequests.add(actions.loadImage(preview, attachment));
             } else if (attachment.mimeType.startsWith("audio/")) {
                 View clip = LayoutInflater.from(context).inflate(R.layout.chat_message_play, holder.media, false);
@@ -409,7 +409,18 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         final View bubble;
         final LinearLayout media;
         final java.util.List<Subscription> mediaRequests = new java.util.ArrayList<>();
+        List<ChatMessage.Attachment> boundMedia = java.util.Collections.emptyList();
+        boolean sameMedia(ChatMessage next) {
+            if (boundMedia.size() != next.attachments.size()) return false;
+            for (int i = 0; i < boundMedia.size(); i++) {
+                ChatMessage.Attachment old = boundMedia.get(i), file = next.attachments.get(i);
+                if (!old.id.equals(file.id) || !old.mimeType.equals(file.mimeType)
+                        || !old.fileName.equals(file.fileName) || old.sizeBytes != file.sizeBytes) return false;
+            }
+            return true;
+        }
         void clearMedia() {
+            boundMedia = java.util.Collections.emptyList();
             for (Subscription request : mediaRequests) request.close();
             mediaRequests.clear();
             media.removeAllViews();

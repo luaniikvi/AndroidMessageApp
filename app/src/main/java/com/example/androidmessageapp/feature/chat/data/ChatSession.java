@@ -36,6 +36,7 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
     private final HttpAttachmentApi attachments;
     private final SessionChatSocket socket;
     private final OfflineChatStore offline;
+    public final ChatMedia media;
     public final ChatRepository repository;
     public final SessionScope scope;
     public final ChatRealtime realtime;
@@ -92,6 +93,10 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
                 api.sessionOrigin(store).toString());
         scope = repository.activateSession(store.userId());
         http.bindSession(scope);
+        com.example.androidmessageapp.core.network.AttachmentDownloadClient downloads = api.attachmentDownloads();
+        media = new ChatMedia(api.sessionOrigin(store) + "/" + scope.userId + "/" + store.sessionId(),
+                (request, callback) -> downloads.download(request, ignored -> { }, callback),
+                () -> scope.valid() && !closed.get());
         attachments = new HttpAttachmentApi(api, repository, scope, io);
         socket = new SessionChatSocket(api.sessionOrigin(store), store, api, scope, context);
         realtime = new ChatRealtime(repository, scope, http, http, socket, io, clock);
@@ -105,6 +110,11 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
             if (offline != null) offline.close();
             throw failure;
         }
+    }
+
+    public static ChatMedia mediaFor(SessionStore store, String actor) {
+        ChatSession session = ACTIVE.get(store);
+        return session != null && session.scope.userId.equals(actor) && session.isActive() ? session.media : null;
     }
 
     public static void foreground(SessionStore store, Executor io) {

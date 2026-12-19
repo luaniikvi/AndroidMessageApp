@@ -69,6 +69,7 @@ public final class ShellActivity extends AppCompatActivity
     private FrameLayout pages;
     private View welcome;
     private boolean keyboardVisible;
+    private boolean sideNavigation;
     private boolean peopleSearch;
     private boolean signedIn;
     private Tab renderedTab;
@@ -87,6 +88,7 @@ public final class ShellActivity extends AppCompatActivity
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.social_tab_screen);
+        sideNavigation = findViewById(R.id.glass_backdrop) == null;
         content = findViewById(R.id.shell_tab_content);
         pages = findViewById(R.id.shell_tab_pages);
         welcome = findViewById(R.id.shell_tab_welcome);
@@ -235,13 +237,30 @@ public final class ShellActivity extends AppCompatActivity
     }
 
     private void updateNavigation() {
-        Ui.visible(findViewById(R.id.glass_bar_scrim), signedIn && placeholder == null && !keyboardVisible);
+        View bar = findViewById(R.id.glass_bar_scrim);
+        boolean visible = signedIn && placeholder == null && (sideNavigation || !keyboardVisible);
+        Ui.visible(bar, visible);
+        if (sideNavigation) {
+            int width = visible ? bar.getLayoutParams().width : 0;
+            reserveNavigation(content, width);
+            reserveNavigation(pages, width);
+            return;
+        }
         GlassNavigationBackground backdrop = findViewById(R.id.glass_backdrop);
         backdrop.sample(tab == Tab.FRIENDS || tab == Tab.SETTINGS ? pages : content);
     }
 
+    private static void reserveNavigation(View view, int width) {
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
+        if (params.getMarginStart() == width) return;
+        params.setMarginStart(width);
+        view.setLayoutParams(params);
+    }
+
     /** Swap the active destination while keeping the navigation bar mounted. */
     private void select(Tab next) {
+        if (next == renderedTab && !peopleSearch && signedIn
+                && getSupportFragmentManager().getBackStackEntryCount() == 0) return;
         tab = next;
         markSelected();
         clear();
@@ -261,7 +280,8 @@ public final class ShellActivity extends AppCompatActivity
     }
 
     public static void addOverlayClearance(View scroll) {
-        if (scroll == null) return;
+        if (scroll == null || scroll.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE) return;
         int bottom = overlayClearance(scroll);
         scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(), bottom);
         if (scroll instanceof ViewGroup) ((ViewGroup) scroll).setClipToPadding(false);
@@ -271,8 +291,8 @@ public final class ShellActivity extends AppCompatActivity
         return Math.round(NAVIGATION_CLEARANCE_DP * view.getResources().getDisplayMetrics().density);
     }
 
-    private static void keepAboveNavigation(View control) {
-        if (control == null) return;
+    private void keepAboveNavigation(View control) {
+        if (control == null || sideNavigation) return;
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) control.getLayoutParams();
         params.bottomMargin += overlayClearance(control);
         control.setLayoutParams(params);
@@ -348,7 +368,7 @@ public final class ShellActivity extends AppCompatActivity
         float density = getResources().getDisplayMetrics().density;
         params.width = params.height = Math.round((selected ? 40 : 22) * density);
         icon.setLayoutParams(params);
-        icon.setTranslationY((selected ? -31 : 2) * density);
+        icon.setTranslationY(sideNavigation ? 0 : (selected ? -31 : 2) * density);
         ((android.widget.ImageView) icon).setColorFilter(getColor(
                 selected ? R.color.messy_glass_icon_selected : R.color.messy_glass_icon));
         icon.setElevation(0);
@@ -356,7 +376,7 @@ public final class ShellActivity extends AppCompatActivity
         icon.setPadding(padding, padding, padding, padding);
         // Keep the active glass highlight tightly around its icon, above the moving lens.
         icon.setBackgroundResource(selected ? R.drawable.messy_navigation_selected_glass : 0);
-        if (selected) {
+        if (selected && !sideNavigation) {
             ((GlassNavigationBackground) findViewById(R.id.glass_backdrop)).select(button, icon);
         }
     }

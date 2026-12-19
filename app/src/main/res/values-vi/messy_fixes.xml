@@ -5,7 +5,7 @@
     <string name="id_message_person">Nhắn tin</string>
     <string name="id_stranger_messages">Cho phép người lạ nhắn tin</string>
     <string name="id_stranger_calls">Cho phép người lạ gọi</string>
-    <string name="id_required_permissions">Hãy cấp quyền bộ nhớ, video, camera và thông báo để đăng nhập.</string>
+    <string name="id_required_permissions">Hãy cấp quyền camera và thông báo để đăng nhập.</string>
     <string name="id_permission_settings">Mở cài đặt quyền</string>
     <string name="chat_direct_seen">Đã xem</string>
     <string name="chat_typing_indicator">Đang gõ…</string>

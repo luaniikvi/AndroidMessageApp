@@ -13,7 +13,7 @@ import org.json.JSONObject;
 public final class MessageJson {
     private MessageJson() { }
 
-    public static ChatMessage message(JSONObject value) throws JSONException {
+    public static List<ChatMessage.Attachment> attachments(JSONObject value) throws JSONException {
         List<ChatMessage.Attachment> attachments = new ArrayList<>();
         JSONArray files = value.getJSONArray("attachments");
         for (int i = 0; i < files.length(); i++) {
@@ -23,6 +23,11 @@ public final class MessageJson {
                     string(file, "mimeType"), number(file, "sizeBytes"),
                     Instant.parse(string(file, "createdAt"))));
         }
+        return java.util.Collections.unmodifiableList(attachments);
+    }
+
+    public static ChatMessage message(JSONObject value) throws JSONException {
+        List<ChatMessage.Attachment> attachments = attachments(value);
         List<ChatMessage.ReactionCount> reactions = new ArrayList<>();
         JSONArray counts = value.getJSONArray("reactions");
         for (int i = 0; i < counts.length(); i++) {

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chat_gallery" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/messy_surface">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/gallery_title" android:layout_width="0dp"
+            android:layout_weight="1" android:layout_height="wrap_content"
+            android:paddingStart="14dp" android:paddingEnd="4dp"
+            android:text="@string/gallery_recent" android:textColor="@color/messy_text"
+            android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <android.widget.Button android:id="@+id/gallery_more" style="@style/ChatAction"
+            android:text="@string/gallery_more" android:visibility="gone" />
+        <android.widget.Button android:id="@+id/gallery_files" style="@style/ChatAction"
+            android:text="@string/gallery_files" />
+        <android.widget.Button android:id="@+id/gallery_send" style="@style/ChatAction"
+            android:text="@string/gallery_send" android:textStyle="bold" android:visibility="gone" />
+        <android.widget.Button android:id="@+id/gallery_close" style="@style/ChatIcon"
+            android:contentDescription="@string/gallery_close" android:drawableStart="@drawable/social_ic_close" />
+    </LinearLayout>
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/gallery_grid"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:visibility="gone" android:scrollbars="vertical" />
+        <ProgressBar android:id="@+id/gallery_loading" android:layout_gravity="center"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        <ScrollView android:id="@+id/gallery_notice" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:fillViewport="true" android:visibility="gone">
+            <LinearLayout android:orientation="vertical" android:gravity="center"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingHorizontal="24dp" android:paddingVertical="8dp">
+                <TextView android:id="@+id/gallery_message" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:gravity="center"
+                    android:textColor="@color/messy_sub" android:textSize="15sp" />
+                <android.widget.Button android:id="@+id/gallery_permission" style="@style/ChatAction"
+                    android:layout_marginTop="8dp" android:textStyle="bold" android:text="@string/gallery_allow" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+</LinearLayout>

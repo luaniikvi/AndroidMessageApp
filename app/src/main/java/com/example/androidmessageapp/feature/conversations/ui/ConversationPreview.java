@@ -15,6 +15,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.appcompat.widget.PopupMenu;
 import com.example.androidmessageapp.R;
+import com.example.androidmessageapp.feature.chat.ui.ChatMediaViews;
+import com.example.androidmessageapp.feature.chat.model.ChatMessage;
 import com.example.androidmessageapp.core.contracts.ApiError;
 import com.example.androidmessageapp.core.contracts.Callback;
 import com.example.androidmessageapp.core.contracts.Subscription;
@@ -38,12 +40,14 @@ final class ConversationPreview extends Dialog {
     private final LinearLayout messages;
     private final ScrollView scroll;
     private final int width;
+    private final ChatMediaViews media;
     private Subscription request = Subscription.NONE;
 
     ConversationPreview(Context context, ConversationsHost graph, Conversation conversation, PopupMenu menu) {
         super(context);
         this.graph = graph;
         this.conversation = conversation;
+        media = new ChatMediaViews(context, graph.actorId(), conversation.id);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         Window window = getWindow();
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -111,6 +115,7 @@ final class ConversationPreview extends Dialog {
 
     @Override protected void onStop() {
         request.close();
+        media.close();
         super.onStop();
     }
 
@@ -159,13 +164,21 @@ final class ConversationPreview extends Dialog {
         String content = message.text;
         if (message.recalled) content = getContext().getString(R.string.chat_message_recalled);
         else if ("POLL".equals(message.type)) content = getContext().getString(R.string.chat_message_poll);
-        else if (message.file != null) content = "📎 " + message.file
-                + (content == null || content.isEmpty() ? "" : "\n" + content);
-        TextView bubble = label(content, 16, mine ? R.color.messy_white : R.color.messy_text);
-        bubble.setMaxWidth(width * 76 / 100);
-        bubble.setGravity(Gravity.START);
-        bubble.setPadding(dp(13), dp(8), dp(13), dp(8));
-        bubble.setBackground(pill(mine ? R.color.messy_brand_blue : R.color.messy_outline, 19));
+        LinearLayout bubble = column();
+        bubble.setGravity(mine ? Gravity.END : Gravity.START);
+        for (ChatMessage.Attachment file : message.attachments) {
+            if (!media.addPreview(bubble, file)) {
+                content = "\uD83D\uDCCE " + file.fileName + (content == null || content.isEmpty() ? "" : "\n" + content);
+            }
+        }
+        if (content != null && !content.isEmpty()) {
+            TextView caption = label(content, 16, mine ? R.color.messy_white : R.color.messy_text);
+            caption.setMaxWidth(width * 76 / 100);
+            caption.setGravity(Gravity.START);
+            caption.setPadding(dp(13), dp(8), dp(13), dp(8));
+            caption.setBackground(pill(mine ? R.color.messy_brand_blue : R.color.messy_outline, 19));
+            bubble.addView(caption);
+        }
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
         params.gravity = mine ? Gravity.END : Gravity.START;
         params.topMargin = dp(gap || previous.sender.equals(message.sender) ? 2 : 9);

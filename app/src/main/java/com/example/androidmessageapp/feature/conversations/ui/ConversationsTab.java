@@ -31,6 +31,26 @@ public final class ConversationsTab implements AutoCloseable {
         this.host = host;
         this.graph = graph;
         binding = SocialListScreenBinding.inflate(host.getLayoutInflater(), container, true);
+        android.content.res.Configuration screen = host.getResources().getConfiguration();
+        if (screen.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                && screen.screenWidthDp >= 700 && screen.fontScale <= 1.2f) {
+            // Share a row on wide screens. Keep the filters horizontally scrollable.
+            android.widget.LinearLayout row = new android.widget.LinearLayout(host);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            ViewGroup root = binding.getRoot();
+            int index = root.indexOfChild(binding.searchBox);
+            root.removeView(binding.searchBox);
+            root.removeView(binding.inboxFilters);
+            android.widget.LinearLayout.LayoutParams search =
+                    (android.widget.LinearLayout.LayoutParams) binding.searchBox.getLayoutParams();
+            search.width = 0;
+            search.weight = 1;
+            row.addView(binding.searchBox, search);
+            row.addView(binding.inboxFilters, new android.widget.LinearLayout.LayoutParams(
+                    (int) (340 * host.getResources().getDisplayMetrics().density), ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(row, index, new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         if (graph.demo()) binding.toolbar.setSubtitle(R.string.social_demo);
         model = new ViewModelProvider(host, graph.factory(host,
                 Route.of(Route.Name.Conversations, null))).get(ConversationsViewModel.class);

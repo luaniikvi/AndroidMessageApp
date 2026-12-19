@@ -105,4 +105,14 @@
     <string name="chat_close_pins">Đóng tin ghim</string>
     <string name="chat_reply_preview">Trả lời · %1$s</string>
     <string name="chat_reply_accessibility">%1$s. Chạm để hủy trả lời.</string>
+    <string name="gallery_recent">Ảnh gần đây</string>
+    <string name="gallery_files">Tệp</string>
+    <string name="gallery_send">Gửi ảnh</string>
+    <string name="gallery_more">Chọn thêm</string>
+    <string name="gallery_close">Đóng thư viện ảnh</string>
+    <string name="gallery_explain">Cho phép truy cập ảnh để chọn ảnh tại đây. Bạn cũng có thể chọn tệp đính kèm qua mục Tệp.</string>
+    <string name="gallery_allow">Cấp quyền</string>
+    <string name="gallery_empty">Không tìm thấy ảnh JPEG hoặc PNG có dung lượng tối đa 10 MB.</string>
+    <string name="gallery_error">Không tải được thư viện ảnh.</string>
+    <string name="gallery_photo">Ảnh %1$d</string>
 </resources>
