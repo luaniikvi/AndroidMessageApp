@@ -97,6 +97,35 @@ public class NetworkAdaptersTest {
                 });
         deliver(); assertEquals("OFFLINE", transport.get().code);
     }
+    @Test public void coldStartSharesRefreshWithSocketAndNeverTransmitsWeekOldToken() throws Exception {
+        store.save(SessionStoreTest.session(user, sid, "old").put("accessExpiresAt",
+                java.time.Instant.now().minusSeconds(7 * 86400).toString()));
+        String old = store.token();
+        CountDownLatch started = new CountDownLatch(1), release = new CountDownLatch(1);
+        AtomicInteger refreshes = new AtomicInteger(), stale = new AtomicInteger();
+        HttpApi api = client(uri -> {
+            if (uri.getPath().endsWith("auth/refresh")) {
+                refreshes.incrementAndGet(); started.countDown(); await(release);
+                try { return ok(SessionStoreTest.session(user, sid, "fresh")); }
+                catch (Exception e) { throw new IOException(e); }
+            }
+            return new Wire(200, "{\"requestId\":\"test-request\",\"data\":null}") {
+                @Override public int getResponseCode() {
+                    if (("Bearer " + old).equals(getRequestProperty("Authorization"))) stale.incrementAndGet();
+                    return 200;
+                }
+            };
+        });
+        AtomicInteger completed = new AtomicInteger();
+        Api.Callback result = (data, error) -> { assertNull(error); completed.incrementAndGet(); };
+        api.request("GET", "me", null, true, result); await(started);
+        api.refreshOnce(result);
+        api.request("GET", "me", null, true, result); release.countDown();
+        deliver(); deliver(); deliver();
+        assertEquals(3, completed.get()); assertEquals(0, stale.get()); assertEquals(1, refreshes.get());
+        assertEquals("refresh-fresh", store.refreshToken()); assertEquals(sid, store.sessionId());
+    }
+
     @Test public void concurrentExpiredRequestsShareOneRefresh() throws Exception {
         CountDownLatch firstAttempts = new CountDownLatch(4), release = new CountDownLatch(1);
         AtomicInteger refreshes = new AtomicInteger(), retries = new AtomicInteger();

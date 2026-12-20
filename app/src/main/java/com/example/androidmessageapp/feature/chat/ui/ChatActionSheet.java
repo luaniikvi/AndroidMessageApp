@@ -40,7 +40,7 @@ final class ChatActionSheet {
         }
     }
 
-    void reaction(String keyword, int label, boolean mine, Runnable execute) {
+    Button reaction(String keyword, int label, boolean mine, Runnable execute) {
         actions.findViewById(R.id.chat_reaction_scroll).setVisibility(View.VISIBLE);
         Button button = button(reactions, execute);
         button.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -49,9 +49,13 @@ final class ChatActionSheet {
         button.setTextSize(22f);
         button.setSelected(mine);
         String name = actions.getContext().getString(label);
+        if (mine) {
+            button.setBackgroundResource(R.drawable.chat_reaction_selected);
+            name = actions.getContext().getString(R.string.chat_remove_reaction, name);
+        }
         button.setContentDescription(name);
         button.setTooltipText(name);
-        if (mine) button.setBackgroundResource(com.example.androidmessageapp.R.drawable.messy_bubble_sent);
+        return button;
     }
 
     private Button button(ViewGroup parent, Runnable execute) {

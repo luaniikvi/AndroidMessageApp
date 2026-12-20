@@ -4,6 +4,7 @@
     <color name="messy_primary">@color/messy_brand_blue</color>
     <color name="messy_background">#F8FAFC</color>
     <color name="messy_surface">#FFFFFF</color>
+    <color name="chat_reaction_selected">#1F606060</color>
     <color name="messy_text">#0F172A</color>
     <color name="messy_muted">#64748B</color>
     <color name="messy_online">#22C55E</color>

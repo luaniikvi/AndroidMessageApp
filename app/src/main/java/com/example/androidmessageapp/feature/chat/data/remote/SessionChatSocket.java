@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** One repository activation and one coordinator. Refresh replaces the transport, not the scope.
+/** One repository activation and one coordinator. Renew a live wire before the access deadline.
  * The coordinator owns room leases/catch-up. No command is replayed after refresh/reconnect.
  * Callbacks hold no adapter/store locks; like HTTP, an already executing callback may finish.
  * Every transport failure is recoverable: a dropped wire is rebuilt with capped backoff until a
@@ -31,12 +31,14 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
     /** Platform network reachability, injected so this class keeps no Android dependency. */
     public interface Networks extends AutoCloseable {
         void watch(java.util.function.Consumer<Boolean> listener);
+        default boolean foreground() { return true; }
         @Override void close();
     }
     interface Credentials {
         String sessionId();
         boolean active();
         String token();
+        default long expiresAtMillis() { return Long.MAX_VALUE; }
         Subscription refresh(ChatApi.Callback<Boolean> callback);
         Subscription cleanup(Runnable close);
         void revoke();
@@ -119,6 +121,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
             public String sessionId() { return sessionId; }
             public boolean active() { return identity == store.identityEpoch(); }
             public String token() { synchronized (store) { return active() ? store.token() : null; } }
+            public long expiresAtMillis() { return store.accessExpiresAtMillis(); }
             public Subscription refresh(ChatApi.Callback<Boolean> callback) {
                 // Acquire refresh identity atomically; never refresh a replacement account.
                 synchronized (store) {
@@ -228,18 +231,112 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
     public void foreground() {
         Attempt attempt = current.get();
         if (attempt == null || !active(attempt)) return;
-        if (attempt.refreshing.get()) {
+        if (attempt.deferred.compareAndSet(true, false)) {
+            refreshed = true;
+            resumeRefresh(attempt);
+        } else if (attempt.refreshing.get()) {
             retryNetworkRefresh(attempt);
         } else if (attempt.dropped) {
             recoveryStreak.set(0);
             open(attempt);
+        } else if (attempt.connected && (attempt.renewAt <= System.currentTimeMillis()
+                || !Objects.equals(attempt.token, credentials.token()))) {
+            renew(attempt);
         }
+    }
+
+    private boolean foregroundAllowed() { return networks == null || networks.foreground(); }
+
+    private void planRenewal(Attempt attempt) {
+        long expiry = credentials.expiresAtMillis();
+        if (expiry == Long.MAX_VALUE) return;
+        long remaining = expiry - System.currentTimeMillis();
+        long lead = Math.min(120_000L, Math.max(0, remaining / 4));
+        attempt.renewAt = expiry - lead;
+        scheduleRenewal(attempt, Math.max(1000L, remaining - lead));
+    }
+
+    private void scheduleRenewal(Attempt attempt, long delay) {
+        attempt.renewTimer.close();
+        if (!active(attempt) || !attempt.connected || attempt.refreshing.get()) return;
+        try {
+            attempt.renewTimer = scheduler.schedule(delay, () -> {
+                if (active(attempt) && foregroundAllowed()) renew(attempt);
+            });
+            if (!active(attempt)) attempt.renewTimer.close();
+        } catch (java.util.concurrent.RejectedExecutionException ignored) { /* closed */ }
+    }
+
+    // Keep serving messages while HTTP rotates credentials and the server acknowledges them.
+    private void renew(Attempt attempt) {
+        if (!active(attempt) || !attempt.connected || attempt.refreshing.get()
+                || !attempt.renewing.compareAndSet(false, true)) return;
+        attempt.renewTimer.close();
+        if (!Objects.equals(credentials.token(), attempt.token)) { updateWire(attempt); return; }
+        try {
+            attempt.renewRequest = credentials.refresh(new ChatApi.Callback<Boolean>() {
+                public void onSuccess(Boolean ignored) { updateWire(attempt); }
+                public void onFailure(ChatFailure error) {
+                    if (!active(attempt) || attempt.refreshing.get()) return;
+                    attempt.renewing.set(false);
+                    if (error.endsSession()) { terminate(error.code); return; }
+                    ConnectionDiagnostics.log("socket.io renewal deferred");
+                    scheduleRenewal(attempt, 15_000L);
+                }
+            });
+            if (!active(attempt)) attempt.renewRequest.close();
+        } catch (RuntimeException rejected) {
+            attempt.renewing.set(false);
+            scheduleRenewal(attempt, 15_000L);
+        }
+    }
+
+    private void updateWire(Attempt attempt) {
+        if (!active(attempt) || attempt.refreshing.get()) return;
+        Wire wire = attempt.wire;
+        String token = credentials.token();
+        if (!attempt.connected || wire == null || token == null) {
+            attempt.renewing.set(false);
+            return;
+        }
+        try {
+            JSONObject body = new JSONObject().put("requestId", java.util.UUID.randomUUID().toString())
+                    .put("accessToken", token);
+            attempt.renewAck = wire.command("auth.refresh", body, (data, error) -> {
+                if (!active(attempt) || attempt.refreshing.get()) return;
+                if ("SESSION_REVOKED".equals(error)) { terminate(error); return; }
+                if (error != null || !(data instanceof JSONObject)
+                        || ((JSONObject) data).optString("expiresAt").isEmpty()) {
+                    // Old gateways and lost ACKs need one new handshake with the rotated token.
+                    reconnectRenewed(attempt);
+                    return;
+                }
+                attempt.token = token;
+                planRenewal(attempt);
+                attempt.renewing.set(false);
+                ConnectionDiagnostics.log("socket.io session renewed");
+            });
+            if (!active(attempt)) attempt.renewAck.close();
+        } catch (JSONException | RuntimeException error) { reconnectRenewed(attempt); }
+    }
+
+    private void reconnectRenewed(Attempt attempt) {
+        if (!active(attempt) || !attempt.refreshing.compareAndSet(false, true)) return;
+        listener.disconnected(new ChatFailure("OFFLINE"));
+        open(attempt);
+    }
+
+    private void resumeRefresh(Attempt attempt) {
+        if (!active(attempt)) return;
+        if (!foregroundAllowed()) { attempt.deferred.set(true); return; }
+        if (!Objects.equals(attempt.token, credentials.token())) open(attempt);
+        else reauthenticate(attempt);
     }
 
     private void retryNetworkRefresh(Attempt attempt) {
         if (attempt.networkRetry.compareAndSet(true, false)) {
             attempt.retry.close();
-            reauthenticate(attempt);
+            resumeRefresh(attempt);
         }
     }
 
@@ -253,6 +350,15 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         try {
             String token = credentials.token();
             if (token == null) { close(); return; }
+            attempt.token = token;
+            // A restored session can be days old. Refresh before sending an expired handshake.
+            if (!refreshed && credentials.expiresAtMillis() <= System.currentTimeMillis()) {
+                attempt.refreshing.set(true);
+                if (!foregroundAllowed()) { attempt.deferred.set(true); return; }
+                refreshed = true;
+                resumeRefresh(attempt);
+                return;
+            }
             Wire wire = factory.open(token, new SocketIoConnection.Listener() {
                 public void connected() {
                     if (!active(attempt) || attempt.refreshing.get()) return;
@@ -262,6 +368,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
                     attempt.connected = true;
                     recoveryStreak.set(0);
                     refreshed = false;
+                    planRenewal(attempt);
                     listener.connected();
                 }
                 public void disconnected(String code) { failed(attempt, code); }
@@ -286,6 +393,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
     private void failed(Attempt attempt, String code) {
         if (!active(attempt)) return;
         attempt.connected = false;
+        attempt.renewTimer.close();
         attempt.dropped = true;
         if ("TOKEN_EXPIRED".equals(code) || "SERVER_DISCONNECT".equals(code)) {
             if (!attempt.refreshing.compareAndSet(false, true)) return;
@@ -293,9 +401,10 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
             listener.disconnected(new ChatFailure(code));
             attempt.stopWire();
             if (!active(attempt)) return;
+            if (!foregroundAllowed()) { attempt.deferred.set(true); return; }
             if (refreshed) { terminate("AUTH_REQUIRED"); return; }
             refreshed = true;
-            reauthenticate(attempt);
+            resumeRefresh(attempt);
         } else {
             if (attempt.refreshing.get()) return;
             listener.disconnected(new ChatFailure(code));
@@ -385,7 +494,7 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
             attempt.networkRetry.set(networkFailure);
             handle = scheduler.schedule(delay, () -> {
                 if (networkFailure && !attempt.networkRetry.compareAndSet(true, false)) return;
-                if (active(attempt)) reauthenticate(attempt);
+                resumeRefresh(attempt);
             });
         } catch (RuntimeException rejected) { terminate(failure.code); return; }
         attempt.retry = handle;
@@ -474,6 +583,10 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
     }
 
     private static final class Attempt {
+        final AtomicBoolean renewing = new AtomicBoolean(), deferred = new AtomicBoolean();
+        volatile long renewAt = Long.MAX_VALUE;
+        volatile String token;
+        volatile Subscription renewTimer = Subscription.NONE, renewRequest = Subscription.NONE, renewAck = Subscription.NONE;
         final AtomicBoolean stopped = new AtomicBoolean(), refreshing = new AtomicBoolean();
         final AtomicInteger retries = new AtomicInteger();
         volatile Wire wire;
@@ -486,6 +599,9 @@ public final class SessionChatSocket implements RealtimePorts.Socket, AutoClosea
         volatile Subscription recovery = Subscription.NONE;
         void stopWire() { Wire value = wire; wire = null; if (value != null) value.close(); }
         void cancelRecovery() { recoveryPending.set(false); Subscription value = recovery; recovery = Subscription.NONE; value.close(); }
-        void close() { stopped.set(true); cancelRecovery(); stopWire(); refresh.close(); retry.close(); }
+        void close() {
+            stopped.set(true); cancelRecovery(); renewTimer.close(); renewRequest.close(); renewAck.close();
+            stopWire(); refresh.close(); retry.close();
+        }
     }
 }

@@ -98,9 +98,11 @@ AutoCloseable {
         AtomicBoolean cancelled = new AtomicBoolean();
         final long generation, identityEpoch;
         final String token, actor;
+        final boolean expired;
         synchronized (sessions) {
             generation = sessions.generation(); identityEpoch = sessions.identityEpoch();
             token = authenticated ? sessions.token() : null; actor = sessions.userId();
+            expired = authenticated && sessions.accessExpiresAtMillis() <= System.currentTimeMillis();
         }
         Future<?> future = this.io.submit(() -> {
             Object data = null;
@@ -110,6 +112,9 @@ AutoCloseable {
                     throw new ApiFailure("AUTH_REQUIRED");
                 }
                 try {
+                    // A cold start can issue several requests before the socket is ready.
+                    // Reuse the same single-flight refresh path as a server-reported expiry.
+                    if (expired) throw new ApiFailure("TOKEN_EXPIRED", 401, null, null);
                     data = exchange.run(token);
                 }
                 catch (ApiFailure failure) {
@@ -177,15 +182,20 @@ AutoCloseable {
         };
     }
 
-    private synchronized CompletableFuture<String> refreshToken(long expectedGeneration, long expectedIdentity) {
-        if (sessions.identityEpoch() != expectedIdentity) {
-            CompletableFuture<String> stale = new CompletableFuture<>();
-            stale.completeExceptionally(new ApiFailure("SESSION_REVOKED")); return stale;
+    private CompletableFuture<String> refreshToken(long expectedGeneration, long expectedIdentity) {
+        final SingleFlight<String> flight;
+        // Socket and HTTP refresh must use the same lock order, including during logout.
+        synchronized (sessions) {
+            if (sessions.identityEpoch() != expectedIdentity) {
+                CompletableFuture<String> stale = new CompletableFuture<>();
+                stale.completeExceptionally(new ApiFailure("SESSION_REVOKED")); return stale;
+            }
+            if (refreshIdentity != expectedIdentity) {
+                refresh = new SingleFlight<>(); refreshIdentity = expectedIdentity;
+            }
+            flight = refresh;
         }
-        if (refreshIdentity != expectedIdentity) {
-            refresh = new SingleFlight<>(); refreshIdentity = expectedIdentity;
-        }
-        return this.refresh.run(this.refreshIo, () -> {
+        return flight.run(this.refreshIo, () -> {
             final long epoch;
             final String token;
             synchronized (sessions) {

@@ -273,6 +273,7 @@ public final class ChatRealtime implements AutoCloseable {
             if (page.nextCursor != null && !cursors.add(page.nextCursor))
                 throw new IllegalArgumentException("Repeated cursor");
             for (ChatMessage message : page.items) room.chat.acceptRemote(message);
+            if (cursor == null) room.chat.recoveredLatest(page);
             if (last > 0) delivered(room, last);
             // No after-seq API exists: walk opaque older cursors back to the pre-reconnect frontier.
             long oldest = page.items.isEmpty() ? 0 : page.items.get(0).seq;

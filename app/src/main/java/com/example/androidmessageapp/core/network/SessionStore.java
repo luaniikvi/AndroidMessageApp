@@ -192,6 +192,10 @@ public final class SessionStore {
         return this.session == null ? null : this.session.optString("accessToken", null);
     }
 
+    public synchronized long accessExpiresAtMillis() {
+        return session == null ? 0 : Instant.parse(session.optString("accessExpiresAt")).toEpochMilli();
+    }
+
     public synchronized String refreshToken() {
         return this.session == null ? null : this.session.optString("refreshToken", null);
     }

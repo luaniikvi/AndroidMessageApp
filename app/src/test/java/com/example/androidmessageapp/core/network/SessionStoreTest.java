@@ -36,6 +36,14 @@ public class SessionStoreTest {
         });
     }
     @After public void resetExecutor() { ArchTaskExecutor.getInstance().setDelegate(null); }
+    @Test public void restoreAfterOneWeekRetainsIdentityAndRefreshToken() throws Exception {
+        long expired = System.currentTimeMillis() - 7 * 86400_000L;
+        memory.stored = session(USER, SID, "saved")
+                .put("accessExpiresAt", java.time.Instant.ofEpochMilli(expired).toString());
+        store.restore();
+        assertEquals(SID, store.sessionId()); assertEquals(expired, store.accessExpiresAtMillis());
+        assertEquals("refresh-saved", store.refreshToken()); assertTrue(store.snapshot().authenticated);
+    }
     @Test public void refreshRotatesCredentialsWithoutClosingScope() throws Exception {
         store.save(session(USER, SID, "one"));
         long epoch = store.identityEpoch(), generation = store.generation();

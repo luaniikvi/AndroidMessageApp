@@ -35,6 +35,13 @@ public final class ChatActions {
     public static Command command(Kind kind, ChatMessage message, String target, String emoji) {
         return new Command(java.util.Objects.requireNonNull(kind), message, target, emoji);
     }
+    public static Command toggleReaction(ChatMessage message, String emoji) {
+        for (ChatMessage.ReactionCount reaction : message.reactions) {
+            if (reaction.mine && reaction.emoji.equals(emoji))
+                return command(Kind.UNREACT, message, null, emoji);
+        }
+        return command(Kind.REACT, message, null, emoji);
+    }
     /** No clipboard persistence in core. Host uses sensitive clipboard flag where supported. */
     public static String copy(ChatMessage message) {
         if (message.recalled) throw new IllegalArgumentException("Recalled message");

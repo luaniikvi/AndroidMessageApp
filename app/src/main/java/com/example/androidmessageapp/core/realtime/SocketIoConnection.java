@@ -15,8 +15,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** One authenticated Socket.IO namespace connection. The session owner closes and replaces it
- * when credentials rotate; it must fence its own session before forwarding callbacks.
+/** One authenticated Socket.IO namespace connection. The owner fences session identity
+ * and may renew credentials for that same session without losing subscriptions.
  * Callbacks run serially on a private worker without holding a caller's locks. Close/cancel
  * suppress queued delivery; a callback already executing may finish. Commands are never retried.
  * Room leases, refresh and catch-up belong to the shared session coordinator above this layer.
@@ -129,7 +129,7 @@ public final class SocketIoConnection implements AutoCloseable {
 
     private static boolean isCommand(String name) {
         return "conversation.subscribe".equals(name) || "conversation.unsubscribe".equals(name)
-                || "typing.set".equals(name) || "call.signal".equals(name);
+                || "typing.set".equals(name) || "call.signal".equals(name) || "auth.refresh".equals(name);
     }
 
     private void receive(String name, String snapshot) {

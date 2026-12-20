@@ -30,6 +30,7 @@
     <string name="chat_unpin">Unpin</string>
     <string name="chat_react">React</string>
     <string name="chat_reaction_like">Like</string>
+    <string name="chat_remove_reaction">Remove your %1$s reaction</string>
     <string name="chat_reaction_heart">Love</string>
     <string name="chat_reaction_laugh">Haha</string>
     <string name="chat_reaction_surprise">Wow</string>

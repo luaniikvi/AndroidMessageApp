@@ -22,6 +22,8 @@ public class SessionChatSocketTest {
     static class Credentials implements SessionChatSocket.Credentials {
         boolean active = true; String token = "first"; Runnable cleanup;
         int refreshes, revoked, removed, cancelled;
+        long expiry = Long.MAX_VALUE;
+        public long expiresAtMillis() { return expiry; }
         ChatApi.Callback<Boolean> completion;
         public String sessionId() { return SID; }
         public boolean active() { return active; }
@@ -56,10 +58,10 @@ public class SessionChatSocketTest {
     }
     static class Wire implements SessionChatSocket.Wire {
         final String token; final SocketIoConnection.Listener events;
-        boolean closed; int commands, cancels; JSONObject body; SocketIoConnection.Reply reply;
+        boolean closed; int commands, cancels; String command; JSONObject body; SocketIoConnection.Reply reply;
         Wire(String token, SocketIoConnection.Listener events) { this.token = token; this.events = events; }
         public Subscription command(String name, JSONObject body, SocketIoConnection.Reply reply) {
-            this.body = body; this.reply = reply; commands++; return () -> cancels++;
+            this.command = name; this.body = body; this.reply = reply; commands++; return () -> cancels++;
         }
         public void close() { closed = true; }
         void ack() throws Exception { reply.complete(new JSONObject().put("conversationId", ROOM), null); }
@@ -75,6 +77,68 @@ public class SessionChatSocketTest {
         return new JSONObject().put("version", 1).put("eventId", ROOM).put("type", "session.revoked")
                 .put("conversationId", JSONObject.NULL).put("occurredAt", "2026-12-11T00:00:00Z")
                 .put("data", new JSONObject().put("sessionId", sid));
+    }
+
+    @Test public void renewsTwoMinutesEarlyAndKeepsTheSameWire() throws Exception {
+        credentials.expiry = System.currentTimeMillis() + 900_000L;
+        Wire wire = connect();
+        Retries.Task due = scheduler.tasks.get(0);
+        assertTrue(due.delay > 775_000L && due.delay <= 780_000L);
+        due.run();
+        assertEquals(1, credentials.refreshes);
+        credentials.refreshed();
+        assertEquals("auth.refresh", wire.command);
+        assertEquals("second", wire.body.getString("accessToken"));
+        assertFalse(wire.body.has("refreshToken"));
+        wire.reply.complete(new JSONObject().put("expiresAt", java.time.Instant.ofEpochMilli(credentials.expiry).toString()), null);
+        assertTrue(listener.failures.isEmpty());
+        assertEquals(1, listener.connected); assertEquals(1, wires.size());
+        assertFalse(wire.closed); assertEquals(2, scheduler.tasks.size());
+        Result result = new Result(); subscribe(result); wire.ack(); assertTrue(result.value);
+    }
+
+    @Test public void weekOldAccessIsRefreshedBeforeFirstHandshake() {
+        credentials.expiry = System.currentTimeMillis() - 7 * 86400_000L;
+        socket.connect(scope, listener);
+        assertTrue(wires.isEmpty()); assertEquals(1, credentials.refreshes);
+        credentials.expiry = System.currentTimeMillis() + 900_000L;
+        credentials.refreshed();
+        assertEquals("second", wires.get(0).token);
+        wires.get(0).events.connected(); assertTrue(listener.failures.isEmpty());
+    }
+
+    @Test public void httpRotationUsesExistingCredentialWithoutAnotherRefresh() throws Exception {
+        Wire wire = connect(); credentials.token = "rotated";
+        socket.foreground(); socket.foreground();
+        assertEquals(0, credentials.refreshes); assertEquals(1, wire.commands);
+        assertEquals("rotated", wire.body.getString("accessToken"));
+        wire.reply.complete(null, "ACK_TIMEOUT");
+        assertTrue(wire.closed); assertEquals("rotated", wires.get(1).token);
+        assertEquals(0, credentials.refreshes);
+    }
+
+    @Test public void offlineRenewalRetriesWithoutClosingHealthyWireAndLogoutFencesCallback() {
+        credentials.expiry = System.currentTimeMillis() + 900_000L;
+        Wire wire = connect(); scheduler.tasks.get(0).run();
+        credentials.completion.onFailure(new ChatFailure("OFFLINE"));
+        assertTrue(listener.failures.isEmpty()); assertFalse(wire.closed);
+        assertEquals(15_000L, scheduler.tasks.get(1).delay);
+        scheduler.tasks.get(1).run(); assertEquals(2, credentials.refreshes);
+        credentials.logout(); credentials.refreshed();
+        assertTrue(wire.closed); assertEquals(0, wire.commands); assertEquals(1, wires.size());
+    }
+
+    @Test public void backgroundExpiryWaitsUntilResume() {
+        Networks networks = new Networks();
+        SessionChatSocket owned = networked(networks);
+        credentials.expiry = System.currentTimeMillis() + 900_000L;
+        owned.connect(scope, listener); Wire wire = wires.get(0); wire.events.connected();
+        networks.visible = false; scheduler.tasks.get(0).run();
+        wire.events.disconnected("SERVER_DISCONNECT");
+        assertEquals(0, credentials.refreshes);
+        networks.visible = true; owned.foreground(); owned.foreground();
+        assertEquals(1, credentials.refreshes);
+        credentials.refreshed(); assertEquals("second", wires.get(1).token);
     }
 
     @Test public void oneCoordinatorOwnsSingleConnectionAndScope() {
@@ -309,6 +373,8 @@ public class SessionChatSocketTest {
         assertEquals(before, wires.size());
     }
     static class Networks implements SessionChatSocket.Networks {
+        boolean visible = true;
+        public boolean foreground() { return visible; }
         java.util.function.Consumer<Boolean> listener;
         boolean closed;
         public void watch(java.util.function.Consumer<Boolean> listener) { this.listener = listener; }

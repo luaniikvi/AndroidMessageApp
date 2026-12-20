@@ -44,7 +44,13 @@ public class ConnectionDiagnosticsTest {
         Response response = new Response.Builder().protocol(Protocol.HTTP_1_1).code(503)
                 .request(new Request.Builder().url("https://example.test/?token=private").build())
                 .message("private").build();
-        listener.onClosing(null, 1011, "private reason");
+        List<Integer> closes = new ArrayList<>();
+        WebSocket socket = (WebSocket) java.lang.reflect.Proxy.newProxyInstance(WebSocket.class.getClassLoader(),
+                new Class<?>[]{WebSocket.class}, (proxy, method, args) -> {
+                    assertEquals("close", method.getName()); closes.add((Integer) args[0]); return true;
+                });
+        listener.onClosing(socket, 1011, "private reason");
+        assertEquals(Arrays.asList(1000), closes);
         listener.onFailure(null, new UnknownHostException("private host"), null);
         listener.onFailure(null, new java.io.IOException("private response"), response);
         assertEquals(Arrays.asList("private reason", "private host", "private response"), forwarded);

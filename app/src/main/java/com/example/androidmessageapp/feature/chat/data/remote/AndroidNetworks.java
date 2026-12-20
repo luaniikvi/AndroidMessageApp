@@ -16,6 +16,13 @@ import java.util.function.Consumer;
  */
 public final class AndroidNetworks implements SessionChatSocket.Networks {
     private final ConnectivityManager manager;
+
+    @Override public boolean foreground() {
+        android.app.ActivityManager.RunningAppProcessInfo process = new android.app.ActivityManager.RunningAppProcessInfo();
+        android.app.ActivityManager.getMyMemoryState(process);
+        // A foreground call service also needs uninterrupted signaling with the screen off.
+        return process.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE;
+    }
     private ConnectivityManager.NetworkCallback callback;
 
     public AndroidNetworks(Context context) {

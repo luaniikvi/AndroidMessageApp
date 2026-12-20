@@ -10,7 +10,7 @@ public final class RealtimePorts {
 
     /** N3 binds auth to scope. /v1, auth:{accessToken}; TLS stays enabled. All methods nonblocking.
      * Implementation correlates requestId, decodes ACK error codes, times out ACKs, refreshes
-     * only TOKEN_EXPIRED via refreshOnce, reconnects with backoff, and releases socket on close.
+     * before expiry via refreshOnce, reconnects with backoff, and releases socket on close.
      * No automatic retry of call.signal or typing. No fallback to fake. */
     public interface Socket {
         Subscription connect(SessionScope scope, Listener listener);

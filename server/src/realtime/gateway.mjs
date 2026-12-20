@@ -155,6 +155,14 @@ export function gateway(
   ns.on("connection", (s) => {
     if (closing) { s.disconnect(true); return; }
     const a = s.data.actor;
+    let timer, disconnected = false;
+    function armExpiry() {
+      clearTimeout(timer);
+      if (!a.expiresAt) return;
+      const remaining = Date.parse(a.expiresAt) - Date.now();
+      if (!(remaining > 0)) { s.disconnect(true); return; }
+      timer = setTimeout(armExpiry, Math.min(2147483647, remaining));
+    }
     const heartbeat = signalingActivity
       ? setInterval(() => {
           if (closing) return;
@@ -171,6 +179,23 @@ export function gateway(
     s.join("session:" + a.sessionId);
     if (!closing) void track(() => sendPresence(a.userId));
     const handlers = {
+      "auth.refresh": async (b) => {
+        if (typeof b.accessToken !== "string" || !b.accessToken || b.accessToken.length > 8192)
+          throw { code: "INVALID_REQUEST" };
+        const next = await authenticate(b.accessToken);
+        if (!next || next.userId !== a.userId || next.sessionId !== a.sessionId)
+          throw { code: "ACCESS_DENIED" };
+        if (!(await sessionLive(next))) throw { code: "SESSION_REVOKED" };
+        // Authentication can finish out of order or race the old deadline or logout.
+        const expiry = Date.parse(next.expiresAt);
+        const current = Date.parse(a.expiresAt);
+        if (closing || disconnected || !(current > Date.now()) || !(expiry > Date.now()))
+          throw { code: "TOKEN_EXPIRED" };
+        if (expiry < current) throw { code: "INVALID_REQUEST" };
+        a.expiresAt = next.expiresAt;
+        armExpiry();
+        return { expiresAt: a.expiresAt };
+      },
       "conversation.subscribe": async (b) => {
         await access.authorize(a.userId, b.conversationId, "READ");
         await s.join(room(b.conversationId));
@@ -243,18 +268,14 @@ export function gateway(
           });
         }
       }));
-    const timer = a.expiresAt
-      ? setTimeout(
-          () => s.disconnect(true),
-          Math.min(2147483647, Math.max(0, new Date(a.expiresAt) - Date.now())),
-        )
-      : null;
     s.on("disconnect", () => {
+      disconnected = true;
       clearInterval(heartbeat);
       clearTimeout(timer);
       seen.set(a.userId, new Date().toISOString());
       if (!closing) void track(() => sendPresence(a.userId));
     });
+    armExpiry();
   });
   return {
     async close() {

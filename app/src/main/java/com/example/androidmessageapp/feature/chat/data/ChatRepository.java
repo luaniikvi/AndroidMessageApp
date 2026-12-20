@@ -176,6 +176,7 @@ public final class ChatRepository implements AutoCloseable {
         private String olderCursor;
         private RequestSlot<MessagePage> historyRequest;
         private ChatFailure historyFailure;
+        private boolean failedOlderPage;
         private String query = "";
         private final Set<String> searchIds = new LinkedHashSet<>();
         private boolean searchLoaded;
@@ -627,6 +628,19 @@ public final class ChatRepository implements AutoCloseable {
             return loadHistory(false);
         }
 
+        /** A successful first catch-up page also satisfies a failed latest-page request. */
+        public void recoveredLatest(MessagePage page) {
+            synchronized (ChatRepository.this) {
+                if (!active() || historyRequest != null || failedOlderPage || historyFailure == null) return;
+                if (!historyFailure.canRetryAt(clock.instant()) && !"OFFLINE".equals(historyFailure.code)
+                        && !"TRANSPORT_FAILURE".equals(historyFailure.code)) return;
+                if (!historyLoaded) olderCursor = page.nextCursor;
+                historyLoaded = true;
+                historyFailure = null;
+                publish();
+            }
+        }
+
         public boolean loadOlder() {
             return loadHistory(true);
         }
@@ -654,6 +668,7 @@ public final class ChatRepository implements AutoCloseable {
                     publish();
                 }, failure -> {
                     historyRequest = null;
+                    failedOlderPage = cursor != null;
                     historyFailure = failure;
                     handleFailure(failure);
                     publish();

@@ -30,6 +30,7 @@
     <string name="chat_unpin">Bỏ ghim</string>
     <string name="chat_react">Bày tỏ cảm xúc</string>
     <string name="chat_reaction_like">Thích</string>
+    <string name="chat_remove_reaction">Gỡ cảm xúc %1$s của bạn</string>
     <string name="chat_reaction_heart">Yêu thích</string>
     <string name="chat_reaction_laugh">Vui vẻ</string>
     <string name="chat_reaction_surprise">Ngạc nhiên</string>

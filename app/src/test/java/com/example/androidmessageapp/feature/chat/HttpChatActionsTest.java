@@ -46,6 +46,24 @@ public class HttpChatActionsTest {
         return data;
     }
 
+    @Test public void onlyMyMatchingReactionTogglesOffAndCanBeAddedAgain() throws Exception {
+        JSONObject heart = new JSONObject().put("emoji", "heart").put("count", 2).put("mine", true);
+        JSONObject like = new JSONObject().put("emoji", "like").put("count", 1).put("mine", false);
+        ChatMessage current = MessageJson.message(message().put("reactions", new JSONArray().put(heart).put(like)));
+        assertEquals(ChatActions.Kind.REACT, ChatActions.toggleReaction(current, "like").kind);
+        assertEquals(ChatActions.Kind.REACT, ChatActions.toggleReaction(current, "laugh").kind);
+        ChatActions.Command remove = ChatActions.toggleReaction(current, "heart");
+        assertEquals(ChatActions.Kind.UNREACT, remove.kind);
+        api.execute(scope, remove, new Result<>());
+        assertEquals("DELETE", wire.requests.get(0).method);
+        assertEquals("{}", wire.requests.get(0).jsonBody);
+        assertTrue(wire.requests.get(0).path.endsWith("/reactions/heart"));
+        heart.put("mine", false).put("count", 1);
+        ChatMessage remaining = MessageJson.message(message().put("reactions", new JSONArray().put(heart)));
+        api.execute(scope, ChatActions.toggleReaction(remaining, "heart"), new Result<>());
+        assertEquals("PUT", wire.requests.get(1).method);
+    }
+
     @Test public void recallRequiresClearedServerMessage() throws Exception {
         ChatActions.Command command = command(ChatActions.Kind.RECALL);
         Result<ChatMessage> result = new Result<>();
@@ -88,7 +106,7 @@ public class HttpChatActionsTest {
             HttpTransport.Request request = wire.requests.get(index);
             boolean add = kind == ChatActions.Kind.PIN || kind == ChatActions.Kind.REACT;
             assertEquals(add ? "PUT" : "DELETE", request.method);
-            assertEquals(add ? "{}" : null, request.jsonBody);
+            assertEquals(kind == ChatActions.Kind.UNPIN ? null : "{}", request.jsonBody);
             assertEquals(kind == ChatActions.Kind.PIN || kind == ChatActions.Kind.UNPIN
                     ? "/api/v1/conversations/" + ROOM + "/pins/" + command.messageId
                     : "/api/v1/messages/" + command.messageId + "/reactions/heart", request.path);

@@ -9,7 +9,7 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okio.ByteString;
 
-/** Match Engine.IO's default client timeout and share its replacement across debug reconnects. */
+/** Match Engine.IO's default timeout. Complete peer closes even when logging is disabled. */
 final class DiagnosticTransport extends WebSocketListener {
     static final OkHttpClient WEBSOCKET = new OkHttpClient.Builder()
             .readTimeout(1, TimeUnit.MINUTES).build();
@@ -35,6 +35,9 @@ final class DiagnosticTransport extends WebSocketListener {
     @Override public void onClosing(WebSocket socket, int code, String reason) {
         ConnectionDiagnostics.log("websocket peer_close code=" + code);
         delegate.onClosing(socket, code, reason);
+        // Engine.IO 2.1.0 observes only onClosed. OkHttp needs our close frame first,
+        // otherwise the session can remain apparently connected until ping timeout.
+        socket.close(1000, null);
     }
     @Override public void onClosed(WebSocket socket, int code, String reason) {
         delegate.onClosed(socket, code, reason);

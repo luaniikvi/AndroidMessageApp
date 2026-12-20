@@ -36,6 +36,23 @@ public class ChatRealtimeTest {
         public void onSuccess(Boolean value) { assertTrue(value); successes++; }
         public void onFailure(ChatFailure error) { errors.add(error.code); }
     }
+    @Test public void catchUpReplacesFailedInitialLoadIncludingCursor() {
+        chat.refreshLatest(); api.history.get(0).fail("NETWORK_ERROR");
+        assertNotNull(chat.snapshot().historyFailure);
+        wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.listener.connected(); ready();
+        page(1, "older", message(3));
+        assertNull(chat.snapshot().historyFailure); assertTrue(chat.snapshot().historyLoaded);
+        assertEquals("older", chat.snapshot().olderCursor); assertEquals(2, api.history.size());
+    }
+
+    @Test public void catchUpDoesNotHideAnOlderPageFailure() {
+        chat.refreshLatest(); page(0, "older", message(3));
+        chat.loadOlder(); api.history.get(1).fail("TIMEOUT");
+        ready(); page(2, null, message(3));
+        assertEquals("TIMEOUT", chat.snapshot().historyFailure.code);
+        assertEquals("older", chat.snapshot().olderCursor);
+    }
+
     @Test public void logicalLeaseWaitsForAckAndFreshAuthorization() {
         surface.close(); wire.defer = true;
         Completion result = new Completion(); rt.open(room, result);

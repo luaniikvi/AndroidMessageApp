@@ -6,25 +6,25 @@ import io.socket.client.IO;
 import io.socket.client.Socket;
 import io.socket.thread.EventThread;
 import java.net.URI;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.function.Consumer;
 import org.json.JSONObject;
 
 /** Socket.IO's standard HTTPS and hostname verification remain enabled. No global IO defaults. */
 final class JavaSocketIoEngine implements SocketIoConnection.Engine {
     private final Socket socket;
+    private final HashMap<String, String> auth = new HashMap<>();
 
     JavaSocketIoEngine(URI namespace, String accessToken) {
+        auth.put("accessToken", accessToken);
         IO.Options options = IO.Options.builder()
-                .setAuth(Collections.singletonMap("accessToken", accessToken))
+                .setAuth(auth)
                 .setForceNew(true).setTimeout(10_000)
                 .setReconnection(true).setReconnectionDelay(1_000)
                 .setReconnectionDelayMax(30_000).setRandomizationFactor(0.5).build();
-        if (ConnectionDiagnostics.enabled()) {
-            options.callFactory = DiagnosticTransport.POLLING;
-            options.webSocketFactory = (request, listener) -> DiagnosticTransport.WEBSOCKET
-                    .newWebSocket(request, new DiagnosticTransport(listener));
-        }
+        options.callFactory = ConnectionDiagnostics.enabled() ? DiagnosticTransport.POLLING : DiagnosticTransport.WEBSOCKET;
+        options.webSocketFactory = (request, listener) -> DiagnosticTransport.WEBSOCKET
+                .newWebSocket(request, new DiagnosticTransport(listener));
         socket = IO.socket(namespace, options);
     }
 
@@ -93,6 +93,8 @@ final class JavaSocketIoEngine implements SocketIoConnection.Engine {
         // command between our online check and its disconnect, then replay it after reconnect.
         EventThread.exec(() -> {
             if (!socket.connected()) { failure.accept("DISCONNECTED"); return; }
+            // Socket.IO reuses this map for subsequent handshakes on its event thread.
+            if ("auth.refresh".equals(name)) auth.put("accessToken", body.optString("accessToken"));
             socket.emit(name, body, new AckWithTimeout(10_000) {
                 public void onSuccess(Object... values) { ack.accept(values); }
                 // The outer connection owns callback timeouts. This native timeout also removes

@@ -56,6 +56,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private boolean applyingDraft;
     private boolean compact;
     private boolean syncNotice;
+    private long offlineSince = -1;
+    private final Runnable checkOffline = this::renderStatusNow;
     private ChatActionSheet actionSheet;
     private String displayedQuery = "";
     private String historyAnchor;
@@ -755,7 +757,16 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (!state.active) return;
         // Keep reconnect and command retry independent. They target different requests.
         com.example.androidmessageapp.feature.chat.data.ChatFailure sync = session.syncFailure();
-        syncNotice = sync != null;
+        // Brief reconnects keep the cached conversation visible. Never delay a failed user action.
+        boolean delay = sync != null && "OFFLINE".equals(sync.code) && model.actionFailure().getValue() == null;
+        if (!delay) {
+            offlineSince = -1;
+            main.removeCallbacks(checkOffline);
+        } else if (offlineSince < 0) {
+            offlineSince = android.os.SystemClock.elapsedRealtime();
+            main.postDelayed(checkOffline, 3000L);
+        }
+        syncNotice = sync != null && (!delay || android.os.SystemClock.elapsedRealtime() - offlineSince >= 3000L);
         if (sync != null) {
             boolean retry = retryableSync(sync);
             syncStatus.setText(retry ? R.string.chat_sync_failed_retry : R.string.chat_sync_failed);
@@ -912,13 +923,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     }
 
     private void addReaction(ChatActionSheet sheet, ChatMessage message, String emoji, int label) {
-        boolean mine = false;
-        for (ChatMessage.ReactionCount reaction : message.reactions) {
-            if (emoji.equals(reaction.emoji)) mine = reaction.mine;
-        }
-        ChatActions.Kind kind = mine ? ChatActions.Kind.UNREACT : ChatActions.Kind.REACT;
-        sheet.reaction(emoji, label, mine,
-                () -> runAction(ChatActions.command(kind, message, null, emoji)));
+        ChatActions.Command command = ChatActions.toggleReaction(message, emoji);
+        sheet.reaction(emoji, label, command.kind == ChatActions.Kind.UNREACT, () -> runAction(command));
     }
 
     private void runAction(ChatActions.Command command) {
@@ -1026,6 +1032,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     }
 
     @Override public void onStop(@NonNull LifecycleOwner owner) {
+        main.removeCallbacks(checkOffline);
+        offlineSince = -1;
         messageSwipes.reset();
         connectivitySubscription.close();
         connectivitySubscription = Subscription.NONE;
@@ -1055,6 +1063,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         }
         main.removeCallbacks(hideVoiceNotice);
         connectivitySubscription.close();
+        main.removeCallbacks(checkOffline);
         connectivitySubscription = Subscription.NONE;
         main.removeCallbacks(typingStop);
         typingSent = false;

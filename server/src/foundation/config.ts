@@ -72,7 +72,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port, host: env.HOST ?? '127.0.0.1', databaseUrl: connection,
     accessSecret: env.ACCESS_TOKEN_SECRET,
     accessLifetimeSeconds: seconds(env.ACCESS_LIFETIME_SECONDS, 900),
-    refreshLifetimeSeconds: seconds(env.REFRESH_LIFETIME_SECONDS, 2592000),
+    refreshLifetimeSeconds: seconds(env.REFRESH_LIFETIME_SECONDS, 90 * 24 * 60 * 60),
     resetLifetimeSeconds: seconds(env.RESET_LIFETIME_SECONDS, 900),
     messagingFactoryModule: env.MESSAGING_FACTORY_MODULE,
     resetDeliveryModule: env.RESET_DELIVERY_MODULE,

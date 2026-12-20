@@ -181,7 +181,9 @@ public final class HttpChatApi implements ChatApi, ChatFileApi, ChatActions.Api,
                 : messagePath + "/reactions/" + command.emoji;
         Pending<ChatMessage> call = open(session, callback);
         if (call == null) return Subscription.NONE;
-        dispatch(call, add ? "PUT" : "DELETE", path, add ? new JSONObject() : null, data -> {
+        // Android can frame an empty DELETE without a media type, which Fastify rejects with 415.
+        JSONObject body = add || !pin ? new JSONObject() : null;
+        dispatch(call, add ? "PUT" : "DELETE", path, body, data -> {
             if (!command.messageId.equals(MessageJson.string(data, "messageId")))
                 throw new JSONException("Wrong action projection");
             if (pin) {
