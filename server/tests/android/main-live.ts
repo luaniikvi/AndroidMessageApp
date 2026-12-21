@@ -13,6 +13,7 @@ import { createApp } from '../../src/bootstrap/app.js';
 import { integratedMessaging } from '../../src/bootstrap/integrated.js';
 import { loadConfig } from '../../src/foundation/config.js';
 import { io } from 'socket.io-client';
+import { signInPermissions } from './permissions.js';
 
 // Explicit opt-in harness: missing PostgreSQL, SDK, emulator or openssl fails, never skips.
 await withTestDatabase(async database => {
@@ -185,10 +186,7 @@ await withTestDatabase(async database => {
     execFileSync(adb, [...adbArgs, 'install', '-r', resolve(root, 'app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk')], { stdio: 'inherit' });
     assert.match(execFileSync(adb, [...adbArgs, 'shell', 'pm', 'clear', packageName], { encoding: 'utf8' }), /Success/);
     const sdkLevel = Number(execFileSync(adb, [...adbArgs, 'shell', 'getprop', 'ro.build.version.sdk'], { encoding: 'utf8' }).trim());
-    const signInPermissions = sdkLevel >= 33
-      ? ['CAMERA', 'RECORD_AUDIO', 'READ_MEDIA_IMAGES', 'POST_NOTIFICATIONS']
-      : ['CAMERA', 'RECORD_AUDIO', 'READ_EXTERNAL_STORAGE'];
-    for (const permission of signInPermissions) {
+    for (const permission of signInPermissions(sdkLevel)) {
       execFileSync(adb, [...adbArgs, 'shell', 'pm', 'grant', packageName, 'android.permission.' + permission]);
     }
     // Keep the installed package and its encrypted session across host-controlled phases.

@@ -14,8 +14,9 @@ public final class Conversation {
     public final Summary summary;
     public Conversation(JSONObject o) throws JSONException {
         id = Json.id(o, "id"); type = Json.oneOf(o, "type", "DIRECT", "GROUP");
-        title = Json.text(o, "title"); avatarAttachmentId = Json.nullableId(o, "avatarAttachmentId");
+        title = Json.text(o, "title");
         peer = o.get("peer") == JSONObject.NULL ? null : new UserPublic(o.getJSONObject("peer"));
+        avatarAttachmentId = peer != null && !peer.profileVisible ? null : Json.nullableId(o, "avatarAttachmentId");
         hasStrangerStatus = peer == null || o.opt("stranger") instanceof Boolean;
         stranger = "DIRECT".equals(type) && o.optBoolean("stranger", false);
         myRole = Json.nullable(o, "myRole");

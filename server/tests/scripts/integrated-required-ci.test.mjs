@@ -17,15 +17,7 @@ function run(command, env) {
   assert.ifError(result.error);
   return result.status;
 }
-test('required gates reject upstream failures, cancellation and skips on PR and queue', () => {
-  const androidGate = script(android, 'android-required');
-  for (const state of ['failure', 'skipped', 'cancelled']) {
-    for (let i = 0; i < 3; i++) {
-      const states = ['success', 'success', 'success']; states[i] = state;
-      assert.notEqual(run(androidGate, { RESULTS: states.join(',') }), 0);
-    }
-  }
-  assert.equal(run(androidGate, { RESULTS: 'success,success,success' }), 0);
+test('backend gate rejects upstream failures, cancellation and skips on PR and queue', () => {
   const backendGate = script(backend, 'backend-required');
   for (const event of ['pull_request', 'merge_group', 'push']) {
     const env = { EVENT: event, REQUIRE_N2: 'true', OWNERSHIP: event === 'pull_request' ? 'success' : 'skipped',
@@ -36,12 +28,13 @@ test('required gates reject upstream failures, cancellation and skips on PR and 
     }
   }
 });
-test('main APK gate uses event checkout, production harness and mandatory emulator', () => {
-  assert.match(android, /  pull_request:/); assert.match(android, /  merge_group:/);
-  const main = android.split('  android-main-apk:')[1].split('  android-required:')[0];
-  assert.doesNotMatch(main, /continue-on-error|^    if:|\sref:|chatHostRunner/m);
-  assert.match(main, /npm run test:android:main/);
-  assert.match(main, /TEST_DATABASE_URL: postgresql:/);
-  assert.match(main, /if: always\(\)/);
-  assert.match(android, /:app:assembleRelease/);
+test('Android CI runs the build and social emulator checks independently', () => {
+  assert.match(android, /^  pull_request:/m);
+  assert.match(android, /^  merge_group:/m);
+  const [build, device] = android.split('  android-device-smoke:');
+  assert.match(build, /^  android:/m);
+  assert.match(build, /:app:assembleRelease lint testDebugUnitTest/);
+  assert.match(device, /reactivecircus\/android-emulator-runner@/);
+  assert.match(device, /:app:connectedDebugAndroidTest/);
+  assert.doesNotMatch(android, /continue-on-error|^    needs:|test:android:main/m);
 });

@@ -495,6 +495,63 @@ public class ChatRealtimeTest {
         wire.ackFailure=null; rt.retrySync(); ready(); page(0,null,message(1));
         assertEquals(1,chat.snapshot().messages.size());
     }
+    private ChatMessage[] range(int start, int count) {
+        ChatMessage[] rows = new ChatMessage[count];
+        for (int i = 0; i < count; i++) rows[i] = message(start + i);
+        return rows;
+    }
+    @Test public void coldOpenOnlyFetchesNewestPageEvenWithMoreHistory() {
+        ready();
+        page(0, "still-older", range(400, ChatRepository.PAGE_SIZE));
+        assertEquals(1, api.history.size());
+        assertEquals(30, chat.snapshot().messages.size());
+        assertEquals(400, chat.oldestLiveSequence());
+        assertNull(surface.syncFailure());
+    }
+    @Test public void reconnectStopsAtKnownMessagePreservingOpaqueCursor() {
+        ChatMessage boundary = message(30);
+        chat.acceptRemote(boundary);
+        wire.listener.disconnected(new ChatFailure("OFFLINE"));
+        wire.listener.connected();
+        ready();
+        page(0, " +/cursor=a== ", range(61, 30));
+        assertEquals(" +/cursor=a== ", api.history.get(1).cursor);
+        page(1, "more", range(31, 30));
+        page(2, "unneeded", boundary);
+        assertEquals(3, api.history.size());
+        assertEquals(61, chat.snapshot().messages.size());
+        assertNull(surface.syncFailure());
+    }
+    @Test public void oversizedCatchupDoesNotCommitAPartialPage() {
+        ready();
+        page(0, null, range(1, ChatRepository.PAGE_SIZE + 1));
+        assertEquals("INVALID_RESPONSE", surface.syncFailure().code);
+        assertTrue(chat.snapshot().messages.isEmpty());
+    }
+    @Test public void emptyCatchupWithCursorCannotLoop() {
+        ready();
+        page(0, "loop");
+        assertEquals("INVALID_RESPONSE", surface.syncFailure().code);
+        assertEquals(1, api.history.size());
+    }
+    @Test public void unorderedCatchupRejectsWholePage() {
+        ready();
+        page(0, null, message(2), message(4), message(3));
+        assertEquals("INVALID_RESPONSE", surface.syncFailure().code);
+        assertTrue(chat.snapshot().messages.isEmpty());
+    }
+    @Test public void overlappingOlderPageCannotChangeAlreadyCommittedRows() {
+        ChatMessage boundary = message(1), duplicate = message(5);
+        chat.acceptRemote(boundary);
+        wire.listener.disconnected(new ChatFailure("OFFLINE"));
+        wire.listener.connected();
+        ready();
+        page(0, "older", duplicate, message(6));
+        page(1, "another", message(4), duplicate);
+        assertEquals("INVALID_RESPONSE", surface.syncFailure().code);
+        assertEquals(3, chat.snapshot().messages.size());
+        assertEquals(2, api.history.size());
+    }
     @Test public void invalidCatchupCursorStopsWithTypedFailure() {
         chat.acceptRemote(message(1)); wire.listener.disconnected(new ChatFailure("OFFLINE")); wire.listener.connected(); ready(); page(0,"repeat",message(5)); page(1,"repeat",message(3));
         assertEquals("INVALID_RESPONSE",rt.failure().code); assertEquals(2,api.history.size());

@@ -126,6 +126,65 @@ public class IdentityRouteAndroidTest {
         }
     }
 
+    @Test public void peerBlockCannotBeUndoneFromMyProfileActionsEvenAfterRotation() {
+        ChatHostTestApplication app = prepare(true);
+        String peer = UUID.randomUUID().toString();
+        app.avatarBackend = (id, callback) -> { throw new AssertionError("Blocked avatar requested"); };
+        app.identityBackend = (method, path, body, auth, callback) -> {
+            assertEquals("GET", method);
+            assertEquals("users/" + peer, path);
+            callback.complete(Json.object("id", peer, "displayName", "Mai", "blocked", true,
+                    "blockedByMe", false, "profileVisible", true, "bio", "must not appear",
+                    "avatarAttachmentId", UUID.randomUUID().toString()), null);
+            return () -> {};
+        };
+        try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
+                IdentityRoute.intent(app, Route.of(Route.Name.Profile, peer)))) {
+            for (int pass = 0; pass < 2; pass++) {
+                if (pass == 1) scenario.recreate();
+                await(scenario, a -> a.getString(R.string.id_no_profile)
+                        .contentEquals(((TextView) a.findViewById(R.id.detail)).getText()));
+                scenario.onActivity(a -> {
+                    android.view.ViewGroup actions = a.findViewById(R.id.actions);
+                    assertEquals(0, actions.getChildCount());
+                    assertFalse(a.findViewById(R.id.avatar).isShown());
+                });
+            }
+        }
+    }
+
+    @Test public void friendRemovingPhotoClearsAlreadyRenderedBitmap() {
+        ChatHostTestApplication app = prepare(true);
+        String peer = UUID.randomUUID().toString();
+        String photo = UUID.randomUUID().toString();
+        boolean[] removed = {false};
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888);
+        app.avatarBackend = (id, callback) -> {
+            assertEquals(photo, id);
+            callback.complete(bitmap, null);
+            return () -> {};
+        };
+        app.identityBackend = (method, path, body, auth, callback) -> {
+            JSONObject friend = Json.object("id", peer, "displayName", "Mai", "profileVisible", true,
+                    "avatarAttachmentId", removed[0] ? null : photo);
+            callback.complete(Json.object("items", new JSONArray().put(friend), "nextCursor", null), null);
+            return () -> {};
+        };
+        try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
+                IdentityRoute.intent(app, Route.of(Route.Name.People, null)))) {
+            await(scenario, a -> firstName(a, "Mai") && first(a).findViewById(R.id.personAvatar).isShown());
+            scenario.onActivity(a -> {
+                assertNotNull(((android.widget.ImageView) first(a).findViewById(R.id.personAvatar)).getDrawable());
+                removed[0] = true;
+                tab(a, 0);
+            });
+            await(scenario, a -> firstName(a, "Mai") && first(a).findViewById(R.id.initial).isShown()
+                    && !((RecyclerView) a.findViewById(R.id.list)).isAnimating());
+            scenario.onActivity(a -> assertNull(((android.widget.ImageView)
+                    first(a).findViewById(R.id.personAvatar)).getDrawable()));
+        }
+    }
+
     @Test public void avatarPatchPreservesUnsavedProfileFields() {
         ChatHostTestApplication app = prepare(true);
         String avatar = UUID.randomUUID().toString();
