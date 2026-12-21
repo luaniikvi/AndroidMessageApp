@@ -164,6 +164,24 @@ public class ChatOfflinePersistenceTest {
         second.close();
     }
 
+    @Test public void restoresOnlyTheNewestWindowFromLongHistory() {
+        ChatRepository first = repository();
+        ChatRepository.Conversation chat = first.conversation(first.activateSession(USER), CHAT);
+        for (int i = 1; i <= 40; i++) {
+            chat.acceptRemote(new ChatMessage(uuid(500 + i), uuid(600 + i), CHAT, USER, i, ChatMessage.Type.TEXT,
+                    "row " + i, Collections.emptyList(), null, null, false, false, Collections.emptyList(), false,
+                    new ChatMessage.ReceiptCounts(1, 0, 0), NOW, 1));
+        }
+        ChatRepository second = repository();
+        ChatRepository.Conversation restored = second.conversation(second.activateSession(USER), CHAT);
+        assertEquals(0, restored.oldestLiveSequence());
+        ChatSnapshot snapshot = restored.snapshot();
+        assertEquals(30, snapshot.messages.size());
+        assertEquals(11, snapshot.messages.get(0).message.seq);
+        assertEquals(40, snapshot.messages.get(29).message.seq);
+        second.close();
+    }
+
     private static ChatMessage message(String clientId, String text) {
         return new ChatMessage(uuid(500), clientId, CHAT, USER, 46, ChatMessage.Type.TEXT, text,
                 Collections.emptyList(), null, null, false, false, Collections.emptyList(), false,

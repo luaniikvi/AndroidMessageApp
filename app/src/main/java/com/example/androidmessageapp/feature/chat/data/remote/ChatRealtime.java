@@ -211,7 +211,7 @@ public final class ChatRealtime implements AutoCloseable {
             // A successful lease replaces the previous failure for this room.
             room.failed = null;
             if (room.surfaces.isEmpty()) { release(room); return; }
-            long boundary = oldestKnown(room);
+            long boundary = room.chat.oldestLiveSequence();
             request(room, cb -> http.conversation(scope, room.chat.id, cb), (Boolean ok) -> {
                 if (!ok) throw new IllegalArgumentException("Invalid metadata ACK");
                 room.authorized = true;
@@ -252,18 +252,10 @@ public final class ChatRealtime implements AutoCloseable {
         call.leaseCommand = true;
         call.start(cb -> socket.command(name, UUID.randomUUID().toString(), room.chat.id, null, null, cb));
     }
-    private long oldestKnown(Room room) {
-        // Highest cached seq can be an out-of-order socket event with a gap below it.
-        // Rescan to the oldest known row so a reconnect also repairs those internal gaps.
-        long seq = Long.MAX_VALUE;
-        for (MessageRow row : room.chat.snapshot().messages)
-            if (row.message != null) seq = Math.min(seq, row.message.seq);
-        return seq == Long.MAX_VALUE ? 0 : seq;
-    }
     private void catchUp(Room room, String cursor, long boundary, long previousOldest, Set<String> cursors) {
-        request(room, cb -> api.history(scope, room.chat.id, cursor, 30, cb), (MessagePage page) -> {
+        request(room, cb -> api.history(scope, room.chat.id, cursor, ChatRepository.PAGE_SIZE, cb), (MessagePage page) -> {
             long last = 0;
-            if (page.items.size() > 30 || page.items.isEmpty() && page.nextCursor != null)
+            if (page.items.size() > ChatRepository.PAGE_SIZE || page.items.isEmpty() && page.nextCursor != null)
                 throw new IllegalArgumentException("Invalid page");
             for (ChatMessage message : page.items) {
                 if (!room.chat.id.equals(message.conversationId) || message.seq <= last
@@ -272,7 +264,7 @@ public final class ChatRealtime implements AutoCloseable {
             }
             if (page.nextCursor != null && !cursors.add(page.nextCursor))
                 throw new IllegalArgumentException("Repeated cursor");
-            for (ChatMessage message : page.items) room.chat.acceptRemote(message);
+            room.chat.acceptRemotePage(page);
             if (cursor == null) room.chat.recoveredLatest(page);
             if (last > 0) delivered(room, last);
             // No after-seq API exists: walk opaque older cursors back to the pre-reconnect frontier.

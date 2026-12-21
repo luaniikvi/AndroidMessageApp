@@ -130,13 +130,16 @@ public final class PeopleCache {
     public void profile(String peer, Consumer<JSONObject> callback) {
         read(() -> {
             CachedPersonEntity row = dao.profile(server, user, peer);
-            return row == null ? null : person(row).user();
+            // Only public directory fields can be shown without rechecking access.
+            if (row == null || BLOCKS.equals(row.kind)) return null;
+            return Json.object("id", row.peerId, "displayName", row.displayName, "username", row.username,
+                    "bio", null, "avatarAttachmentId", null);
         }, callback);
     }
 
     private CachedPersonEntity row(String kind, Person p, long position) {
         return new CachedPersonEntity(server, user, kind, p.id, position, direction(kind) == null ? null : p.requestId,
-                p.name, p.username, BLOCKS.equals(kind) ? null : p.bio, p.avatar);
+                p.name, p.username, BLOCKS.equals(kind) ? null : p.bio, BLOCKS.equals(kind) ? null : p.avatar);
     }
 
     private void write(String kind, Snapshot snapshot) {
@@ -181,7 +184,7 @@ public final class PeopleCache {
                 case "CANCEL": dao.remove(server, user, OUTGOING, person.id); break;
                 case "REMOVE": dao.remove(server, user, FRIENDS, person.id); break;
                 case "BLOCK":
-                    dao.clearBio(server, user, person.id);
+                    dao.removeProfile(server, user, person.id);
                     prepend(BLOCKS, person);
                     break;
                 case "UNBLOCK": dao.remove(server, user, BLOCKS, person.id); break;

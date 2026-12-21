@@ -87,6 +87,9 @@
                 android:id="@+id/permission" style="@style/Messy.Button.Quiet"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="12dp" android:text="@string/device_permission"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/fullScreenCalls"
+                style="@style/Messy.ActionRow" android:layout_marginTop="12dp" android:visibility="gone"
+                app:icon="@drawable/social_ic_call" android:text="@string/device_full_screen_calls"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/channels"
                 style="@style/Messy.ActionRow" android:layout_marginTop="12dp"
                 app:icon="@drawable/messy_nav_settings" android:text="@string/device_channel_settings"/>

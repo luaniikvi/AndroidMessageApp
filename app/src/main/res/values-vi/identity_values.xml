@@ -84,4 +84,9 @@
     <string name="id_sign_out_confirm">Đăng xuất khỏi Messy trên thiết bị này?</string>
     <string name="id_people">Mọi người</string>
     <string name="id_people_hint">Tìm người quen và quản lý kết nối của bạn.</string>
+    <string name="id_private_peer">Chỉ bạn bè mới xem được hồ sơ này.</string>
+    <string name="id_blocked_peer">Bạn đã chặn người này.</string>
+    <string name="id_block_confirm">Chặn sẽ hủy kết bạn và lời mời đang chờ. Hai người sẽ không thể nhắn tin riêng hay gọi cho nhau. Lịch sử trò chuyện và nhóm chung vẫn được giữ lại.</string>
+    <string name="id_invalid_request">Máy chủ từ chối yêu cầu. Hãy tải lại rồi thử lại.</string>
+    <string name="id_avatar_format">Hãy chọn ảnh JPEG hoặc PNG có dung lượng tối đa 10 MB.</string>
 </resources>

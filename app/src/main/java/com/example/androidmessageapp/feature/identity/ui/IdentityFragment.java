@@ -199,7 +199,7 @@ extends Fragment {
         }
         this.vm.state().observe(this.getViewLifecycleOwner(), this::render);
         IdentityViewModel.State current = vm.state().getValue();
-        if (!current.loading && (current.data == null || (isList() && saved == null))) {
+        if (!current.loading && (current.data == null || (isList() && saved == null) || screen.equals("profile"))) {
             load();
         }
     }
@@ -550,7 +550,7 @@ extends Fragment {
         b.refresh.setRefreshing(false);
         b.more.setVisibility(View.GONE);
         rendered = null;
-        adapter = new PeopleAdapter(kind, this::personAction);
+        adapter = new PeopleAdapter(kind, host instanceof AvatarHost ? (AvatarHost) host : null, this::personAction);
         b.list.setAdapter(adapter);
     }
 
@@ -564,9 +564,11 @@ extends Fragment {
             confirm(R.string.id_unblock, () -> vm.change(person, "UNBLOCK"));
         } else if (kind.equals(FRIENDS)) {
             new MaterialAlertDialogBuilder(requireContext()).setTitle(person.name)
-                    .setItems(new String[]{getString(R.string.id_profile), getString(R.string.id_message_person)}, (d, index) -> {
+                    .setItems(new String[]{getString(R.string.id_profile), getString(R.string.id_message_person),
+                            getString(R.string.id_remove)}, (d, index) -> {
                         if (index == 0) open("profile", person.id);
-                        else openDirect(person.id);
+                        else if (index == 1) openDirect(person.id);
+                        else confirm(R.string.id_remove, () -> vm.change(person, "REMOVE"));
                     }).show();
         } else {
             open("profile", person.id);
@@ -716,7 +718,8 @@ extends Fragment {
 
     private void confirm(int label, Runnable action) {
         new MaterialAlertDialogBuilder(requireContext()).setTitle(label)
-                .setMessage(label == R.string.id_logout ? R.string.id_sign_out_confirm : R.string.id_confirm)
+                .setMessage(label == R.string.id_logout ? R.string.id_sign_out_confirm
+                        : label == R.string.id_block ? R.string.id_block_confirm : R.string.id_confirm)
                 .setNegativeButton(R.string.id_close, null).setPositiveButton(label, (d, w) -> action.run()).show();
     }
 
@@ -769,7 +772,12 @@ extends Fragment {
             // (AUTH_REQUIRED, "Thông tin đăng nhập không đúng"), not an expired session.
             // Mapping it by status alone showed "Phiên không còn hợp lệ" for a typo.
             boolean credentialScreen = isCredentialScreen();
-            if ("STRANGER_MESSAGES_DISABLED".equals(code)) {
+            if ("FILE_TOO_LARGE".equals(code) || "UNSUPPORTED_FILE_TYPE".equals(code)) {
+                status().setText(R.string.id_avatar_format);
+                retry().setVisibility(View.GONE);
+            } else if ("INVALID_REQUEST".equals(code)) {
+                status().setText(R.string.id_invalid_request);
+            } else if ("STRANGER_MESSAGES_DISABLED".equals(code)) {
                 status().setText(R.string.id_stranger_messages_disabled);
                 retry().setVisibility(View.GONE);
             } else if (credentialScreen && (code.equals("AUTH_REQUIRED") || code.equals("ALREADY_EXISTS") || state.error.status == 401 || state.error.status == 409)) {
@@ -818,8 +826,15 @@ extends Fragment {
         if (this.isList() && state.data instanceof List) {
             List<Person> items = vm.people();
             if (this.rendered != items) {
-                this.adapter.submitList(items);
+                PeopleAdapter targetAdapter = adapter;
+                targetAdapter.submitList(items, () -> {
+                    if (targetAdapter == adapter && !state.loading && state.error == null) {
+                        targetAdapter.retryMissingAvatars();
+                    }
+                });
                 this.rendered = items;
+            } else if (!state.loading && state.error == null) {
+                adapter.retryMissingAvatars();
             }
             this.b.more.setVisibility(this.vm.hasMore() ? View.VISIBLE : View.GONE);
             if (items.isEmpty() && !state.loading && state.error == null && !vm.hasMore()
@@ -843,9 +858,11 @@ extends Fragment {
             JSONObject privacy;
             JSONObject data = (JSONObject)state.data;
             if ((this.screen.equals("self") || this.screen.equals("profile")) && data.has("avatarAttachmentId") && this.host instanceof AvatarHost) {
-                this.avatars.load((AvatarHost)this.host, data.isNull("avatarAttachmentId") ? null : data.optString("avatarAttachmentId"));
+                boolean visible = data.optBoolean("profileVisible", true) && !data.optBoolean("blocked");
+                this.avatars.load((AvatarHost) host, !visible || data.isNull("avatarAttachmentId")
+                        ? null : data.optString("avatarAttachmentId"));
             }
-            if (this.screen.equals("self") && (!this.filled || state.success) && data.has("displayName")) {
+            if (this.screen.equals("self") && (!this.filled || (state.success && !state.avatarOnly)) && data.has("displayName")) {
                 this.input(0).setText((CharSequence)data.optString("displayName"));
                 this.input(1).setText((CharSequence)(data.isNull("bio") ? "" : data.optString("bio")));
                 input(2).setText(data.optString("username", ""));
@@ -863,10 +880,18 @@ extends Fragment {
                 this.b.detail.setVisibility(View.VISIBLE);
                 this.b.intro.setText((CharSequence)data.optString("displayName", this.getString(R.string.id_no_profile)));
                 String username = data.isNull("username") ? "" : "@" + data.optString("username");
-                b.detail.setText(data.isNull("bio") ? username : username + "\n" + data.optString("bio"));
+                boolean blocked = data.optBoolean("blocked");
+                if (blocked) b.detail.setText(data.optBoolean("blockedByMe") ? R.string.id_blocked_peer : R.string.id_no_profile);
+                else if (!data.optBoolean("profileVisible", true)) b.detail.setText(R.string.id_private_peer);
+                else b.detail.setText(data.isNull("bio") ? username : username + "\n" + data.optString("bio"));
                 b.actions.removeAllViews();
                 if (IdentityViewModel.offline(state.error)) b.status.setText(R.string.id_cached_profile);
                 if (data.has("displayName") && !state.loading && state.error == null && !target.equals(host.sessionStore().userId())) {
+                    if (blocked) {
+                        if (data.optBoolean("blockedByMe")) action(R.string.id_unblock, () -> confirm(R.string.id_unblock,
+                                () -> vm.submit("DELETE", "blocks/" + Validation.id(target), null, true, false)));
+                        return;
+                    }
                     action(R.string.id_message_person, () -> openDirect(target));
                     if ("FRIENDS".equals(data.optString("relationship"))) {
                         action(R.string.id_remove, () -> confirm(R.string.id_remove,
@@ -921,6 +946,7 @@ extends Fragment {
             retainedActivity = b.activity.isChecked();
             status().animate().cancel();
             this.b.list.setAdapter(null);
+            adapter = null;
         }
         this.b = null;
         this.host = null;

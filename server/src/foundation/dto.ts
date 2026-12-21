@@ -1,7 +1,7 @@
 export type UUID = string;
 export type Timestamp = string;
 export interface Page<T> { items: T[]; nextCursor: string | null }
-export interface UserPublic { id: UUID; displayName: string; username?: string; relationship?: 'FRIENDS'|'INCOMING'|'OUTGOING'; avatarAttachmentId: UUID | null; bio: string | null }
+export interface UserPublic { profileVisible?: boolean; blocked?: boolean; blockedByMe?: boolean; id: UUID; displayName: string; username?: string; relationship?: 'FRIENDS'|'INCOMING'|'OUTGOING'; avatarAttachmentId: UUID | null; bio: string | null }
 export interface Privacy { profileVisibility: 'EVERYONE' | 'FRIENDS'; activityVisible: boolean; allowStrangerMessages: boolean; allowStrangerCalls: boolean }
 export interface UserSelf extends UserPublic { email: string; privacy: Privacy; createdAt: Timestamp }
 export interface Session { user: UserSelf; accessToken: string; accessExpiresAt: Timestamp; refreshToken: string; refreshExpiresAt: Timestamp }

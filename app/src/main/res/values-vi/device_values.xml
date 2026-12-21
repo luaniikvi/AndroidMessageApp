@@ -25,4 +25,5 @@
     <string name="device_notification_hint">Hãy cho phép thông báo tin nhắn trong cài đặt Android, rồi quay lại ứng dụng để mở bong bóng.</string>
     <string name="device_bubble_failed">Chưa mở được bong bóng. Hãy kiểm tra cài đặt bong bóng và thông báo của Android.</string>
     <string name="device_bubble_settings">Cài đặt bong bóng của Android</string>
+    <string name="device_full_screen_calls">Cho phép cuộc gọi đến toàn màn hình</string>
 </resources>

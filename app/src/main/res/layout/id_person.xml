@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:gravity="center_vertical"
     android:minHeight="72dp" android:paddingHorizontal="16dp" android:paddingVertical="10dp"
     android:foreground="?attr/selectableItemBackground" android:focusable="true" android:clickable="true">
-    <TextView
-        android:id="@+id/initial"
-        android:layout_width="48dp" android:layout_height="48dp"
-        android:gravity="center" android:importantForAccessibility="no"
-        android:background="@drawable/messy_initial"
-        android:textColor="@color/messy_ink" android:textAppearance="@style/Messy.Text.Title"/>
+    <FrameLayout android:layout_width="48dp" android:layout_height="48dp"
+        android:background="@drawable/messy_initial">
+        <TextView android:id="@+id/initial"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:importantForAccessibility="no"
+            android:textColor="@color/messy_ink" android:textAppearance="@style/Messy.Text.Title"/>
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/personAvatar" android:visibility="gone"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="centerCrop" android:importantForAccessibility="no"
+            app:shapeAppearanceOverlay="@style/IdAvatarShape"/>
+    </FrameLayout>
     <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:layout_marginStart="14dp" android:orientation="vertical">
         <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"

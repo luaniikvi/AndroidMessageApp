@@ -26,4 +26,5 @@
     <string name="device_notification_hint">Allow message notifications in Android settings, then return to the app to open the bubble.</string>
     <string name="device_bubble_failed">Couldn’t open the bubble. Check your Android bubble and notification settings.</string>
     <string name="device_bubble_settings">Android bubble settings</string>
+    <string name="device_full_screen_calls">Allow full-screen incoming calls</string>
 </resources>

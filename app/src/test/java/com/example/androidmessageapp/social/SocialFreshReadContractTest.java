@@ -31,7 +31,7 @@ public class SocialFreshReadContractTest {
             assertNull(result.value.items.get(0).file);
             assertEquals(1, wire.requests.size());
             assertEquals("GET", wire.requests.get(0).method);
-            assertEquals("/api/v1/conversations/" + id + "/messages?limit=20", wire.requests.get(0).path);
+            assertEquals("/api/v1/conversations/" + id + "/messages?limit=12", wire.requests.get(0).path);
             assertNull(wire.requests.get(0).jsonBody);
         }
     }

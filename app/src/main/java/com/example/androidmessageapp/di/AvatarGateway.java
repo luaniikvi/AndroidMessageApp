@@ -109,11 +109,16 @@ public final class AvatarGateway implements AttachmentGateway, AvatarHost, AutoC
         return new ApiError(failure.code, failure.status, fields);
     }
     @Override public Subscription loadAvatar(String id, ImageView target) {
+        return loadAvatar(id, target, () -> {});
+    }
+    @Override public Subscription loadAvatar(String id, ImageView target, Runnable onFailure) {
         requireMain();
         Pending previous = views.get(target);
         if (previous != null) previous.cancel();
         target.setImageDrawable(null);
-        Pending request = start(done -> backend.loadAvatar(id, done), null, target);
+        Pending request = start(done -> backend.loadAvatar(id, done), (data, error) -> {
+            if (error != null || !(data instanceof Bitmap)) onFailure.run();
+        }, target);
         return request::cancel;
     }
 

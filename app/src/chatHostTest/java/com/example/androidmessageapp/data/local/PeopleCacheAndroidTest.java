@@ -107,12 +107,12 @@ public class PeopleCacheAndroidTest {
             assertTrue(load(cache, OUTGOING).people.isEmpty());
             cache.save(FRIENDS, new Snapshot(Collections.singletonList(friend), null, System.currentTimeMillis()));
             cache.changed("BLOCK", friend);
-            assertNull(load(cache, FRIENDS).people.get(0).bio);
+            assertTrue(load(cache, FRIENDS).people.isEmpty());
             assertNull(load(cache, BLOCKS).people.get(0).bio);
             assertTrue(db.peopleCacheDao().search(server, user, "Alice").isEmpty());
             cache.changed("UNBLOCK", friend);
             assertTrue(load(cache, BLOCKS).people.isEmpty());
-            assertEquals(1, db.peopleCacheDao().search(server, user, "alice").size());
+            assertTrue(db.peopleCacheDao().search(server, user, "alice").isEmpty());
             db.peopleCacheDao().saveList(new PeopleListEntity(server, "other", FRIENDS, null, 100));
             db.peopleCacheDao().saveList(new PeopleListEntity("https://other.test", user, FRIENDS, null, 100));
             db.chatCacheDao().clearAccount(server, user);

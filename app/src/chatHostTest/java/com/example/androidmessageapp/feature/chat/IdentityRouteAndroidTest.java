@@ -100,6 +100,118 @@ public class IdentityRouteAndroidTest {
         return Json.object("id", UUID.randomUUID().toString(), "displayName", name, "username", name.toLowerCase(java.util.Locale.ROOT));
     }
 
+    @Test public void privateAndBlockedProfilesExposeOnlyAllowedActions() {
+        ChatHostTestApplication app = prepare(true);
+        String peer = UUID.randomUUID().toString();
+        for (boolean blocked : new boolean[]{false, true}) {
+            app.identityBackend = (method, path, body, auth, callback) -> {
+                assertEquals("users/" + peer, path);
+                callback.complete(Json.object("id", peer, "displayName", "Alice", "username", "alice",
+                        "avatarAttachmentId", null, "bio", null, "profileVisible", false,
+                        "blocked", blocked, "blockedByMe", blocked), null);
+                return () -> {};
+            };
+            try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
+                    IdentityRoute.intent(app, Route.of(Route.Name.Profile, peer)))) {
+                await(scenario, a -> a.findViewById(R.id.detail).isShown());
+                scenario.onActivity(a -> {
+                    assertEquals(a.getString(blocked ? R.string.id_blocked_peer : R.string.id_private_peer),
+                            ((TextView) a.findViewById(R.id.detail)).getText().toString());
+                    android.view.ViewGroup actions = a.findViewById(R.id.actions);
+                    assertEquals(blocked ? 1 : 3, actions.getChildCount());
+                    if (blocked) assertEquals(a.getString(R.string.id_unblock),
+                            ((TextView) actions.getChildAt(0)).getText().toString());
+                });
+            }
+        }
+    }
+
+    @Test public void avatarPatchPreservesUnsavedProfileFields() {
+        ChatHostTestApplication app = prepare(true);
+        String avatar = UUID.randomUUID().toString();
+        app.identityBackend = (method, path, body, auth, callback) -> {
+            assertEquals("me", path);
+            boolean patch = method.equals("PATCH");
+            if (patch) assertEquals(avatar, body.optString("avatarAttachmentId"));
+            callback.complete(Json.object("id", app.sessionStore().userId(), "displayName", "Stored",
+                    "bio", "Old", "username", "stored", "avatarAttachmentId", patch ? avatar : null), null);
+            return () -> {};
+        };
+        app.avatarBackend = (id, callback) -> {
+            assertEquals(avatar, id);
+            callback.complete(android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888), null);
+            return () -> {};
+        };
+        try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
+                IdentityRoute.intent(app, Route.of(Route.Name.Profile, app.sessionStore().userId())))) {
+            scenario.onActivity(a -> {
+                TextView name = a.findViewById(R.id.input0), bio = a.findViewById(R.id.input1);
+                assertEquals("Stored", name.getText().toString());
+                name.setText("Draft");
+                bio.setText("New bio");
+                new androidx.lifecycle.ViewModelProvider(fragment(a))
+                        .get(com.example.androidmessageapp.feature.identity.ui.IdentityViewModel.class)
+                        .submit("PATCH", "me", Json.object("avatarAttachmentId", avatar), true, false);
+                assertNotNull(((android.widget.ImageView) a.findViewById(R.id.avatar)).getDrawable());
+                assertEquals("Draft", name.getText().toString());
+                assertEquals("New bio", bio.getText().toString());
+            });
+        }
+    }
+
+    @Test public void friendAvatarRetriesRefreshAndRejectsLateOrPrivateImage() {
+        ChatHostTestApplication app = prepare(true);
+        String peer = UUID.randomUUID().toString();
+        String[] attachment = { UUID.randomUUID().toString() };
+        boolean[] visible = {true};
+        java.util.List<com.example.androidmessageapp.core.network.Api.Callback> downloads = new java.util.ArrayList<>();
+        app.avatarBackend = (id, callback) -> {
+            assertEquals(attachment[0], id);
+            downloads.add(callback);
+            return () -> {};
+        };
+        app.identityBackend = (method, path, body, auth, callback) -> {
+            JSONObject friend = Json.object("id", peer, "displayName", "Alice", "profileVisible", visible[0],
+                    "avatarAttachmentId", attachment[0]);
+            callback.complete(Json.object("items", new JSONArray().put(friend), "nextCursor", null), null);
+            return () -> {};
+        };
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(5, 5, android.graphics.Bitmap.Config.ARGB_8888);
+        try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(
+                IdentityRoute.intent(app, Route.of(Route.Name.People, null)))) {
+            await(scenario, a -> downloads.size() == 1 && firstName(a, "Alice"));
+            scenario.onActivity(a -> {
+                downloads.get(0).complete(null, new ApiFailure("NETWORK"));
+                assertTrue(first(a).findViewById(R.id.initial).isShown());
+                tab(a, 0);
+            });
+            await(scenario, a -> downloads.size() == 2);
+            scenario.onActivity(a -> {
+                downloads.get(1).complete(bitmap, null);
+                assertTrue(first(a).findViewById(R.id.personAvatar).isShown());
+                assertFalse(first(a).findViewById(R.id.initial).isShown());
+                attachment[0] = UUID.randomUUID().toString();
+                tab(a, 0);
+            });
+            await(scenario, a -> downloads.size() == 3 && first(a).findViewById(R.id.initial).isShown());
+            scenario.onActivity(a -> {
+                visible[0] = false;
+                tab(a, 0);
+            });
+            await(scenario, a -> {
+                RecyclerView list = a.findViewById(R.id.list);
+                Object row = ((androidx.recyclerview.widget.ListAdapter<?, ?>) list.getAdapter()).getCurrentList().get(0);
+                return ((com.example.androidmessageapp.feature.identity.model.Person) row).avatar == null && !list.isAnimating();
+            });
+            scenario.onActivity(a -> {
+                downloads.get(2).complete(bitmap, null);
+                assertEquals(3, downloads.size());
+                assertTrue(first(a).findViewById(R.id.initial).isShown());
+                assertNull(((android.widget.ImageView) first(a).findViewById(R.id.personAvatar)).getDrawable());
+            });
+        }
+    }
+
     @Test public void friendsSearchRequestsAndOfflineReopen() {
         ChatHostTestApplication app = prepare(true);
         JSONObject me = Json.object("id", app.sessionStore().userId(), "displayName", "Me");

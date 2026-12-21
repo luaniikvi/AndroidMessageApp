@@ -66,7 +66,7 @@ public final class ConversationRepository implements ConversationLookup {
 
     /** A history snapshot only. Never open a chat session or advance receipt cursors. */
     public Subscription preview(String id, Callback<Page<PreviewMessage>> callback) {
-        return api.getFresh("/conversations/" + InputRules.id(id) + "/messages?limit=20",
+        return api.getFresh("/conversations/" + InputRules.id(id) + "/messages?limit=12",
                 value -> new Page<>(value, item -> new PreviewMessage(id, item)), callback);
     }
 

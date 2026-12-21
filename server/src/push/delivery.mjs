@@ -74,7 +74,10 @@ export function firebaseSender(projectId, getAccessToken, { http = fetch, timeou
             Authorization: "Bearer " + accessToken,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ message: { token, data } }),
+          body: JSON.stringify({ message: { token, data,
+            ...(data.type === "call.incoming" || data.type === "call.ended"
+              ? { android: { priority: "HIGH", ttl: "45s" } } : {}),
+          } }),
           signal,
         },
       );

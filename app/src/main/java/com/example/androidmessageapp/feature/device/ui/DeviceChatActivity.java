@@ -176,10 +176,21 @@ extends AppCompatActivity {
             View back = surface.view().findViewById(R.id.chat_back);
             if (back != null) back.setVisibility(View.GONE);
         }
+        loadDetails(id);
+    }
+
+    @Override protected void onRestart() {
+        super.onRestart();
+        if (surface != null) loadDetails(conversation);
+    }
+
+    private void loadDetails(String id) {
+        titleRequest.close();
+        memberRequest.close();
         ConversationsHost graph = ConversationsRuntime.current();
         if (!(surface instanceof ChatSurface) || graph == null || graph.isClosed()) return;
         ChatSurface owner = (ChatSurface) surface;
-        titleRequest = graph.conversations().get(id, new Callback<Conversation>() {
+        titleRequest = graph.conversations().getFresh(id, new Callback<Conversation>() {
             @Override public void onSuccess(Conversation value) {
                 if (!owns(owner, graph) || !id.equals(value.id)) return;
                 boolean direct = value.peer != null;
@@ -190,7 +201,10 @@ extends AppCompatActivity {
                 }, () -> {
                     if (owns(owner, graph)) graph.navigator().open(Route.of(Route.Name.CreatePoll, id));
                 });
-                if (direct) return;
+                if (direct) {
+                    owner.setDirectBlocked(value.peer.blocked);
+                    return;
+                }
                 memberRequest = graph.groups().members(id, null, new Callback<Page<Member>>() {
                     @Override public void onSuccess(Page<Member> page) {
                         if (!owns(owner, graph)) return;

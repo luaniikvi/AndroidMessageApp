@@ -2,7 +2,8 @@ package com.example.androidmessageapp.core.network;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import android.graphics.ImageDecoder;
+import java.nio.ByteBuffer;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -261,6 +262,9 @@ AutoCloseable {
             if (token != null) {
                 connection.setRequestProperty("Authorization", "Bearer " + token);
             }
+            // Android's URLConnection can add a form content type to an empty DELETE.
+            // Send an explicit JSON object so the API's JSON parser can handle it.
+            if (body == null && "DELETE".equals(method)) body = new JSONObject();
             if (body != null) {
                 byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
                 connection.setDoOutput(true);
@@ -548,17 +552,20 @@ AutoCloseable {
     }
 
     private static Bitmap decodeAvatar(byte[] encoded) throws ApiFailure {
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(encoded, 0, encoded.length, options);
-        if (options.outWidth < 1 || options.outHeight < 1) throw new ApiFailure("INVALID_RESPONSE");
-        options.inSampleSize = 1;
-        while (options.outWidth / options.inSampleSize > 256 || options.outHeight / options.inSampleSize > 256)
-            options.inSampleSize *= 2;
-        options.inJustDecodeBounds = false;
-        Bitmap bitmap = BitmapFactory.decodeByteArray(encoded, 0, encoded.length, options);
-        if (bitmap == null) throw new ApiFailure("INVALID_RESPONSE");
-        return bitmap;
+        // ImageDecoder applies EXIF rotation and mirroring before centerCrop.
+        try {
+            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(encoded)),
+                    (decoder, info, source) -> {
+                        int width = info.getSize().getWidth(), height = info.getSize().getHeight();
+                        int longest = Math.max(width, height);
+                        if (longest > 256) decoder.setTargetSize(
+                                Math.max(1, (int) (256L * width / longest)),
+                                Math.max(1, (int) (256L * height / longest)));
+                        decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    });
+        } catch (IOException | IllegalArgumentException invalid) {
+            throw new ApiFailure("INVALID_RESPONSE");
+        }
     }
 
     @Override

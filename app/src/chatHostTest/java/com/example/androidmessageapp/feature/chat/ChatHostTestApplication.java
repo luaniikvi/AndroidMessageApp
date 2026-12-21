@@ -23,6 +23,7 @@ public final class ChatHostTestApplication extends Application implements Device
     private ChatSurfaceFactory factory;
     final java.util.List<String> identityRequests = new java.util.ArrayList<>();
     Api identityBackend;
+    java.util.function.BiFunction<String, Api.Callback, Api.Task> avatarBackend;
     int authenticatedCount;
     int preferencesChangedCount;
     int closeBubblesCount;
@@ -31,7 +32,7 @@ public final class ChatHostTestApplication extends Application implements Device
     void prepareIdentity(boolean authenticated) throws Exception {
         store = HostTestSession.create(UUID.randomUUID().toString());
         if (!authenticated) store.clear();
-        identityRequests.clear(); authenticatedCount = 0; identityBackend = null;
+        identityRequests.clear(); authenticatedCount = 0; identityBackend = null; avatarBackend = null;
     }
 
     @Override public Api identityApi() {
@@ -50,7 +51,10 @@ public final class ChatHostTestApplication extends Application implements Device
     @Override public void openSettings() { throw new AssertionError("Unexpected navigation"); }
     @Override public void openProfile() { throw new AssertionError("Unexpected navigation"); }
     @Override public void logout() { store.clear(); }
-    @Override public Api.Task loadAvatar(String id, Api.Callback callback) { throw new AssertionError("Unexpected avatar"); }
+    @Override public Api.Task loadAvatar(String id, Api.Callback callback) {
+        if (avatarBackend == null) throw new AssertionError("Unexpected avatar");
+        return avatarBackend.apply(id, callback);
+    }
     @Override public Api.Task uploadAvatar(android.net.Uri uri, Api.Callback callback) { throw new AssertionError("Unexpected avatar"); }
 
     void prepare() throws Exception {

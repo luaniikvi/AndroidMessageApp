@@ -133,7 +133,9 @@ final class ConversationPreview extends Dialog {
                     addMessage(message, previous);
                     previous = message;
                 }
-                scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+                // Position the snapshot after measurement, before the first frame is drawn.
+                androidx.core.view.OneShotPreDrawListener.add(scroll,
+                        () -> scroll.scrollTo(0, messages.getHeight() - scroll.getHeight()));
             }
 
             @Override public void onError(ApiError error) {

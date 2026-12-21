@@ -4,6 +4,9 @@ import com.example.androidmessageapp.feature.identity.model.Person;
 import com.example.androidmessageapp.R;
 import java.util.function.BiConsumer;
 import java.util.Locale;
+import android.graphics.Bitmap;
+import com.example.androidmessageapp.feature.identity.AvatarHost;
+import com.example.androidmessageapp.core.network.Api;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,12 +20,16 @@ extends ListAdapter<Person, PeopleAdapter.Holder> {
     private final String kind;
     private final BiConsumer<Person, String> action;
 
-    PeopleAdapter(String kind, BiConsumer<Person, String> action) {
+    private final AvatarHost avatars;
+    private final java.util.Set<Holder> bound = new java.util.HashSet<>();
+
+    PeopleAdapter(String kind, AvatarHost avatars, BiConsumer<Person, String> action) {
         super(new DiffUtil.ItemCallback<Person>() {
             public boolean areItemsTheSame(Person a, Person b) { return a.id.equals(b.id); }
             public boolean areContentsTheSame(Person a, Person b) { return a.equals(b); }
         });
         this.kind = kind;
+        this.avatars = avatars;
         this.action = action;
     }
 
@@ -35,6 +42,9 @@ extends ListAdapter<Person, PeopleAdapter.Holder> {
         IdPersonBinding b = holder.binding;
         String name = p.name.trim();
         b.initial.setText(name.substring(0, name.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT));
+        bound.add(holder);
+        holder.peer = p.id;
+        holder.bindAvatar(avatars, "blocks".equals(kind) ? null : p.avatar);
         b.name.setText(p.name);
         b.bio.setText(p.username == null ? p.bio : "@" + p.username);
         b.bio.setVisibility(b.bio.length() == 0 ? View.GONE : View.VISIBLE);
@@ -55,9 +65,63 @@ extends ListAdapter<Person, PeopleAdapter.Holder> {
         }
     }
 
+    void retryMissingAvatars() {
+        for (Holder holder : bound) {
+            int index = holder.getBindingAdapterPosition();
+            if (index == RecyclerView.NO_POSITION || index >= getItemCount() || !holder.failed) continue;
+            Person person = getItem(index);
+            if (person.id.equals(holder.peer) && java.util.Objects.equals(person.avatar, holder.attachment)) {
+                holder.bindAvatar(avatars, person.avatar);
+            }
+        }
+    }
+
+    @Override public void onViewRecycled(Holder holder) {
+        bound.remove(holder);
+        holder.clearAvatar();
+        super.onViewRecycled(holder);
+    }
+
+    @Override public void onDetachedFromRecyclerView(RecyclerView view) {
+        for (Holder holder : bound) holder.clearAvatar();
+        bound.clear();
+        super.onDetachedFromRecyclerView(view);
+    }
+
     static final class Holder
     extends RecyclerView.ViewHolder {
         final IdPersonBinding binding;
+
+        private Api.Task request;
+        private int generation;
+        private String peer, attachment;
+        private boolean failed;
+
+        void clearAvatar() {
+            generation++;
+            failed = false;
+            if (request != null) request.cancel();
+            request = null;
+            binding.personAvatar.setImageDrawable(null);
+            binding.personAvatar.setVisibility(View.GONE);
+            binding.initial.setVisibility(View.VISIBLE);
+        }
+
+        void bindAvatar(AvatarHost host, String id) {
+            clearAvatar();
+            attachment = id;
+            if (host == null || id == null) return;
+            int expected = generation;
+            request = host.loadAvatar(id, (data, error) -> {
+                if (expected != generation) return;
+                request = null;
+                failed = error != null || !(data instanceof Bitmap);
+                if (failed) return;
+                binding.personAvatar.setImageBitmap((Bitmap) data);
+                binding.initial.setVisibility(View.GONE);
+                binding.personAvatar.setVisibility(View.VISIBLE);
+            });
+        }
 
         Holder(IdPersonBinding b) {
             super((View)b.getRoot());

@@ -116,4 +116,5 @@
     <string name="gallery_empty">Không tìm thấy ảnh JPEG hoặc PNG có dung lượng tối đa 10 MB.</string>
     <string name="gallery_error">Không tải được thư viện ảnh.</string>
     <string name="gallery_photo">Ảnh %1$d</string>
+    <string name="chat_blocked">Không thể nhắn tin khi đã chặn</string>
 </resources>

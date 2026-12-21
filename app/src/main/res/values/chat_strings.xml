@@ -116,4 +116,5 @@
     <string name="gallery_empty">No JPEG or PNG photos up to 10 MB found.</string>
     <string name="gallery_error">Couldn’t load photos.</string>
     <string name="gallery_photo">Photo %1$d</string>
+    <string name="chat_blocked">Messaging unavailable</string>
 </resources>

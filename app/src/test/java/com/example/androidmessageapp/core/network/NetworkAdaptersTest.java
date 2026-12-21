@@ -54,6 +54,23 @@ public class NetworkAdaptersTest {
         public void onError(ApiError e) { error = e; calls++; }
     }
     static HttpTransport.Request get(String path) { return new HttpTransport.Request("GET", "/api/v1/" + path, null); }
+    @Test public void unblockAndUnfriendSendExplicitJsonOnDelete() throws Exception {
+        for (String path : new String[]{"blocks/", "friends/"}) {
+            ByteArrayOutputStream sent = new ByteArrayOutputStream();
+            Wire wire = new Wire(200, "{\"requestId\":\"test-request\",\"data\":null}") {
+                @Override public OutputStream getOutputStream() { return sent; }
+            };
+            HttpApi api = client(uri -> wire);
+            api.request("DELETE", path + UUID.randomUUID(), null, true, (data, error) -> {
+                assertNull(error);
+                assertNull(data);
+            });
+            deliver();
+            assertEquals("DELETE", wire.getRequestMethod());
+            assertEquals("application/json; charset=utf-8", wire.getRequestProperty("Content-Type"));
+            assertEquals("{}", sent.toString("UTF-8"));
+        }
+    }
     @Test public void boundTransportRejectsOldScopeBeforeCapturingNewCredentials() throws Exception {
         AtomicInteger requests = new AtomicInteger();
         HttpApi api = client(uri -> { requests.incrementAndGet(); return new Wire(200, "{\"requestId\":\"ok\",\"data\":{}}"); });

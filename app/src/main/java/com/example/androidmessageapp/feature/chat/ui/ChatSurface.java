@@ -90,7 +90,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private androidx.lifecycle.Observer<ChatSnapshot> observer;
     private LifecycleOwner owner;
     private String replyToMessageId;
-    private boolean closed, firstRender = true;
+    private boolean blocked, closed, firstRender = true;
     /** A keystroke must not cost a socket command: typing heartbeats are debounced. */
     private boolean typingSent;
     private long lastTypingPulse;
@@ -215,7 +215,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         bindActions();
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                if (dy < 0 && layoutManager.findFirstVisibleItemPosition() <= 1) {
+                if (dy < 0 && layoutManager.findFirstVisibleItemPosition() <= 5) {
                     ChatSnapshot state = model.snapshot();
                     if (!state.searchQuery.isEmpty()) model.moreSearch();
                     else model.older();
@@ -275,6 +275,21 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         });
         adapter.setParticipants(direct, Collections.emptyMap());
         pinsAdapter.setParticipants(direct, Collections.emptyMap());
+    }
+
+    public void setDirectBlocked(boolean blocked) {
+        if (closed || !model.snapshot().active) return;
+        this.blocked = blocked;
+        if (blocked) {
+            hideKeyboard(messageInput);
+            if (voice.active()) voice.cancel();
+            if (gallery != null) gallery.hide();
+        }
+        messageInput.setHint(blocked ? R.string.chat_blocked : R.string.chat_message_input_hint);
+        messageInput.setEnabled(!blocked);
+        audio.setVisibility(blocked ? View.GONE : View.VISIBLE);
+        video.setVisibility(blocked ? View.GONE : View.VISIBLE);
+        updateComposer(false);
     }
 
     public void showGroupMembers(java.util.Map<String, String> names) {
@@ -554,7 +569,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     }
 
     private void send() {
-        if (closed || !model.snapshot().active || voice.active()) return;
+        if (blocked || closed || !model.snapshot().active || voice.active()) return;
         if (gallery != null && gallery.sendSelection()) return;
         String text = messageInput.getText().toString();
         if (!ChatMessageFormat.hasContent(text)) return;
@@ -656,7 +671,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             session.stop();
             return;
         }
-        messageInput.setEnabled(true); search.setEnabled(true); pinsButton.setEnabled(true);
+        messageInput.setEnabled(!blocked); search.setEnabled(true); pinsButton.setEnabled(true);
         group.setEnabled(true); picker.setEnabled(true); audio.setEnabled(true); video.setEnabled(true);
         if (!messageInput.getText().toString().equals(state.draft)) {
             applyingDraft = true;

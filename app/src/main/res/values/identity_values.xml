@@ -87,4 +87,9 @@
     <string name="id_sign_out_confirm">Sign out of Messy on this device?</string>
     <string name="id_people">Everyone</string>
     <string name="id_people_hint">Find people you know and manage your connections.</string>
+    <string name="id_private_peer">Only friends can view this profile.</string>
+    <string name="id_blocked_peer">You blocked this person.</string>
+    <string name="id_block_confirm">Blocking removes this friendship and pending requests. Direct messages and calls will stop. Shared groups and chat history stay available.</string>
+    <string name="id_invalid_request">The server rejected the request. Refresh and try again.</string>
+    <string name="id_avatar_format">Choose a JPEG or PNG image up to 10 MB.</string>
 </resources>

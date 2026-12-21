@@ -57,22 +57,23 @@ extends ViewModel {
     public void profile(String peer) {
         int request = ++version;
         state.setValue(new State(true, null, null, false));
-        cache.profile(peer, saved -> {
+        task = repository.call("GET", "users/" + peer, null, true, (data, error) -> {
             if (request != version) return;
-            state.setValue(new State(true, saved, null, false));
-            task = repository.call("GET", "users/" + peer, null, true, (data, error) -> {
-                if (request != version) return;
-                if (error == null) {
-                    try {
-                        Person person = new Person((JSONObject) data, null);
-                        if (!peer.equals(person.id)) throw new IllegalArgumentException();
-                        cache.updateProfile(person);
-                    } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
-                } else if (error.status == 401 || error.status == 403 || error.status == 404) {
-                    cache.removeProfile(peer);
-                }
-                state.setValue(new State(false, error == null ? data : offline(error) ? saved : null, error, false));
-            });
+            if (error == null) {
+                try {
+                    Person person = new Person((JSONObject) data, null);
+                    if (!peer.equals(person.id)) throw new IllegalArgumentException();
+                    cache.updateProfile(person);
+                } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
+            } else if (error.status == 401 || error.status == 403 || error.status == 404) {
+                cache.removeProfile(peer);
+            }
+            if (offline(error)) {
+                ApiFailure failure = error;
+                cache.profile(peer, saved -> {
+                    if (request == version) state.setValue(new State(false, saved, failure, false));
+                });
+            } else state.setValue(new State(false, error == null ? data : null, error, false));
         });
     }
 
@@ -96,12 +97,15 @@ extends ViewModel {
                     cache.changed("SEND", requestPerson((JSONObject) data, "SEND", body.getString("targetUserId"), null));
                 } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
             }
-            if (error == null && path.startsWith("blocks/")) {
+            if (error == null && (path.startsWith("blocks/") || path.startsWith("friends/"))) {
                 try {
-                    cache.changed("BLOCK", new Person((JSONObject) previous, null));
+                    cache.changed(path.startsWith("friends/") ? "REMOVE" : method.equals("DELETE") ? "UNBLOCK" : "BLOCK", new Person((JSONObject) previous, null));
                 } catch (Exception invalid) { error = new ApiFailure("INVALID_RESPONSE"); }
             }
-            this.state.setValue(new State(false, error == null ? data : previous, error, error == null && !method.equals("GET")));
+            boolean avatarOnly = "me".equals(path) && "PATCH".equals(method) && body != null
+                    && body.length() == 1 && body.has("avatarAttachmentId");
+            this.state.setValue(new State(false, error == null ? data : previous, error,
+                    error == null && !method.equals("GET"), avatarOnly));
         };
         this.task = login ? this.repository.authenticate(path, body, callback) : this.repository.call(method, path, body, auth, callback);
     }
@@ -318,7 +322,14 @@ extends ViewModel {
         public final ApiFailure error;
         public final boolean success;
 
+        final boolean avatarOnly;
+
         State(boolean loading, Object data, ApiFailure error, boolean success) {
+            this(loading, data, error, success, false);
+        }
+
+        State(boolean loading, Object data, ApiFailure error, boolean success, boolean avatarOnly) {
+            this.avatarOnly = avatarOnly;
             this.loading = loading;
             this.data = data;
             this.error = error;

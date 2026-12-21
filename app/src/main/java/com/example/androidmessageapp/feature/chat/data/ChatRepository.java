@@ -30,7 +30,7 @@ import java.util.function.Consumer;
  * in callbacks/Subscription.close(). A new activation invalidates even same-user old handles.
  */
 public final class ChatRepository implements AutoCloseable {
-    private static final int PAGE_SIZE = 30;
+    public static final int PAGE_SIZE = 30;
     private final ChatApi api;
     private final Executor ioExecutor;
     private final Executor notificationExecutor;
@@ -226,9 +226,11 @@ public final class ChatRepository implements AutoCloseable {
                 com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Snapshot value) {
             synchronized (ChatRepository.this) {
                 if (!active() || value == null) return;
-                // Legacy snapshots lack the full server revision and receipt cohort.
-                for (com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message message
-                        : value.history) {
+                // Start with one window even when disk holds several pages. A late disk
+                // response must not append stale rows below an authoritative HTTP page.
+                int start = historyLoaded ? value.history.size() : Math.max(0, value.history.size() - PAGE_SIZE);
+                for (int index = start; index < value.history.size(); index++) {
+                    com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message message = value.history.get(index);
                     if (ledger.byId(message.id) == null) cachedMessages.put(message.id, toChatMessage(message));
                 }
                 if (!draftEdited && draft.isEmpty() && !value.draft.isEmpty()) draft = value.draft;
@@ -634,7 +636,10 @@ public final class ChatRepository implements AutoCloseable {
                 if (!active() || historyRequest != null || failedOlderPage || historyFailure == null) return;
                 if (!historyFailure.canRetryAt(clock.instant()) && !"OFFLINE".equals(historyFailure.code)
                         && !"TRANSPORT_FAILURE".equals(historyFailure.code)) return;
-                if (!historyLoaded) olderCursor = page.nextCursor;
+                if (!historyLoaded) {
+                    cachedMessages.clear();
+                    olderCursor = page.nextCursor;
+                }
                 historyLoaded = true;
                 historyFailure = null;
                 publish();
@@ -660,6 +665,7 @@ public final class ChatRepository implements AutoCloseable {
                 slot.start(callback -> api.history(scope, id, cursor, PAGE_SIZE, callback), page -> {
                     validatePage(page, cursor, false);
                     merge(page.items);
+                    if (!historyLoaded) cachedMessages.clear();
                     if (advance) {
                         olderCursor = page.nextCursor;
                     }
@@ -784,6 +790,20 @@ public final class ChatRepository implements AutoCloseable {
                     throw new IllegalArgumentException("Invalid page order/projection");
                 }
                 previous = message.seq;
+            }
+        }
+
+        /** Disk snapshots can be arbitrarily old. Only reconnect across a live ledger gap. */
+        public long oldestLiveSequence() {
+            synchronized (ChatRepository.this) { return active() ? ledger.oldestSequence() : 0; }
+        }
+
+        /** A catch-up page is a single ledger transaction, cache write and UI update. */
+        public void acceptRemotePage(MessagePage page) {
+            synchronized (ChatRepository.this) {
+                if (!active() || page.items.isEmpty()) return;
+                merge(page.items);
+                publish();
             }
         }
 

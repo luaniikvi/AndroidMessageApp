@@ -55,6 +55,8 @@ final class MessageLedger {
         return byId.get(id);
     }
 
+    long oldestSequence() { return bySeq.isEmpty() ? 0 : bySeq.firstKey(); }
+
     List<ChatMessage> ordered() {
         List<ChatMessage> result = new ArrayList<>(bySeq.size());
         for (String id : bySeq.values()) {

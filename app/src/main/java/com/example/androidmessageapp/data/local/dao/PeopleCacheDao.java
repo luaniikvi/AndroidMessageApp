@@ -41,9 +41,6 @@ public interface PeopleCacheDao {
     @Query("DELETE FROM people_cache WHERE serverId=:server AND userId=:user AND kind=:kind AND peerId=:peer")
     void remove(String server, String user, String kind, String peer);
 
-    @Query("UPDATE people_cache SET bio=NULL WHERE serverId=:server AND userId=:user AND peerId=:peer")
-    void clearBio(String server, String user, String peer);
-
     @Query("UPDATE people_cache SET displayName=:name, username=:username, bio=:bio, avatarAttachmentId=:avatar "
             + "WHERE serverId=:server AND userId=:user AND peerId=:peer")
     void updateProfile(String server, String user, String peer, String name, String username, String bio, String avatar);

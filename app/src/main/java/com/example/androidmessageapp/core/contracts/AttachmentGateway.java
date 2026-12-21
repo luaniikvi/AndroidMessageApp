@@ -8,4 +8,7 @@ public interface AttachmentGateway {
     Subscription uploadGroupAvatar(Uri uri, String conversationId, Callback<String> attachmentId);
     /** Must enforce access, downsample, and clear/revoke a previous request on close. */
     Subscription loadAvatar(String attachmentId, ImageView target);
+    default Subscription loadAvatar(String attachmentId, ImageView target, Runnable onFailure) {
+        return loadAvatar(attachmentId, target);
+    }
 }

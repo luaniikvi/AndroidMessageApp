@@ -15,10 +15,14 @@ export class SocialService {
   constructor(private readonly d: DomainDependencies, private readonly blockCalls: (tx: Tx, a: string, b: string) => Promise<void> = async () => {}) {}
   async users(actor: ActorSession, query: PageQuery) {
     return this.d.pagination.page(this.d.db, actor.userId, JSON.stringify(['users', query.q ?? '']), query,
-      () => this.repository.users(this.d.db, query.q ?? ''), id => this.user(actor, id));
+      () => this.repository.users(this.d.db, query.q ?? ''), async id => {
+        const user = await this.user(actor, id);
+        return user.blocked ? null : user;
+      });
   }
   async user(actor: ActorSession, id: string) {
     const user = await this.d.access.getUserPublic(actor.userId, id);
+    if (user.blocked) return user;
     return { ...user, relationship: await this.repository.relationship(this.d.db, actor.userId, id) };
   }
   async activity(actor: ActorSession, id: string) {
@@ -50,6 +54,7 @@ export class SocialService {
         WHERE ${column}=$1 AND ($2::text IS NULL OR status=$2) ORDER BY created_at DESC,id`, [actor.userId, query.status])).rows.map(row => row.id),
       async id => {
         const row = await this.repository.request(this.d.db, id);
+        if (row?.status === 'PENDING' && await this.repository.blocked(this.d.db, row.from_user_id, row.to_user_id)) return null;
         return row && (!query.status || row.status === query.status) ? this.project(actor.userId, row) : null;
       });
   }
@@ -75,7 +80,8 @@ export class SocialService {
     return this.d.pagination.page(this.d.db, actor.userId, kind, query, () => this.repository.relationIds(this.d.db, actor.userId, kind), async id => {
       // Quan hệ có thể bị xóa trong khi phân trang; không trả snapshot quan hệ cũ.
       if (!(await this.repository.relationIds(this.d.db, actor.userId, kind)).includes(id)) return null;
-      return this.d.access.getUserPublic(actor.userId, id);
+      const user = await this.d.access.getUserPublic(actor.userId, id);
+      return kind === 'friends' && user.blocked ? null : user;
     });
   }
   async removeFriend(actor: ActorSession, target: string) {
@@ -90,11 +96,21 @@ export class SocialService {
     if (target === actor.userId) throw new AppError(422, 'VALIDATION_ERROR', 'Không chặn chính mình');
     return mutate(this.d.db, actor, async tx => {
       await lockUsers(tx, [actor.userId, target]);
+      // Clean up legacy friendships on unblock, too, but leave unrelated pairs alone.
+      if (!blocked) {
+        const removed = await tx.query('DELETE FROM domain.blocks WHERE actor_id=$1 AND target_id=$2', [actor.userId, target]);
+        if (!removed.rowCount) return null;
+      }
+      const pair = [actor.userId, target].sort();
+      await tx.query('DELETE FROM domain.friendships WHERE user_low=$1 AND user_high=$2', pair);
+      await tx.query("UPDATE domain.friend_requests SET status='CANCELLED' WHERE status='PENDING' " +
+        'AND LEAST(from_user_id,to_user_id)=$1 AND GREATEST(from_user_id,to_user_id)=$2', pair);
       if (blocked) {
         await tx.query('INSERT INTO domain.blocks(actor_id,target_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [actor.userId, target]);
         await this.blockCalls(tx, actor.userId, target);
-      } else await tx.query('DELETE FROM domain.blocks WHERE actor_id=$1 AND target_id=$2', [actor.userId, target]);
-      // Contract không yêu cầu tự xóa friendship/pending request hoặc thành viên nhóm khi block.
+      }
+      const conversation = await this.conversations.findDirect(tx, actor.userId, target);
+      if (conversation) conversationUpdated(tx, this.d.messaging.events, conversation.id);
       return null;
     });
   }

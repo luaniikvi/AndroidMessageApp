@@ -109,6 +109,13 @@ extends Fragment {
             }
         });
         this.b.channels.setOnClickListener(v -> this.startActivity(new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", this.requireContext().getPackageName())));
+        b.fullScreenCalls.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT < 34) return;
+            Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    android.net.Uri.parse("package:" + requireContext().getPackageName()));
+            try { startActivity(intent); }
+            catch (android.content.ActivityNotFoundException missing) { b.channels.performClick(); }
+        });
         b.bubbleSettings.setOnClickListener(v -> startActivity(BubbleLauncher.settingsIntent(requireContext(), true)));
         this.b.closeBubbles.setOnClickListener(v -> {
             if (this.getApplicationHost() instanceof SettingsHost) {
@@ -164,6 +171,9 @@ extends Fragment {
         boolean ask = Build.VERSION.SDK_INT >= 33 && requireContext().checkSelfPermission(
                 android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED;
         b.permission.setVisibility(ask ? View.VISIBLE : View.GONE);
+        boolean needsFullScreen = Build.VERSION.SDK_INT >= 34 && !requireContext()
+                .getSystemService(android.app.NotificationManager.class).canUseFullScreenIntent();
+        b.fullScreenCalls.setVisibility(needsFullScreen ? View.VISIBLE : View.GONE);
         b.permissionHint.setVisibility(ask ? View.VISIBLE : View.GONE);
     }
 

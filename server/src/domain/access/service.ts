@@ -32,15 +32,18 @@ export class AccessService implements AccessPort, DomainPort {
   async getUserPublic(actorId: string, targetId: string, tx?: Tx) {
     const user = await this.repository.user(actorId, targetId, tx);
     if (!user) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy người dùng');
-    const allowed = actorId === targetId || (!await this.repository.blocked(actorId, targetId, tx)
+    const blocked = user.blocked_by_me || user.blocked_by_peer;
+    const allowed = actorId === targetId || (!blocked
       && (user.profile_visibility === 'EVERYONE' || user.friends));
-    return { id: user.id, displayName: user.display_name, username: user.username, avatarAttachmentId: user.avatar_attachment_id, bio: allowed ? user.bio : null };
+    return { id: user.id, displayName: user.display_name, username: user.username,
+      ...(blocked ? { blocked: true, blockedByMe: user.blocked_by_me } : {}),
+      profileVisible: allowed, avatarAttachmentId: allowed ? user.avatar_attachment_id : null, bio: allowed ? user.bio : null };
   }
   async getActivityPolicy(actorId: string, targetId: string, tx?: Tx) {
     const user = await this.repository.user(actorId, targetId, tx);
     if (!user) throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy người dùng');
     return { allowed: user.activity_visible && (actorId === targetId
       || ((user.profile_visibility === 'EVERYONE' || user.friends)
-        && !await this.repository.blocked(actorId, targetId, tx))) };
+        && !user.blocked_by_me && !user.blocked_by_peer)) };
   }
 }

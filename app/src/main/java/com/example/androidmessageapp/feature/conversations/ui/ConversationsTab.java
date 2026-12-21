@@ -88,7 +88,7 @@ public final class ConversationsTab implements AutoCloseable {
         if ("GROUP".equals(c.type)) {
             menu.getMenu().add(0, 4, 3, R.string.social_group_details);
             menu.getMenu().add(0, 5, 4, R.string.social_create_poll);
-        } else {
+        } else if (!c.peer.blocked) {
             menu.getMenu().add(0, 6, 3, R.string.social_audio_call);
             menu.getMenu().add(0, 7, 4, R.string.social_video_call);
         }

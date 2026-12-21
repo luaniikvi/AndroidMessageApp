@@ -148,23 +148,37 @@ public final class App extends Application implements ChatMedia.Host, StartupHos
     }
     public String pushState() { return push == null ? "unavailable" : push.state(); }
     public void pushToken(String token) { if (push != null) push.token(token); }
+    public void callPush(Map<String, String> payload, Runnable done) {
+        Map<String, String> copy = new java.util.HashMap<>(payload);
+        afterRestore(() -> {
+            com.example.androidmessageapp.di.SocialGraph graph = com.example.androidmessageapp.di.SocialFeature.current();
+            if (!BuildConfig.FCM_ENABLED || graph == null || graph.isClosed() || !graph.actorId.equals(sessions.userId())) {
+                done.run();
+                return;
+            }
+            graph.incoming.handle(copy, done);
+        }, done);
+    }
+
     public void pushPayload(Map<String, String> payload) {
         Map<String, String> copy = new java.util.HashMap<>(payload);
-        new Handler(Looper.getMainLooper()).post(() -> {
-            if (push == null) return;
-            if (startup.state().getValue() != ProductionBootstrap.State.RESTORING) {
-                push.payload(copy); return;
-            }
-            // A cold-start data message must wait for encrypted session restoration and shell wiring.
+        afterRestore(() -> push.payload(copy), () -> {});
+    }
+
+    // A cold-start data message must wait for session restoration and shell wiring.
+    private void afterRestore(Runnable ready, Runnable unavailable) {
+        Handler main = new Handler(Looper.getMainLooper());
+        main.post(() -> {
             androidx.lifecycle.Observer<ProductionBootstrap.State> observer = new androidx.lifecycle.Observer<ProductionBootstrap.State>() {
                 @Override public void onChanged(ProductionBootstrap.State state) {
                     if (state == ProductionBootstrap.State.RESTORING) return;
                     startup.state().removeObserver(this);
-                    if (state == ProductionBootstrap.State.READY) push.payload(copy);
+                    if (state == ProductionBootstrap.State.READY) ready.run();
+                    else unavailable.run();
                 }
             };
             startup.state().observeForever(observer);
-            new Handler(Looper.getMainLooper()).postDelayed(() -> startup.state().removeObserver(observer), 10000);
+            main.postDelayed(() -> startup.state().removeObserver(observer), 10000);
         });
     }
 }

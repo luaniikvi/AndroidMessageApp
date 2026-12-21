@@ -35,11 +35,15 @@ extends ViewModel {
         try {
             this.task = host.loadAvatar(attachment, (data, error) -> {
                 if (expected == this.version) {
-                    this.image.setValue(error == null && data instanceof Bitmap ? (Bitmap)data : null);
+                    task = null;
+                    Bitmap bitmap = error == null && data instanceof Bitmap ? (Bitmap) data : null;
+                    if (bitmap == null) id = null; // Allow retrying this attachment after a transient failure.
+                    image.setValue(bitmap);
                 }
             });
         }
         catch (IllegalArgumentException illegalArgumentException) {
+            id = null;
             this.image.setValue(null);
         }
     }

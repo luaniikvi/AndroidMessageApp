@@ -34,8 +34,9 @@ public final class Person {
         this.name = Validation.text(Json.text(user, "displayName"), 50, true);
         this.username = user.isNull("username") ? null : Json.text(user, "username");
         this.relationship = user.isNull("relationship") ? null : Json.oneOf(user, "relationship", "FRIENDS", "INCOMING", "OUTGOING");
-        this.bio = user.isNull("bio") ? null : Json.text(user, "bio");
-        this.avatar = user.isNull("avatarAttachmentId") ? null : Json.id(user, "avatarAttachmentId");
+        boolean visible = user.optBoolean("profileVisible", true) && !user.optBoolean("blocked");
+        this.bio = !visible || user.isNull("bio") ? null : Json.text(user, "bio");
+        this.avatar = !visible || user.isNull("avatarAttachmentId") ? null : Json.id(user, "avatarAttachmentId");
         this.requestId = direction == null ? null : Json.id(object, "id");
         this.direction = direction;
     }

@@ -59,12 +59,17 @@ test('M3 PostgreSQL adversarial security/concurrency/snapshot/rollback and missi
       fake.attachments.set(avatarId,{userId:a.user.id,attachment:{id:avatarId,purpose:'AVATAR',fileName:'test.png',mimeType:'image/png',sizeBytes:10,createdAt:new Date().toISOString()}});
       await req('PATCH','/me',{avatarAttachmentId:avatarId},a);
       await req('PATCH','/me',{avatarAttachmentId:avatarId},b,403);
+      await req('PATCH','/me/privacy',{profileVisibility:'FRIENDS'},a);
+      assert.equal((await access.getUserPublic(c.user.id,a.user.id)).avatarAttachmentId,null);
+      assert.equal((await access.getUserPublic(b.user.id,a.user.id)).avatarAttachmentId,avatarId);
+      await req('PATCH','/me/privacy',{profileVisibility:'EVERYONE'},a);
       const direct:Conversation=await req('POST','/conversations/direct',{peerId:c.user.id},a,201);
       fake.state.failSummary=true;
       await req('POST','/conversations/direct',{peerId:c.user.id},b,503);
       fake.state.failSummary=false;
       assert.equal((await db.query('SELECT 1 FROM domain.conversations WHERE direct_pair_key=$1',[[b.user.id,c.user.id].sort().join(':')])).rowCount,0);
       await req('PUT','/blocks/'+c.user.id,{},a);
+      assert.equal((await access.getUserPublic(c.user.id,a.user.id)).avatarAttachmentId,null);
       await access.authorize(a.user.id,direct.id,'READ');
       await assert.rejects(access.authorize(a.user.id,direct.id,'SEND'),{code:'USER_BLOCKED'});
       const solo:Conversation=await req('POST','/groups',{name:'Solo',memberIds:[],clientRequestId:randomUUID()},a,201);

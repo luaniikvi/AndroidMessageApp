@@ -98,6 +98,22 @@ test('exhausted retries stop at the bound instead of looping forever', async () 
   assert.equal(attempts, 2, 'longer retry belongs in a durable worker');
 });
 
+test('FCM calls are urgent data messages limited to the ringing window', async () => {
+  const messages: Array<{ android?: unknown; notification?: unknown }> = [];
+  const send = firebaseSender('project', async () => 'oauth', {
+    http: async (_, init) => {
+      messages.push(JSON.parse(String(init?.body)).message);
+      return Response.json({ name: 'sent' });
+    },
+  });
+  for (const type of ['call.incoming', 'call.ended', 'message']) await send('token', { type });
+  for (const message of messages.slice(0, 2)) {
+    assert.deepEqual(message.android, { priority: 'HIGH', ttl: '45s' });
+    assert.equal(message.notification, undefined);
+  }
+  assert.equal(messages[2]?.android, undefined);
+});
+
 test('a bare 404 does not delete a token without UNREGISTERED evidence', async () => {
   const send = firebaseSender('project', async () => 'oauth', {
     http: async () => new Response('{}', { status: 404 }),

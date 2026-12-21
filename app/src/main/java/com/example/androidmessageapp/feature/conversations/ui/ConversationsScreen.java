@@ -61,7 +61,7 @@ public final class ConversationsScreen implements SocialScreen {
                 menu.getMenu().add(0, 2, 1, c.preferences.hidden ? R.string.social_unhide : R.string.social_hide);
                 menu.getMenu().add(0, 3, 2, c.preferences.muted ? R.string.social_unmute : R.string.social_mute);
                 if (c.type.equals("GROUP")) { menu.getMenu().add(0, 4, 3, R.string.social_group_details); menu.getMenu().add(0, 5, 4, R.string.social_create_poll); }
-                else { menu.getMenu().add(0, 6, 3, R.string.social_audio_call); menu.getMenu().add(0, 7, 4, R.string.social_video_call); }
+                else if (!c.peer.blocked) { menu.getMenu().add(0, 6, 3, R.string.social_audio_call); menu.getMenu().add(0, 7, 4, R.string.social_video_call); }
                 menu.getMenu().add(0, 8, 5, R.string.social_history);
                 menu.setOnMenuItemClickListener(item -> {
                     switch (item.getItemId()) {

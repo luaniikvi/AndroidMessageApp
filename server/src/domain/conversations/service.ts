@@ -35,9 +35,9 @@ export class ConversationService {
     return mutate(this.d.db, actor, async tx => {
       await lockUsers(tx, [actor.userId, peerId]);
       const existing = await this.repository.findDirect(tx, actor.userId, peerId);
+      const blocked = await tx.query('SELECT 1 FROM domain.blocks WHERE (actor_id=$1 AND target_id=$2) OR (actor_id=$2 AND target_id=$1)', [actor.userId, peerId]);
+      if (blocked.rowCount) throw new AppError(403, 'USER_BLOCKED', 'Không tạo tương tác riêng khi bị chặn');
       if (!existing) {
-        const blocked = await tx.query('SELECT 1 FROM domain.blocks WHERE (actor_id=$1 AND target_id=$2) OR (actor_id=$2 AND target_id=$1)', [actor.userId, peerId]);
-        if (blocked.rowCount) throw new AppError(403, 'USER_BLOCKED', 'Không tạo tương tác riêng khi bị chặn');
         await this.d.access.checkStrangerPolicy?.(actor.userId, peerId, 'MESSAGE', tx);
       }
       const row = existing ? { ...existing, created: false } : await this.repository.ensureDirect(tx, actor.userId, peerId);

@@ -42,6 +42,9 @@
           "maxLength": 30,
           "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.]{2,29}$"
         },
+        "profileVisible": { "type": "boolean" },
+        "blocked": { "type": "boolean" },
+        "blockedByMe": { "type": "boolean" },
         "relationship": {
           "type": "string",
           "enum": [
