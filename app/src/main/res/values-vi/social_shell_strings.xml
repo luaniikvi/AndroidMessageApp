@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="social_shell_people">@string/id_friends</string>
     <string name="social_shell_restoring">Đang khôi phục phiên đăng nhập…</string>
     <string name="social_shell_startup_failed">Không thể khởi động phiên đăng nhập. Vui lòng thử lại.</string>
     <string name="social_shell_title">Tin nhắn</string>

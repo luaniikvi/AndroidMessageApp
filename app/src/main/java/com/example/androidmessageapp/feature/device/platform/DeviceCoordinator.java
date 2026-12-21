@@ -245,7 +245,8 @@ implements AutoCloseable {
             builder.setShortcutId(shortcut.getId());
             // Android decides eligibility per conversation, including in "selected only" mode.
             if (bubbles) {
-                Intent bubble = new Intent(intent).setAction("member3.bubble." + id)
+                Intent bubble = ChatRoute.intent(context, id)
+                        .setAction("member3.bubble." + id)
                         .putExtra("bubble", true);
                 PendingIntent launch = PendingIntent.getActivity(context, 0, bubble,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);

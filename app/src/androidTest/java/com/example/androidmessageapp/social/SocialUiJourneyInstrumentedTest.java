@@ -219,6 +219,11 @@ public class SocialUiJourneyInstrumentedTest {
         }
     }
     @Test public void screenGalleryLightDarkAndLandscape() throws Exception {
+        // Both outgoing call routes need media permissions on a clean emulator.
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        String target = instrumentation.getTargetContext().getPackageName();
+        instrumentation.getUiAutomation().grantRuntimePermission(target, android.Manifest.permission.RECORD_AUDIO);
+        instrumentation.getUiAutomation().grantRuntimePermission(target, android.Manifest.permission.CAMERA);
         try (ActivityScenario<SocialDemoActivity> hub = ActivityScenario.launch(SocialDemoActivity.class)) {
             graph();
             for (int mode : new int[]{AppCompatDelegate.MODE_NIGHT_NO, AppCompatDelegate.MODE_NIGHT_YES}) {

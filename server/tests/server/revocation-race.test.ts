@@ -76,7 +76,7 @@ async function withHost(work: (ctx: HostContext) => Promise<void>): Promise<void
       const peer = await register('race-peer', peerAddress);
       const request = await inject<{ id: string }>('POST', '/friend-requests', owner.accessToken, { targetUserId: peer.user.id }, 201);
       await inject('PUT', '/friend-requests/' + request.id, peer.accessToken, { action: 'ACCEPT' });
-      const conversation = await inject<{ id: string }>('POST', '/conversations/direct', owner.accessToken, { peerId: peer.user.id }, 201);
+      const conversation = await inject<{ id: string }>('POST', '/conversations/direct', owner.accessToken, { peerId: peer.user.id }, 200);
       return { owner, peer, conversationId: conversation.id, email, password: PASSWORD };
     };
     try {

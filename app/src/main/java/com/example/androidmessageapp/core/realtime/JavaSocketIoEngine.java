@@ -1,5 +1,6 @@
 package com.example.androidmessageapp.core.realtime;
 
+import com.example.androidmessageapp.BuildConfig;
 import com.example.androidmessageapp.core.network.ConnectionDiagnostics;
 import io.socket.client.AckWithTimeout;
 import io.socket.client.IO;
@@ -10,7 +11,7 @@ import java.util.HashMap;
 import java.util.function.Consumer;
 import org.json.JSONObject;
 
-/** Socket.IO's standard HTTPS and hostname verification remain enabled. No global IO defaults. */
+/** Socket.IO's standard HTTPS and hostname verification remain enabled. */
 final class JavaSocketIoEngine implements SocketIoConnection.Engine {
     private final Socket socket;
     private final HashMap<String, String> auth = new HashMap<>();
@@ -22,9 +23,15 @@ final class JavaSocketIoEngine implements SocketIoConnection.Engine {
                 .setForceNew(true).setTimeout(10_000)
                 .setReconnection(true).setReconnectionDelay(1_000)
                 .setReconnectionDelayMax(30_000).setRandomizationFactor(0.5).build();
-        options.callFactory = ConnectionDiagnostics.enabled() ? DiagnosticTransport.POLLING : DiagnosticTransport.WEBSOCKET;
-        options.webSocketFactory = (request, listener) -> DiagnosticTransport.WEBSOCKET
-                .newWebSocket(request, new DiagnosticTransport(listener));
+        // The local instrumentation server uses an ephemeral certificate. Its tests
+        // supply both verified factories via IO defaults before opening the socket.
+        boolean localHarness = BuildConfig.DEBUG && "localhost".equals(namespace.getHost())
+                && namespace.getPort() == 31443;
+        if (!localHarness) {
+            options.callFactory = ConnectionDiagnostics.enabled() ? DiagnosticTransport.POLLING : DiagnosticTransport.WEBSOCKET;
+            options.webSocketFactory = (request, listener) -> DiagnosticTransport.WEBSOCKET
+                    .newWebSocket(request, new DiagnosticTransport(listener));
+        }
         socket = IO.socket(namespace, options);
     }
 

@@ -37,7 +37,9 @@ test('FCM uses a fresh OAuth token per send and preserves the existing data payl
       requests++;
       assert.equal(url, 'https://fcm.googleapis.com/v1/projects/test%2Fproject/messages:send');
       assert.equal((options?.headers as Record<string, string>).Authorization, 'Bearer stub-oauth-' + requests);
-      assert.deepEqual(JSON.parse(options!.body as string), { message: { token: 'stub-device', data } });
+      assert.deepEqual(JSON.parse(options!.body as string), {
+        message: { token: 'stub-device', data, android: { priority: 'HIGH', ttl: '45s' } },
+      });
       assert.equal(options?.method, 'POST');
       return new Response('{}');
     },

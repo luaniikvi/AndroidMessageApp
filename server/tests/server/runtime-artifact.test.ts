@@ -25,7 +25,7 @@ test('production runtime artifact supports auth, messaging and Socket.IO outside
     const sockets: ReturnType<typeof io>[] = [];
     try {
       // Only the intended runtime layout, no source tree, dev dependencies or parent node_modules.
-      for (const name of ['dist/server/src', 'dist/contracts', 'package.json', 'package-lock.json']) {
+      for (const name of ['dist/server/src', 'dist/server/schema.sql', 'dist/contracts', 'package.json', 'package-lock.json']) {
         await cp(resolve(name), join(staging, name), { recursive: true });
       }
       for (const prefix of [staging, join(staging, 'dist/server/src/messaging')]) {

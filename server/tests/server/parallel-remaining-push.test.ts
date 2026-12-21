@@ -33,7 +33,7 @@ test('production composition sends existing call payload through configured FCM 
       const b: Session = await request('POST', '/auth/register', { email: 'b@example.invalid', displayName: 'B', password: 'Stub-password-only' });
       const friend = await request('POST', '/friend-requests', { targetUserId: b.user.id }, a);
       await request('PUT', '/friend-requests/' + friend.id, { action: 'ACCEPT' }, b, 200);
-      const chat = await request('POST', '/conversations/direct', { peerId: b.user.id }, a);
+      const chat = await request('POST', '/conversations/direct', { peerId: b.user.id }, a, 200);
       await request('PUT', '/devices/' + randomUUID(), { platform: 'ANDROID', pushToken: 'stub-device', notificationsEnabled: true }, b, 200);
       const call = await request('POST', '/calls', { conversationId: chat.id, mode: 'AUDIO', clientRequestId: randomUUID() }, a);
       assert.equal(requests.length, 1);
