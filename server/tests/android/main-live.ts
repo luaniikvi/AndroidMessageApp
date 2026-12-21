@@ -167,6 +167,9 @@ await withTestDatabase(async database => {
     const cert = (await readFile(join(directory, 'cert.pem'))).toString('base64');
     const args = [':app:assembleDebug', ':app:assembleDebugAndroidTest',
       '-PappApiBaseUrl=https://localhost:31443/api/v1/',
+      // Keep the disposable emulator independent of developer Firebase settings.
+      '-PappPushProvider=disabled', '-PappFcmApplicationId=', '-PappFcmApiKey=',
+      '-PappFcmProjectId=', '-PappFcmSenderId=',
       '--max-workers=2', '--console=plain'];
     const child = process.platform === 'win32'
       ? spawn('cmd.exe', ['/d', '/s', '/c', `gradlew.bat ${args.join(' ')}`], { cwd: resolve('..'), stdio: 'inherit', timeout: 300000 })
@@ -183,7 +186,7 @@ await withTestDatabase(async database => {
     assert.match(execFileSync(adb, [...adbArgs, 'shell', 'pm', 'clear', packageName], { encoding: 'utf8' }), /Success/);
     const sdkLevel = Number(execFileSync(adb, [...adbArgs, 'shell', 'getprop', 'ro.build.version.sdk'], { encoding: 'utf8' }).trim());
     const signInPermissions = sdkLevel >= 33
-      ? ['CAMERA', 'RECORD_AUDIO', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'POST_NOTIFICATIONS']
+      ? ['CAMERA', 'RECORD_AUDIO', 'READ_MEDIA_IMAGES', 'POST_NOTIFICATIONS']
       : ['CAMERA', 'RECORD_AUDIO', 'READ_EXTERNAL_STORAGE'];
     for (const permission of signInPermissions) {
       execFileSync(adb, [...adbArgs, 'shell', 'pm', 'grant', packageName, 'android.permission.' + permission]);
