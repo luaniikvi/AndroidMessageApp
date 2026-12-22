@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -45,7 +44,7 @@ public class MessageSwipeAndroidTest {
                 new ChatMessage.ReceiptCounts(1, 0, 0), Instant.now(), 1));
     }
 
-    @Before public void setUp() {
+    private void open(boolean paged) {
         ChatFeatureApi api = (ChatFeatureApi) Proxy.newProxyInstance(ChatFeatureApi.class.getClassLoader(),
                 new Class<?>[] { ChatFeatureApi.class }, (proxy, method, args) -> {
                     assertEquals("execute", method.getName());
@@ -56,10 +55,13 @@ public class MessageSwipeAndroidTest {
         screen.onActivity(a -> {
             a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
             String peer = id();
-            add(peer, 1, "Message from another person", false, false);
-            add(demo.session.userId, 2, "Message from this account", false, false);
-            add(peer, 3, null, true, false);
-            add(peer, 4, null, false, true);
+            if (paged) seedPages(peer);
+            else {
+                add(peer, 1, "Message from another person", false, false);
+                add(demo.session.userId, 2, "Message from this account", false, false);
+                add(peer, 3, null, true, false);
+                add(peer, 4, null, false, true);
+            }
             FrameLayout container = new FrameLayout(a);
             a.setContentView(container);
             container.requestApplyInsets();
@@ -71,7 +73,70 @@ public class MessageSwipeAndroidTest {
             list = a.findViewById(R.id.chat_messages);
             reply = a.findViewById(R.id.chat_reply_label);
         });
-        awaitRest();
+        if (!paged) awaitRest();
+    }
+
+    private void seedPages(String peer) {
+        List<ChatMessage> rows = new ArrayList<>();
+        String first = id();
+        for (int i = 1; i <= 65; i++) {
+            ChatMessage.ReplyPreview quote = i == 65
+                    ? new ChatMessage.ReplyPreview(first, peer, "Row 1", ChatMessage.Type.TEXT, false) : null;
+            rows.add(new ChatMessage(i == 1 ? first : id(), id(), demo.conversation.id, peer, i,
+                    ChatMessage.Type.TEXT, "Row " + i, Collections.emptyList(), null, quote, false, false,
+                    Collections.emptyList(), false, new ChatMessage.ReceiptCounts(1, 0, 0), Instant.now(), 1));
+        }
+        demo.httpApi.seedHistory(rows);
+    }
+
+    @Test public void quoteFetchesOlderPagesOnlyOnDemand() {
+        open(true);
+        awaitRow(29, false);
+        screen.onActivity(a -> {
+            assertEquals(30, list.getAdapter().getItemCount());
+            View row = list.findViewHolderForAdapterPosition(29).itemView;
+            assertTrue(row.findViewById(R.id.chat_message_quote).performClick());
+        });
+        awaitRow(0, true);
+        screen.onActivity(a -> assertEquals(65, list.getAdapter().getItemCount()));
+    }
+
+    @Test public void tappingQuoteScrollsToOriginalAndClearsHighlight() {
+        open(false);
+        ChatMessage original = demo.conversation.snapshot().messages.get(0).message;
+        screen.onActivity(a -> {
+            for (int i = 5; i < 55; i++) add(original.senderId, i, "History " + i, false, false);
+            ChatMessage.ReplyPreview preview = new ChatMessage.ReplyPreview(original.id, original.senderId,
+                    original.text, original.type, false);
+            demo.conversation.acceptRemote(new ChatMessage(id(), id(), demo.conversation.id, demo.session.userId,
+                    55, ChatMessage.Type.TEXT, "My reply", Collections.emptyList(), null, preview, false, false,
+                    Collections.emptyList(), false, new ChatMessage.ReceiptCounts(1, 0, 0), Instant.now(), 1));
+        });
+        awaitRow(54, false);
+        screen.onActivity(a -> {
+            assertNull(list.findViewHolderForAdapterPosition(0));
+            View row = list.findViewHolderForAdapterPosition(54).itemView;
+            assertEquals(original.text, row.<TextView>findViewById(R.id.chat_quote_body).getText().toString());
+            assertTrue(row.<TextView>findViewById(R.id.chat_quote_author).getText().toString().contains("Chat"));
+            assertTrue(row.findViewById(R.id.chat_message_quote).performClick());
+        });
+        awaitRow(0, true);
+        awaitRow(0, false);
+    }
+
+    private void awaitRow(int position, boolean highlighted) {
+        AtomicBoolean ready = new AtomicBoolean();
+        long deadline = SystemClock.uptimeMillis() + 6000;
+        do {
+            screen.onActivity(a -> {
+                RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(position);
+                ready.set(holder != null && holder.itemView.getTop() < list.getHeight()
+                        && holder.itemView.getBottom() > 0 && (holder.itemView.getForeground() != null) == highlighted);
+            });
+            if (ready.get()) return;
+            SystemClock.sleep(25);
+        } while (SystemClock.uptimeMillis() < deadline);
+        fail("Missing visible row " + position + ", highlighted=" + highlighted);
     }
 
     @After public void tearDown() {
@@ -123,6 +188,7 @@ public class MessageSwipeAndroidTest {
     }
 
     @Test public void inwardSwipeRepliesAndOutwardSwipeForwardsForBothSenders() {
+        open(false);
         for (int i = 0; i < 2; i++) {
             int position = i;
             int inward = i == 0 ? 1 : -1;
@@ -131,7 +197,7 @@ public class MessageSwipeAndroidTest {
                 assertTrue(reply.isShown());
                 assertTrue(reply.getText().toString().contains(position == 0 ? "another person" : "this account"));
                 assertTrue(navigation.pendingRequestIds().isEmpty());
-                reply.performClick();
+                a.findViewById(R.id.chat_reply_cancel).performClick();
             });
             swipe(i, -inward * 90, -inward * 90, false);
             screen.onActivity(a -> {
@@ -149,6 +215,7 @@ public class MessageSwipeAndroidTest {
     }
 
     @Test public void verticalDragDoesNotTurnIntoAnActionAndRepeatedSwipesReset() {
+        open(false);
         screen.onActivity(a -> {
             View row = list.findViewHolderForAdapterPosition(1).itemView;
             float x = row.getWidth() * .7f;
@@ -176,6 +243,7 @@ public class MessageSwipeAndroidTest {
     }
 
     @Test public void cancelledShortReversedAndUnsupportedSwipesKeepMessagesInPlace() {
+        open(false);
         swipe(0, 90, 90, true);
         swipe(1, -23, -23, false);
         swipe(0, 100, 5, false);

@@ -1,0 +1,9 @@
+<resources>
+    <item name="inbox_all" type="id" />
+    <item name="inbox_unread" type="id" />
+    <item name="inbox_groups" type="id" />
+    <item name="inbox_strangers" type="id" />
+    <item name="people_all" type="id" />
+    <item name="people_search" type="id" />
+    <item name="people_requests" type="id" />
+</resources>

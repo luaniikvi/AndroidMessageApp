@@ -98,13 +98,20 @@ public final class ChatDemo {
             messages.add(message); callback.onSuccess(message); return Subscription.NONE;
         }
 
+        public void seedHistory(List<ChatMessage> rows) {
+            messages.addAll(rows);
+            sequence = messages.size();
+        }
+
         @Override public Subscription history(SessionScope session, String id, String before,
                 int limit, Callback<MessagePage> callback) {
             if (!session.userId.equals(userId) || !conversationId.equals(id)) {
                 callback.onFailure(new ChatFailure("ACCESS_DENIED")); return Subscription.NONE;
             }
-            List<ChatMessage> result = new ArrayList<>(messages);
-            callback.onSuccess(new MessagePage(result, null)); return Subscription.NONE;
+            int end = before == null ? messages.size() : Integer.parseInt(before);
+            int start = Math.max(0, end - limit);
+            callback.onSuccess(new MessagePage(messages.subList(start, end), start == 0 ? null : String.valueOf(start)));
+            return Subscription.NONE;
         }
 
         @Override public Subscription search(SessionScope session, String id, String query,

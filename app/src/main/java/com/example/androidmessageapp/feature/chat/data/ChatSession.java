@@ -130,6 +130,10 @@ public final class ChatSession implements ChatFeatureApi, AutoCloseable {
     public CompletionStage<Void> disposal() { return disposal; }
 
     /** The surface uses the same session-bound transports as repository and realtime. */
+    @Override public Subscription original(SessionScope session, String id, ChatApi.Callback<ChatMessage> callback) {
+        return http.message(session, id, callback);
+    }
+
     @Override public Subscription execute(SessionScope session, ChatActions.Command command,
             ChatApi.Callback<ChatMessage> callback) {
         return http.execute(session, command, callback);

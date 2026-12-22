@@ -22,7 +22,6 @@
     <string name="chat_copy">Copy</string>
     <string name="chat_copied">Copied</string>
     <string name="chat_cancel_reply_desc">Cancel reply</string>
-    <string name="chat_replying_to">Reply to message</string>
     <string name="chat_attach">Attach a photo or file</string>
     <string name="chat_recall">Unsend</string>
     <string name="chat_forward">Forward</string>
@@ -104,8 +103,6 @@
     <string name="chat_latest">↓  Jump to latest</string>
     <string name="chat_pending_file">Attachment</string>
     <string name="chat_close_pins">Close pinned messages</string>
-    <string name="chat_reply_preview">Reply · %1$s</string>
-    <string name="chat_reply_accessibility">%1$s. Tap to cancel reply.</string>
     <string name="gallery_recent">Recent photos</string>
     <string name="gallery_files">Files</string>
     <string name="gallery_send">Send photo</string>
@@ -117,4 +114,11 @@
     <string name="gallery_error">Couldn’t load photos.</string>
     <string name="gallery_photo">Photo %1$d</string>
     <string name="chat_blocked">Messaging unavailable</string>
+    <string name="chat_quote_photo">Photo</string>
+    <string name="chat_quote_voice">Voice message</string>
+    <string name="chat_jump_reply">View original message: %1$s, %2$s</string>
+    <string name="chat_locating">Finding message · Cancel</string>
+    <string name="chat_reply_missing">Original message unavailable</string>
+    <string name="chat_reply_failed">Could not load the message. Tap the reply to retry.</string>
+    <string name="chat_reply_you">You</string>
 </resources>

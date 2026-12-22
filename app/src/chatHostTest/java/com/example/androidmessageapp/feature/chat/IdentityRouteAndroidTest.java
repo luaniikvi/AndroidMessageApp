@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.core.network.ApiFailure;
 import com.example.androidmessageapp.data.social.Json;
-import com.google.android.material.tabs.TabLayout;
+import android.widget.RadioGroup;
 import java.util.UUID;
 import java.util.function.Predicate;
 import org.json.JSONArray;
@@ -93,7 +93,7 @@ public class IdentityRouteAndroidTest {
     }
 
     private static void tab(IdentityRouteActivity activity, int index) {
-        ((TabLayout) activity.findViewById(R.id.friendTabs)).getTabAt(index).select();
+        ((RadioGroup) activity.findViewById(R.id.friendTabs)).getChildAt(index).performClick();
     }
 
     private static JSONObject person(String name) {
@@ -307,9 +307,9 @@ public class IdentityRouteAndroidTest {
         try (ActivityScenario<IdentityRouteActivity> scenario = ActivityScenario.launch(intent)) {
             await(scenario, a -> a.findViewById(R.id.status).isShown());
             scenario.onActivity(a -> {
-                TabLayout tabs = a.findViewById(R.id.friendTabs);
-                assertEquals(3, tabs.getTabCount());
-                assertEquals(0, tabs.getSelectedTabPosition());
+                RadioGroup tabs = a.findViewById(R.id.friendTabs);
+                assertEquals(3, tabs.getChildCount());
+                assertEquals(R.id.people_all, tabs.getCheckedRadioButtonId());
                 tab(a, 1);
                 ((TextView) a.findViewById(R.id.input0)).setText(" @alice ");
                 a.findViewById(R.id.primary).performClick();

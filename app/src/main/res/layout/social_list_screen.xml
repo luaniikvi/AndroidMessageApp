@@ -59,39 +59,18 @@
       android:imeOptions="actionSearch"
       android:importantForAutofill="no" />
   </com.google.android.material.textfield.TextInputLayout>
-  <HorizontalScrollView
+  <FrameLayout
     android:id="@+id/inbox_filters"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:scrollbars="none"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="6dp"
     android:visibility="gone">
-    <com.google.android.material.chip.ChipGroup
+    <com.example.androidmessageapp.core.ui.SegmentedControl
       android:id="@+id/inbox_choices"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:paddingHorizontal="@dimen/social_space_16"
-      app:chipSpacingHorizontal="@dimen/social_space_4"
-      app:selectionRequired="true"
-      app:singleLine="true"
-      app:singleSelection="true">
-      <com.google.android.material.chip.Chip
-        android:id="@+id/inbox_all"
-        style="@style/InboxFilter"
-        android:text="@string/inbox_all" />
-      <com.google.android.material.chip.Chip
-        android:id="@+id/inbox_unread"
-        style="@style/InboxFilter"
-        android:text="@string/inbox_unread" />
-      <com.google.android.material.chip.Chip
-        android:id="@+id/inbox_groups"
-        style="@style/InboxFilter"
-        android:text="@string/inbox_groups" />
-      <com.google.android.material.chip.Chip
-        android:id="@+id/inbox_strangers"
-        style="@style/InboxFilter"
-        android:text="@string/inbox_strangers" />
-    </com.google.android.material.chip.ChipGroup>
-  </HorizontalScrollView>
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content" />
+  </FrameLayout>
   <HorizontalScrollView
     android:id="@+id/selectedScroll"
     android:layout_width="match_parent"

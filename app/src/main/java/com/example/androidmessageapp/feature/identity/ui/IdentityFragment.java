@@ -15,7 +15,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.LinearLayout;
 import android.view.inputmethod.InputMethodManager;
-import com.google.android.material.tabs.TabLayout;
 import com.example.androidmessageapp.data.local.AppDatabase;
 import static com.example.androidmessageapp.feature.identity.data.PeopleCache.*;
 import android.widget.TextView;
@@ -484,26 +483,27 @@ extends Fragment {
         });
         if (TABS.contains(screen)) {
             b.friendTabs.setVisibility(View.VISIBLE);
-            for (int label : new int[]{R.string.id_all, R.string.id_search, R.string.id_requests}) {
-                b.friendTabs.addTab(b.friendTabs.newTab().setText(label));
-            }
-            b.friendTabs.selectTab(b.friendTabs.getTabAt(TABS.indexOf(kind)));
-            b.friendTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-                @Override public void onTabSelected(TabLayout.Tab tab) {
-                    String selected = TABS.get(tab.getPosition());
-                    if (selected.equals(kind)) return;
+            int[] ids = {R.id.people_all, R.id.people_search, R.id.people_requests};
+            int[] labels = {R.string.id_all, R.string.id_search, R.string.id_requests};
+            for (int i = 0; i < ids.length; i++) {
+                b.friendTabs.addOption(ids[i], labels[i]);
+                String selected = TABS.get(i);
+                b.friendTabs.findViewById(ids[i]).setOnClickListener(v -> {
                     if (vm.writing()) {
-                        b.friendTabs.selectTab(b.friendTabs.getTabAt(TABS.indexOf(kind)));
+                        b.friendTabs.check(ids[TABS.indexOf(kind)]);
+                        return;
+                    }
+                    if (selected.equals(kind)) {
+                        vm.list(kind, query, true);
                         return;
                     }
                     hideKeyboard();
                     kind = selected;
                     bindList();
                     load();
-                }
-                @Override public void onTabUnselected(TabLayout.Tab tab) { }
-                @Override public void onTabReselected(TabLayout.Tab tab) { vm.list(kind, query, true); }
-            });
+                });
+            }
+            b.friendTabs.check(ids[TABS.indexOf(kind)]);
             show(0, R.string.id_query, false);
             b.input0.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             b.input0.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);

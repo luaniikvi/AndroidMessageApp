@@ -67,10 +67,12 @@ final class InboxList implements AutoCloseable {
             });
             host.getOnBackPressedDispatcher().addCallback(host, hiddenBack);
             cleanup.add(hiddenBack::remove);
+            binding.inboxChoices.addOption(R.id.inbox_all, R.string.inbox_all);
+            binding.inboxChoices.addOption(R.id.inbox_unread, R.string.inbox_unread);
+            binding.inboxChoices.addOption(R.id.inbox_groups, R.string.inbox_groups);
+            binding.inboxChoices.addOption(R.id.inbox_strangers, R.string.inbox_strangers);
             syncNavigation();
-            binding.inboxChoices.setOnCheckedStateChangeListener((group, ids) -> {
-                if (ids.isEmpty()) return;
-                int id = ids.get(0);
+            binding.inboxChoices.setOnCheckedChangeListener((group, id) -> {
                 Filter filter = id == R.id.inbox_unread ? Filter.UNREAD
                         : id == R.id.inbox_groups ? Filter.GROUPS
                         : id == R.id.inbox_strangers ? Filter.STRANGERS : Filter.ALL;
@@ -275,7 +277,7 @@ final class InboxList implements AutoCloseable {
         binding.list.removeCallbacks(moreStrangers);
         binding.search.removeTextChangedListener(searchWatcher);
         binding.search.setOnEditorActionListener(null);
-        binding.inboxChoices.setOnCheckedStateChangeListener(null);
+        binding.inboxChoices.setOnCheckedChangeListener(null);
         ViewCompat.setOnApplyWindowInsetsListener(binding.searchBox, null);
         binding.refresh.setOnRefreshListener(null);
         binding.refresh.setOnChildScrollUpCallback(null);

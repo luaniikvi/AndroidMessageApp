@@ -22,7 +22,6 @@
     <string name="chat_copy">Sao chép</string>
     <string name="chat_copied">Đã sao chép</string>
     <string name="chat_cancel_reply_desc">Hủy trả lời</string>
-    <string name="chat_replying_to">Trả lời tin nhắn</string>
     <string name="chat_attach">Đính kèm ảnh hoặc tệp</string>
     <string name="chat_recall">Thu hồi</string>
     <string name="chat_forward">Chuyển tiếp</string>
@@ -104,8 +103,6 @@
     <string name="chat_latest">↓  Về tin mới nhất</string>
     <string name="chat_pending_file">Tệp đính kèm</string>
     <string name="chat_close_pins">Đóng tin ghim</string>
-    <string name="chat_reply_preview">Trả lời · %1$s</string>
-    <string name="chat_reply_accessibility">%1$s. Chạm để hủy trả lời.</string>
     <string name="gallery_recent">Ảnh gần đây</string>
     <string name="gallery_files">Tệp</string>
     <string name="gallery_send">Gửi ảnh</string>
@@ -117,4 +114,11 @@
     <string name="gallery_error">Không tải được thư viện ảnh.</string>
     <string name="gallery_photo">Ảnh %1$d</string>
     <string name="chat_blocked">Không thể nhắn tin khi đã chặn</string>
+    <string name="chat_quote_photo">Ảnh</string>
+    <string name="chat_quote_voice">Tin nhắn thoại</string>
+    <string name="chat_jump_reply">Xem tin nhắn gốc: %1$s, %2$s</string>
+    <string name="chat_locating">Đang tìm tin nhắn · Hủy</string>
+    <string name="chat_reply_missing">Tin nhắn gốc không còn khả dụng</string>
+    <string name="chat_reply_failed">Không tải được tin nhắn. Chạm vào phần trích dẫn để thử lại.</string>
+    <string name="chat_reply_you">bạn</string>
 </resources>

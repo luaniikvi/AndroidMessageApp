@@ -35,6 +35,9 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         default void discard(MessageRow row) { }
         void openPoll(ChatMessage message);
         void select(ChatMessage message);
+        default void jumpTo(String messageId) { }
+        default Subscription thumbnail(ImageView image, ChatMessage.Attachment file) { return Subscription.NONE; }
+        default Subscription original(String id, java.util.function.Consumer<ChatMessage> result) { return Subscription.NONE; }
         void copy(ChatMessage message);
         void messageMenu(View anchor, ChatMessage message);
         default boolean supportsMedia() { return false; }
@@ -50,6 +53,31 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     private String selfUserId = "";
     private List<MessageRow> submittedRows = java.util.Collections.emptyList();
     private boolean direct;
+    private String directName;
+    private HashMap<String, ChatMessage> originals = new HashMap<>();
+
+    void directName(String title) {
+        if (java.util.Objects.equals(title, directName)) return;
+        directName = title;
+        if (getItemCount() > 0) notifyItemRangeChanged(0, getItemCount(), "sender");
+    }
+
+    String replyAuthor(Context context, String senderId) {
+        String name = selfUserId.equals(senderId) ? context.getString(R.string.chat_reply_you)
+                : direct ? directName : names.get(senderId);
+        return context.getString(R.string.chat_message_reply_line,
+                name == null || name.trim().isEmpty() ? context.getString(R.string.chat_participant) : name);
+    }
+
+    int messagePosition(String id) {
+        List<MessageRow> rows = getCurrentList();
+        for (int i = 0; i < rows.size(); i++) {
+            ChatMessage message = rows.get(i).message;
+            if (message != null && message.id.equals(id)) return i;
+        }
+        return RecyclerView.NO_POSITION;
+    }
+
     private boolean timeline;
     private static final Object TIME_ONLY = new Object();
     private static final Object RECEIPT_ONLY = new Object();
@@ -106,6 +134,8 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     }
     @Override public void onViewRecycled(@NonNull Holder holder) {
         holder.clearMedia();
+        holder.clearQuote();
+        holder.itemView.setForeground(null);
         super.onViewRecycled(holder);
     }
 
@@ -148,6 +178,17 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
 
     @Override public void onCurrentListChanged(@NonNull List<MessageRow> before, @NonNull List<MessageRow> after) {
         super.onCurrentListChanged(before, after);
+        // A quote depends on a second row which DiffUtil cannot observe (recall, older pages).
+        HashMap<String, ChatMessage> previous = originals;
+        originals = new HashMap<>();
+        for (MessageRow row : after) if (row.message != null) originals.put(row.message.id, row.message);
+        if (!before.isEmpty()) for (int i = 0; i < after.size(); i++) {
+            String id = replyId(after.get(i));
+            if (id == null) continue;
+            ChatMessage old = previous.get(id), next = originals.get(id);
+            if (old != next && (old == null || next == null || old.revision != next.revision || old.recalled != next.recalled))
+                notifyItemChanged(i, "quote");
+        }
         updateReceipts(after);
         if (!timeline || before.isEmpty() || after.isEmpty()) return;
         // Appends and receipt updates leave existing timestamps in place.
@@ -247,7 +288,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             holder.meta.setVisibility(View.VISIBLE);
             holder.meta.setText(failed ? R.string.chat_message_not_sent : R.string.chat_message_sending);
             show(holder.author, "");
-            show(holder.quote, "");
+            bindQuote(holder, row);
             show(holder.reactions, "");
         } else {
             StringBuilder sender = new StringBuilder();
@@ -259,7 +300,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             if (message.forwarded) appendTag(sender, context.getString(R.string.chat_message_forwarded));
             if (message.pinned) appendTag(sender, context.getString(R.string.chat_message_pinned));
             show(holder.author, sender.toString());
-            show(holder.quote, message.replyTo == null ? "" : replyLine(context, message.replyTo));
+            bindQuote(holder, row);
             show(holder.message, message.recalled
                     ? context.getString(R.string.chat_message_recalled) : body(context, message));
             if (hasMedia && !keepMedia) {
@@ -359,19 +400,74 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         return message.text == null ? "" : message.text;
     }
 
-    private static String replyLine(Context context, ChatMessage.ReplyPreview reply) {
-        String preview;
-        if (reply.recalled) {
-            preview = context.getString(R.string.chat_message_reply_recalled);
-        } else if (reply.type == ChatMessage.Type.FILE) {
-            preview = context.getString(R.string.chat_message_reply_file);
-        } else if (reply.type == ChatMessage.Type.POLL) {
-            preview = context.getString(R.string.chat_message_reply_poll);
-        } else {
-            String text = ChatMessageFormat.preview(reply.textPreview);
-            preview = text.isEmpty() ? context.getString(R.string.chat_message_reply_message) : text;
+    private static String replyId(MessageRow row) {
+        if (row.message != null) return row.message.replyTo == null ? null : row.message.replyTo.messageId;
+        if (row.pendingRequest != null) return row.pendingRequest.replyToMessageId;
+        return row.pendingFileRequest == null ? null : row.pendingFileRequest.replyToMessageId;
+    }
+
+    private void bindQuote(Holder holder, MessageRow row) {
+        holder.clearQuote();
+        String id = replyId(row);
+        if (id == null) return;
+        ChatMessage original = originals.get(id);
+        ChatMessage message = row.message;
+        if (message == null && original == null) return;
+        ChatMessage.ReplyPreview reply = message != null ? message.replyTo
+                : new ChatMessage.ReplyPreview(id, original.senderId, original.text, original.type, original.recalled);
+        holder.quote.setVisibility(View.VISIBLE);
+        holder.quote.setOnClickListener(v -> { if (actions != null) actions.jumpTo(reply.messageId); });
+        holder.quote.setOnLongClickListener(v -> holder.itemView.performLongClick());
+        renderQuote(holder, reply, original);
+        if (message != null && original == null && !reply.recalled && reply.type == ChatMessage.Type.FILE && actions != null) {
+            int generation = holder.quoteGeneration;
+            holder.lookup = actions.original(reply.messageId, loaded -> {
+                if (generation == holder.quoteGeneration && loaded.id.equals(reply.messageId)
+                        && loaded.conversationId.equals(message.conversationId)) renderQuote(holder, reply, loaded);
+            });
         }
-        return context.getString(R.string.chat_message_reply_line, preview);
+    }
+
+    private void renderQuote(Holder holder, ChatMessage.ReplyPreview reply, ChatMessage original) {
+        Context context = holder.itemView.getContext();
+        String author = replyAuthor(context, original == null ? reply.senderId : original.senderId);
+        boolean recalled = reply.recalled || (original != null && original.recalled);
+        String body = recalled ? context.getString(R.string.chat_message_reply_recalled)
+                : original != null ? quoteBody(context, original) : quoteText(context, reply.type, reply.textPreview);
+        holder.quoteAuthor.setText(author);
+        holder.quoteBody.setText(body);
+        holder.quote.setContentDescription(context.getString(R.string.chat_jump_reply, author, body));
+        ChatMessage.Attachment photo = recalled ? null : photo(original);
+        if (photo != null && actions != null && actions.supportsMedia()) {
+            holder.thumbnail.setVisibility(View.VISIBLE);
+            holder.imageRequest = actions.thumbnail(holder.thumbnail, photo);
+        }
+    }
+
+    static ChatMessage.Attachment photo(ChatMessage message) {
+        if (message != null && !message.recalled) for (ChatMessage.Attachment file : message.attachments)
+            if (file.mimeType.startsWith("image/")) return file;
+        return null;
+    }
+
+    static String quoteBody(Context context, ChatMessage message) {
+        if (message.recalled) return context.getString(R.string.chat_message_reply_recalled);
+        if (message.type == ChatMessage.Type.FILE && ChatMessageFormat.preview(message.text).isEmpty()) {
+            if (photo(message) != null) return context.getString(R.string.chat_quote_photo);
+            if (!message.attachments.isEmpty()) {
+                ChatMessage.Attachment file = message.attachments.get(0);
+                if (file.mimeType.startsWith("audio/")) return context.getString(R.string.chat_quote_voice);
+                if (!file.fileName.isEmpty()) return file.fileName;
+            }
+        }
+        return quoteText(context, message.type, message.text);
+    }
+
+    private static String quoteText(Context context, ChatMessage.Type type, String text) {
+        String preview = ChatMessageFormat.preview(text);
+        if (!preview.isEmpty()) return preview;
+        return context.getString(type == ChatMessage.Type.FILE ? R.string.chat_message_reply_file
+                : type == ChatMessage.Type.POLL ? R.string.chat_message_reply_poll : R.string.chat_message_reply_message);
     }
 
     private void bindReceipt(Holder holder, ChatMessage message) {
@@ -405,7 +501,25 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                 && a.pendingRequest == b.pendingRequest && a.pendingFileRequest == b.pendingFileRequest;
     }
     static final class Holder extends RecyclerView.ViewHolder {
-        final TextView message, author, quote, meta, reactions, time;
+        final TextView message, author, quoteAuthor, quoteBody, meta, reactions, time;
+        final View quote;
+        final ImageView thumbnail;
+        int quoteGeneration;
+        Subscription lookup = Subscription.NONE, imageRequest = Subscription.NONE;
+        void clearQuote() {
+            quoteGeneration++;
+            lookup.close();
+            imageRequest.close();
+            lookup = imageRequest = Subscription.NONE;
+            thumbnail.setImageDrawable(null);
+            thumbnail.setVisibility(View.GONE);
+            quote.setOnClickListener(null);
+            quote.setOnLongClickListener(null);
+            quote.setVisibility(View.GONE);
+            quote.setContentDescription(null);
+            quoteBody.setText(null);
+            quoteAuthor.setText(null);
+        }
         final View bubble;
         final LinearLayout media;
         final java.util.List<Subscription> mediaRequests = new java.util.ArrayList<>();
@@ -435,6 +549,10 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             media = itemView.findViewById(R.id.chat_message_media);
             author = itemView.findViewById(R.id.chat_message_author);
             quote = itemView.findViewById(R.id.chat_message_quote);
+            quoteAuthor = itemView.findViewById(R.id.chat_quote_author);
+            quoteBody = itemView.findViewById(R.id.chat_quote_body);
+            thumbnail = itemView.findViewById(R.id.chat_quote_image);
+            thumbnail.setClipToOutline(true);
             meta = itemView.findViewById(R.id.chat_message_meta);
             reactions = itemView.findViewById(R.id.chat_message_reactions);
             retry = itemView.findViewById(R.id.chat_message_retry);

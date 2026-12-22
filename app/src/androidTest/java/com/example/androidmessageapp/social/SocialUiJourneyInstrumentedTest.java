@@ -55,7 +55,19 @@ public class SocialUiJourneyInstrumentedTest {
             graph();
             try (ActivityScenario<SocialActivity> screen = launch(Route.of(Route.Name.Conversations, null))) {
                 await(() -> listCount() == 5 && hasConversation(STRANGER)); capture("conversations");
-                screen.onActivity(a -> a.findViewById(R.id.inbox_strangers).performClick());
+                screen.onActivity(a -> {
+                    android.widget.RadioGroup choices = a.findViewById(R.id.inbox_choices);
+                    assertEquals(4, choices.getChildCount());
+                    assertEquals(R.id.inbox_all, choices.getCheckedRadioButtonId());
+                    for (int i = 0; i < 4; i++) {
+                        android.widget.RadioButton option = (android.widget.RadioButton) choices.getChildAt(i);
+                        assertTrue(option.getWidth() > 0);
+                        assertTrue(Math.abs(option.getWidth() - choices.getChildAt(0).getWidth()) <= 1);
+                        assertTrue(option.getPaint().measureText(option.getText().toString()) <= option.getWidth());
+                    }
+                    a.findViewById(R.id.inbox_strangers).performClick();
+                    assertEquals(R.id.inbox_strangers, choices.getCheckedRadioButtonId());
+                });
                 await(() -> listCount() == 1 && hasConversation(STRANGER));
                 screen.onActivity(a -> a.findViewById(R.id.inbox_all).performClick());
                 await(() -> listCount() == 5 && hasConversation(STRANGER) && hasConversation(DIRECT));
@@ -218,6 +230,55 @@ public class SocialUiJourneyInstrumentedTest {
             }
         }
     }
+    @Test public void minimizedCallReturnsToSameSessionAndRestoresInbox() throws Exception {
+        android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        String target = instrumentation.getTargetContext().getPackageName();
+        instrumentation.getUiAutomation().grantRuntimePermission(target, android.Manifest.permission.RECORD_AUDIO);
+        instrumentation.getUiAutomation().grantRuntimePermission(target, android.Manifest.permission.CAMERA);
+        try (ActivityScenario<SocialDemoActivity> hub = ActivityScenario.launch(SocialDemoActivity.class)) {
+            graph();
+            hub.onActivity(a -> a.startActivity(SocialActivity.intent(a, Route.of(Route.Name.Conversations, null))));
+            await(() -> current() instanceof SocialActivity && listCount() == 5);
+            int[] initial = new int[2];
+            main(() -> toolbar(current()).getLocationInWindow(initial));
+            for (String mode : new String[]{"AUDIO", "VIDEO"}) {
+                main(() -> current().startActivity(SocialActivity.intent(current(), new Route(Route.Name.StartCall, DIRECT, mode))));
+                await(() -> visible(R.id.end) && SocialFeature.current().calls.call.getValue() != null
+                        && "ACTIVE".equals(SocialFeature.current().calls.call.getValue().state));
+                String id = SocialFeature.current().calls.call.getValue().id;
+                main(() -> {
+                    assertFalse(visible(R.id.call_banner));
+                    current().finish();
+                });
+                await(() -> visible(R.id.call_banner) && listCount() == 5 && text(R.id.call_banner_time).contains(":")
+                        && !text(R.id.call_banner_name).equals(current().getString(R.string.social_call_ongoing)));
+                String[] elapsed = new String[1];
+                main(() -> elapsed[0] = text(R.id.call_banner_time));
+                await(() -> !elapsed[0].equals(text(R.id.call_banner_time)));
+                capture("banner-" + mode);
+                main(() -> {
+                    View strip = current().findViewById(R.id.call_banner);
+                    int[] point = new int[2];
+                    toolbar(current()).getLocationInWindow(point);
+                    assertTrue(point[1] >= strip.getBottom());
+                    assertTrue(strip.performClick());
+                });
+                await(() -> visible(R.id.end) && id.equals(current().getIntent().getStringExtra("id")));
+                main(() -> current().finish());
+                await(() -> visible(R.id.call_banner));
+                main(() -> SocialFeature.current().calls.end());
+                await(() -> !visible(R.id.call_banner) && listCount() == 5);
+                instrumentation.waitForIdleSync();
+                main(() -> {
+                    int[] point = new int[2];
+                    toolbar(current()).getLocationInWindow(point);
+                    assertArrayEquals(initial, point);
+                });
+            }
+            main(() -> current().finish());
+        }
+    }
+
     @Test public void screenGalleryLightDarkAndLandscape() throws Exception {
         // Both outgoing call routes need media permissions on a clean emulator.
         android.app.Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();

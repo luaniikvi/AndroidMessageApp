@@ -109,6 +109,10 @@ public class ChatWindowAndroidTest {
                 assertEquals(0, manager.findFirstVisibleItemPosition());
                 assertTrue(last >= 0 && last < 79);
                 assertFalse(reads.isEmpty());
+                // A separator or quote alone at the bottom does not expose the message.
+                View lastRow = manager.findViewByPosition(last);
+                if (lastRow.getTop() + lastRow.findViewById(R.id.chat_message_bubble).getTop()
+                        >= list[0].getHeight() - list[0].getPaddingBottom()) last--;
                 assertEquals(Long.valueOf(last + 1L), reads.get(reads.size() - 1));
                 assertNull(manager.findViewByPosition(79));
                 for (Runnable complete : new ArrayList<>(acknowledgements)) complete.run();
@@ -167,6 +171,7 @@ public class ChatWindowAndroidTest {
                 View root = surface[0].view();
                 int height = Math.round(146 * root.getResources().getDisplayMetrics().density);
                 root.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height));
+                root.findViewById(R.id.chat_reply_panel).setVisibility(View.VISIBLE);
                 for (int id : new int[]{R.id.chat_reply_label, R.id.chat_status}) {
                     android.widget.TextView line = root.findViewById(id);
                     line.setText("Một thông báo dài cần được hiển thị khi có bàn phím. ".repeat(6));
@@ -183,7 +188,7 @@ public class ChatWindowAndroidTest {
                 assertEquals(1, root.<android.widget.EditText>findViewById(R.id.chat_message_input).getMaxLines());
                 root.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT));
-                root.findViewById(R.id.chat_reply_label).setVisibility(View.GONE);
+                root.findViewById(R.id.chat_reply_panel).setVisibility(View.GONE);
                 root.findViewById(R.id.chat_status).setVisibility(View.GONE);
             });
             scenario.moveToState(Lifecycle.State.CREATED);

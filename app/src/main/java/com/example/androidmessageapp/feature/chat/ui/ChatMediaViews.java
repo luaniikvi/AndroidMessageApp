@@ -61,6 +61,10 @@ public final class ChatMediaViews implements AutoCloseable {
     }
 
     Subscription bind(ImageView view, ChatMessage.Attachment file) {
+        return bind(view, file, true);
+    }
+
+    Subscription bind(ImageView view, ChatMessage.Attachment file, boolean openViewer) {
         if (source == null) return Subscription.NONE;
         ChatMedia.Item item = source.item(view.getContext(), conversation, file);
         if (item == null) return Subscription.NONE;
@@ -69,7 +73,7 @@ public final class ChatMediaViews implements AutoCloseable {
         manager.asBitmap().load(item).override(edge, edge).centerCrop()
                 .diskCacheStrategy(DiskCacheStrategy.ALL).dontAnimate()
                 .error(android.R.drawable.ic_menu_report_image).into(view);
-        view.setOnClickListener(v -> {
+        if (openViewer) view.setOnClickListener(v -> {
             if (!source.active() || !v.isAttachedToWindow()) return;
             if (viewer != null) viewer.dismiss();
             viewer = new ChatPhotoViewer(view, item);

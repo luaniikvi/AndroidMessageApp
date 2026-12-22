@@ -90,6 +90,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private androidx.lifecycle.Observer<ChatSnapshot> observer;
     private LifecycleOwner owner;
     private String replyToMessageId;
+    private final ReplyNavigator replies;
+    private Subscription composerImage = Subscription.NONE;
     private boolean blocked, closed, firstRender = true;
     /** A keystroke must not cost a socket command: typing heartbeats are debounced. */
     private boolean typingSent;
@@ -179,6 +181,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         list.setLayoutManager(layoutManager);
         list.setItemAnimator(null);
         list.setAdapter(adapter);
+        replies = new ReplyNavigator(list, layoutManager, adapter, model, root.findViewById(R.id.chat_locating));
         adapter.setSelfUserId(model.conversationScope().userId);
         pinsButton.setOnClickListener(ignored -> {
             if (closed) return;
@@ -195,7 +198,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             @Override public boolean canScrollVertically() { return true; }
         });
         pinsAdapter.setSelfUserId(model.conversationScope().userId);
-        pinsAdapter.setActions(new ChatMessageAdapter.Actions() {
+        pinsAdapter.setActions(new MessageActions() {
             @Override public void retry(MessageRow row) { }
             @Override public void openPoll(ChatMessage message) {
                 if (!closed && navigation != null && message.pollId != null) navigation.openPoll(message.pollId);
@@ -214,8 +217,11 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         pinsList.setAdapter(pinsAdapter);
         bindActions();
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int state) {
+                if (state == RecyclerView.SCROLL_STATE_DRAGGING && replies.active()) replies.cancel();
+            }
             @Override public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                if (dy < 0 && layoutManager.findFirstVisibleItemPosition() <= 5) {
+                if (!replies.active() && dy < 0 && layoutManager.findFirstVisibleItemPosition() <= 5) {
                     ChatSnapshot state = model.snapshot();
                     if (!state.searchQuery.isEmpty()) model.moreSearch();
                     else model.older();
@@ -227,7 +233,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         adapter.addMessageSpacing(list);
         messageSwipes = new MessageSwipeHandler(list, adapter, model.conversationScope().userId,
                 this::beginReply, features != null && navigation != null ? this::pickForwardTarget : null);
-        adapter.setActions(new ChatMessageAdapter.Actions() {
+        adapter.setActions(new MessageActions() {
             @Override public void retry(MessageRow row) {
                 String id = row.pendingRequest != null ? row.pendingRequest.clientMessageId
                         : row.pendingFileRequest == null ? null : row.pendingFileRequest.clientMessageId;
@@ -254,6 +260,36 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         });
     }
 
+    private abstract class MessageActions implements ChatMessageAdapter.Actions {
+        @Override public void jumpTo(String id) {
+            if (closed || !model.snapshot().active) return;
+            hideKeyboard(messageInput);
+            if (tools.getVisibility() == View.VISIBLE) setToolsVisible(false);
+            else if (pinsList.isShown()) hidePins();
+            replies.jump(id);
+        }
+
+        @Override public Subscription thumbnail(android.widget.ImageView image, ChatMessage.Attachment file) {
+            return media.bind(image, file, false);
+        }
+
+        @Override public Subscription original(String id, java.util.function.Consumer<ChatMessage> result) {
+            if (closed || features == null || !model.snapshot().active) return Subscription.NONE;
+            return features.original(model.conversationScope(), id,
+                    new com.example.androidmessageapp.feature.chat.data.ChatApi.Callback<ChatMessage>() {
+                @Override public void onSuccess(ChatMessage value) {
+                    main.post(() -> {
+                        if (!closed && model.snapshot().active && conversationId.equals(value.conversationId))
+                            result.accept(value);
+                    });
+                }
+                @Override public void onFailure(com.example.androidmessageapp.feature.chat.data.ChatFailure error) {
+                    // The embedded reply still works offline and remains tappable.
+                }
+            });
+        }
+    }
+
     public View view() { return root; }
 
     /** Present metadata only after the host has resolved the active conversation. */
@@ -273,6 +309,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         poll.setOnClickListener(v -> {
             if (!closed && model.snapshot().active && !direct) createPoll.run();
         });
+        adapter.directName(direct ? title : null);
+        pinsAdapter.directName(direct ? title : null);
         adapter.setParticipants(direct, Collections.emptyMap());
         pinsAdapter.setParticipants(direct, Collections.emptyMap());
     }
@@ -333,6 +371,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             if (!closed && model.snapshot().active && model.snapshot().pinsFailure != null) model.pins();
         });
         latest.setOnClickListener(v -> {
+            replies.cancel();
             if (!closed && adapter.getItemCount() > 0) list.scrollToPosition(adapter.getItemCount() - 1);
         });
         // Keep the composer reachable on short, resized landscape windows with the IME open.
@@ -422,7 +461,13 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         });
         messageInput.setOnClickListener(v -> hideGallery());
         messageInput.setOnFocusChangeListener((v, focused) -> { if (focused) hideGallery(); });
-        replyLabel.setOnClickListener(ignored -> clearReply());
+        root.findViewById(R.id.chat_reply_cancel).setOnClickListener(ignored -> clearReply());
+        root.findViewById(R.id.chat_reply_panel).setOnClickListener(ignored -> {
+            if (replyToMessageId != null) {
+                hideKeyboard(messageInput);
+                replies.jump(replyToMessageId);
+            }
+        });
     }
 
     private void hideGallery() {
@@ -434,6 +479,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         tools.setVisibility(visible ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.chat_more).setSelected(visible);
         if (visible) {
+            replies.cancel();
             hideGallery();
             hideKeyboard(messageInput);
             if (ValueAnimator.areAnimatorsEnabled()) {
@@ -476,14 +522,20 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (closed || message.recalled || !model.snapshot().active) return;
         if (tools.getVisibility() == View.VISIBLE) setToolsVisible(false);
         replyToMessageId = ChatActions.reply(message);
-        String preview = ChatMessageFormat.preview(message.text);
-        if (preview.isEmpty()) preview = context.getString(message.type == ChatMessage.Type.POLL
-                ? R.string.chat_message_reply_poll : message.type == ChatMessage.Type.FILE
-                ? R.string.chat_message_reply_file : R.string.chat_message_reply_message);
-        String label = context.getString(R.string.chat_reply_preview, preview);
-        replyLabel.setText(label);
-        replyLabel.setContentDescription(context.getString(R.string.chat_reply_accessibility, label));
-        replyLabel.setVisibility(View.VISIBLE);
+        String author = adapter.replyAuthor(context, message.senderId);
+        String preview = ChatMessageAdapter.quoteBody(context, message);
+        root.<TextView>findViewById(R.id.chat_reply_author).setText(author);
+        replyLabel.setText(preview);
+        View panel = root.findViewById(R.id.chat_reply_panel);
+        panel.setContentDescription(context.getString(R.string.chat_jump_reply, author, preview));
+        composerImage.close();
+        android.widget.ImageView thumb = root.findViewById(R.id.chat_reply_image);
+        thumb.setClipToOutline(true);
+        ChatMessage.Attachment photo = ChatMessageAdapter.photo(message);
+        boolean showImage = photo != null && features != null;
+        thumb.setVisibility(showImage ? View.VISIBLE : View.GONE);
+        composerImage = showImage ? media.bind(thumb, photo, false) : Subscription.NONE;
+        panel.setVisibility(View.VISIBLE);
         updateSyncVisibility();
         messageInput.requestFocus();
         messageInput.post(() -> {
@@ -495,9 +547,12 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
 
     private void clearReply() {
         replyToMessageId = null;
-        replyLabel.setText("");
-        replyLabel.setContentDescription(null);
-        replyLabel.setVisibility(View.GONE);
+        composerImage.close();
+        composerImage = Subscription.NONE;
+        replyLabel.setText(null);
+        root.<TextView>findViewById(R.id.chat_reply_author).setText(null);
+        root.findViewById(R.id.chat_reply_panel).setContentDescription(null);
+        root.findViewById(R.id.chat_reply_panel).setVisibility(View.GONE);
         updateSyncVisibility();
     }
 
@@ -632,6 +687,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private void render(ChatSnapshot state) {
         if (closed) return;
         if (!state.active) {
+            replies.cancel();
             status.setOnClickListener(null);
             dismissActions();
             status.setText(R.string.chat_session_ended);
@@ -684,7 +740,14 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
             searchInput.setText(state.searchQuery);
         }
         List<MessageRow> rows = state.searchQuery.isEmpty() ? state.messages : searchRows(state);
+        if (replyToMessageId != null) for (MessageRow row : state.messages) {
+            if (row.message != null && row.message.recalled && replyToMessageId.equals(row.message.id)) {
+                clearReply();
+                break;
+            }
+        }
         updateMessageList(rows, state);
+        replies.changed();
         renderStatus(state);
         if (pinsList.getVisibility() == View.VISIBLE) renderPins(state);
     }
@@ -716,6 +779,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         adapter.submitList(rows, () -> {
             if (closed) return;
             displayedQuery = state.searchQuery;
+            replies.changed();
             if (searching && (queryChanged || previousSize == 0) && !rows.isEmpty()) {
                 list.scrollToPosition(0);
             } else if (!searching && (queryChanged || firstRender) && !rows.isEmpty()) {
@@ -750,7 +814,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
 
     private void updateSyncVisibility() {
         // Keep the retry action or quoted message accessible above a landscape IME.
-        boolean occupied = status.getVisibility() == View.VISIBLE || replyLabel.getVisibility() == View.VISIBLE;
+        boolean occupied = status.getVisibility() == View.VISIBLE || root.findViewById(R.id.chat_reply_panel).getVisibility() == View.VISIBLE;
         syncStatus.setVisibility(syncNotice && !(compact && occupied) ? View.VISIBLE : View.GONE);
     }
 
@@ -992,6 +1056,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (closed || features == null || !model.snapshot().active || model.hasVoiceUpload() || voice.active()) return;
         model.uploadAttachment(context.getApplicationContext().getContentResolver(), uri, features,
                 conversationId, messageInput.getText().toString(), replyToMessageId);
+        clearReply();
     }
 
     private final Runnable dateChanged = this::refreshMessageTimes;
@@ -1049,6 +1114,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     @Override public void onStop(@NonNull LifecycleOwner owner) {
         main.removeCallbacks(checkOffline);
         offlineSince = -1;
+        replies.cancel();
         messageSwipes.reset();
         connectivitySubscription.close();
         connectivitySubscription = Subscription.NONE;
@@ -1084,6 +1150,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         typingSent = false;
         main.removeCallbacks(refreshTypingIndicator);
         main.removeCallbacks(dateChanged);
+        replies.cancel();
         closed = true;
         if (gallery != null) gallery.close();
         messageInput.setOnClickListener(null);
@@ -1111,7 +1178,9 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         adapter.setActions(null);
         searchInput.setOnEditorActionListener(null);
         pinsButton.setOnClickListener(null);
-        replyLabel.setOnClickListener(null);
+        root.findViewById(R.id.chat_reply_cancel).setOnClickListener(null);
+        root.findViewById(R.id.chat_reply_panel).setOnClickListener(null);
+        composerImage.close();
         latest.setOnClickListener(null);
         send.setOnClickListener(null); refresh.setOnClickListener(null); search.setOnClickListener(null);
         group.setOnClickListener(null); picker.setOnClickListener(null); attach.setOnClickListener(null);

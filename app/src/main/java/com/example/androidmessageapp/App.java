@@ -63,6 +63,15 @@ public final class App extends Application implements ChatMedia.Host, StartupHos
             }
             @Override public void onActivityPaused(Activity activity) { if (resumed == activity) resumed = null; }
             @Override public void onActivityCreated(Activity activity, Bundle state) { }
+            @Override public void onActivityPostCreated(Activity activity, Bundle state) {
+                if (!(activity instanceof androidx.appcompat.app.AppCompatActivity) || activity.isFinishing()) return;
+                if (activity instanceof com.example.androidmessageapp.navigation.SocialActivity) {
+                    String route = activity.getIntent().getStringExtra("route");
+                    if (Route.Name.Call.name().equals(route) || Route.Name.StartCall.name().equals(route)) return;
+                }
+                com.example.androidmessageapp.feature.calls.ui.CallBanner.attach(
+                        (androidx.appcompat.app.AppCompatActivity) activity);
+            }
             @Override public void onActivityStarted(Activity activity) { }
             @Override public void onActivityStopped(Activity activity) { }
             @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }

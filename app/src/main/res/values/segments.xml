@@ -1,0 +1,6 @@
+<resources>
+    <color name="segment_track">#ECE7DC</color>
+    <color name="segment_selected">#FFFFFF</color>
+    <color name="segment_ink">#1C1B19</color>
+    <color name="segment_muted">#6B665C</color>
+</resources>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/call_banner"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/call_banner_surface"
+    android:foreground="?attr/selectableItemBackground"
+    android:contentDescription="@string/call_in_progress_action"
+    android:focusable="true"
+    android:clickable="true">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center_vertical"
+        android:minHeight="50dp"
+        android:paddingHorizontal="16dp"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="34dp"
+            android:layout_height="34dp">
+            <View
+                android:id="@+id/call_banner_pulse"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:alpha="0"
+                android:background="@drawable/call_banner_dot" />
+            <ImageView
+                android:id="@+id/call_banner_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:background="@drawable/call_banner_dot"
+                android:padding="5dp"
+                android:contentDescription="@null"
+                app:tint="@color/messy_mint"
+                android:src="@drawable/social_ic_call" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/call_banner_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/messy_text"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/call_banner_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:background="@drawable/call_banner_timer"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:fontFeatureSettings="tnum"
+            android:textColor="@color/messy_mint"
+            android:textSize="13sp" />
+    </LinearLayout>
+</FrameLayout>

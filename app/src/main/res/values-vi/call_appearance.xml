@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="call_banner_calling">Đang gọi…</string>
     <string name="call_history_empty">Bạn chưa có cuộc gọi nào.</string>
     <string name="call_ready_audio">Sẵn sàng gọi thoại</string>
     <string name="call_ready_video">Sẵn sàng gọi video</string>

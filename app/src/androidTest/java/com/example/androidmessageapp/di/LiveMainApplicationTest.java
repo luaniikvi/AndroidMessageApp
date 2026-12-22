@@ -16,7 +16,7 @@ import androidx.test.runner.lifecycle.Stage;
 import com.example.androidmessageapp.feature.identity.IdentityRouteActivity;
 import com.example.androidmessageapp.feature.device.ui.DeviceChatActivity;
 import com.example.androidmessageapp.feature.device.ui.DeviceSettingsActivity;
-import com.google.android.material.tabs.TabLayout;
+import android.widget.RadioGroup;
 import java.io.ByteArrayInputStream;
 import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
@@ -227,8 +227,8 @@ public class LiveMainApplicationTest {
             login();
             // The conversation list is the launcher's first tab, not a separate Activity.
             Activity shell = screen(ShellActivity.class);
-            com.google.android.material.chip.ChipGroup filters =
-                    (com.google.android.material.chip.ChipGroup) view(shell, R.id.inbox_choices);
+            RadioGroup filters =
+                    (RadioGroup) view(shell, R.id.inbox_choices);
             instrumentation.runOnMainSync(() -> filters.check(R.id.inbox_strangers));
             RecyclerView rows = (RecyclerView) view(shell, com.example.androidmessageapp.R.id.list);
             long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
@@ -313,11 +313,11 @@ public class LiveMainApplicationTest {
             back(shell);
             click(shell, com.example.androidmessageapp.R.id.glass_tab_people);
             Activity people = shell;
-            TabLayout tabs = (TabLayout) view(people, R.id.friendTabs);
+            RadioGroup tabs = (RadioGroup) view(people, R.id.friendTabs);
             received(people, "Launcher friend");
             instrumentation.runOnMainSync(() -> {
-                assertEquals(0, tabs.getSelectedTabPosition());
-                tabs.getTabAt(1).select();
+                assertEquals(R.id.people_all, tabs.getCheckedRadioButtonId());
+                tabs.getChildAt(1).performClick();
             });
             String username = InstrumentationRegistry.getArguments().getString("peerUsername");
             assertNotNull("Missing test peer username", username);

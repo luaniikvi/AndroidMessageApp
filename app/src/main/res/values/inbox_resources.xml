@@ -10,22 +10,4 @@
     <string name="inbox_no_matches_yet">No matches in the conversations loaded so far</string>
     <string name="inbox_yesterday">Yesterday</string>
     <string name="inbox_options">Options for %1$s</string>
-    <style name="InboxFilter" parent="Widget.Material3.Chip.Filter">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:saveEnabled">false</item>
-        <item name="android:textAppearance">@style/Messy.Text.Note</item>
-        <item name="android:textColor">@color/inbox_filter_text</item>
-        <item name="android:checkable">true</item>
-        <item name="android:clickable">true</item>
-        <item name="ensureMinTouchTargetSize">true</item>
-        <item name="chipMinTouchTargetSize">@dimen/social_space_48</item>
-        <item name="chipBackgroundColor">@color/inbox_filter_surface</item>
-        <item name="chipStrokeWidth">0dp</item>
-        <item name="shapeAppearanceOverlay">@style/InboxFilterCorners</item>
-        <item name="checkedIconVisible">false</item>
-    </style>
-    <style name="InboxFilterCorners" parent="">
-        <item name="cornerSize">50%</item>
-    </style>
 </resources>

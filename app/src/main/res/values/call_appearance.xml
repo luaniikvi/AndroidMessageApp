@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="call_banner_calling">Calling…</string>
     <string name="call_history_empty">No calls yet.</string>
     <string name="call_ready_audio">Ready for a voice call</string>
     <string name="call_ready_video">Ready for a video call</string>

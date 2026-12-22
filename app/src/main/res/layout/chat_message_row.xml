@@ -21,6 +21,40 @@
         tools:visibility="visible" />
 
     <com.example.androidmessageapp.feature.chat.ui.ChatBubbleLayout
+        android:id="@+id/chat_message_quote"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="-8dp"
+        android:background="@drawable/chat_reply_card"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="14dp"
+        android:visibility="gone">
+        <ImageView
+            android:id="@+id/chat_quote_image"
+            android:contentDescription="@null" style="@style/ReplyThumbnail" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/chat_quote_author"
+                style="@style/ReplyAuthor" />
+            <TextView
+                android:id="@+id/chat_quote_body"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/Messy.Text.Note"
+                android:textColor="@color/messy_sub" />
+        </LinearLayout>
+    </com.example.androidmessageapp.feature.chat.ui.ChatBubbleLayout>
+
+    <com.example.androidmessageapp.feature.chat.ui.ChatBubbleLayout
         android:id="@+id/chat_message_bubble"
         style="@style/Messy.Bubble"
         android:layout_width="wrap_content"
@@ -36,18 +70,6 @@
             android:visibility="gone"
             tools:text="An"
             tools:visibility="visible" />
-
-        <TextView
-            android:id="@+id/chat_message_quote"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginVertical="@dimen/social_space_4"
-            android:background="@drawable/chat_quote"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:paddingHorizontal="@dimen/social_space_8"
-                    android:textAppearance="@style/Messy.Text.Note"
-            android:visibility="gone" />
 
         <TextView
             android:id="@+id/chat_message_text"

@@ -86,7 +86,7 @@ extends AppCompatActivity {
         if (bubble) getOnBackPressedDispatcher().addCallback(this, backToInbox);
         if (bubble && state != null && state.getBoolean("bubble_inbox")) showInbox();
         else display(conversation);
-        View window = findViewById(android.R.id.content);
+        View window = this.<android.view.ViewGroup>findViewById(android.R.id.content).getChildAt(0);
         ViewCompat.setOnApplyWindowInsetsListener(window, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());

@@ -190,6 +190,11 @@
                 android:paddingVertical="@dimen/social_space_8"
                 android:visibility="gone" />
 
+            <Button android:id="@+id/chat_locating"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal" android:layout_marginTop="8dp"
+                android:text="@string/chat_locating" android:visibility="gone" />
+
             <TextView android:id="@+id/chat_pin_status"
                 style="@style/ChatStatus" android:layout_width="match_parent"
                 android:layout_gravity="center" android:gravity="center" />
@@ -199,16 +204,28 @@
             android:layout_width="match_parent" android:gravity="center"
             android:background="@color/messy_surface" />
 
-        <androidx.appcompat.widget.AppCompatTextView android:id="@+id/chat_reply_label" style="@style/ChatStatus"
-            android:layout_width="match_parent"
-            android:background="@color/messy_secondary"
-            android:tooltipText="@string/chat_cancel_reply_desc"
-            app:drawableEndCompat="@drawable/social_ic_close"
-            android:drawablePadding="@dimen/social_space_8"
-            app:drawableTint="@color/messy_ink"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textColor="@color/messy_ink" />
+        <LinearLayout android:id="@+id/chat_reply_panel"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@color/messy_surface" android:gravity="center_vertical"
+            android:paddingStart="14dp" android:paddingEnd="4dp" android:paddingVertical="4dp"
+            android:visibility="gone">
+            <View android:layout_width="3dp" android:layout_height="36dp"
+                android:background="@color/messy_ink" android:layout_marginEnd="10dp" />
+            <ImageView android:id="@+id/chat_reply_image" android:contentDescription="@null" style="@style/ReplyThumbnail" />
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:id="@+id/chat_reply_author" style="@style/ReplyAuthor" />
+                <TextView android:id="@+id/chat_reply_label"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textAppearance="@style/Messy.Text.Note" android:textColor="@color/messy_sub"
+                    android:ellipsize="end" android:maxLines="2" />
+            </LinearLayout>
+            <ImageButton android:id="@+id/chat_reply_cancel"
+                android:layout_width="48dp" android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/chat_cancel_reply_desc"
+                app:srcCompat="@drawable/social_ic_close" app:tint="@color/messy_sub" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView android:id="@+id/chat_typing" style="@style/ChatStatus"
