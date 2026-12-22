@@ -113,19 +113,23 @@ implements AutoCloseable {
     }
 
     public void dispatch(Map<String, String> payload) {
-        if (payload == null) return;
+        dispatch(payload, () -> {});
+    }
+
+    public void dispatch(Map<String, String> payload, Runnable done) {
+        if (payload == null) { done.run(); return; }
         if (Looper.myLooper() != Looper.getMainLooper()) {
             HashMap<String, String> copy = new HashMap<String, String>(payload);
             long identity = host.sessionStore().identityEpoch();
             new Handler(Looper.getMainLooper()).post(() -> {
-                if (identity == host.sessionStore().identityEpoch()) this.dispatch(copy);
+                if (identity == host.sessionStore().identityEpoch()) this.dispatch(copy, done);
+                else done.run();
             });
             return;
         }
-        if (!"1".equals(payload.get("version")) || this.host.sessionStore().userId() == null) {
-            return;
-        }
+        boolean scheduled = false;
         try {
+            if (!"1".equals(payload.get("version")) || this.host.sessionStore().userId() == null) return;
             DeviceCoordinator.uuid(payload.get("eventId"));
             DeviceCoordinator.uuid(payload.get("conversationId"));
             if ("call.incoming".equals(payload.get("type")) || "call.ended".equals(payload.get("type"))) {
@@ -150,31 +154,60 @@ implements AutoCloseable {
                 return;
             }
             Api.Task task = this.host.deviceApi().request("GET", "conversations/" + conversation, null, true, (data, error) -> new Handler(Looper.getMainLooper()).post(() -> {
-                if (expected != this.epoch || identity != this.host.sessionStore().identityEpoch()) return;
-                this.pending.remove(message);
-                if (error != null || !Objects.equals(actor, this.host.sessionStore().userId()) || !(data instanceof JSONObject)) {
-                    return;
-                }
-                JSONObject conv = (JSONObject)data;
-                JSONObject preferences = conv.optJSONObject("preferences");
-                if (!conversation.equals(conv.optString("id")) || preferences == null || preferences.optBoolean("muted", true) || !this.settings.enabled() || !this.permission()) {
-                    return;
-                }
-                if (this.visible.contains(conversation)) {
-                    this.dedup.claim(message);
-                    this.ledger.edit().putStringSet(actor, this.dedup.snapshot()).apply();
-                    return;
-                }
-                if (this.dedup.claim(message)) {
-                    this.ledger.edit().putStringSet(actor, this.dedup.snapshot()).apply();
-                    this.notifyConversation(conversation, conv.optString("title", this.context.getString(R.string.device_message)), false);
-                }
+                try {
+                    if (expected != this.epoch || identity != this.host.sessionStore().identityEpoch()) return;
+                    this.pending.remove(message);
+                    if (error != null || !Objects.equals(actor, this.host.sessionStore().userId()) || !(data instanceof JSONObject)) {
+                        return;
+                    }
+                    JSONObject conv = (JSONObject)data;
+                    JSONObject preferences = conv.optJSONObject("preferences");
+                    if (!conversation.equals(conv.optString("id")) || preferences == null || preferences.optBoolean("muted", true) || !this.settings.enabled() || !this.permission()) {
+                        return;
+                    }
+                    if (this.visible.contains(conversation)) {
+                        this.dedup.claim(message);
+                        this.ledger.edit().putStringSet(actor, this.dedup.snapshot()).apply();
+                        return;
+                    }
+                    if (this.dedup.claim(message)) {
+                        this.ledger.edit().putStringSet(actor, this.dedup.snapshot()).apply();
+                        String title = conv.optString("title", this.context.getString(R.string.device_message));
+                        String mode = payload.get("groupMode");
+                        if ("GROUP".equals(conv.optString("type")) && ("VIDEO".equals(mode) || "AUDIO".equals(mode))) {
+                            notifyGroupCall(conversation, title, "VIDEO".equals(mode));
+                        } else this.notifyConversation(conversation, title, false);
+                    }
+                } finally { done.run(); }
             }));
             this.pending.put(message, task);
+            scheduled = true;
         }
         catch (IllegalArgumentException illegalArgumentException) {
-            return; // Reject malformed external payloads before creating notifications.
+            // Reject malformed payloads.
+        } finally {
+            if (!scheduled) done.run();
         }
+    }
+
+    private void notifyGroupCall(String id, String title, boolean video) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        String channel = "member3_messages_group_calls";
+        NotificationChannel calls = new NotificationChannel(channel, context.getString(R.string.social_call_channel),
+                NotificationManager.IMPORTANCE_HIGH);
+        calls.enableVibration(true);
+        manager.createNotificationChannel(calls);
+        Intent chat = ChatRoute.intent(context, id).setAction("group.invite." + id);
+        PendingIntent open = PendingIntent.getActivity(context, 0, chat,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        androidx.core.app.NotificationCompat.Builder invitation = new androidx.core.app.NotificationCompat.Builder(context, channel)
+                .setContentTitle(title).setSmallIcon(video ? R.drawable.social_ic_video : R.drawable.social_ic_call)
+                .setContentText(context.getString(video ? R.string.social_incoming_video : R.string.social_incoming_audio))
+                .setCategory(Notification.CATEGORY_CALL).setContentIntent(open).setTimeoutAfter(45000)
+                .setAutoCancel(true).setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE);
+        if (!settings.sound()) invitation.setSilent(true);
+        try { manager.notify(id, 0, invitation.build()); }
+        catch (SecurityException ignored) { /* Permission may have changed while loading. */ }
     }
 
     private static String uuid(String value) {

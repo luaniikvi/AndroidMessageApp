@@ -67,7 +67,10 @@ public final class ConversationAdapter extends ListAdapter<ConversationAdapter.R
         Ui.visible(b.unread, unread);
         Ui.visible(b.pinned, c.preferences.pinned);
         Ui.visible(b.muted, c.preferences.muted);
-        b.getRoot().setOnClickListener(v -> actions.open(c));
+        b.getRoot().setOnClickListener(v -> {
+            graph.conversations().timeline.warm(c);
+            actions.open(c);
+        });
         if (mode != InboxList.Mode.PICKER) {
             b.getRoot().setOnLongClickListener(v -> {
                 if (graph.isClosed()) return true;

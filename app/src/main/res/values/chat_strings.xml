@@ -3,7 +3,6 @@
     <string name="chat_message_input_hint">Message…</string>
     <string name="chat_group">Group</string>
     <string name="chat_profile">View profile</string>
-    <string name="chat_participant">Members</string>
     <string name="chat_pick_conversation">Choose a conversation</string>
     <string name="chat_audio">Voice call</string>
     <string name="chat_video">Video call</string>

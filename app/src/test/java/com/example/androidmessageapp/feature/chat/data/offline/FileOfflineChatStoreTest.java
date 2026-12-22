@@ -8,6 +8,8 @@ import com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.
 import com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message;
 import com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Scope;
 import com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Snapshot;
+import com.example.androidmessageapp.feature.chat.model.ChatMessage;
+import com.example.androidmessageapp.feature.chat.data.ChatRepository;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -51,6 +53,26 @@ public class FileOfflineChatStoreTest {
     public void tearDown() {
         if (store != null) store.close();
         deleteTree(root);
+    }
+
+    @Test public void cachedQuoteKeepsTheOriginalAuthorAndLimitsPreviewToThisAccount() throws Exception {
+        ChatMessage reply = new ChatMessage(uuid(41), uuid(42), CONVERSATION, USER, 13, ChatMessage.Type.TEXT,
+                "reply", Collections.emptyList(), null,
+                new ChatMessage.ReplyPreview(uuid(43), uuid(44), null, ChatMessage.Type.TEXT, false),
+                false, false, Collections.emptyList(), false, new ChatMessage.ReceiptCounts(1,0,0), Instant.now(), 1);
+        List<Message> messages = new ArrayList<>();
+        for (int i=1; i<=12; i++) messages.add(message(i, Kind.TEXT));
+        messages.add(Message.of(reply));
+        expectSuccess(Void.class, cb -> store.cache(scope, messages, cb));
+        String raw;
+        try (java.util.stream.Stream<java.nio.file.Path> paths = Files.walk(root.toPath())) {
+            raw = Files.readString(paths.filter(p -> p.endsWith("state.json")).findFirst().get());
+        }
+        List<Message> preview = FileOfflineChatStore.latest(scope, raw, 12);
+        assertEquals(12, preview.size());
+        assertEquals(2, preview.get(0).sequence);
+        assertEquals(uuid(44), ChatRepository.cachedMessage(CONVERSATION, preview.get(11)).replyTo.senderId);
+        assertTrue(FileOfflineChatStore.latest(new Scope(SERVER, uuid(999), CONVERSATION), raw, 12).isEmpty());
     }
 
     @Test

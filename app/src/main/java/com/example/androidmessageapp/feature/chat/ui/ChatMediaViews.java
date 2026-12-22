@@ -19,6 +19,7 @@ import com.example.androidmessageapp.feature.chat.data.ChatMedia;
 import com.example.androidmessageapp.feature.chat.data.Subscription;
 import com.example.androidmessageapp.feature.chat.model.ChatMessage;
 import com.example.androidmessageapp.feature.chat.platform.VoiceEnvelope;
+import com.example.androidmessageapp.feature.chat.model.MessageRow;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,6 +85,48 @@ public final class ChatMediaViews implements AutoCloseable {
             view.setOnClickListener(null);
             manager.clear(view);
         };
+    }
+
+    public void updateSnapshot(androidx.recyclerview.widget.RecyclerView list, boolean direct,
+            java.util.Map<String,String> names, List<MessageRow> rows) {
+        ChatMessageAdapter adapter = (ChatMessageAdapter) list.getAdapter();
+        adapter.setParticipants(direct, names);
+        if (adapter.hasSameRows(rows)) return;
+        boolean atEnd = !list.canScrollVertically(1);
+        adapter.submitList(rows, () -> {
+            if (atEnd && list.getAdapter() == adapter) list.scrollToPosition(rows.size()-1);
+        });
+    }
+
+    public androidx.recyclerview.widget.RecyclerView snapshot(Context context, String actor,
+            String title, boolean direct, java.util.Map<String,String> names,
+            java.util.function.Consumer<Boolean> callBack, List<MessageRow> rows) {
+        androidx.recyclerview.widget.RecyclerView list = new androidx.recyclerview.widget.RecyclerView(context);
+        ChatMessageAdapter adapter = new ChatMessageAdapter();
+        adapter.attachTimeline(list, actor);
+        adapter.directName(title);
+        adapter.setParticipants(direct, names);
+        adapter.callBack(callBack);
+        adapter.setActions(new ChatMessageAdapter.Actions() {
+            public void retry(com.example.androidmessageapp.feature.chat.model.MessageRow row) {}
+            public void openPoll(ChatMessage message) {}
+            public void select(ChatMessage message) {}
+            public void copy(ChatMessage message) {}
+            public void messageMenu(View anchor, ChatMessage message) {}
+            public boolean supportsMedia() { return source != null && source.active(); }
+            public boolean bindPreview(LinearLayout parent, ChatMessage.Attachment file) {
+                return file.mimeType.startsWith("audio/") && addPreview(parent, file);
+            }
+            public Subscription loadImage(ImageView view, ChatMessage.Attachment file) {
+                return bind(view, file);
+            }
+            public Subscription thumbnail(ImageView view, ChatMessage.Attachment file) {
+                return bind(view, file, false);
+            }
+        });
+        adapter.submitList(rows);
+        list.scrollToPosition(rows.size() - 1);
+        return list;
     }
 
     public boolean addPreview(LinearLayout parent, ChatMessage.Attachment file) {

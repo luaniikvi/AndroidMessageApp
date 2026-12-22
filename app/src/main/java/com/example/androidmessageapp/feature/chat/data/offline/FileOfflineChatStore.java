@@ -370,6 +370,7 @@ public final class FileOfflineChatStore implements OfflineChatStore {
         object.put("senderId", message.senderId);
         object.put("kind", message.kind.name());
         if (message.text != null) object.put("text", message.text);
+        if (message.replySenderId != null) object.put("replySender", message.replySenderId);
         if (message.replyToMessageId != null) object.put("replyTo", message.replyToMessageId);
         JSONArray attachments = new JSONArray();
         for (Attachment attachment : message.attachments) attachments.put(encode(attachment));
@@ -394,13 +395,26 @@ public final class FileOfflineChatStore implements OfflineChatStore {
                 attachmentIds(object), Instant.ofEpochMilli(object.getLong("createdAt")));
     }
 
+    /** Read the same persisted messages without restoring drafts, outbox or read receipts. */
+    public static List<Message> latest(Scope scope, String raw, int limit) throws JSONException {
+        JSONObject root = new JSONObject(raw);
+        if (root.optInt("version", -1) != VERSION || !scope.serverId.equals(root.optString("server"))
+                || !scope.userId.equals(root.optString("user"))
+                || !scope.conversationId.equals(root.optString("conversation"))) return Collections.emptyList();
+        JSONArray rows = root.getJSONArray("history");
+        List<Message> result = new ArrayList<>();
+        for (int i = Math.max(0, rows.length()-limit); i < rows.length(); i++)
+            result.add(decodeMessage(rows.getJSONObject(i)));
+        return result;
+    }
+
     private static Message decodeMessage(JSONObject object) throws JSONException {
-        return Message.restore(object.getString("id"), object.getString("clientMessageId"),
+        return new Message(object.getString("id"), object.getString("clientMessageId"),
                 object.getString("senderId"), Kind.valueOf(object.getString("kind")),
                 object.isNull("text") ? null : object.getString("text"),
                 object.isNull("replyTo") ? null : object.getString("replyTo"),
                 attachments(object), object.getBoolean("recalled"), object.getLong("sequence"),
-                Instant.ofEpochMilli(object.getLong("createdAt")));
+                Instant.ofEpochMilli(object.getLong("createdAt")), object.optString("replySender", null));
     }
 
     private static List<String> attachmentIds(JSONObject object) throws JSONException {

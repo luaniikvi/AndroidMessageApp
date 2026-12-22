@@ -30,6 +30,8 @@ public final class CallHistoryTab implements AutoCloseable {
     private final Observer<Boolean> offline;
     private final Runnable releaseStatus;
     private boolean closed;
+    private boolean active = true;
+    private boolean pendingRender;
 
     public CallHistoryTab(AppCompatActivity host, CallsHost graph, ViewGroup container) {
         this.host = host;
@@ -58,8 +60,16 @@ public final class CallHistoryTab implements AutoCloseable {
 
     public View root() { return binding.getRoot(); }
 
+    public void setActive(boolean active) {
+        this.active = active;
+        if (!active) binding.list.stopScroll();
+        else if (pendingRender) render();
+    }
+
     private void render() {
         if (closed) return;
+        pendingRender = !active;
+        if (pendingRender) return;
         List<CallHistoryAdapter.Row> rows = new ArrayList<>();
         Map<String, CallPeer> names = model.destinations.getValue();
         for (Call call : model.items.getValue())

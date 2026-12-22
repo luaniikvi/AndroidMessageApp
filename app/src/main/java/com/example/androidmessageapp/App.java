@@ -169,9 +169,10 @@ public final class App extends Application implements ChatMedia.Host, StartupHos
         }, done);
     }
 
-    public void pushPayload(Map<String, String> payload) {
+    public void pushPayload(Map<String, String> payload) { pushPayload(payload, () -> {}); }
+    public void pushPayload(Map<String, String> payload, Runnable done) {
         Map<String, String> copy = new java.util.HashMap<>(payload);
-        afterRestore(() -> push.payload(copy), () -> {});
+        afterRestore(() -> push.payload(copy, done), done);
     }
 
     // A cold-start data message must wait for session restoration and shell wiring.

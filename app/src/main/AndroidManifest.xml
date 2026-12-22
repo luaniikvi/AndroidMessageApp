@@ -31,6 +31,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".feature.calls.ui.GroupCallActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" />
         <service android:name="com.example.androidmessageapp.feature.calls.platform.CallService" android:exported="false" android:foregroundServiceType="microphone|camera" />
         <activity android:name="com.example.androidmessageapp.feature.conversations.groups.ui.CreateGroupActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name="com.example.androidmessageapp.feature.device.ui.DeviceSettingsActivity" android:exported="false" />

@@ -20,6 +20,12 @@
         tools:text="Hôm qua · 14:26"
         tools:visibility="visible" />
 
+    <ViewStub
+        android:id="@+id/chat_call_stub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout="@layout/chat_call_card" />
+
     <com.example.androidmessageapp.feature.chat.ui.ChatBubbleLayout
         android:id="@+id/chat_message_quote"
         android:layout_width="wrap_content"

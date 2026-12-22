@@ -111,7 +111,8 @@ test('FCM calls are urgent data messages limited to the ringing window', async (
     assert.deepEqual(message.android, { priority: 'HIGH', ttl: '45s' });
     assert.equal(message.notification, undefined);
   }
-  assert.equal(messages[2]?.android, undefined);
+  assert.deepEqual(messages[2]?.android, { priority: 'HIGH', ttl: '86400s' });
+  assert.equal(messages[2]?.notification, undefined);
 });
 
 test('a bare 404 does not delete a token without UNREGISTERED evidence', async () => {

@@ -75,8 +75,9 @@ export function firebaseSender(projectId, getAccessToken, { http = fetch, timeou
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ message: { token, data,
-            ...(data.type === "call.incoming" || data.type === "call.ended"
-              ? { android: { priority: "HIGH", ttl: "45s" } } : {}),
+            ...(data.type === "call.incoming" || data.type === "call.ended" || data.groupMode
+              ? { android: { priority: "HIGH", ttl: "45s" } }
+              : data.type === "message" ? { android: { priority: "HIGH", ttl: "86400s" } } : {}),
           } }),
           signal,
         },
@@ -198,7 +199,7 @@ export function pushService({
 
   // Enqueue one durable job per recipient inside the caller's transaction.
   // Idempotent (UNIQUE(message_id, recipient_id)); a rolled-back write leaves no job.
-  async function enqueue(t, c, senderId, messageId) {
+  async function enqueue(t, c, senderId, messageId, groupMode = null) {
     for (const receiver of await conversationUsers(c)) {
       if (receiver === senderId) continue;
       const eventId = randomUUID();
@@ -206,7 +207,7 @@ export function pushService({
         `INSERT INTO messaging.push_outbox(id,event_id,conversation_id,message_id,recipient_id,payload)
          VALUES($1,$2,$3,$4,$5,$6::jsonb) ON CONFLICT(message_id,recipient_id) DO NOTHING`,
         [randomUUID(), eventId, c, messageId, receiver,
-          JSON.stringify(messagePayload(c, senderId, messageId, eventId))],
+          JSON.stringify({ ...messagePayload(c, senderId, messageId, eventId), ...(groupMode ? { groupMode } : {}) })],
       );
     }
   }
@@ -239,6 +240,8 @@ export function pushService({
   async function processJob(job) {
     const data =
       typeof job.payload === "string" ? JSON.parse(job.payload) : job.payload;
+    // Do not ring for a queued invitation that is already stale.
+    if (data.groupMode && Date.now() - new Date(job.created_at).getTime() > 45000) delete data.groupMode;
     const delivered = new Set(job.delivered_targets ?? []);
     let retry = false;
     let retryAfter = 0;
@@ -253,7 +256,8 @@ export function pushService({
         )
       ).rows;
     } catch {
-      devices = [];
+      // A transient database failure is not a successful delivery to zero devices.
+      retry = true;
     }
     for (const d of devices) {
       if (delivered.has(d.installation_id)) continue;
@@ -263,7 +267,8 @@ export function pushService({
       if (await devicesMuted(job.recipient_id, job.conversation_id)) continue;
       try {
         await access.authorize(job.recipient_id, job.conversation_id, "READ");
-      } catch {
+      } catch (error) {
+        if (!error?.status || error.status >= 500) retry = true;
         continue;
       }
       try {

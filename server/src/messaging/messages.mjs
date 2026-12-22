@@ -92,7 +92,7 @@ export function messages({ access, emit, push }) {
     await auth(t, u, x.conversation_id, action);
     return x;
   }
-  async function create(t, u, c, b, { source = null, poll = null } = {}) {
+  async function create(t, u, c, b, { source = null, poll = null, groupMode = null, silent = false } = {}) {
     const { memberIds } = await auth(t, u, c, "MESSAGE");
     check(uuid(b.clientMessageId));
     const hash = createHash("sha256")
@@ -197,7 +197,7 @@ export function messages({ access, emit, push }) {
     const data = await view(t, x, u);
     announce(t, "message.created", c, { message: data });
     updated(t, c);
-    await push(t, c, u, id);
+    if (!silent) await push(t, c, u, id, groupMode);
     return { data, status: 201 };
   }
   async function list(t, u, c, kind, q, limit, cursor) {

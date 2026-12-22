@@ -162,6 +162,14 @@ public final class CallScreen implements SocialScreen {
         boolean waiting = ending || Boolean.TRUE.equals(graph.calls().busy.getValue()) || Boolean.TRUE.equals(vm.busy.getValue());
         if (matches) loadName(c.conversationId);
         boolean incoming = matches && c.calleeId.equals(graph.actorId()) && c.state.equals("RINGING") && c.canControl;
+        // Consume once, only after the authenticated call matches this private Activity.
+        if (incoming && !waiting && !cExpired(c) && activity.getIntent().hasExtra("call_action")
+                && activity.getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            String command = activity.getIntent().getStringExtra("call_action");
+            activity.getIntent().removeExtra("call_action");
+            if ("accept".equals(command)) permission("accept");
+            else if ("reject".equals(command)) graph.calls().reject();
+        }
         boolean controlling = matches && c.canControl && !c.ended();
         if (matches) {
             activity.setShowWhenLocked(controlling && c.calleeId.equals(graph.actorId()));

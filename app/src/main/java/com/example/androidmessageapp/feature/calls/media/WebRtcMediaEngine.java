@@ -17,6 +17,8 @@ import com.example.androidmessageapp.data.social.Json;
 import org.json.*;
 import org.webrtc.*;
 import org.webrtc.audio.AudioProcessingOptions;
+import org.webrtc.audio.AudioProcessingComponentOptions;
+import org.webrtc.audio.AudioProcessingMode;
 import org.webrtc.audio.JavaAudioDeviceModule;
 import java.time.Instant;
 import java.util.*;
@@ -138,7 +140,9 @@ public final class WebRtcMediaEngine implements MediaEngine {
             peer.setAudioRecording(true);
             audioSource = factory.createAudioSource(new MediaConstraints());
             audioTrack = factory.createAudioTrack("call_audio", audioSource);
-            audioTrack.setAudioProcessingOptions(AudioProcessingOptions.communication());
+            // Match the disabled vendor effects above even on OEMs that prefer platform DSP.
+            AudioProcessingComponentOptions software = new AudioProcessingComponentOptions(true, AudioProcessingMode.SOFTWARE);
+            audioTrack.setAudioProcessingOptions(new AudioProcessingOptions(software, software, software, software));
             audioTrack.setEnabled(true);
             peer.addTrack(audioTrack, Collections.singletonList("call_stream"));
             if (video) {
@@ -150,12 +154,37 @@ public final class WebRtcMediaEngine implements MediaEngine {
                 capturer = enumerator.createCapturer(device, null);
                 if (capturer == null) { emit(listener::failed); return; }
                 videoSource = factory.createVideoSource(false); texture = SurfaceTextureHelper.create("CallCamera", egl.getEglBaseContext());
-                capturer.initialize(texture, context, videoSource.getCapturerObserver()); capturer.startCapture(640, 480, 30);
+                capturer.initialize(texture, context, videoSource.getCapturerObserver()); startCamera();
                 localTrack = factory.createVideoTrack("call_video", videoSource); peer.addTrack(localTrack, Collections.singletonList("call_stream"));
             }
             main.post(this::bindRenderers); emit(listener::ready);
         });
     }
+    private final VideoQuality quality = new VideoQuality();
+    private final Runnable videoCheck = this::checkVideo;
+    private void startCamera() {
+        VideoQuality.Level level = quality.level;
+        capturer.startCapture(level.width, level.height, level.fps);
+        main.removeCallbacks(videoCheck);
+        main.postDelayed(videoCheck, 2000);
+    }
+    private void checkVideo() {
+        if (closed.get()) return;
+        main.postDelayed(videoCheck, 2000);
+        post(() -> {
+            try {
+                peer.getStats(report -> post(() -> {
+                    if (localTrack == null || !localTrack.enabled()) return;
+                    VideoQuality.Level before = quality.level;
+                    try {
+                        VideoQuality.Level next = quality.read(report);
+                        if (before != next) capturer.changeCaptureFormat(next.width, next.height, next.fps);
+                    } catch (RuntimeException unsupported) { quality.level = before; }
+                }));
+            } catch (RuntimeException ignored) { /* Keep the current format. */ }
+        });
+    }
+
     private void checkAudio() {
         if (!BuildConfig.DEBUG || closed.get()) return;
         try {
@@ -251,7 +280,7 @@ public final class WebRtcMediaEngine implements MediaEngine {
     @Override public void camera(boolean enabled) { post(() -> {
         if (localTrack == null || capturer == null) return;
         localTrack.setEnabled(enabled);
-        try { if (enabled) capturer.startCapture(640, 480, 30); else capturer.stopCapture(); }
+        try { if (enabled) startCamera(); else { main.removeCallbacks(videoCheck); capturer.stopCapture(); } }
         catch (InterruptedException e) { Thread.currentThread().interrupt(); emit(listener::failed); }
     }); }
     @Override public void speaker(boolean enabled) { post(() -> {
@@ -291,6 +320,7 @@ public final class WebRtcMediaEngine implements MediaEngine {
     }
     @Override public void close() {
         if (!closed.compareAndSet(false, true)) return;
+        main.removeCallbacks(videoCheck);
         main.removeCallbacks(audioCheck);
         detach();
         serial.execute(() -> {

@@ -15,6 +15,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.feature.chat.model.ChatMessage;
@@ -40,6 +41,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         default Subscription original(String id, java.util.function.Consumer<ChatMessage> result) { return Subscription.NONE; }
         void copy(ChatMessage message);
         void messageMenu(View anchor, ChatMessage message);
+        default boolean bindPreview(LinearLayout parent, ChatMessage.Attachment file) { return false; }
         default boolean supportsMedia() { return false; }
         default Subscription loadImage(ImageView view, ChatMessage.Attachment attachment) { return Subscription.NONE; }
         default void playAudio(ChatMessage.Attachment attachment) { }
@@ -47,6 +49,14 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     private VoicePlayback playback;
     void setPlayback(VoicePlayback playback) { this.playback = playback; }
     private Actions actions;
+    Runnable openHistory;
+    private java.util.function.Consumer<Boolean> callBack;
+    void callBack(java.util.function.Consumer<Boolean> action) {
+        boolean changed = (callBack == null) != (action == null);
+        callBack = action;
+        if (changed) for (int i = 0; i < getItemCount(); i++)
+            if (getItem(i).call != null) notifyItemChanged(i, "callback");
+    }
     private String nextSend;
     void animateSend(String stableKey) { nextSend = stableKey; }
 
@@ -65,8 +75,8 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     String replyAuthor(Context context, String senderId) {
         String name = selfUserId.equals(senderId) ? context.getString(R.string.chat_reply_you)
                 : direct ? directName : names.get(senderId);
-        return context.getString(R.string.chat_message_reply_line,
-                name == null || name.trim().isEmpty() ? context.getString(R.string.chat_participant) : name);
+        return name == null || name.trim().isEmpty() ? context.getString(R.string.chat_reply)
+                : context.getString(R.string.chat_message_reply_line, name);
     }
 
     int messagePosition(String id) {
@@ -100,6 +110,19 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             }
         });
     }
+    LinearLayoutManager attachTimeline(RecyclerView list, String actor) {
+        LinearLayoutManager layout = new LinearLayoutManager(list.getContext());
+        layout.setStackFromEnd(true);
+        list.setSaveEnabled(false);
+        list.setLayoutManager(layout);
+        list.setItemAnimator(null);
+        list.setAdapter(this);
+        setSelfUserId(actor);
+        setTimeline(true);
+        addMessageSpacing(list);
+        return layout;
+    }
+
     void setActions(Actions actions) { this.actions = actions; }
     boolean hasSameRows(List<MessageRow> rows) {
         if (submittedRows.size() != rows.size()) return false;
@@ -205,7 +228,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         Instant last = null;
         for (MessageRow row : before) {
             predecessors.put(row.stableKey, last);
-            last = row.message == null ? null : row.message.createdAt;
+            last = timestamp(row);
         }
         last = null;
         for (int i = 0; i < after.size(); i++) {
@@ -214,17 +237,20 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                     && !java.util.Objects.equals(predecessors.get(row.stableKey), last)) {
                 notifyItemChanged(i, TIME_ONLY);
             }
-            last = row.message == null ? null : row.message.createdAt;
+            last = timestamp(row);
         }
     }
 
+    private static Instant timestamp(MessageRow row) {
+        return row.call != null ? row.call.time : row.message == null ? null : row.message.createdAt;
+    }
+
     private void bindTime(Holder holder, int position) {
-        ChatMessage current = messageAt(position);
-        ChatMessage previous = messageAt(position - 1);
+        Instant current = timestamp(getItem(position));
+        Instant previous = position == 0 ? null : timestamp(getItem(position - 1));
         ZoneId zone = ZoneId.systemDefault();
-        boolean visible = timeline && current != null && MessageTime.startsGroup(
-                previous == null ? null : previous.createdAt, current.createdAt, zone);
-        show(holder.time, visible ? MessageTime.label(current.createdAt, zone, LocalDate.now(zone),
+        boolean visible = timeline && current != null && MessageTime.startsGroup(previous, current, zone);
+        show(holder.time, visible ? MessageTime.label(current, zone, LocalDate.now(zone),
                 holder.itemView.getContext().getString(R.string.inbox_yesterday)) : "");
     }
 
@@ -234,7 +260,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             return;
         }
         if (payloads.contains(TIME_ONLY)) bindTime(holder, position);
-        if (payloads.contains(RECEIPT_ONLY)) bindReceipt(holder, getItem(position).message);
+        if (payloads.contains(RECEIPT_ONLY) && getItem(position).message != null) bindReceipt(holder, getItem(position).message);
     }
 
     void addMessageSpacing(RecyclerView list) {
@@ -247,6 +273,11 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                         && !previous.recalled && current.senderId.equals(previous.senderId)
                         && current.seq == previous.seq + 1
                         && Math.abs(java.time.Duration.between(previous.createdAt, current.createdAt).getSeconds()) <= 120;
+                if (position > 0 && position < getItemCount()) {
+                    MessageRow.CallEntry a = getItem(position-1).call, b = getItem(position).call;
+                    if (a != null && b != null && a.outgoing == b.outgoing)
+                        grouped = !MessageTime.startsGroup(a.time, b.time, ZoneId.systemDefault());
+                }
                 float density = view.getResources().getDisplayMetrics().density;
                 out.top = Math.round((grouped ? 2 : 8) * density);
             }
@@ -262,7 +293,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                 && actions != null && actions.supportsMedia();
         boolean keepMedia = hasMedia && row.stableKey.equals(holder.boundKey) && holder.sameMedia(message);
         if (!keepMedia) holder.clearMedia();
-        boolean mine = message == null || ChatMessageFormat.isMine(message.senderId, selfUserId);
+        boolean mine = row.call != null ? row.call.outgoing : message == null || ChatMessageFormat.isMine(message.senderId, selfUserId);
         ((LinearLayout) holder.itemView).setGravity(mine ? Gravity.END : Gravity.START);
         boolean voiceOnly = message != null && !message.recalled && actions != null && actions.supportsMedia()
                 && message.attachments.size() == 1 && message.attachments.get(0).mimeType.startsWith("audio/")
@@ -279,7 +310,24 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         holder.message.setTextColor(context.getColor(message != null && message.recalled
                 ? com.example.androidmessageapp.R.color.messy_sub
                 : com.example.androidmessageapp.R.color.messy_text));
-        if (message == null) {
+        holder.bubble.setVisibility(row.call == null ? View.VISIBLE : View.GONE);
+        if (holder.card != null) holder.card.setVisibility(row.call == null ? View.GONE : View.VISIBLE);
+        if (row.call != null) {
+            MessageRow.CallEntry entry = row.call;
+            holder.clearQuote();
+            if (holder.card == null) {
+                holder.card = holder.itemView.<android.view.ViewStub>findViewById(R.id.chat_call_stub).inflate();
+            }
+            holder.card.<TextView>findViewById(R.id.chat_call_title).setText(entry.title);
+            holder.card.<TextView>findViewById(R.id.chat_call_detail).setText(entry.subtitle);
+            ImageView icon = holder.card.findViewById(R.id.chat_call_icon);
+            icon.setImageResource(entry.video ? R.drawable.social_ic_video : R.drawable.social_ic_call);
+            icon.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    context.getColor(entry.missed ? R.color.messy_danger : R.color.messy_muted)));
+            View button = holder.card.findViewById(R.id.chat_call_back);
+            button.setVisibility(callBack == null ? View.GONE : View.VISIBLE);
+            button.setOnClickListener(v -> { if (callBack != null) callBack.accept(entry.video); });
+        } else if (message == null) {
             String pending = row.pendingRequest != null ? row.pendingRequest.text
                     : row.pendingFileRequest == null ? null : row.pendingFileRequest.text;
             holder.message.setVisibility(View.VISIBLE);
@@ -294,8 +342,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             StringBuilder sender = new StringBuilder();
             if (!mine && !direct) {
                 String name = names.get(message.senderId);
-                sender.append(name == null || name.trim().isEmpty()
-                        ? context.getString(R.string.chat_participant) : name);
+                if (name != null && !name.trim().isEmpty()) sender.append(name);
             }
             if (message.forwarded) appendTag(sender, context.getString(R.string.chat_message_forwarded));
             if (message.pinned) appendTag(sender, context.getString(R.string.chat_message_pinned));
@@ -338,6 +385,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             return true;
         });
         holder.itemView.setOnClickListener(v -> {
+            if (row.call != null && openHistory != null) { openHistory.run(); return; }
             if (actions == null || message == null) return;
             if (message.type == ChatMessage.Type.POLL && !message.recalled) actions.openPoll(message);
             else actions.select(message);
@@ -361,6 +409,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
 
     private void bindMedia(Holder holder, ChatMessage message, Context context) {
         for (ChatMessage.Attachment attachment : message.attachments) {
+            if (actions.bindPreview(holder.media, attachment)) continue;
             if (attachment.mimeType.startsWith("image/")) {
                 ImageView preview = ChatMediaViews.addImage(holder.media, attachment);
                 preview.setOnLongClickListener(v -> holder.itemView.performLongClick());
@@ -497,7 +546,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     }
 
     private static boolean same(MessageRow a, MessageRow b) {
-        return a.sendState == b.sendState && a.failure == b.failure && a.message == b.message
+        return a.call == b.call && a.sendState == b.sendState && a.failure == b.failure && a.message == b.message
                 && a.pendingRequest == b.pendingRequest && a.pendingFileRequest == b.pendingFileRequest;
     }
     static final class Holder extends RecyclerView.ViewHolder {
@@ -520,6 +569,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             quoteBody.setText(null);
             quoteAuthor.setText(null);
         }
+        View card;
         final View bubble;
         final LinearLayout media;
         final java.util.List<Subscription> mediaRequests = new java.util.ArrayList<>();

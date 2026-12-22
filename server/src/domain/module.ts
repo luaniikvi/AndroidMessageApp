@@ -12,6 +12,7 @@ import { AppError } from '../foundation/errors.js';
 export interface DomainDependencies {
   db: Database; auth: Authenticator; access: AccessPort; config: Config; pagination: Pagination;
   messaging: MessagingPorts; delivery: ResetDelivery;
+  inGroupCall?(userId: string): boolean;
   revokeCalls(tx: Tx, sessionIds: string[]): Promise<void>;
 }
 export type Handler = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;

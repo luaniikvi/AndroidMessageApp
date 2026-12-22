@@ -78,6 +78,8 @@ export class CallService {
       const calleeId=grant.memberIds.find(id=>id!==actor.userId);
       if(!calleeId)throw new AppError(409,'STATE_CONFLICT','DIRECT thiếu peer');
       await lockUsers(tx,[actor.userId,calleeId]);
+      if (this.d.inGroupCall?.(actor.userId) || this.d.inGroupCall?.(calleeId))
+        throw new AppError(409,'USER_BUSY','Một người đang gọi nhóm');
       const busyRows=(await tx.query<CallRow>(`SELECT c.* FROM domain.calls c JOIN domain.call_user_locks l ON l.call_id=c.id
         WHERE l.user_id=ANY($1::uuid[]) ORDER BY c.id FOR UPDATE OF c`,[[actor.userId,calleeId]])).rows;
       for(const row of busyRows)await this.expire(tx,row);

@@ -90,6 +90,10 @@ public final class ProductionPush {
         });
     }
     public void payload(Map<String, String> payload) {
-        if (messaging != null) device.dispatch(payload);
+        payload(payload, () -> {});
+    }
+    public void payload(Map<String, String> payload, Runnable done) {
+        if (messaging != null) device.dispatch(payload, done);
+        else done.run();
     }
 }

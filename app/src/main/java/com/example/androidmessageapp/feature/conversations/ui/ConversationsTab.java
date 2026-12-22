@@ -17,7 +17,7 @@ import com.example.androidmessageapp.feature.conversations.groups.ui.CreateGroup
 /**
  * The conversation list as an embeddable tab surface. It owns the list, its menu and its options
  * popup so the launcher can show the inbox in the first tab without duplicating that logic, and
- * {@link #close()} detaches every observer when another destination is selected.
+ * {@link #close()} detaches every observer when the host session ends.
  */
 public final class ConversationsTab implements AutoCloseable {
     private final AppCompatActivity host;
@@ -72,6 +72,8 @@ public final class ConversationsTab implements AutoCloseable {
     }
 
     public View root() { return binding.getRoot(); }
+
+    public void setActive(boolean active) { list.setActive(active); }
 
     private void pickDirect() {
         if (host instanceof com.example.androidmessageapp.navigation.ShellActivity) {

@@ -12,14 +12,11 @@ public final class ProductionMessagingService extends FirebaseMessagingService {
     @Override public void onMessageReceived(RemoteMessage message) {
         App app = (App) getApplication();
         String type = message.getData().get("type");
-        if (!"call.incoming".equals(type) && !"call.ended".equals(type)) {
-            app.pushPayload(message.getData());
-            return;
-        }
-        // FCM owns this worker only until the callback returns. Keep its execution
-        // window through session restore and call verification, never block the UI.
+        // Keep the FCM worker alive through cold start and the access check.
         java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-        app.callPush(message.getData(), done::countDown);
+        if ("call.incoming".equals(type) || "call.ended".equals(type))
+            app.callPush(message.getData(), done::countDown);
+        else app.pushPayload(message.getData(), done::countDown);
         try { done.await(8, java.util.concurrent.TimeUnit.SECONDS); }
         catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
     }

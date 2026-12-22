@@ -1,0 +1,139 @@
+<!doctype html><html lang="vi"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b2023;color:white;font:16px system-ui;height:100dvh;display:flex;flex-direction:column}
+header,footer{padding:22px 10px;text-align:center}header{font-weight:650}small{display:block;color:#afe4d7;margin-top:5px}
+main{flex:1;min-height:0;display:grid;gap:6px;padding:8px;grid-auto-rows:minmax(0,1fr)}
+main:has(section:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}
+section{position:relative;border-radius:22px;overflow:hidden;background:#163d41;display:grid;place-items:center;font-size:38px;color:#a1f4d7}
+video{position:absolute;width:100%;height:100%;object-fit:cover}
+span{position:absolute;bottom:12px;left:12px;color:white;font-size:14px;background:#071e23aa;border-radius:14px;padding:5px 10px;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{border:0;background:#23484b;color:white;border-radius:30px;min-height:50px;padding:0 14px;font:600 14px system-ui}
+button.off{background:white;color:#183a38}#end{background:#e74758}
+</style>
+<header>Cuộc gọi nhóm<small id="status">Đang kết nối…</small></header>
+<main></main>
+<footer><button id="mic">Tắt mic</button> <button id="cam" hidden>Tắt camera</button> <button id="end">Rời cuộc gọi</button></footer>
+<script>
+const grid=document.querySelector('main'), label=document.querySelector('small');
+const links=new Map(), queue=[];
+let selfId, stream, ice, ack=0, ended=false, failed=false, busy=false;
+function tile(name,local) {
+  const box=document.createElement('section'), caption=document.createElement('span'), player=document.createElement('video');
+  box.textContent=name.slice(0,1).toUpperCase();
+  caption.textContent=local?'Bạn':name;
+  player.muted=local; player.autoplay=true; player.playsInline=true;
+  box.append(player,caption); grid.append(box);
+  return player;
+}
+function toggle(button,track,title) {
+  button.onclick=()=>{
+    track.enabled=!track.enabled;
+    button.textContent=(track.enabled?'Tắt ':'Bật ')+title;
+    button.classList.toggle('off',!track.enabled);
+  };
+}
+function leave(){
+  ended=true;
+  stream?.getTracks().forEach(t=>t.stop());
+  for(const link of links.values()) link.pc.close();
+  label.textContent='Đang rời…';
+}
+document.querySelector('#end').onclick=leave;
+async function start(id,video) {
+  selfId=id;
+  try {
+    stream=await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},
+      video:video?{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24}}:false
+    });
+    if(ended){leave();return}
+    tile('Bạn',true).srcObject=stream;
+    toggle(document.querySelector('#mic'),stream.getAudioTracks()[0],'mic');
+    if(video){
+      const cam=document.querySelector('#cam'); cam.hidden=false;
+      toggle(cam,stream.getVideoTracks()[0],'camera');
+    }
+  } catch(e){failed=true}
+}
+function outgoing(){
+  if(ended)return false;
+  if(failed)return {error:true};
+  if(!stream||busy)return null;
+  return {ack,signals:queue.splice(0,12)};
+}
+function send(to,value){queue.push({to,data:JSON.stringify(value)})}
+async function connect(person){
+  const pc=new RTCPeerConnection({iceServers:ice.iceServers,iceTransportPolicy:'relay'});
+  const player=tile(person.name,false);
+  const link={pc,player,waiting:[],good:0,scale:1};
+  links.set(person.id,link);
+  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+  pc.ontrack=e=>{player.srcObject=e.streams[0]};
+  pc.onicecandidate=e=>{if(e.candidate)send(person.id,{candidate:e.candidate})};
+  pc.onconnectionstatechange=()=>{
+    if(pc.connectionState==='failed') player.nextSibling.textContent=person.name+' · Mất kết nối';
+  };
+  if(selfId<person.id){
+    await pc.setLocalDescription(await pc.createOffer());
+    send(person.id,{description:pc.localDescription});
+  }
+}
+async function receive(packet){
+  busy=true;
+  try {
+    if(packet.ice)ice=packet.ice;
+    for(const [id,link] of links)if(!packet.peers.some(p=>p.id===id)){
+      link.pc.close();link.player.parentNode.remove();links.delete(id);
+    }
+    for(const p of packet.peers)if(p.id!==selfId&&!links.has(p.id))await connect(p);
+    label.textContent=links.size?(links.size+1)+' người trong phòng':'Đang chờ thành viên khác…';
+    for(const item of packet.signals){
+      if(item.n<=ack)continue;
+      ack=item.n;
+      const link=links.get(item.from);
+      if(!link)continue;
+      const pc=link.pc;
+      try {
+        const m=JSON.parse(item.data);
+        if(m.description){
+          if(m.description.type!==(selfId<item.from?'answer':'offer'))continue;
+          await pc.setRemoteDescription(m.description);
+          if(m.description.type==='offer'){
+            await pc.setLocalDescription(await pc.createAnswer());
+            send(item.from,{description:pc.localDescription});
+          }
+          for(const c of link.waiting.splice(0))await pc.addIceCandidate(c);
+        }else if(m.candidate){
+          if(pc.remoteDescription)await pc.addIceCandidate(m.candidate);
+          else if(link.waiting.length<32)link.waiting.push(m.candidate);
+        }
+      }catch(e){link.player.nextSibling.textContent='Không kết nối được'}
+    }
+  }catch(e){failed=true}finally{busy=false}
+}
+async function adapt(link){
+  const sender=link.pc.getSenders().find(s=>s.track?.kind==='video');
+  if(!sender||link.pc.connectionState!=='connected')return;
+  const stats=await link.pc.getStats();
+  let poor=false, strong=false;
+  stats.forEach(s=>{
+    if(s.type==='remote-inbound-rtp'&&s.kind==='video'&&s.fractionLost>.08)poor=true;
+    if(s.type==='transport'){
+      const pair=stats.get(s.selectedCandidatePairId);
+      if(!pair)return;
+      if(pair.currentRoundTripTime>.45||pair.availableOutgoingBitrate<380000)poor=true;
+      strong=pair.currentRoundTripTime<.25&&pair.availableOutgoingBitrate>650000;
+    }
+  });
+  link.good=strong&&!poor?link.good+1:0;
+  const scale=poor?2:link.good>=4?1:link.scale;
+  const p=sender.getParameters();
+  if(p.encodings.length&&scale!==link.scale){
+    p.encodings[0].scaleResolutionDownBy=scale;
+    await sender.setParameters(p);link.scale=scale;
+  }
+}
+setInterval(()=>{for(const link of links.values())adapt(link).catch(()=>{})},2000);
+</script></html>

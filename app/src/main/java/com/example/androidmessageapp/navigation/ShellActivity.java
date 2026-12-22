@@ -33,6 +33,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+import androidx.lifecycle.Lifecycle;
 import com.example.androidmessageapp.core.contracts.Route;
 import com.example.androidmessageapp.core.network.Api;
 import com.example.androidmessageapp.core.network.SessionStore;
@@ -56,6 +58,8 @@ public final class ShellActivity extends AppCompatActivity
     private static final String KEY_PAGE_SESSION = "shell_page_session";
     private static final String ROUTE = "social_shell_route";
     private static final String PAGES = "shell_tab_pages";
+    private static final String FRIENDS_PAGE = "shell_friends";
+    private static final String SETTINGS_PAGE = "shell_settings";
 
     /** Order of the bottom navigation; the index survives recreation. */
     private enum Tab { CONVERSATIONS, CALLS, FRIENDS, SETTINGS }
@@ -70,6 +74,7 @@ public final class ShellActivity extends AppCompatActivity
     private View welcome;
     private boolean keyboardVisible;
     private boolean sideNavigation;
+    private boolean iconsInitialized;
     private boolean peopleSearch;
     private boolean signedIn;
     private Tab renderedTab;
@@ -189,15 +194,17 @@ public final class ShellActivity extends AppCompatActivity
         renderWelcome(state);
         if (!signedIn) { clear(); return; }
         if (renderedTab == tab) return;
-        Fragment page = getSupportFragmentManager().findFragmentById(R.id.shell_tab_pages);
-        if (restoredPageSession != null && restoredPageSession.equals(sessionStore().snapshot().sessionId)
-                && page != null && (tab == Tab.SETTINGS || tab == Tab.FRIENDS)) {
+        FragmentManager manager = getSupportFragmentManager();
+        boolean sameSession = restoredPageSession != null && restoredPageSession.equals(sessionStore().snapshot().sessionId);
+        if (sameSession && manager.findFragmentById(R.id.shell_tab_pages) != null
+                && (tab == Tab.SETTINGS || tab == Tab.FRIENDS)) {
             renderedTab = tab;
             restoredPageSession = null;
             Ui.visible(content, false);
             Ui.visible(pages, true);
             updateNavigation();
         } else {
+            if (!sameSession) clearPage();
             select(tab);
         }
     }
@@ -263,17 +270,28 @@ public final class ShellActivity extends AppCompatActivity
                 && getSupportFragmentManager().getBackStackEntryCount() == 0) return;
         tab = next;
         markSelected();
-        clear();
-        if (placeholder != null) { renderPlaceholder(); return; }
+        if (placeholder != null) { clear(); renderPlaceholder(); return; }
         ShellBootstrap latest = ShellBootstrap.current();
         if (!signedIn || latest == null || latest.state().getValue() != ShellBootstrap.State.READY) {
+            clear();
             renderWelcome(latest == null ? null : latest.state().getValue());
             return;
         }
-        // Build the destination first: a tab whose graph is not ready must not leave a blank frame.
+        FragmentManager manager = getSupportFragmentManager();
+        if (!manager.isStateSaved() && manager.getBackStackEntryCount() > 0)
+            manager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        if (conversations != null && renderedTab == Tab.CONVERSATIONS) conversations.setActive(false);
+        if (calls != null && renderedTab == Tab.CALLS) calls.setActive(false);
+        content.removeAllViews();
+        Ui.visible(content, true);
+        restoredPageSession = null;
+        if (next != Tab.FRIENDS && next != Tab.SETTINGS) showPage(null);
         if (!build(next)) renderUnavailable(); else Ui.visible(welcome, false);
         renderedTab = next;
         updateNavigation();
+    }
+
+    private void prepareList() {
         addOverlayClearance(content.findViewById(R.id.list));
         keepAboveNavigation(content.findViewById(R.id.action));
         keepAboveNavigation(content.findViewById(R.id.retry));
@@ -322,33 +340,61 @@ public final class ShellActivity extends AppCompatActivity
             case CONVERSATIONS: {
                 ConversationsHost graph = ConversationsRuntime.current();
                 if (graph == null || graph.isClosed()) return false;
-                conversations = new ConversationsTab(this, graph, content);
+                if (conversations == null) {
+                    conversations = new ConversationsTab(this, graph, content);
+                    prepareList();
+                } else {
+                    content.addView(conversations.root());
+                    conversations.setActive(true);
+                }
                 return true;
             }
             case CALLS: {
                 CallsHost graph = CallsRuntime.current();
                 if (graph == null || graph.isClosed()) return false;
-                calls = new CallHistoryTab(this, graph, content);
+                if (calls == null) {
+                    calls = new CallHistoryTab(this, graph, content);
+                    prepareList();
+                } else {
+                    content.addView(calls.root());
+                    calls.setActive(true);
+                }
                 return true;
             }
             case FRIENDS:
-                showPage(peopleSearch ? IdentityFragment.embeddedPeopleSearch() : IdentityFragment.embedded("friends", null));
+            case SETTINGS:
+                showPage(next);
                 return true;
-            case SETTINGS: showPage(DeviceSettingsFragment.embedded()); return true;
             default: return false;
         }
     }
 
-    /**
-     * Host one tab page as a fragment inside {@code shell_tab_pages}. The tab frame is swapped
-     * instead of started, so the glass bar never leaves and the session stays subscribed.
-     */
-    private void showPage(Fragment page) {
-        Ui.visible(content, false);
-        Ui.visible(pages, true);
-        getSupportFragmentManager().beginTransaction()
-                .replace(R.id.shell_tab_pages, page, PAGES)
-                .commitNowAllowingStateLoss();
+    /** Keep only the two root pages warm. Nested account pages still use the back stack. */
+    private void showPage(Tab next) {
+        Ui.visible(content, next == null);
+        Ui.visible(pages, next != null);
+        FragmentManager manager = getSupportFragmentManager();
+        FragmentTransaction transaction = manager.beginTransaction().setReorderingAllowed(true);
+        String tag = next == Tab.FRIENDS ? FRIENDS_PAGE : SETTINGS_PAGE;
+        Fragment destination = next == null ? null : manager.findFragmentByTag(tag);
+        for (Fragment page : manager.getFragments()) {
+            if (page.getId() != R.id.shell_tab_pages || page.isHidden() || page == destination) continue;
+            transaction.hide(page).setMaxLifecycle(page, Lifecycle.State.STARTED);
+        }
+        if (next != null) {
+            if (destination != null && next == Tab.FRIENDS && peopleSearch) {
+                transaction.remove(destination);
+                destination = null;
+            }
+            if (destination == null) {
+                destination = next == Tab.SETTINGS ? DeviceSettingsFragment.embedded()
+                        : peopleSearch ? IdentityFragment.embeddedPeopleSearch() : IdentityFragment.embedded("friends", null);
+                transaction.add(R.id.shell_tab_pages, destination, tag);
+            } else if (destination.isHidden()) {
+                transaction.show(destination).setMaxLifecycle(destination, Lifecycle.State.RESUMED);
+            }
+        }
+        if (!transaction.isEmpty()) transaction.commitNowAllowingStateLoss();
     }
 
     private void markSelected() {
@@ -358,10 +404,12 @@ public final class ShellActivity extends AppCompatActivity
                     : value == Tab.FRIENDS ? R.id.glass_tab_people : R.id.glass_tab_settings;
             setSelected(id, value == tab);
         }
+        iconsInitialized = true;
     }
 
     private void setSelected(int id, boolean selected) {
         FrameLayout button = findViewById(id);
+        if (button.isSelected() == selected && iconsInitialized) return;
         button.setSelected(selected);
         View icon = button.getChildAt(0);
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) icon.getLayoutParams();
@@ -381,7 +429,7 @@ public final class ShellActivity extends AppCompatActivity
         }
     }
 
-    /** Detach the active destination without touching the navigation bar. */
+    /** Release all retained destinations at the session boundary. */
     private void clear() {
         renderedTab = null;
         restoredPageSession = null;
@@ -392,14 +440,18 @@ public final class ShellActivity extends AppCompatActivity
         Ui.visible(content, true);
     }
 
-    /** Drop the fragment page and its back stack; the next tab starts from its own root. */
+    /** Remove nested screens and both root pages before a different account can render. */
     private void clearPage() {
         FragmentManager manager = getSupportFragmentManager();
         // FragmentManager owns restoration; touching it after onSaveInstanceState would throw.
         if (manager.isStateSaved()) return;
-        manager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-        Fragment existing = manager.findFragmentByTag(PAGES);
-        if (existing != null) manager.beginTransaction().remove(existing).commitNowAllowingStateLoss();
+        if (manager.getBackStackEntryCount() > 0)
+            manager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        FragmentTransaction removal = manager.beginTransaction();
+        for (Fragment page : manager.getFragments()) {
+            if (page.getId() == R.id.shell_tab_pages) removal.remove(page);
+        }
+        if (!removal.isEmpty()) removal.commitNowAllowingStateLoss();
         Ui.visible(pages, false);
     }
 

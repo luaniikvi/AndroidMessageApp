@@ -13,7 +13,7 @@ import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.RuntimeShader;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.view.View;
@@ -25,8 +25,7 @@ public final class GlassNavigationBackground extends View {
     private View source;
     private final int[] sourcePosition = new int[2];
     private final int[] pillPosition = new int[2];
-    private final Runnable redraw = this::invalidate;
-    private final android.view.ViewTreeObserver.OnScrollChangedListener scroll = redraw::run;
+    private final android.view.ViewTreeObserver.OnScrollChangedListener scroll = this::invalidate;
     private RenderNode layer;
 
     private static final float WIDTH = 362f;
@@ -39,6 +38,11 @@ public final class GlassNavigationBackground extends View {
     private static final float NOTCH_WIDTH = 43f;
     private static final float NOTCH_DEPTH = 15f;
     private static final int BLUR_RADIUS_DP = 14;
+    // The source is blurred by 14dp. A third-resolution pass shades one ninth as many pixels.
+    private static final float SAMPLE_SCALE = 1f / 3f;
+    private static final PathInterpolator EASING = new PathInterpolator(.25f, .05f, .2f, 1f);
+    private boolean backdropDirty = true;
+    private float outlineCenter = Float.NaN;
     private final Path outline = new Path();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Shader tint;
@@ -76,9 +80,11 @@ public final class GlassNavigationBackground extends View {
         }
         movingIcon = icon;
         float end = center();
+        animatedCenter = start;
+        icon.setTranslationX((start - end) * getWidth() / WIDTH);
         movement = ValueAnimator.ofFloat(start, end);
-        movement.setDuration(280);
-        movement.setInterpolator(new DecelerateInterpolator(1.7f));
+        movement.setDuration(300);
+        movement.setInterpolator(EASING);
         movement.addUpdateListener(value -> {
             animatedCenter = (float) value.getAnimatedValue();
             icon.setTranslationX((animatedCenter - end) * getWidth() / WIDTH);
@@ -98,7 +104,7 @@ public final class GlassNavigationBackground extends View {
     }
 
     private float center() {
-        if (movement != null && movement.isRunning() && !Float.isNaN(animatedCenter)) return animatedCenter;
+        if (movement != null && !Float.isNaN(animatedCenter)) return animatedCenter;
         return selected == null || getWidth() == 0 ? 52
                 : (selected.getLeft() + selected.getWidth() / 2f) * WIDTH / getWidth();
     }
@@ -114,6 +120,7 @@ public final class GlassNavigationBackground extends View {
 
     void sample(View source) {
         this.source = source;
+        backdropDirty = true;
         invalidate();
     }
 
@@ -135,7 +142,10 @@ public final class GlassNavigationBackground extends View {
         float sx = getWidth() / WIDTH;
         float sy = getHeight() / 80f;
         float center = center();
-        buildOutline(center);
+        if (center != outlineCenter) {
+            buildOutline(center);
+            outlineCenter = center;
+        }
         canvas.save();
         canvas.scale(sx, sy);
         paint.setShader(null);
@@ -170,7 +180,7 @@ public final class GlassNavigationBackground extends View {
     }
 
     private void buildOutline(float center) {
-        outline.reset();
+        outline.rewind();
         outline.moveTo(LEFT, MID);
         for (int i = 1; i <= 24; i++) {
             float x = LEFT + CAP_WIDTH * (1 - (float) Math.cos(i * Math.PI / 48));
@@ -200,29 +210,42 @@ public final class GlassNavigationBackground extends View {
 
     @RequiresApi(31) private void drawBackdrop(Canvas canvas, float sx, float sy, float center) {
         float density = getResources().getDisplayMetrics().density;
-        int bleed = Math.round(2 * BLUR_RADIUS_DP * density);
+        float blurRadius = BLUR_RADIUS_DP * density * SAMPLE_SCALE;
+        int bleed = Math.round(2 * blurRadius);
         if (layer == null) {
             layer = new RenderNode("Navigation backdrop");
-            RenderEffect blur = RenderEffect.createBlurEffect(BLUR_RADIUS_DP * density,
-                    BLUR_RADIUS_DP * density, Shader.TileMode.CLAMP);
+            RenderEffect blur = RenderEffect.createBlurEffect(blurRadius,
+                    blurRadius, Shader.TileMode.CLAMP);
             if (Build.VERSION.SDK_INT >= 33) lens = new Lens(layer, blur);
             else layer.setRenderEffect(blur);
         }
-        getLocationInWindow(pillPosition);
-        source.getLocationInWindow(sourcePosition);
-        layer.setPosition(-bleed, -bleed, getWidth() + bleed, getHeight() + bleed);
-        Canvas recording = layer.beginRecording();
-        try {
-            // Cover transparent gaps in the sampled view so sharp text underneath cannot show through.
-            recording.drawColor(backdropColor);
-            recording.translate(sourcePosition[0] - pillPosition[0] + bleed,
-                    sourcePosition[1] - pillPosition[1] + bleed);
-            source.draw(recording);
-        } finally {
-            layer.endRecording();
+        int width = Math.round(getWidth() * SAMPLE_SCALE);
+        int height = Math.round(getHeight() * SAMPLE_SCALE);
+        if (layer.setPosition(-bleed, -bleed, width + bleed, height + bleed)) backdropDirty = true;
+        // Reuse the destination's recording while only the notch moves. Refresh on the
+        // final frame so any rows or avatars delivered mid-transition are included.
+        if (movement == null || backdropDirty || !layer.hasDisplayList()) {
+            getLocationInWindow(pillPosition);
+            source.getLocationInWindow(sourcePosition);
+            Canvas recording = layer.beginRecording();
+            try {
+                recording.drawColor(backdropColor);
+                recording.translate(bleed, bleed);
+                recording.scale(SAMPLE_SCALE, SAMPLE_SCALE);
+                recording.translate(sourcePosition[0] - pillPosition[0], sourcePosition[1] - pillPosition[1]);
+                source.draw(recording);
+            } finally {
+                layer.endRecording();
+            }
+            backdropDirty = false;
         }
-        if (Build.VERSION.SDK_INT >= 33 && lens != null) lens.configure(sx, sy, center, bleed);
+        if (Build.VERSION.SDK_INT >= 33 && lens != null) {
+            lens.configure(sx * SAMPLE_SCALE, sy * SAMPLE_SCALE, center, bleed);
+        }
+        canvas.save();
+        canvas.scale(1 / SAMPLE_SCALE, 1 / SAMPLE_SCALE);
         canvas.drawRenderNode(layer);
+        canvas.restore();
     }
 
     @RequiresApi(33)

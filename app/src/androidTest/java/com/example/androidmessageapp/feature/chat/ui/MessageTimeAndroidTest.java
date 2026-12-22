@@ -31,6 +31,53 @@ public class MessageTimeAndroidTest {
                 LocalDate.now().atTime(9, minute).atZone(ZoneId.systemDefault()).toInstant(), 1));
     }
 
+    @Test public void mixedTimelineBindsNamesAndReturnsTheCorrectCallMode() {
+        try (ActivityScenario<HostActivity> screen = ActivityScenario.launch(HostActivity.class)) {
+            screen.onActivity(activity -> {
+                RecyclerView list = new RecyclerView(activity);
+                ChatMessageAdapter adapter = new ChatMessageAdapter();
+                adapter.attachTimeline(list, UUID.randomUUID().toString());
+                MessageRow first = message(1, 2);
+                java.util.ArrayList<Boolean> modes = new java.util.ArrayList<>();
+                adapter.callBack(modes::add);
+                adapter.submitList(Arrays.asList(first,
+                        MessageRow.call("a", new MessageRow.CallEntry(first.message.createdAt, "Audio", "09:02", false, true, false)),
+                        MessageRow.call("b", new MessageRow.CallEntry(first.message.createdAt, "Video", "12 s", true, false, true))));
+                ChatMessageAdapter.Holder holder = adapter.onCreateViewHolder(list, 0);
+                adapter.onBindViewHolder(holder, 0);
+                assertEquals(View.GONE, holder.author.getVisibility());
+                adapter.setParticipants(false, Collections.singletonMap(sender, "Minh"));
+                adapter.onBindViewHolder(holder, 0);
+                assertEquals("Minh", holder.author.getText().toString());
+                assertTrue(adapter.replyAuthor(activity, sender).contains("Minh"));
+                for (int i=1; i<=2; i++) {
+                    adapter.onBindViewHolder(holder, i);
+                    assertEquals(View.VISIBLE, holder.card.getVisibility());
+                    assertEquals(View.GONE, holder.bubble.getVisibility());
+                    assertEquals(View.GONE, holder.time.getVisibility());
+                    float density = activity.getResources().getDisplayMetrics().density;
+                    for (int pane : new int[] {220, 380}) {
+                        int width = Math.round(pane*density);
+                        holder.itemView.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                        assertTrue(holder.card.getMeasuredWidth() <= width - holder.itemView.getPaddingLeft()
+                                - holder.itemView.getPaddingRight());
+                        assertTrue(holder.card.findViewById(R.id.chat_call_title).getMeasuredWidth() > 0);
+                        assertTrue(holder.card.findViewById(R.id.chat_call_back).getMeasuredHeight() >= Math.round(48*density));
+                    }
+                    holder.card.findViewById(R.id.chat_call_back).performClick();
+                }
+                assertEquals(Arrays.asList(false, true), modes);
+                adapter.callBack(null);
+                adapter.onBindViewHolder(holder, 1);
+                assertEquals(View.GONE, holder.card.findViewById(R.id.chat_call_back).getVisibility());
+                adapter.onBindViewHolder(holder, 0);
+                assertEquals(View.GONE, holder.card.getVisibility());
+                assertEquals(View.VISIBLE, holder.bubble.getVisibility());
+            });
+        }
+    }
+
     @Test public void prependingHistoryRemovesTheOldFirstMarkerAndKeepsTheGap() throws Exception {
         try (ActivityScenario<HostActivity> screen = ActivityScenario.launch(HostActivity.class)) {
             ChatMessageAdapter adapter = new ChatMessageAdapter();

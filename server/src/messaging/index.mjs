@@ -38,6 +38,22 @@ export async function createMessagingHost(
       getMany: (u, ids, t) => run(t, (t) => msg.summaries(t, u, ids)),
     },
     MessageCommands: {
+      async announceGroupCall(t, user, conversation, clientMessageId, video, durationSeconds) {
+        const mode = video ? "video" : "thoại";
+        if (durationSeconds !== undefined) {
+          const minutes = Math.floor(durationSeconds / 60);
+          const seconds = String(durationSeconds % 60).padStart(2, "0");
+          await msg.create(t, user, conversation, {
+            type: "TEXT", clientMessageId,
+            text: `📞 Cuộc gọi ${mode} nhóm đã kết thúc · ${minutes}:${seconds}`,
+          }, { silent: true });
+          return;
+        }
+        await msg.create(t, user, conversation, {
+          type: "TEXT", clientMessageId,
+          text: `📞 Đã bắt đầu cuộc gọi ${mode} nhóm. Nhấn nút gọi ${mode} ở đầu cuộc trò chuyện để tham gia.`,
+        }, { groupMode: video ? "VIDEO" : "AUDIO" });
+      },
       createPollAnnouncement: async (
         t,
         { actorId, conversationId, pollId, clientMessageId },

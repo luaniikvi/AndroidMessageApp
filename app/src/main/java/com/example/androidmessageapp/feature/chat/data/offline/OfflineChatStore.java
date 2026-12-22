@@ -188,14 +188,16 @@ public interface OfflineChatStore extends AutoCloseable {
         public final Kind kind;
         public final String text;
         public final String replyToMessageId;
+        public final String replySenderId;
         public final List<Attachment> attachments;
         public final boolean recalled;
         public final long sequence;
         public final Instant createdAt;
 
-        private Message(String id, String clientMessageId, String senderId, Kind kind, String text,
+        Message(String id, String clientMessageId, String senderId, Kind kind, String text,
                 String replyToMessageId, List<Attachment> attachments, boolean recalled,
-                long sequence, Instant createdAt) {
+                long sequence, Instant createdAt, String replySenderId) {
+            this.replySenderId = replyToMessageId == null || replySenderId == null ? null : ChatValues.id(replySenderId);
             this.id = ChatValues.id(id);
             this.clientMessageId = ChatValues.id(clientMessageId);
             this.senderId = ChatValues.id(senderId);
@@ -244,7 +246,8 @@ public interface OfflineChatStore extends AutoCloseable {
                     message.recalled ? null : message.text,
                     message.recalled ? null : replyTo,
                     message.recalled ? Collections.emptyList() : attachments,
-                    message.recalled, message.seq, message.createdAt);
+                    message.recalled, message.seq, message.createdAt,
+                    message.replyTo == null ? null : message.replyTo.senderId);
         }
 
         public static Message restore(String id, String clientMessageId, String senderId, Kind kind,
@@ -252,7 +255,7 @@ public interface OfflineChatStore extends AutoCloseable {
                 long sequence, Instant createdAt) {
             Objects.requireNonNull(attachments);
             return new Message(id, clientMessageId, senderId, kind, text, replyToMessageId,
-                    attachments, recalled, sequence, createdAt);
+                    attachments, recalled, sequence, createdAt, null);
         }
     }
 

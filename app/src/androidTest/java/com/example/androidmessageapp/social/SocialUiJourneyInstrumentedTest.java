@@ -97,10 +97,15 @@ public class SocialUiJourneyInstrumentedTest {
         try (ActivityScenario<SocialDemoActivity> hub = ActivityScenario.launch(SocialDemoActivity.class)) {
             graph();
             ConversationsTab[] tab = new ConversationsTab[1];
+            boolean[] handled = {false};
+            androidx.activity.OnBackPressedCallback fallback = new androidx.activity.OnBackPressedCallback(true) {
+                @Override public void handleOnBackPressed() { handled[0] = true; }
+            };
             hub.onActivity(a -> {
                 android.widget.FrameLayout content = new android.widget.FrameLayout(a);
                 com.example.androidmessageapp.core.ui.Ui.content(a, content);
                 content.requestApplyInsets();
+                a.getOnBackPressedDispatcher().addCallback(fallback);
                 tab[0] = new ConversationsTab(a, SocialFeature.current(), content);
             });
             try {
@@ -115,6 +120,16 @@ public class SocialUiJourneyInstrumentedTest {
                 });
                 await(() -> listCount() == 1);
                 hub.onActivity(a -> {
+                    // Switching tabs must not let a detached hidden inbox intercept Back.
+                    ViewGroup container = (ViewGroup) tab[0].root().getParent();
+                    tab[0].setActive(false);
+                    container.removeView(tab[0].root());
+                    a.getOnBackPressedDispatcher().onBackPressed();
+                    fallback.remove();
+                    assertTrue(handled[0]);
+                    container.addView(tab[0].root());
+                    tab[0].setActive(true);
+                    assertNotNull(toolbar(a).getNavigationIcon());
                     // Reattaching the tab keeps the model, so the toolbar must reflect hidden mode.
                     ViewGroup parent = (ViewGroup) tab[0].root().getParent();
                     tab[0].close();

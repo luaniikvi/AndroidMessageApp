@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="246dp" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="12dp"
+    android:background="@drawable/chat_call_background">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView
+            android:id="@+id/chat_call_icon" android:contentDescription="@null"
+            android:layout_width="36dp" android:layout_height="36dp"
+            android:padding="7dp" android:background="@drawable/chat_call_circle" />
+        <LinearLayout
+            android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:layout_marginStart="10dp"
+            android:orientation="vertical">
+            <TextView android:id="@+id/chat_call_title"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium" android:textSize="15sp"
+                android:textColor="@color/messy_text" />
+            <TextView android:id="@+id/chat_call_detail"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="2dp" android:textSize="13sp" android:textColor="@color/messy_sub" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/chat_call_back"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="48dp" android:layout_marginTop="12dp" android:gravity="center"
+        android:background="@drawable/chat_call_button" android:fontFamily="sans-serif-medium"
+        android:text="@string/social_call_back" android:textColor="@color/messy_ink"
+        android:textSize="15sp" android:focusable="true" />
+</LinearLayout>

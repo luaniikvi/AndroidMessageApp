@@ -30,6 +30,24 @@ import java.util.function.Consumer;
  * in callbacks/Subscription.close(). A new activation invalidates even same-user old handles.
  */
 public final class ChatRepository implements AutoCloseable {
+    public static ChatMessage cachedMessage(String id,
+            com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message message) {
+        ArrayList<ChatMessage.Attachment> attachments = new ArrayList<>();
+        for (com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Attachment attachment
+                : message.attachments) {
+            attachments.add(new ChatMessage.Attachment(attachment.id, ChatMessage.Purpose.CHAT,
+                    attachment.fileName, attachment.mimeType, attachment.sizeBytes,
+                    attachment.createdAt));
+        }
+        ChatMessage.Type type = message.kind == com.example.androidmessageapp.feature.chat.data.offline
+                .OfflineChatStore.Kind.FILE ? ChatMessage.Type.FILE : ChatMessage.Type.TEXT;
+        return new ChatMessage(message.id, message.clientMessageId, id, message.senderId,
+                message.sequence, type, message.text, attachments, null,
+                message.replySenderId == null ? null : new ChatMessage.ReplyPreview(
+                        message.replyToMessageId, message.replySenderId, null, type, false),
+                false, message.recalled, Collections.emptyList(), false,
+                new ChatMessage.ReceiptCounts(0, 0, 0), message.createdAt, 1L);
+    }
     public static final int PAGE_SIZE = 30;
     private final ChatApi api;
     private final Executor ioExecutor;
@@ -231,7 +249,7 @@ public final class ChatRepository implements AutoCloseable {
                 int start = historyLoaded ? value.history.size() : Math.max(0, value.history.size() - PAGE_SIZE);
                 for (int index = start; index < value.history.size(); index++) {
                     com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message message = value.history.get(index);
-                    if (ledger.byId(message.id) == null) cachedMessages.put(message.id, toChatMessage(message));
+                    if (ledger.byId(message.id) == null) cachedMessages.put(message.id, cachedMessage(id, message));
                 }
                 if (!draftEdited && draft.isEmpty() && !value.draft.isEmpty()) draft = value.draft;
                 List<Outgoing> resumed = new ArrayList<>();
@@ -263,25 +281,6 @@ public final class ChatRepository implements AutoCloseable {
                 for (Outgoing outgoing : resumed) startSend(outgoing);
                 for (FileOutgoing outgoing : resumedFiles) startFileSend(outgoing);
             }
-        }
-
-        private ChatMessage toChatMessage(
-                com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message message) {
-            ArrayList<ChatMessage.Attachment> attachments = new ArrayList<>();
-            for (com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Attachment attachment
-                    : message.attachments) {
-                attachments.add(new ChatMessage.Attachment(attachment.id, ChatMessage.Purpose.CHAT,
-                        attachment.fileName, attachment.mimeType, attachment.sizeBytes,
-                        attachment.createdAt));
-            }
-            ChatMessage.Type type = message.kind == com.example.androidmessageapp.feature.chat.data.offline
-                    .OfflineChatStore.Kind.FILE ? ChatMessage.Type.FILE : ChatMessage.Type.TEXT;
-            return new ChatMessage(message.id, message.clientMessageId, id, message.senderId,
-                    message.sequence, type, message.text, attachments, null,
-                    message.replyToMessageId == null ? null : new ChatMessage.ReplyPreview(
-                            message.replyToMessageId, message.senderId, null, type, false),
-                    false, message.recalled, Collections.emptyList(), false,
-                    new ChatMessage.ReceiptCounts(0, 0, 0), message.createdAt, 1L);
         }
 
         private com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Scope offlineScope() {

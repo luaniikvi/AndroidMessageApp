@@ -203,6 +203,13 @@ extends Fragment {
         }
     }
 
+    @Override public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && b != null && FRIENDS.equals(screen) && !vm.writing() && !vm.state().getValue().loading) {
+            load();
+        }
+    }
+
     @Override public void onResume() {
         super.onResume();
         if (!"login".equals(screen)) return;

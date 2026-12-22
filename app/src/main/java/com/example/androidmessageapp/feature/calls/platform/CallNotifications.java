@@ -23,6 +23,7 @@ public final class CallNotifications implements VerifiedIncomingCalls.Notificati
         this.context = context.getApplicationContext(); manager = context.getSystemService(NotificationManager.class);
         NotificationChannel incoming = new NotificationChannel(INCOMING, context.getString(R.string.social_call_channel), NotificationManager.IMPORTANCE_HIGH);
         incoming.setSound(Settings.System.DEFAULT_RINGTONE_URI, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build());
+        incoming.enableVibration(true);
         incoming.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE); manager.createNotificationChannel(incoming);
         manager.createNotificationChannel(new NotificationChannel(ONGOING, context.getString(R.string.social_call_ongoing), NotificationManager.IMPORTANCE_LOW));
         manager.createNotificationChannel(new NotificationChannel(MISSED, context.getString(R.string.social_missed), NotificationManager.IMPORTANCE_DEFAULT));
@@ -31,24 +32,66 @@ public final class CallNotifications implements VerifiedIncomingCalls.Notificati
         CallsHost host = CallsRuntime.current(); if (host == null || host.isClosed()) return;
         Intent intent = host.routeIntent(context, Route.of(Route.Name.Call, call.id));
         intent.setData(android.net.Uri.parse("call:" + call.id));
-        PendingIntent open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Activity current = context instanceof Foreground ? ((Foreground) context).resumedActivity() : null;
         boolean inApp = current != null && !current.isFinishing() && !current.isDestroyed()
                 && !context.getSystemService(KeyguardManager.class).isKeyguardLocked();
+        NotificationChannel channel = manager.getNotificationChannel(INCOMING);
+        boolean enabled = manager.areNotificationsEnabled() && channel != null
+                && channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
+        boolean canAlert = enabled && channel.getImportance() >= NotificationManager.IMPORTANCE_HIGH;
+        boolean posted = enabled && postIncoming(call.id, intent, "VIDEO".equals(call.mode), remaining(call));
+        if (inApp && (!canAlert || !posted)) current.startActivity(intent);
+    }
+
+    boolean postIncoming(String callId, Intent intent, boolean video, long timeout) {
+        String tag = "call_incoming_" + callId;
+        // Standalone CallStyle requires a full-screen intent even on an unlocked phone.
+        // Android chooses between heads-up and full screen based on the lock state.
+        if (android.os.Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent()) {
+            try {
+                manager.notify(tag, 1, incomingNotification(intent, video, timeout, true));
+                return true;
+            } catch (IllegalArgumentException | SecurityException rejected) {
+                android.util.Log.w("CallNotifications", "CallStyle rejected, retrying with call actions");
+            }
+        }
+        try {
+            manager.notify(tag, 1, incomingNotification(intent, video, timeout, false));
+            return true;
+        } catch (IllegalArgumentException | SecurityException rejected) {
+            android.util.Log.w("CallNotifications", "Incoming notification rejected");
+            return false;
+        }
+    }
+
+    Notification incomingNotification(Intent intent, boolean video, long timeout, boolean fullScreen) {
+        PendingIntent open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String title = context.getString(video ? R.string.social_incoming_video : R.string.social_incoming_audio);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, INCOMING).setSmallIcon(R.drawable.social_ic_call)
-                .setContentTitle(context.getString(call.mode.equals("VIDEO") ? R.string.social_incoming_video : R.string.social_incoming_audio))
+                .setContentTitle(title)
                 .setContentText(context.getString(R.string.social_call_notification)).setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true)
-                .setTimeoutAfter(remaining(call));
-        if (inApp) {
-            // The incoming call was verified and deduplicated before reaching this point.
-            current.startActivity(intent);
-        } else if (android.os.Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent()) {
-            builder.setFullScreenIntent(open, true);
+                .setPriority(NotificationCompat.PRIORITY_MAX).setOngoing(true)
+                .setTimeoutAfter(timeout);
+        PendingIntent accept = action(intent, "accept");
+        PendingIntent decline = action(intent, "reject");
+        if (fullScreen) {
+            androidx.core.app.Person caller = new androidx.core.app.Person.Builder()
+                    .setName(title).setImportant(true).build();
+            builder.setFullScreenIntent(open, true)
+                    .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, decline, accept).setIsVideo(video));
+        } else {
+            builder.addAction(0, context.getString(R.string.social_reject), decline)
+                    .addAction(0, context.getString(R.string.social_accept), accept);
         }
-        try { manager.notify("call_incoming_" + call.id, 1, builder.build()); }
-        catch (SecurityException ignored) { /* In-app answering remains available without notifications. */ }
+        return builder.build();
     }
+    private PendingIntent action(Intent original, String command) {
+        Intent intent = new Intent(original).setAction("call." + command).putExtra("call_action", command);
+        return PendingIntent.getActivity(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     public Notification ongoing(String callId) {
         CallsHost host = CallsRuntime.current();
         if (host == null || host.isClosed()) throw new IllegalStateException("Call host is unavailable");

@@ -3,7 +3,6 @@
     <string name="chat_message_input_hint">Nhắn tin…</string>
     <string name="chat_group">Nhóm</string>
     <string name="chat_profile">Xem hồ sơ</string>
-    <string name="chat_participant">Thành viên</string>
     <string name="chat_pick_conversation">Chọn hội thoại</string>
     <string name="chat_audio">Gọi thoại</string>
     <string name="chat_video">Gọi video</string>

@@ -57,7 +57,9 @@ export function integratedMessaging(options:IntegratedOptions = {}):MessagingFac
   return {
    ports:{
     chatSummary:{getMany:(...args)=>current().ports.ChatSummaryPort.getMany(...args)},
-    messageCommands:{createPollAnnouncement:(...args)=>current().ports.MessageCommands.createPollAnnouncement(...args)},
+    messageCommands:{
+      announceGroupCall:(...args)=>current().ports.MessageCommands.announceGroupCall!(...args),
+      createPollAnnouncement:(...args)=>current().ports.MessageCommands.createPollAnnouncement(...args)},
     attachments:{assertAssignable:(...args)=>current().ports.AttachmentPort.assertAssignable(...args)},
     presence:{getVisibleActivity:(...args)=>current().ports.PresencePort.getVisibleActivity(...args)},
     events:{publish,revokeConversationAccess:async(...args)=>current().ports.EventPublisher.revokeConversationAccess(...args),revokeSession:async(...args)=>current().ports.EventPublisher.revokeSession(...args)}

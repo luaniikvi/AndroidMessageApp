@@ -15,6 +15,7 @@ import { createConversationsModule } from '../domain/conversations/index.js';
 import { createGroupsModule } from '../domain/groups/index.js';
 import { createPollsModule } from '../domain/polls/index.js';
 import { createCallsModule } from '../domain/calls/index.js';
+import { registerGroupCalls } from '../domain/calls/rooms.js';
 import { CallService } from '../domain/calls/service.js';
 import { createCallSignaling } from '../domain/calls/signaling.js';
 import type { DomainDependencies } from '../domain/module.js';
@@ -101,6 +102,7 @@ export async function createApp(options: AppOptions) {
   app.setValidatorCompiler(({ schema, httpPart }) => validators[httpPart === 'querystring' ? 1 : 0]!.compile(schema));
   const modules = [createIdentityModule(dependencies), createSocialModule(dependencies,(tx,a,b)=>calls.block(tx,a,b)), createConversationsModule(dependencies), createGroupsModule(dependencies), createPollsModule(dependencies), createCallsModule(calls)];
   for (const module of modules) await module.register(app, specification.operations);
+  if (messaging) registerGroupCalls(app, dependencies);
   if (messaging) await messaging.register(app);
   else app.log.warn('N1 domain active; N2 factory absent, dependent APIs return SERVICE_UNAVAILABLE; no fake fallback');
   return { app, db, auth, access, callSignaling, calls, modules };

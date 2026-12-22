@@ -7,8 +7,7 @@ import android.content.Intent;
 import com.example.androidmessageapp.R;
 import android.view.ViewGroup;
 import com.example.androidmessageapp.feature.chat.ui.ChatSurface;
-import com.example.androidmessageapp.data.social.model.Member;
-import com.example.androidmessageapp.data.social.model.Page;
+import com.example.androidmessageapp.feature.chat.ui.ChatCallHistory;
 import com.example.androidmessageapp.core.contracts.Route;
 import com.example.androidmessageapp.data.social.model.Conversation;
 import com.example.androidmessageapp.core.contracts.ApiError;
@@ -38,8 +37,8 @@ extends AppCompatActivity {
     private String conversation;
     private ChatSurfaceFactory.ChatSurface surface;
     private ChatSurfaceFactory.Host kind;
+    private Subscription historyRequest = Subscription.NONE;
     private Subscription titleRequest = Subscription.NONE;
-    private Subscription memberRequest = Subscription.NONE;
     private String sessionId;
 
     private ConversationPane pane;
@@ -151,9 +150,8 @@ extends AppCompatActivity {
     }
 
     private void closeRoom() {
+        historyRequest.close();
         titleRequest.close();
-        memberRequest.close();
-        memberRequest = Subscription.NONE;
         titleRequest = Subscription.NONE;
         if (surface != null) {
             surface.close();
@@ -185,11 +183,23 @@ extends AppCompatActivity {
     }
 
     private void loadDetails(String id) {
+        historyRequest.close();
         titleRequest.close();
-        memberRequest.close();
         ConversationsHost graph = ConversationsRuntime.current();
         if (!(surface instanceof ChatSurface) || graph == null || graph.isClosed()) return;
         ChatSurface owner = (ChatSurface) surface;
+        java.util.function.Consumer<com.example.androidmessageapp.feature.conversations.data.TimelineDetails.Snapshot> update = snapshot -> {
+            if (!owns(owner, graph)) return;
+            if (snapshot == null) { finish(); return; }
+            if (snapshot.direct) {
+                owner.showCallHistory(ChatCallHistory.rows(this, graph.actorId(), id, snapshot.calls), () -> {
+                    if (owns(owner, graph)) graph.navigator().open(Route.of(Route.Name.CallHistory, id));
+                });
+            } else owner.showGroupMembers(snapshot.names);
+        };
+        owner.allowCallBack(graph.conversations().timeline.canCallBack(id));
+        Subscription known = graph.conversations().timeline.watch(id, null, update);
+        historyRequest = known == null ? Subscription.NONE : known;
         titleRequest = graph.conversations().getFresh(id, new Callback<Conversation>() {
             @Override public void onSuccess(Conversation value) {
                 if (!owns(owner, graph) || !id.equals(value.id)) return;
@@ -201,21 +211,15 @@ extends AppCompatActivity {
                 }, () -> {
                     if (owns(owner, graph)) graph.navigator().open(Route.of(Route.Name.CreatePoll, id));
                 });
-                if (direct) {
-                    owner.setDirectBlocked(value.peer.blocked);
-                    return;
-                }
-                memberRequest = graph.groups().members(id, null, new Callback<Page<Member>>() {
-                    @Override public void onSuccess(Page<Member> page) {
-                        if (!owns(owner, graph)) return;
-                        java.util.Map<String, String> names = new java.util.HashMap<>();
-                        for (Member m : page.items) names.put(m.user.id, m.user.displayName);
-                        owner.showGroupMembers(names);
-                    }
-                    @Override public void onError(ApiError error) { /* Keep the generic sender label. */ }
-                });
+                if (direct) owner.setDirectBlocked(value.peer.blocked);
+                if (known == null) historyRequest = graph.conversations().timeline.watch(id, direct, update);
             }
-            @Override public void onError(ApiError error) { /* Keep the local title while offline. */ }
+            @Override public void onError(ApiError error) {
+                if (error.accessLost() && owns(owner, graph)) {
+                    graph.conversations().timeline.forget(id);
+                    finish();
+                }
+            }
         });
     }
 

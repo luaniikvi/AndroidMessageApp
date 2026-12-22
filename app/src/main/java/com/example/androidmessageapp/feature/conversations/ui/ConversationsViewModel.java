@@ -72,6 +72,7 @@ public final class ConversationsViewModel extends SocialViewModel {
                 List<Conversation> cached = new ArrayList<>(inbox.page.items);
                 cached.removeIf(c -> c.preferences.hidden || revoked.containsKey(c.id));
                 boolean classified = cached.stream().allMatch(c -> c.hasStrangerStatus);
+                if (repository.timeline != null) repository.timeline.remember(cached);
                 items.setValue(Collections.unmodifiableList(cached));
                 if (inbox.fresh && classified) {
                     cursor = inbox.page.nextCursor;
@@ -185,6 +186,7 @@ public final class ConversationsViewModel extends SocialViewModel {
         }
         cursor = page.nextCursor;
         hasMore = cursor != null && !cursor.equals(requested);
+        if (repository.timeline != null) repository.timeline.remember(next);
         items.setValue(Collections.unmodifiableList(next));
         for (Conversation c : next) if (c.peer != null) requestActivity(c.peer.id);
         loading.setValue(false);

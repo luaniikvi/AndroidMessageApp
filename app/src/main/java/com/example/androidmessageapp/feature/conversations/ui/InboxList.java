@@ -38,7 +38,21 @@ final class InboxList implements AutoCloseable {
     private final List<Runnable> cleanup = new ArrayList<>();
     private final boolean filters;
     private boolean closed, keyboardVisible, scrollToTop;
+    private boolean active = true;
     private int renderedCount;
+
+    void setActive(boolean active) {
+        this.active = active;
+        hiddenBack.setEnabled(active && model.isHidden());
+        if (!active) {
+            binding.list.stopScroll();
+            binding.list.removeCallbacks(restore);
+            binding.list.removeCallbacks(moreStrangers);
+            binding.search.clearFocus();
+        } else {
+            rows();
+        }
+    }
 
     InboxList(AppCompatActivity host, SocialListScreenBinding binding, ConversationsViewModel model,
               ConversationAdapter adapter, Mode mode) {
@@ -139,7 +153,7 @@ final class InboxList implements AutoCloseable {
 
     private void syncNavigation() {
         boolean hidden = model.isHidden();
-        hiddenBack.setEnabled(hidden);
+        hiddenBack.setEnabled(active && hidden);
         boolean branded = !hidden && (mode == Mode.TAB || binding.getRoot().getResources()
                 .getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT);
         if (branded) binding.toolbar.setLogo(R.drawable.messy_toolbar_logo);
@@ -194,6 +208,7 @@ final class InboxList implements AutoCloseable {
     }
 
     private void rows() {
+        if (!active) return;
         List<ConversationAdapter.Row> values = new ArrayList<>();
         Map<String, String> presence = model.activity.getValue();
         for (Conversation c : model.items.getValue()) {
@@ -205,7 +220,7 @@ final class InboxList implements AutoCloseable {
         }
         renderedCount = values.size();
         adapter.submitList(values, () -> {
-            if (closed) return;
+            if (closed || !active) return;
             status();
             binding.list.removeCallbacks(restore);
             binding.list.post(restore);
@@ -221,6 +236,7 @@ final class InboxList implements AutoCloseable {
     }
 
     private void status() {
+        if (!active) return;
         boolean loading = Boolean.TRUE.equals(model.loading.getValue());
         ApiError error = model.error.getValue();
         boolean invalid = model.invalidQuery();

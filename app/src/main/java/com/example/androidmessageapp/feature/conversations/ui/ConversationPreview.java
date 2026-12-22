@@ -1,6 +1,10 @@
 package com.example.androidmessageapp.feature.conversations.ui;
 
 import android.app.Dialog;
+import com.example.androidmessageapp.feature.chat.ui.ChatCallHistory;
+import com.example.androidmessageapp.feature.chat.model.MessageRow;
+import java.util.List;
+import java.util.Collections;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -24,23 +28,19 @@ import com.example.androidmessageapp.core.ui.Ui;
 import com.example.androidmessageapp.data.social.model.Conversation;
 import com.example.androidmessageapp.data.social.model.Page;
 import com.example.androidmessageapp.feature.conversations.ConversationsHost;
-import com.example.androidmessageapp.feature.conversations.data.ConversationRepository.PreviewMessage;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import com.example.androidmessageapp.core.ui.MessageTime;
-
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
-/** A read-only snapshot. Only the menu below it accepts conversation actions. */
+/** A snapshot without read receipts. Calling back requires a separate button tap. */
 final class ConversationPreview extends Dialog {
     private final ConversationsHost graph;
     private final Conversation conversation;
     private final LinearLayout messages;
-    private final ScrollView scroll;
     private final int width;
     private final ChatMediaViews media;
+    private Subscription history = Subscription.NONE, disk = Subscription.NONE;
+    private java.util.Map<String,String> names = Collections.emptyMap();
+    private List<MessageRow> items, calls = Collections.emptyList();
     private Subscription request = Subscription.NONE;
 
     ConversationPreview(Context context, ConversationsHost graph, Conversation conversation, PopupMenu menu) {
@@ -70,13 +70,10 @@ final class ConversationPreview extends Dialog {
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setPadding(dp(16), dp(12), dp(16), dp(8));
         card.addView(title);
-        scroll = new ScrollView(context);
-        scroll.setFillViewport(true);
         messages = column();
-        messages.setGravity(Gravity.BOTTOM);
-        messages.setPadding(dp(12), dp(8), dp(12), dp(14));
-        scroll.addView(messages, MATCH_PARENT, WRAP_CONTENT);
-        card.addView(scroll, MATCH_PARENT, MATCH_PARENT);
+        messages.setGravity(Gravity.CENTER);
+        messages.setPadding(dp(8), dp(4), dp(8), dp(12));
+        card.addView(messages, MATCH_PARENT, MATCH_PARENT);
         if (menu != null) {
             ScrollView actions = new ScrollView(context);
             actions.setBackground(pill(R.color.messy_surface, 22));
@@ -114,31 +111,84 @@ final class ConversationPreview extends Dialog {
     }
 
     @Override protected void onStop() {
+        history.close();
+        disk.close();
         request.close();
+        if (messages.getChildAt(0) instanceof androidx.recyclerview.widget.RecyclerView)
+            ((androidx.recyclerview.widget.RecyclerView) messages.getChildAt(0)).setAdapter(null);
         media.close();
         super.onStop();
     }
 
+    private void render() {
+        if (items == null) return;
+        List<MessageRow> merged = MessageRow.interleave(items, calls);
+        List<MessageRow> rows = merged.subList(Math.max(0, merged.size()-12), merged.size());
+        boolean direct = conversation.peer != null;
+        if (messages.getChildAt(0) instanceof androidx.recyclerview.widget.RecyclerView) {
+            androidx.recyclerview.widget.RecyclerView list = (androidx.recyclerview.widget.RecyclerView) messages.getChildAt(0);
+            if (!rows.isEmpty()) {
+                media.updateSnapshot(list, direct, names, rows);
+                return;
+            }
+            list.setAdapter(null);
+        }
+        messages.removeAllViews();
+        if (rows.isEmpty()) {
+            messages.addView(label(getContext().getString(R.string.social_no_message), 15, R.color.messy_sub));
+        } else {
+            messages.addView(media.snapshot(getContext(), graph.actorId(), conversation.title,
+                    direct, names, direct && !conversation.peer.blocked ? video -> {
+                        if (graph.isClosed()) return;
+                        dismiss();
+                        graph.navigator().open(new com.example.androidmessageapp.core.contracts.Route(
+                                com.example.androidmessageapp.core.contracts.Route.Name.StartCall,
+                                conversation.id, video ? "VIDEO" : "AUDIO"));
+                    } : null, rows), MATCH_PARENT, MATCH_PARENT);
+        }
+    }
+
+    private void showItems(List<ChatMessage> page) {
+        items = new java.util.ArrayList<>();
+        for (ChatMessage message : page) items.add(MessageRow.sent(message));
+        render();
+    }
+
     private void load() {
+        history.close();
+        disk.close();
+        items = null;
+        calls = Collections.emptyList();
         messages.removeAllViews();
         messages.addView(label(getContext().getString(R.string.chat_loading), 15, R.color.messy_sub));
-        request = graph.conversations().preview(conversation.id, new Callback<Page<PreviewMessage>>() {
-            @Override public void onSuccess(Page<PreviewMessage> page) {
-                messages.removeAllViews();
-                if (page.items.isEmpty()) {
-                    messages.addView(label(getContext().getString(R.string.social_no_message), 15, R.color.messy_sub));
-                }
-                PreviewMessage previous = null;
-                for (PreviewMessage message : page.items) {
-                    addMessage(message, previous);
-                    previous = message;
-                }
-                // Position the snapshot after measurement, before the first frame is drawn.
-                androidx.core.view.OneShotPreDrawListener.add(scroll,
-                        () -> scroll.scrollTo(0, messages.getHeight() - scroll.getHeight()));
+        history = graph.conversations().timeline.watch(conversation.id, conversation.peer != null, snapshot -> {
+            if (snapshot == null) {
+                dismiss();
+                return;
+            }
+            names = snapshot.names;
+            calls = ChatCallHistory.rows(getContext(), graph.actorId(), conversation.id, snapshot.calls);
+            if (items == null && !calls.isEmpty() && (conversation.summary.lastMessageAt == null
+                    || !calls.get(calls.size()-1).call.time.isBefore(java.time.Instant.parse(conversation.summary.lastMessageAt))))
+                items = Collections.emptyList();
+            render();
+        });
+        disk = graph.conversations().cachedPreview(conversation.id, this::showItems);
+        request = graph.conversations().preview(conversation.id, new Callback<Page<ChatMessage>>() {
+            @Override public void onSuccess(Page<ChatMessage> page) {
+                disk.close();
+                showItems(page.items);
             }
 
             @Override public void onError(ApiError error) {
+                if (error.accessLost()) {
+                    disk.close();
+                    history.close();
+                    graph.conversations().timeline.forget(conversation.id);
+                } else if (items != null || !calls.isEmpty()) {
+                    if (items == null) showItems(Collections.emptyList());
+                    return;
+                }
                 messages.removeAllViews();
                 TextView status = label(getContext().getString(Ui.errorText(error)), 15, R.color.messy_sub);
                 messages.addView(status);
@@ -150,41 +200,6 @@ final class ConversationPreview extends Dialog {
                 }
             }
         });
-    }
-
-    private void addMessage(PreviewMessage message, PreviewMessage previous) {
-        boolean mine = graph.actorId().equals(message.sender);
-        ZoneId zone = ZoneId.systemDefault();
-        Instant sent = Instant.parse(message.createdAt);
-        boolean gap = MessageTime.startsGroup(previous == null ? null : Instant.parse(previous.createdAt), sent, zone);
-        if (gap) {
-            TextView time = label(MessageTime.label(sent, zone, LocalDate.now(zone),
-                    getContext().getString(R.string.inbox_yesterday)), 12, R.color.messy_sub);
-            time.setPadding(0, dp(12), 0, dp(6));
-            messages.addView(time);
-        }
-        String content = message.text;
-        if (message.recalled) content = getContext().getString(R.string.chat_message_recalled);
-        else if ("POLL".equals(message.type)) content = getContext().getString(R.string.chat_message_poll);
-        LinearLayout bubble = column();
-        bubble.setGravity(mine ? Gravity.END : Gravity.START);
-        for (ChatMessage.Attachment file : message.attachments) {
-            if (!media.addPreview(bubble, file)) {
-                content = "\uD83D\uDCCE " + file.fileName + (content == null || content.isEmpty() ? "" : "\n" + content);
-            }
-        }
-        if (content != null && !content.isEmpty()) {
-            TextView caption = label(content, 16, mine ? R.color.messy_white : R.color.messy_text);
-            caption.setMaxWidth(width * 76 / 100);
-            caption.setGravity(Gravity.START);
-            caption.setPadding(dp(13), dp(8), dp(13), dp(8));
-            caption.setBackground(pill(mine ? R.color.messy_brand_blue : R.color.messy_outline, 19));
-            bubble.addView(caption);
-        }
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
-        params.gravity = mine ? Gravity.END : Gravity.START;
-        params.topMargin = dp(gap || previous.sender.equals(message.sender) ? 2 : 9);
-        messages.addView(bubble, params);
     }
 
     private static int icon(int action) {

@@ -23,6 +23,28 @@ public final class ConversationRepository implements ConversationLookup {
     private final Executor worker;
     private static final String INBOX = "inbox";
     private volatile long cacheGeneration;
+    public TimelineDetails timeline;
+
+    public Subscription cachedPreview(String id, java.util.function.Consumer<java.util.List<ChatMessage>> result) {
+        if (cache == null) return Subscription.NONE;
+        AtomicBoolean cancelled = new AtomicBoolean();
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        worker.execute(() -> {
+            if (cancelled.get()) return;
+            try {
+                String raw = cache.load(server, user, id);
+                if (raw == null) return;
+                java.util.List<ChatMessage> items = new java.util.ArrayList<>();
+                com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Scope scope =
+                        new com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Scope(server, user, id);
+                for (com.example.androidmessageapp.feature.chat.data.offline.OfflineChatStore.Message m :
+                        com.example.androidmessageapp.feature.chat.data.offline.FileOfflineChatStore.latest(scope, raw, 12))
+                    items.add(com.example.androidmessageapp.feature.chat.data.ChatRepository.cachedMessage(id, m));
+                main.post(() -> { if (!cancelled.get() && !items.isEmpty()) result.accept(items); });
+            } catch (JSONException | IllegalArgumentException | android.database.sqlite.SQLiteException ignored) {}
+        });
+        return () -> cancelled.set(true);
+    }
 
     public ConversationRepository(SocialApi api) { this(api, null, null, null, null); }
     public ConversationRepository(SocialApi api, ChatCacheDao cache, String server, String user, Executor worker) {
@@ -65,26 +87,16 @@ public final class ConversationRepository implements ConversationLookup {
     }
 
     /** A history snapshot only. Never open a chat session or advance receipt cursors. */
-    public Subscription preview(String id, Callback<Page<PreviewMessage>> callback) {
+    public Subscription preview(String id, Callback<Page<ChatMessage>> callback) {
         return api.getFresh("/conversations/" + InputRules.id(id) + "/messages?limit=12",
-                value -> new Page<>(value, item -> new PreviewMessage(id, item)), callback);
-    }
-
-    public static final class PreviewMessage {
-        public final String sender, createdAt, text, type, file;
-        public final boolean recalled;
-        public final java.util.List<ChatMessage.Attachment> attachments;
-
-        private PreviewMessage(String id, JSONObject item) throws JSONException {
-            if (!id.equals(Json.id(item, "conversationId"))) throw new JSONException("conversationId");
-            sender = Json.id(item, "senderId");
-            createdAt = Json.time(item, "createdAt", false);
-            recalled = Json.bool(item, "recalled");
-            type = Json.text(item, "type");
-            text = recalled ? null : Json.nullable(item, "text");
-            attachments = recalled ? java.util.Collections.emptyList() : MessageJson.attachments(item);
-            file = attachments.isEmpty() ? null : attachments.get(0).fileName;
-        }
+                value -> new Page<>(value, item -> {
+                    if (!id.equals(Json.id(item, "conversationId"))) throw new JSONException("conversationId");
+                    if (Json.bool(item, "recalled")) {
+                        item.put("text", JSONObject.NULL);
+                        item.put("attachments", new JSONArray());
+                    }
+                    return MessageJson.message(item);
+                }), callback);
     }
 
     public Subscription list(String q, boolean includeHidden, String cursor, Callback<Page<Conversation>> callback) {

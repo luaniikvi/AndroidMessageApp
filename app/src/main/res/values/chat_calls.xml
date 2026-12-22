@@ -1,0 +1,11 @@
+<resources>
+    <string name="chat_call_audio">Audio call</string>
+    <string name="chat_call_video">Video call</string>
+    <string name="chat_missed_audio">Missed audio call</string>
+    <string name="chat_missed_video">Missed video call</string>
+    <string name="chat_unanswered_audio">Unanswered audio call</string>
+    <string name="chat_unanswered_video">Unanswered video call</string>
+    <string name="chat_call_seconds">%1$d s</string>
+    <string name="chat_call_minutes">%1$d min %2$d s</string>
+    <string name="chat_call_failed">Call failed</string>
+</resources>

@@ -89,6 +89,39 @@ public class CallHistoryOfflineAndroidTest {
         context.deleteDatabase(database);
     }
 
+    @Test public void timelineRestoresCallsAndNamesBeforeDelayedHttpAndReplaysOnReopen() throws Exception {
+        hold = true;
+        CallHistoryCache cache = new CallHistoryCache(db.chatCacheDao(), SERVER, user, worker);
+        List<Call> stored = new ArrayList<>();
+        for (int i=0; i<calls.length(); i++) {
+            Call c = new Call(calls.getJSONObject(i));
+            if (c.ended()) stored.add(c);
+        }
+        assertFalse(stored.isEmpty());
+        String direct = stored.get(0).conversationId;
+        cache.save(direct, stored, false);
+        String group = UUID.randomUUID().toString();
+        db.chatCacheDao().save(new com.example.androidmessageapp.data.local.entity.ChatCacheEntity(
+                SERVER, user, "names:" + group, new JSONObject().put(user, "Minh").toString()));
+        var timeline = new com.example.androidmessageapp.feature.conversations.data.TimelineDetails(
+                user, SERVER, db.chatCacheDao(), cache,
+                new com.example.androidmessageapp.feature.conversations.groups.data.GroupRepository(api, user),
+                new CallRepository(api), worker);
+        CountDownLatch loaded = new CountDownLatch(2);
+        main(() -> {
+            timeline.watch(direct, true, s -> { if (!s.calls.isEmpty()) loaded.countDown(); });
+            timeline.watch(group, false, s -> { if ("Minh".equals(s.names.get(user))) loaded.countDown(); });
+        });
+        assertTrue(loaded.await(5,TimeUnit.SECONDS));
+        main(() -> {
+            List<String> replay = new ArrayList<>();
+            timeline.watch(direct, true, s -> replay.add(s.calls.get(0).id)).close();
+            timeline.watch(group, false, s -> replay.add(s.names.get(user))).close();
+            assertEquals(Arrays.asList(stored.get(0).id, "Minh"), replay);
+            timeline.close();
+        });
+    }
+
     private void open(ActivityScenario<SocialDemoActivity> hub) {
         await(() -> SocialFeature.current() != null && !SocialFeature.current().isClosed());
         hub.onActivity(a -> {

@@ -72,6 +72,8 @@ public final class SocialGraph implements AutoCloseable, ConversationsHost, Call
         callHistoryCache = demo ? null : new CallHistoryCache(cache, server, actorId, worker);
         groups = new GroupRepository(api, actorId);
         polls = new PollRepository(api); callRepository = new CallRepository(api); events = new SocialEvents(realtime, main::post);
+        conversations.timeline = new com.example.androidmessageapp.feature.conversations.data.TimelineDetails(
+                actorId, server, cache, callHistoryCache, groups, callRepository, worker);
         notifications = new CallNotifications(context);
         Context app = context.getApplicationContext();
         calls = new CallController(actorId, callRepository, realtime, events, factory, new CallController.Host() {
@@ -93,7 +95,12 @@ public final class SocialGraph implements AutoCloseable, ConversationsHost, Call
             if (data == null) return;
             if ("session.revoked".equals(e.optString("type")) && initial.sessionId.equals(data.optString("sessionId"))) close();
             if ("membership.changed".equals(e.optString("type")) && actorId.equals(data.optString("userId"))
-                    && "REMOVED".equals(data.optString("action"))) conversations.invalidateInbox();
+                    && "REMOVED".equals(data.optString("action"))) {
+                conversations.invalidateInbox();
+                conversations.timeline.forget(data.optString("conversationId"));
+            } else if ("membership.changed".equals(e.optString("type")) || "call.updated".equals(e.optString("type"))) {
+                conversations.timeline.changed(data.optString("conversationId", e.optString("conversationId")));
+            }
         };
         session.observeSession().observeForever(sessionObserver); realtime.connectionState().observeForever(connectionObserver); events.changes().observeForever(eventObserver);
     }
@@ -132,6 +139,7 @@ public final class SocialGraph implements AutoCloseable, ConversationsHost, Call
     @Override public void close() {
         if (closed) return; closed = true;
         session.observeSession().removeObserver(sessionObserver); realtime.connectionState().removeObserver(connectionObserver); events.changes().removeObserver(eventObserver);
+        conversations.timeline.close();
         incoming.close(); calls.close(); events.close(); api.close(); worker.shutdown(); valid.setValue(false); SocialFeature.graphClosed(this);
         ConversationsRuntime.clear(this); CallsRuntime.clear(this);
     }
