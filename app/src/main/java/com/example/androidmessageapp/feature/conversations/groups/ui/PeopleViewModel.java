@@ -39,6 +39,9 @@ public final class PeopleViewModel extends SocialViewModel {
         handler.postDelayed(searchTask, 300);
     }
     public void toggle(String id, int maximum) {
+        boolean friend = false;
+        for (UserPublic user : users.getValue()) if (id.equals(user.id) && "FRIENDS".equals(user.relationship)) { friend = true; break; }
+        if (!friend) return;
         List<String> next = new ArrayList<>(selected.getValue());
         if (!next.remove(id) && next.size() < maximum) next.add(id);
         saved.set("selected", new ArrayList<>(next));
@@ -53,7 +56,11 @@ public final class PeopleViewModel extends SocialViewModel {
         this.<Page<UserPublic>>read("people", cb -> source.search(q, requested, cb), page -> {
             LinkedHashMap<String, UserPublic> map = new LinkedHashMap<>();
             if (!replace) for (UserPublic u : users.getValue()) map.put(u.id, u);
-            for (UserPublic u : page.items) if (!actorId.equals(u.id)) { map.put(u.id, u); names.put(u.id, u.displayName); }
+            // Group membership is restricted to existing friends. Keep this check at the
+            // source boundary so a stale search response can never become selectable.
+            for (UserPublic u : page.items) if (!actorId.equals(u.id) && "FRIENDS".equals(u.relationship)) {
+                map.put(u.id, u); names.put(u.id, u.displayName);
+            }
             // Persist only the small selection, rather than every search result in a Bundle.
             saveSelectedNames();
             users.setValue(new ArrayList<>(map.values())); cursor = page.nextCursor;

@@ -63,6 +63,13 @@ public final class PeopleDialog extends BottomSheetDialogFragment {
         Ui.visible(binding.action, multiple);
         binding.action.setOnClickListener(v -> {
             Bundle result = new Bundle(); ArrayList<String> ids = new ArrayList<>(vm.selected.getValue()); ArrayList<String> names = new ArrayList<>();
+            ids.removeIf(id -> {
+                for (com.example.androidmessageapp.data.social.model.UserPublic user : vm.users.getValue())
+                    if (id.equals(user.id)) return !"FRIENDS".equals(user.relationship);
+                // A selected friend may be outside the current search page. Keep it
+                // and use the persisted name until its page is loaded again.
+                return false;
+            });
             for (String id : ids) names.add(vm.names.getOrDefault(id, getString(R.string.social_unknown_peer)));
             result.putStringArrayList(RESULT_IDS, ids); result.putStringArrayList(RESULT_NAMES, names);
             getParentFragmentManager().setFragmentResult(requireArguments().getString("key"), result); dismiss();
@@ -72,7 +79,8 @@ public final class PeopleDialog extends BottomSheetDialogFragment {
         if (binding == null) return;
         Set<String> excluded = new HashSet<>(requireArguments().getStringArrayList("excluded"));
         List<PeopleAdapter.Row> rows = new ArrayList<>();
-        for (com.example.androidmessageapp.data.social.model.UserPublic user : vm.users.getValue()) if (!excluded.contains(user.id)) rows.add(new PeopleAdapter.Row(user, vm.selected.getValue().contains(user.id)));
+        for (com.example.androidmessageapp.data.social.model.UserPublic user : vm.users.getValue())
+            if ("FRIENDS".equals(user.relationship) && !excluded.contains(user.id)) rows.add(new PeopleAdapter.Row(user, vm.selected.getValue().contains(user.id)));
         adapter.submitList(rows);
         Ui.visible(binding.empty, rows.isEmpty() && !Boolean.TRUE.equals(vm.loading.getValue()) && vm.error.getValue() == null);
         int selectedCount = vm.selected.getValue().size();
@@ -89,7 +97,18 @@ public final class PeopleDialog extends BottomSheetDialogFragment {
         super.onStart(); if (getDialog() instanceof BottomSheetDialog) {
             BottomSheetDialog dialog = (BottomSheetDialog) getDialog();
             android.widget.FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (sheet != null) { sheet.getLayoutParams().height = (int) (getResources().getDisplayMetrics().heightPixels * .9); BottomSheetBehavior.from(sheet).setState(BottomSheetBehavior.STATE_EXPANDED); }
+            if (sheet != null) {
+                sheet.getLayoutParams().height = (int) (getResources().getDisplayMetrics().heightPixels * .9);
+                BottomSheetBehavior<?> behavior = BottomSheetBehavior.from(sheet);
+                behavior.setDraggable(false);
+                behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            }
+        }
+        // The member list owns vertical gestures. Pull-to-refresh otherwise intercepts a
+        // downward fling at the top and makes the whole sheet move instead of the list.
+        if (binding != null) {
+            binding.refresh.setEnabled(false);
+            binding.list.setNestedScrollingEnabled(true);
         }
     }
     @Override public void onDestroyView() { if (binding != null) { binding.list.setAdapter(null); binding.list.clearOnScrollListeners(); } binding = null; adapter = null; super.onDestroyView(); }

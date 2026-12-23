@@ -84,6 +84,19 @@ public final class SegmentedControl extends RadioGroup {
         addView(option, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
     }
 
+    @Override public void check(int id) {
+        super.check(id);
+        // RadioGroup invokes this for both user taps and programmatic tab restores.
+        // Centralizing the transition here prevents a sibling page's layout pass
+        // from racing a child-level checked listener.
+        View checked = findViewById(getCheckedRadioButtonId());
+        if (checked != null && checked.isLaidOut()) select(checked);
+        else post(() -> {
+            View restored = findViewById(getCheckedRadioButtonId());
+            if (restored != null && restored.isLaidOut()) select(restored);
+        });
+    }
+
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
         View checked = findViewById(getCheckedRadioButtonId());
@@ -92,10 +105,20 @@ public final class SegmentedControl extends RadioGroup {
         // track, so measuring a label again must never interrupt a horizontal slide.
         float width = (getWidth() - getPaddingLeft() - getPaddingRight()) / (float) getChildCount();
         float destination = checked.getLeft() + (checked.getWidth() - width) / 2f;
-        if (indicator.isEmpty() || destination != targetX || pillWidth != width) {
+        if (indicator.isEmpty()) {
             slide.cancel();
             pillWidth = width;
             targetX = destination;
+            startX = targetX;
+            indicator.set(targetX, getPaddingTop(), targetX + width, getHeight() - getPaddingBottom());
+            move(1f);
+        } else if (destination != targetX || pillWidth != width) {
+            // Layout only updates geometry. Selection transitions are owned by check()
+            // so a re-layout from another shell tab cannot restart or freeze them.
+            if (slide.isRunning()) return;
+            pillWidth = width;
+            targetX = destination;
+            slide.cancel();
             indicator.set(targetX, getPaddingTop(), targetX + width, getHeight() - getPaddingBottom());
             move(1f);
         } else {
@@ -104,7 +127,27 @@ public final class SegmentedControl extends RadioGroup {
         }
     }
 
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        // ShellActivity removes and re-adds the conversations view when the Friends
+        // page is shown. Force a fresh geometry pass because Android may reuse the
+        // exact same bounds and skip onLayout on reattach.
+        indicator.setEmpty();
+        requestLayout();
+        post(() -> {
+            View checked = findViewById(getCheckedRadioButtonId());
+            if (checked != null && checked.isLaidOut()) {
+                pillWidth = 0f;
+                select(checked);
+            }
+        });
+    }
+
     private void select(View target) {
+        if (target == null || target.getParent() != this || !target.isLaidOut()) {
+            requestLayout();
+            return;
+        }
         slide.cancel();
         if (indicator.isEmpty()) {
             requestLayout();
@@ -129,11 +172,24 @@ public final class SegmentedControl extends RadioGroup {
     }
 
     @Override protected void dispatchDraw(Canvas canvas) {
+        ensureIndicator();
         if (getCheckedRadioButtonId() != View.NO_ID && !indicator.isEmpty()) {
             float radius = indicator.height() / 2f;
             canvas.drawRoundRect(indicator, radius, radius, fill);
         }
         super.dispatchDraw(canvas);
+    }
+
+    /** Restore the selected pill in the first draw after a cached page is reattached. */
+    private void ensureIndicator() {
+        if (!indicator.isEmpty() || getChildCount() == 0 || getWidth() <= 0 || getHeight() <= 0) return;
+        View checked = findViewById(getCheckedRadioButtonId());
+        if (checked == null || checked.getWidth() <= 0) return;
+        pillWidth = (getWidth() - getPaddingLeft() - getPaddingRight()) / (float) getChildCount();
+        targetX = checked.getLeft() + (checked.getWidth() - pillWidth) / 2f;
+        startX = targetX;
+        indicator.set(targetX, getPaddingTop(), targetX + pillWidth, getHeight() - getPaddingBottom());
+        move(1f);
     }
 
     @Override public void clearCheck() {
@@ -145,7 +201,12 @@ public final class SegmentedControl extends RadioGroup {
     }
 
     @Override protected void onDetachedFromWindow() {
-        if (slide.isStarted()) slide.end();
+        // The shell detaches the conversations page while another tab is shown. A
+        // cancelled animator can leave the pill at a mid-frame, and on reattach no
+        // layout change may occur to move it again. Clear the frame so the next
+        // layout initializes it from the checked item.
+        if (slide.isStarted()) slide.cancel();
+        indicator.setEmpty();
         super.onDetachedFromWindow();
     }
 }
