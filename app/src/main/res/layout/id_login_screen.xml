@@ -1,19 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:theme="@style/ThemeOverlay.Messy">
-    <LinearLayout
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:gravity="center_vertical"
-        android:paddingHorizontal="@dimen/id_login_gutter" android:paddingVertical="20dp">
-        <include layout="@layout/id_login_brand"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp" />
-        <TextView
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginBottom="18dp" android:accessibilityHeading="true"
-            android:gravity="center" android:text="@string/messy_auth_welcome"
-            android:textAppearance="@style/Messy.Text.Heading"/>
-        <include android:id="@+id/loginForm" layout="@layout/id_login_form" />
-    </LinearLayout>
+    android:background="@drawable/messy_login_background" android:fillViewport="true"
+    android:scrollbars="none" android:theme="@style/ThemeOverlay.Messy">
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingVertical="24dp"
+            android:clipToPadding="false"
+            app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintVertical_bias="0.4" app:layout_constraintWidth_max="476dp">
+            <include layout="@layout/messy_login_header" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingTop="30dp"
+                android:paddingBottom="12dp" android:background="@drawable/messy_login_panel"
+                android:elevation="8dp" android:outlineAmbientShadowColor="#4979C2"
+                android:outlineSpotShadowColor="#568AC3">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:accessibilityHeading="true" android:letterSpacing="-0.04" android:gravity="center"
+                    android:fontFamily="sans-serif" android:textStyle="bold" android:textSize="27sp"
+                    android:text="@string/messy_auth_welcome" android:textColor="@color/messy_text" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp" android:layout_marginBottom="22dp"
+                    android:gravity="center" android:breakStrategy="balanced"
+                    android:text="@string/messy_login_note" android:textAppearance="@style/Messy.Text.Note" />
+                <include android:id="@+id/loginForm" layout="@layout/id_login_form" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 316">
+<!-- Two friends, seen from the coastal path. -->
+<defs>
+ <linearGradient id="ginger" x1=".15" y1=".8" x2=".9" y2=".1"><stop stop-color="#bd5529"/><stop offset=".55" stop-color="#ee8532"/><stop offset="1" stop-color="#ffc35a"/></linearGradient>
+ <linearGradient id="night" x2="1" y2=".6"><stop stop-color="#253057"/><stop offset=".55" stop-color="#182344"/><stop offset="1" stop-color="#101731"/></linearGradient>
+ <linearGradient id="red" x2=".7" y2="1"><stop stop-color="#ff7650"/><stop offset=".5" stop-color="#f34533"/><stop offset="1" stop-color="#ae2730"/></linearGradient>
+</defs>
+<ellipse cx="255" cy="285" rx="166" ry="13" opacity=".27" fill="#103842"/>
+<!-- Tail, white tip and curved stripes -->
+<path d="M210 249C176 288 126 248 86 277Q60 295 83 302C106 306 118 284 157 291Q210 302 240 272" fill="#be5429"/>
+<path d="M214 249C165 282 121 245 83 277Q63 295 83 299C112 301 110 279 161 288Q217 297 237 267" fill="url(#ginger)"/>
+<path d="M109 265Q97 276 111 290Q78 308 73 291Q73 277 109 265" fill="#fff4d7"/>
+<path d="M127 264Q117 279 133 284L144 285Q132 277 142 264M157 266Q149 278 166 287L178 287Q165 276 171 266" fill="#ae4829"/>
+<!-- Scarf flying out to sea -->
+<path d="M183 128C123 103 126 161 71 132Q38 113 4 146Q35 136 56 157C105 202 138 126 180 152" fill="#bd2434"/>
+<path d="M180 128C134 101 114 161 73 134Q39 110 2 146Q33 132 60 153C107 186 132 122 179 145" fill="#ff5140"/>
+<path d="M51 124Q51 136 42 143L52 147Q63 138 61 127M67 130Q66 143 58 151L66 156Q77 146 77 136" fill="#ffdd9d"/>
+<path d="M167 130C104 152 153 186 82 182L100 193 82 207C153 216 134 162 178 153" fill="url(#red)"/>
+<!-- Orange cat -->
+<path d="M178 116Q167 147 163 170C147 195 119 246 156 272Q176 290 244 284L277 281Q299 278 286 265L269 257Q265 186 244 118Z" fill="url(#ginger)"/>
+<path d="M249 133Q280 175 271 229L276 259Q294 264 290 274Q287 282 255 280C272 251 234 246 249 213Q267 174 230 136" fill="#fff1ce"/>
+<path d="M164 165Q204 158 212 181Q190 172 156 184M152 196Q193 182 205 209Q180 196 144 218M143 228Q165 217 176 230Q160 228 142 245" fill="#b74f26"/>
+<path d="M205 276Q235 274 237 248C248 196 190 189 176 220Q197 195 224 219Q252 259 205 276" fill="#ffad44"/>
+<path d="M158 137Q132 122 146 80L151 32Q153 22 162 29L191 52Q210 46 232 52L269 25Q276 20 277 33L272 81Q286 100 280 119L287 118 274 130 281 130Q259 157 223 157Q176 159 150 137Z" fill="url(#ginger)"/>
+<path d="M235 51L269 25Q276 20 277 33L273 79 269 65 270 30 241 54M151 39L152 29Q157 24 164 31L191 52 182 53 158 33Z" fill="#ffe298"/>
+<path d="M271 37L267 69 254 55Z" fill="#e88961"/>
+<path d="M185 54L199 51Q199 75 213 83Q195 81 185 54M212 49L223 50Q221 69 231 78Q215 75 212 49M144 84Q163 80 175 99L141 96M141 107Q162 102 170 117L143 120" fill="#bd5427"/>
+<path d="M270 81Q289 98 280 117L287 117 274 129 281 130Q265 150 237 152Q270 131 270 81" fill="#fff3ce"/>
+<ellipse cx="275" cy="100" rx="3.2" ry="5" fill="#3a2430"/>
+<path d="M278 111l23-5m-24 11 24 3" stroke="#6c4533" stroke-width="1.7" stroke-linecap="round"/>
+<path d="M149 128Q196 156 261 138L263 154Q204 180 155 150Z" fill="url(#red)"/>
+<path d="M149 128Q196 153 261 138L262 142Q204 159 152 134Z" fill="#ff995b"/>
+<path d="M154 129Q133 126 137 145Q140 158 161 149Z" fill="#ed3735"/>
+<path d="M143 134Q147 133 151 135" stroke="#ff9a64" stroke-width="4" stroke-linecap="round"/>
+<!-- Small charcoal companion -->
+<path d="M318 260C340 290 378 255 403 272Q427 289 400 296Q407 281 382 285 334 303 302 281" fill="#121933"/>
+<path d="M271 168C266 206 244 223 246 254Q243 290 291 290L341 287Q363 283 348 272L338 267Q349 220 325 168Z" fill="url(#night)"/>
+<path d="M269 203Q236 240 252 273Q243 243 270 220Q287 203 299 235Q292 196 269 203" fill="#344268"/>
+<path d="M262 175Q242 157 251 129L247 98Q247 93 254 95L284 111Q299 107 312 110L337 88Q342 84 343 92L344 126Q369 178 322 188Q280 196 254 175Z" fill="url(#night)"/>
+<path d="M251 125L247 98Q247 93 254 95L284 111 269 110 252 100 256 120M313 110L337 88Q342 84 343 92L344 126 339 120 339 93 322 111M253 125Q284 109 318 119Q292 108 260 116Z" fill="#54658b"/>
+<path d="M344 130Q363 156 343 176L345 174Q355 152 344 130M331 185Q354 225 340 264L350 273Q357 282 335 285Q345 274 332 269Q343 223 331 185" fill="#54709a"/>
+<path d="M264 179Q295 193 331 179L332 188Q293 204 263 187Z" fill="#62c9e6"/>
+<path d="M346 149l23-5m-21 12 18 3" stroke="#263250" stroke-width="1.6" stroke-linecap="round"/>
+<ellipse cx="346" cy="139" rx="2.6" ry="4.3" fill="#ffdc80"/>
+<circle cx="328" cy="192" r="6" fill="#ffd467"/>
+</svg>

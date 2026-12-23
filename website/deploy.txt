@@ -1,0 +1,42 @@
+MESSY CHO ANDROID  |  GÓI THỬ NGHIỆM
+
+Địa chỉ dự kiến sau khi triển khai là https://luaniikvi.online/messy/
+Gói này dùng APK debug theo yêu cầu. Chỉ chia sẻ với nhóm thử nghiệm.
+Đây là website tĩnh. VPS không cần Node.js, Gradle hay Android SDK.
+Chỉ nội dung public/ được đưa lên web. Giữ tệp cấu hình và tài liệu ở ngoài.
+
+Triển khai trên máy đang chạy Caddy cho luaniikvi.online
+
+1. Giải nén vào thư mục riêng trên VPS và mở terminal ở đó. Kiểm tra APK.
+
+   (cd public && sha256sum -c *.apk.sha256)
+
+2. Cài trang tĩnh. Lần đầu, kiểm tra /srv/messy chưa được dùng cho dịch vụ khác.
+
+   sudo install -d -m 755 /srv/messy
+   sudo cp -R public/. /srv/messy/
+   sudo chmod -R a+rX /srv/messy
+
+3. Sao lưu Caddyfile hiện hành. Trong khối luaniikvi.online đang có, thêm nội
+   dung messy.caddy một lần trước reverse_proxy. Giữ nguyên TLS, proxy, các
+   tên miền khác và đường dẫn API. Nếu đã dùng cấu hình infra/Caddyfile.luan
+   có phần BEGIN Messy download thì bỏ qua thao tác thêm này.
+
+   sudo cp -p /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-messy-$(date +%s)
+   sudoedit /etc/caddy/Caddyfile
+   sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+
+4. Kiểm tra sau khi triển khai.
+
+   curl -fIsS https://luaniikvi.online/messy/
+   curl -fIsS "https://luaniikvi.online/messy/$(basename public/*.apk)"
+   curl -fsS https://luaniikvi.online/ready
+
+   Trang và APK phải trả HTTP 200. APK cần có Content-Disposition attachment.
+   Đối chiếu kết quả /ready với trạng thái backend trước triển khai.
+   Mở trang trên điện thoại, tải thử, kiểm tra dung lượng rồi cài đặt.
+   Nếu có sự cố, khôi phục Caddyfile đã sao lưu, kiểm tra và nạp lại Caddy.
+
+QR lấy địa chỉ trang hiện tại trong trình duyệt. Không cần sửa URL trong mã.
+Khi nâng cấp, dùng APK có cùng khóa ký. Không thể cập nhật đè bản khác chữ ký.
+Trước khi phát hành rộng rãi, thay bằng bản release được ký và kiểm thử riêng.

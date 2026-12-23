@@ -1,6 +1,7 @@
 package com.example.androidmessageapp.di;
 
 import com.example.androidmessageapp.App;
+import com.example.androidmessageapp.R;
 import com.example.androidmessageapp.navigation.ShellActivity;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -52,11 +53,19 @@ public class ProductionApplicationAndroidTest {
             assertNotNull(app.chatSurfaces());
             assertNull(ShellBootstrap.current());
             try (ActivityScenario<ShellActivity> scenario = ActivityScenario.launch(ShellActivity.class)) {
-                scenario.onActivity(activity -> assertTrue(activity.findViewById(
-                        com.example.androidmessageapp.R.id.shell_welcome_auth).isEnabled()));
+                scenario.onActivity(activity -> {
+                    assertTrue(activity.findViewById(R.id.input0).isShown());
+                    assertTrue(activity.findViewById(R.id.input1).isShown());
+                    assertTrue(activity.findViewById(R.id.primary).isEnabled());
+                    assertFalse(activity.findViewById(R.id.shell_tab_welcome).isShown());
+                });
                 scenario.recreate();
-                scenario.onActivity(activity -> assertTrue(activity.findViewById(
-                        com.example.androidmessageapp.R.id.shell_welcome_auth).isEnabled()));
+                scenario.onActivity(activity -> {
+                    assertTrue(activity.findViewById(R.id.input0).isShown());
+                    assertTrue(activity.findViewById(R.id.input1).isShown());
+                    assertTrue(activity.findViewById(R.id.primary).isEnabled());
+                    assertFalse(activity.findViewById(R.id.shell_tab_welcome).isShown());
+                });
             }
         }
     }

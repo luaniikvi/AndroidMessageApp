@@ -58,6 +58,7 @@ public final class ShellActivity extends AppCompatActivity
     private static final String KEY_PAGE_SESSION = "shell_page_session";
     private static final String ROUTE = "social_shell_route";
     private static final String PAGES = "shell_tab_pages";
+    private static final String LOGIN_PAGE = "shell_login";
     private static final String FRIENDS_PAGE = "shell_friends";
     private static final String SETTINGS_PAGE = "shell_settings";
 
@@ -185,11 +186,33 @@ public final class ShellActivity extends AppCompatActivity
         if (state == ProductionBootstrap.State.READY) { bindShell(); return; }
         if (bootstrap != null) { bootstrap.state().removeObservers(this); bootstrap.logoutState().removeObservers(this); }
         bootstrap = null;
+        if (state == ProductionBootstrap.State.ANONYMOUS && getApplication() instanceof IdentityHost) {
+            showLogin();
+            return;
+        }
         clear();
         renderWelcome(state);
     }
 
-    /** The signed-in tabs need a READY shell; everything else falls back to the welcome page. */
+    /** Keep login, registration and recovery in the launcher until a session is available. */
+    private void showLogin() {
+        signedIn = false;
+        tab = Tab.CONVERSATIONS;
+        markSelected();
+        updateNavigation();
+        Ui.visible(welcome, false);
+        FragmentManager manager = getSupportFragmentManager();
+        // IdentityFragment retains this tag when navigating to registration and recovery.
+        // Do not pop that stack when the app resumes or the phone rotates.
+        if (manager.findFragmentByTag(LOGIN_PAGE) == null && !manager.isStateSaved()) {
+            clear();
+            manager.beginTransaction().replace(R.id.shell_tab_pages,
+                    IdentityFragment.create("login", null), LOGIN_PAGE).commitNow();
+        }
+        Ui.visible(content, false);
+        Ui.visible(pages, true);
+    }
+
     private void render(ShellBootstrap.State state) {
         renderWelcome(state);
         if (!signedIn) { clear(); return; }

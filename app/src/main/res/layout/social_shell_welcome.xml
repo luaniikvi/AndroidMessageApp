@@ -1,56 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Shown inside a tab when no account is signed in yet, so the navigation stays usable. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:paddingHorizontal="20dp">
-
-    <ImageView
-        android:id="@+id/shell_welcome_illustration"
-        android:layout_width="180dp"
-        android:layout_height="116dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/messy_welcome" />
-
-    <TextView
-        android:id="@+id/shell_welcome_heading"
-        style="@style/Messy.Text.Display"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:accessibilityHeading="true"
-        android:gravity="center"
-        android:text="@string/social_shell_welcome" />
-
-    <TextView
-        android:id="@+id/shell_welcome_status"
-        style="@style/Messy.Text.Body"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="24dp"
-        android:accessibilityLiveRegion="polite"
-        android:gravity="center"
-        android:text="@string/social_shell_restoring"
-        android:textColor="@color/messy_sub" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/shell_welcome_auth"
-        style="@style/Messy.Button"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/social_shell_auth"
-        android:visibility="gone" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/shell_welcome_retry"
-        style="@style/Messy.Button.Quiet"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/social_shell_retry"
-        android:visibility="gone" />
-</LinearLayout>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@drawable/messy_login_background">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="center" android:padding="28dp">
+        <include layout="@layout/id_login_brand" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginBottom="24dp" />
+        <include layout="@layout/messy_welcome_actions" />
+    </LinearLayout>
+</ScrollView>

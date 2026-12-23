@@ -1,0 +1,5 @@
+<resources>
+    <string name="messy_new_user">Chưa có tài khoản?</string>
+    <string name="messy_login_note">Đăng nhập để tiếp tục câu chuyện cùng bạn bè.</string>
+    <string name="messy_auth_join">Tạo tài khoản</string>
+</resources>

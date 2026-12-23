@@ -5,6 +5,20 @@ luaniikvi.online {
         }
     }
     header X-Backend luan-backend
+    # BEGIN Messy download
+    redir /messy /messy/ 308
+    handle_path /messy/* {
+        root * /srv/messy
+        header X-Content-Type-Options nosniff
+        header Cache-Control "no-cache"
+        @android path *.apk
+        header @android {
+            Content-Type application/vnd.android.package-archive
+            Content-Disposition attachment
+        }
+        file_server
+    }
+    # END Messy download
     reverse_proxy 127.0.0.1:3101 {
         header_up -Forwarded
         header_up X-Forwarded-For {client_ip}

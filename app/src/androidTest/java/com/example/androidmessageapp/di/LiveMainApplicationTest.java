@@ -13,7 +13,6 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
-import com.example.androidmessageapp.feature.identity.IdentityRouteActivity;
 import com.example.androidmessageapp.feature.device.ui.DeviceChatActivity;
 import com.example.androidmessageapp.feature.device.ui.DeviceSettingsActivity;
 import android.widget.RadioGroup;
@@ -80,13 +79,11 @@ public class LiveMainApplicationTest {
     private void login() throws Exception {
         Activity launcher = screen(ShellActivity.class);
         instrumentation.runOnMainSync(() -> assertFalse(launcher.findViewById(R.id.glass_bar_scrim).isShown()));
-        click(launcher, R.id.shell_welcome_auth);
-        Activity auth = screen(IdentityRouteActivity.class);
+        Activity auth = launcher;
         text(auth, com.example.androidmessageapp.R.id.input0, "launcher@example.invalid");
         text(auth, com.example.androidmessageapp.R.id.input1, "Integration-test-only");
         click(auth, com.example.androidmessageapp.R.id.primary);
-        // Authenticating returns to the shell, which already shows the conversation list tab.
-        screen(ShellActivity.class);
+        view(screen(ShellActivity.class), R.id.inbox_choices);
     }
     private void harness(String path) throws Exception {
         HttpsURLConnection request = (HttpsURLConnection) new java.net.URL("https://localhost:31443/__test/" + path).openConnection();
@@ -333,7 +330,7 @@ public class LiveMainApplicationTest {
             back(shell);
             // Confirming runs the same coordinator the dialog's positive button calls.
             instrumentation.runOnMainSync(() -> app.logout());
-            view(shell, com.example.androidmessageapp.R.id.shell_welcome_auth);
+            view(shell, R.id.input0);
             assertFalse(app.sessionStore().snapshot().authenticated);
             login(); screen(ShellActivity.class);
         } finally {
@@ -381,7 +378,7 @@ public class LiveMainApplicationTest {
             assertEquals("Restored credentials must reach real backend", "Launcher account", loaded.get());
             back(shell);
             instrumentation.runOnMainSync(() -> app().logout());
-            view(shell, com.example.androidmessageapp.R.id.shell_welcome_auth);
+            view(shell, R.id.input0);
             assertFalse(app().sessionStore().snapshot().authenticated);
         } finally {
             app().sessionStore().clear();
@@ -391,8 +388,7 @@ public class LiveMainApplicationTest {
     @Test public void connectionFailureThenRetryLogin() throws Exception {
         assertFalse(app().sessionStore().snapshot().authenticated);
         try (ActivityScenario<ShellActivity> launcher = ActivityScenario.launch(ShellActivity.class)) {
-            click(screen(ShellActivity.class), com.example.androidmessageapp.R.id.shell_welcome_auth);
-            Activity auth = screen(IdentityRouteActivity.class);
+            Activity auth = screen(ShellActivity.class);
             text(auth, com.example.androidmessageapp.R.id.input0, "launcher@example.invalid");
             text(auth, com.example.androidmessageapp.R.id.input1, "Integration-test-only");
             click(auth, com.example.androidmessageapp.R.id.primary);

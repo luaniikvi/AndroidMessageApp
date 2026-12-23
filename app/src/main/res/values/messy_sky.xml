@@ -1,0 +1,27 @@
+<resources>
+    <color name="login_sky">#D8EBFF</color>
+    <color name="login_button_start">#246FF2</color>
+    <color name="login_button_end">#244FE0</color>
+    <color name="messy_sky_top">#78BFFA</color>
+    <color name="messy_sky_middle">#D3EDFF</color>
+    <string name="messy_new_user">New to Messy?</string>
+    <string name="messy_login_note">Sign in to catch up with your friends.</string>
+    <string name="messy_auth_join">Create account</string>
+    <style name="Messy.Field.Coast" parent="Messy.Field">
+        <item name="boxBackgroundColor">@color/messy_background</item>
+        <item name="startIconTint">@color/messy_ink</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="expandedHintEnabled">true</item>
+    </style>
+    <style name="Messy.Button.Continue" parent="Messy.Button">
+        <item name="android:minHeight">58dp</item>
+        <item name="cornerRadius">18dp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">17sp</item>
+        <item name="icon">@drawable/messy_ic_next</item>
+        <item name="iconTint">@color/messy_on_primary</item>
+        <item name="iconGravity">textEnd</item>
+        <item name="iconPadding">12dp</item>
+    </style>
+</resources>

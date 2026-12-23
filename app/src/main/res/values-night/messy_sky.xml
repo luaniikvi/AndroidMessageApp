@@ -1,0 +1,7 @@
+<resources>
+    <color name="login_sky">#142D50</color>
+    <color name="login_button_start">#8CB9FF</color>
+    <color name="login_button_end">#77A1FE</color>
+    <color name="messy_sky_top">#101D36</color>
+    <color name="messy_sky_middle">#1E417D</color>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp" android:height="146dp" android:viewportWidth="360" android:viewportHeight="146">
+    <!-- Leave the centre clear for the native logo and scalable wordmark. -->
+    <group android:rotation="-13" android:pivotX="55" android:pivotY="69" android:translateX="-6">
+        <path android:fillColor="#246788D4"
+            android:pathData="M43,53H67Q79,53 79,65V76Q79,88 67,88H55L43,96V88Q31,88 31,76V65Q31,53 43,53Z"/>
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M43,50H67Q79,50 79,62V73Q79,85 67,85H55L43,93V85Q31,85 31,73V62Q31,50 43,50Z"/>
+        <path android:fillColor="#FF6375"
+            android:pathData="M55,77C52,75 44,69 44,64C44,58 51,55 55,61C59,55 66,58 66,64C66,69 58,75 55,77Z"/>
+    </group>
+    <path android:fillColor="#FFB638"
+        android:pathData="M92,19Q93,27 100,28Q93,29 92,37Q91,29 84,28Q91,27 92,19ZM298,94Q299,101 306,102Q299,103 298,110Q297,103 290,102Q297,101 298,94Z"/>
+    <path android:fillColor="#579AFF"
+        android:pathData="M62,110Q63,116 68,117Q63,118 62,124Q61,118 56,117Q61,116 62,110ZM335,81Q336,85 340,86Q336,87 335,91Q334,87 330,86Q334,85 335,81Z"/>
+    <path android:fillColor="#87B7FA"
+        android:pathData="M27,38a2.4,2.4 0,1 0,4.8 0a2.4,2.4 0,1 0,-4.8 0M120,120a2,2 0,1 0,4 0a2,2 0,1 0,-4 0M232,121a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0"/>
+    <path android:strokeColor="#77ABF2" android:strokeLineCap="round" android:strokeWidth="1.8"
+        android:pathData="M160,33l4,-2M170,28l4,-1.6M180,24.5l4,-1M191,22l4,-0.3M202,22l4,0.7M213,24l4,1.8M222,29l3.2,3M229,37l1,4M228,47l-3.8,1.5M218,47l-3,-3M214,38l2,-4M221,30l4,-1M232,28l4,1M242,31l4,2M251,37l3,3M259,45l3,3M267,52l4,2M277,56l4,0.5M288,56l4,-1"/>
+</vector>

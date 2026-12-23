@@ -134,6 +134,14 @@ extends Fragment {
                 mark.setScaleY(0.94f);
                 mark.setAlpha(0.55f);
                 mark.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(180L).start();
+                View plane = view.findViewById(R.id.login_plane);
+                float density = getResources().getDisplayMetrics().density;
+                plane.setTranslationX(-16f * density);
+                plane.setTranslationY(9f * density);
+                plane.setRotation(12f);
+                plane.setAlpha(0f);
+                plane.animate().translationX(0f).translationY(0f).rotation(0f).alpha(1f)
+                        .setDuration(650L).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
             }
             logoShown = true;
             login.primary.setOnClickListener(v -> submit());
@@ -742,6 +750,7 @@ extends Fragment {
         }
         progress.setVisibility(state.loading && (b == null || !b.refresh.isRefreshing()) ? View.VISIBLE : View.INVISIBLE);
         primary.setEnabled(!state.loading);
+        if (login != null) login.forgot.setEnabled(!state.loading);
         if (b != null) b.more.setEnabled(!state.loading);
         for (i = 0; i < actions.getChildCount(); ++i) {
             actions.getChildAt(i).setEnabled(!state.loading);

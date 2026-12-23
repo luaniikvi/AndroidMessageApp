@@ -1,0 +1,22 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView android:id="@+id/shell_welcome_heading"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:accessibilityHeading="true" android:letterSpacing="-0.045"
+        android:text="@string/social_shell_welcome" android:textAppearance="@style/Messy.Text.Display"
+        android:fontFamily="sans-serif" android:textStyle="bold"
+        android:textSize="26sp" android:lineHeight="34sp" />
+    <TextView android:id="@+id/shell_welcome_status"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:layout_marginBottom="26dp"
+        android:accessibilityLiveRegion="polite" android:lineHeight="24sp"
+        android:text="@string/social_shell_restoring" android:textColor="@color/messy_sub"
+        android:textAppearance="@style/Messy.Text.Body" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/shell_welcome_auth" style="@style/Messy.Button.Continue"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/social_shell_auth" android:visibility="gone" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/shell_welcome_retry" style="@style/Messy.Button.Quiet"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/social_shell_retry" android:visibility="gone" />
+</merge>

@@ -1,5 +1,47 @@
 # AndroidMessageApp
 
+## Trang tải Messy cho Android
+
+Mã web nằm trong `website/src`. Tranh bờ biển chỉ xuất hiện trên website.
+Khi chưa có phiên đăng nhập, Android mở trực tiếp biểu mẫu email và mật khẩu.
+Web tĩnh tự phục vụ hình ảnh, phông chữ, mã QR và APK.
+
+Từ thư mục có `gradlew.bat`, dùng PowerShell với Node.js, JDK và Android SDK
+Build Tools 36.0.0 đã cài. Khi chỉ đổi lời giới thiệu trên web, có thể dùng lại
+APK debug đã build và bỏ qua bước Gradle.
+
+```powershell
+Set-Location website
+npm.cmd ci
+npm.cmd run art
+Set-Location ..
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+Set-Location website
+npm.cmd run package
+npm.cmd test
+npm.cmd run preview
+```
+
+Mở http://127.0.0.1:4173/messy/ trên máy tính. Để thử QR trên điện thoại cùng
+Wi-Fi, chạy `npm.cmd run preview -- 192.168.1.10` với địa chỉ IPv4 Wi-Fi thực tế
+của máy thay cho địa chỉ ví dụ. Dừng máy chủ xem trước bằng Ctrl+C.
+Chạy kiểm thử web cần Chrome. Bộ kiểm thử mở máy chủ cục bộ riêng, kiểm tra
+8 kích thước màn hình, giải mã QR trực tiếp từ 6 ảnh chụp cửa sổ trình duyệt
+và so sánh SHA-256 của APK sau khi tải.
+
+Lệnh đóng gói kiểm tra chữ ký APK debug, đọc phiên bản và dung lượng trực tiếp
+từ tệp, rồi tạo `website/dist` và `build/Messy-<phiên bản>-debug-website.zip`.
+Gửi ZIP cho quản trị viên VPS theo [hướng dẫn](website/deploy.txt). Trang được
+cấu hình tại `/messy/`, mã QR lấy URL theo tên miền đang truy cập. Bản này dùng
+để thử nghiệm. Khi chuyển sang bản release cần thay chính sách kiểm tra debug
+trong `website/scripts/build.mjs` và ký APK bằng khóa phát hành.
+
+Tranh bờ biển được vẽ từ các tệp SVG trong `website/illustrations` và
+`website/scripts/art.mjs`. Chạy `npm.cmd run art` để xuất lại ảnh ngang và ảnh dọc
+cho website. Các cuộc trò chuyện trong bưu thiếp là nội dung
+minh họa. Nút sóng âm phát âm thanh tổng hợp trong trình duyệt khi người xem
+chủ động bật. Phông Be Vietnam Pro và Lora đi kèm giấy phép trong gói web.
+
 ## Android
 
 Ứng dụng dùng một Gradle module `:app`, Java/XML/ViewBinding/LiveData và MVVM theo

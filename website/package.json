@@ -1,0 +1,22 @@
+{
+  "name": "messy-download",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "art": "node scripts/art.mjs",
+    "build": "node scripts/build.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@fontsource/lora": "^5.3.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "esbuild": "^0.28.2",
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.66.1",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
+  }
+}

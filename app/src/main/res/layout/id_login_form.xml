@@ -9,7 +9,8 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/field0"
-        style="@style/Messy.Field"
+        style="@style/Messy.Field.Coast"
+        app:startIconDrawable="@drawable/messy_auth_mail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/id_login_gap"
@@ -28,10 +29,10 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/field1"
-        style="@style/Messy.Field"
+        style="@style/Messy.Field.Coast"
+        app:startIconDrawable="@drawable/messy_auth_lock"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/id_login_gap"
         android:hint="@string/id_password"
         android:saveEnabled="false"
         app:endIconContentDescription="@string/messy_show_password"
@@ -50,8 +51,21 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/forgot"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="end" android:paddingHorizontal="4dp"
+        android:minHeight="48dp" android:textColor="@color/messy_ink"
+        android:text="@string/id_reset" />
+
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/primary"
-        style="@style/Messy.Button"
+        style="@style/Messy.Button.Continue"
+        android:background="@drawable/messy_login_submit"
+        app:backgroundTint="@null"
+        android:outlineSpotShadowColor="@color/messy_brand_blue"
+        android:elevation="4dp"
+        android:layout_marginTop="8dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/id_login" />
@@ -83,32 +97,17 @@
         android:text="@string/id_retry"
         android:visibility="gone" />
 
-    <LinearLayout
-        android:id="@+id/actions"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/id_login_gap"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
-
+    <LinearLayout android:id="@+id/actions"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:gravity="center"
+        android:baselineAligned="false" android:orientation="horizontal">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/messy_new_user" android:textAppearance="@style/Messy.Text.Note" />
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/forgot"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:textColor="@color/messy_ink"
-            android:minHeight="52dp"
-            android:paddingHorizontal="4dp"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:text="@string/id_reset" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/register"
-            style="@style/Messy.Button.Quiet"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/social_space_12"
-            android:layout_weight="1"
+            android:id="@+id/register" style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="48dp" android:textColor="@color/messy_ink"
+            android:paddingHorizontal="7dp" android:textStyle="bold"
             android:text="@string/id_sign_up" />
     </LinearLayout>
 </LinearLayout>
