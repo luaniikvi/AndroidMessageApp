@@ -46,7 +46,7 @@ extends ListAdapter<Person, PeopleAdapter.Holder> {
         holder.peer = p.id;
         holder.bindAvatar(avatars, "blocks".equals(kind) ? null : p.avatar);
         b.name.setText(p.name);
-        b.bio.setText(p.username == null ? p.bio : "@" + p.username);
+        b.bio.setText(p.username == null ? p.bio : b.getRoot().getContext().getString(R.string.identity_username_format, p.username));
         b.bio.setVisibility(b.bio.length() == 0 ? View.GONE : View.VISIBLE);
         holder.itemView.setOnClickListener(v -> action.accept(p, "OPEN"));
         boolean incoming = kind.equals("requests:incoming");

@@ -339,7 +339,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                         ? R.string.group_video : R.string.group_audio);
                 TextView detail = holder.card.findViewById(R.id.chat_call_detail);
                 detail.setText(active ? R.string.group_tap : R.string.group_started);
-                if (sender != null) detail.setText(sender + " · " + detail.getText());
+                if (sender != null) detail.setText(context.getString(R.string.chat_call_sender_detail, sender, detail.getText()));
                 ImageView icon = holder.card.findViewById(R.id.chat_call_icon);
                 icon.setImageResource(event.video ? R.drawable.social_ic_video : R.drawable.social_ic_call);
                 icon.setBackgroundTintList(android.content.res.ColorStateList.valueOf(

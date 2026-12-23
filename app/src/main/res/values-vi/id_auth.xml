@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="id_send_code">Gửi mã qua email</string>
-    <string name="id_send_hint">Nhập email đã đăng ký để nhận hướng dẫn đặt lại mật khẩu.</string>
-    <string name="id_token_hint">Nhập mã trong email và chọn mật khẩu mới.</string>
-    <string name="id_password_hint">Mật khẩu mới cần có từ 8 đến 128 ký tự.</string>
-    <string name="id_have_account">Đã có tài khoản? Đăng nhập</string>
-</resources>

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="social_missed_audio_notification">You missed a voice call. Tap to see call history.</string>
-    <string name="social_missed_video_notification">You missed a video call. Tap to see call history.</string>
-</resources>

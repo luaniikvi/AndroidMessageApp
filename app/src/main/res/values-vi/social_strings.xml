@@ -1,130 +1,695 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="chat_call_sender_detail">%1$s · %2$s</string>
+    <string name="identity_username_format">@%1$s</string>
+    <string name="poll_option_accessibility">%1$s. %2$s</string>
+    
+    
     <string name="social_conversations">Trò chuyện</string>
+    
+    
     <string name="social_search">Tìm cuộc trò chuyện</string>
+    
+    
     <string name="social_hidden">Cuộc trò chuyện đã ẩn</string>
+    
+    
     <string name="social_show_all">Tất cả cuộc trò chuyện</string>
+    
+    
     <string name="social_new_group">Tạo nhóm</string>
+    
+    
     <string name="social_new_direct">Trò chuyện mới</string>
+    
+    
     <string name="social_history">Lịch sử cuộc gọi</string>
+    
+    
     <string name="social_loading">Đang tải…</string>
+    
+    
     <string name="social_empty">Chưa có nội dung</string>
+    
+    
     <string name="social_empty_conversations">Chưa có cuộc trò chuyện nào</string>
+    
+    
     <string name="social_no_results">Không tìm thấy kết quả phù hợp</string>
+    
+    
     <string name="social_retry">Thử lại</string>
+    
+    
     <string name="social_more">Tải thêm</string>
+    
+    
     <string name="social_back">Quay lại</string>
+    
+    
     <string name="social_options">Tùy chọn</string>
+    
+    
     <string name="social_no_message">Chưa có tin nhắn</string>
+    
+    
     <string name="social_pinned">Đã ghim</string>
+    
+    
     <string name="social_muted">Đã tắt thông báo</string>
+    
+    
     <string name="social_pin">Ghim cuộc trò chuyện</string>
+    
+    
     <string name="social_unpin">Bỏ ghim</string>
+    
+    
     <string name="social_hide">Ẩn cuộc trò chuyện</string>
+    
+    
     <string name="social_unhide">Mở lại cuộc trò chuyện</string>
+    
+    
     <string name="social_mute">Tắt thông báo</string>
+    
+    
     <string name="social_unmute">Bật thông báo</string>
+    
+    
     <string name="social_group_details">Thông tin nhóm</string>
+    
+    
     <string name="social_group_name">Tên nhóm</string>
+    
+    
     <string name="social_add_members">Thêm thành viên</string>
+    
+    
     <string name="social_rename">Đổi tên nhóm</string>
+    
+    
     <string name="social_avatar">Đổi ảnh nhóm</string>
+    
+    
     <string name="social_remove_avatar">Xóa ảnh nhóm</string>
+    
+    
     <string name="social_remove_member">Xóa khỏi nhóm</string>
+    
+    
     <string name="social_change_role">Đổi vai trò</string>
+    
+    
     <string name="social_transfer">Chuyển quyền trưởng nhóm</string>
+    
+    
     <string name="social_leave">Rời nhóm</string>
+    
+    
     <string name="social_leave_confirm">Bạn sẽ mất quyền đọc tin nhắn và tệp của nhóm sau khi rời.</string>
+    
+    
     <string name="social_transfer_confirm">Thành viên này sẽ trở thành trưởng nhóm. Bạn sẽ không còn quyền trưởng nhóm.</string>
+    
+    
     <string name="social_remove_confirm">Thành viên này sẽ mất quyền truy cập nhóm.</string>
+    
+    
     <string name="social_confirm">Xác nhận</string>
+    
+    
     <string name="social_cancel">Hủy</string>
+    
+    
     <string name="social_save">Lưu</string>
+    
+    
     <string name="social_create">Tạo</string>
+    
+    
     <string name="social_done">Xong</string>
+    
+    
     <string name="social_select_people">Chọn thành viên</string>
+    
+    
     <string name="social_search_people">Tìm theo tên</string>
+    
+    
     <string name="social_max_members">Tối đa 100 người, bao gồm bạn</string>
+    
+    
     <string name="social_owner">Trưởng nhóm</string>
+    
+    
     <string name="social_admin">Quản trị viên</string>
+    
+    
     <string name="social_member">Thành viên</string>
+    
+    
     <string name="social_create_poll">Tạo bình chọn</string>
+    
+    
     <string name="social_poll_details">Bình chọn</string>
+    
+    
     <string name="social_question">Câu hỏi bình chọn</string>
+    
+    
     <string name="social_option_hint">Phương án %1$d</string>
+    
+    
     <string name="social_add_option">Thêm phương án</string>
+    
+    
     <string name="social_remove_option">Xóa phương án</string>
+    
+    
     <string name="social_poll_limits">Câu hỏi tối đa 200 ký tự, từ 2 đến 10 phương án</string>
+    
+    
     <string name="social_poll_open">Đang mở</string>
+    
+    
     <string name="social_poll_closed">Đã đóng</string>
+    
+    
     <string name="social_close_poll">Đóng bình chọn</string>
+    
+    
     <string name="social_close_poll_confirm">Sau khi đóng, mọi người sẽ không thể bỏ phiếu hoặc đổi lựa chọn.</string>
+    
+    
     <string name="social_selected_option">Đã chọn</string>
+    
+    
     <string name="social_pick_conversation">Chọn cuộc trò chuyện</string>
+    
+    
     <string name="social_audio_call">Gọi thoại</string>
+    
+    
     <string name="social_video_call">Gọi video</string>
+    
+    
     <string name="social_incoming_audio">Cuộc gọi thoại đến</string>
+    
+    
     <string name="social_incoming_video">Cuộc gọi video đến</string>
+    
+    
     <string name="social_accept">Chấp nhận</string>
+    
+    
     <string name="social_reject">Từ chối</string>
+    
+    
     <string name="social_end_call">Kết thúc</string>
+    
+    
     <string name="social_microphone">Micro</string>
+    
+    
     <string name="social_speaker">Loa ngoài</string>
+    
+    
     <string name="social_camera">Camera</string>
+    
+    
     <string name="social_switch_camera">Đổi camera</string>
+    
+    
     <string name="social_local_video">Video của bạn</string>
+    
+    
     <string name="social_remote_video">Video người đối thoại</string>
+    
+    
     <string name="social_ringing">Đang đổ chuông…</string>
+    
+    
     <string name="social_connecting">Đang kết nối…</string>
+    
+    
     <string name="social_active">Đang trong cuộc gọi</string>
+    
+    
     <string name="social_ended">Cuộc gọi đã kết thúc</string>
+    
+    
     <string name="social_call_taken">Cuộc gọi đang được điều khiển trên thiết bị khác</string>
+    
+    
     <string name="social_grant_permission">Tiếp tục và cấp quyền</string>
+    
+    
     <string name="social_call_start">Bắt đầu cuộc gọi</string>
+    
+    
     <string name="social_call_back">Gọi lại</string>
+    
+    
     <string name="social_outgoing">Gọi đi</string>
+    
+    
     <string name="social_incoming">Gọi đến</string>
+    
+    
     <string name="call_no_answer">Không có người trả lời</string>
+    
+    
     <string name="social_missed">Cuộc gọi nhỡ</string>
+    
+    
     <string name="social_declined">Đã từ chối</string>
+    
+    
     <string name="social_cancelled">Đã hủy</string>
+    
+    
     <string name="social_failed">Kết nối thất bại</string>
+    
+    
     <string name="social_disconnected">Mất kết nối</string>
+    
+    
     <string name="social_revoked">Quyền truy cập đã bị thu hồi</string>
+    
+    
     <string name="social_duration">%1$02d:%2$02d</string>
+    
+    
     <string name="social_history_row">%1$s · %2$s · %3$s</string>
+    
+    
     <string name="social_unread_cap">99+</string>
+    
+    
     <string name="social_error_network">Không thể kết nối. Kiểm tra mạng rồi thử lại.</string>
+    
+    
     <string name="social_error_auth">Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.</string>
+    
+    
     <string name="social_error_access">Bạn không còn quyền truy cập nội dung này.</string>
+    
+    
     <string name="social_error_validation">Kiểm tra nội dung và các giới hạn trước khi tiếp tục.</string>
+    
+    
     <string name="social_error_busy">Bạn hoặc người nhận đang trong một cuộc gọi khác.</string>
+    
+    
     <string name="social_error_conflict">Trạng thái đã thay đổi. Vui lòng tải lại.</string>
+    
+    
     <string name="social_error_idempotency">Nội dung đã đổi sau lần gửi trước. Hãy khôi phục nội dung cũ để thử lại với cùng mã yêu cầu.</string>
+    
+    
     <string name="social_error_poll_closed">Bình chọn đã đóng.</string>
+    
+    
     <string name="social_error_owner">Hãy chuyển quyền trưởng nhóm trước khi rời nhóm.</string>
+    
+    
     <string name="social_error_rate">Thao tác quá nhanh. Vui lòng đợi rồi thử lại.</string>
+    
+    
     <string name="social_error_generic">Không thể hoàn tất thao tác. Vui lòng thử lại.</string>
+    
+    
     <string name="social_error_server">Máy chủ đang gặp sự cố. Vui lòng thử lại sau.</string>
+    
+    
     <string name="social_missing_integration">Tính năng chưa sẵn sàng. Vui lòng thử lại sau.</string>
+    
+    
     <string name="social_demo">Chế độ Demo</string>
+    
+    
     <string name="social_demo_media">Media mô phỏng — chưa kết nối thoại/video thật</string>
+    
+    
     <string name="social_demo_chat">Tính năng chat chưa có trong bản demo; bản demo chỉ trả conversationId.</string>
+    
+    
     <string name="social_call_channel">Cuộc gọi</string>
+    
+    
     <string name="social_call_ongoing">Cuộc gọi đang diễn ra</string>
+    
+    
     <string name="social_call_notification">Mở để xem cuộc gọi</string>
+    
+    
     <string name="social_online">Đang hoạt động</string>
+    
+    
     <string name="social_offline">Ngoại tuyến</string>
+    
+    
     <string name="social_demo_incoming">Mô phỏng cuộc gọi đến</string>
+    
+    
     <string name="social_unknown_peer">Người tham gia cuộc gọi</string>
+    
+    
     <string name="social_permission_denied">Quyền micro hoặc camera chưa được cấp</string>
+    
+    
     <string name="social_picker_cancelled">Đã hủy chọn cuộc trò chuyện</string>
+    
+    
     <string name="social_search_limit">Tối đa 100 ký tự tìm kiếm</string>
+    
+    
     <string name="social_pending_retry">Yêu cầu chưa được xác nhận. Thử lại với nguyên nội dung để tránh tạo trùng.</string>
+    
+    
     <string name="social_connection_wait">Đang xác minh trạng thái với máy chủ…</string>
+    
+    
     <string name="social_tab_conversations">Trò chuyện</string>
+    
+    
     <string name="social_tab_calls">Cuộc gọi</string>
+    
+    
     <string name="social_tab_people">Bạn bè</string>
+    
+    
     <string name="social_tab_settings">Cài đặt</string>
+    
+    
     <string name="poll_header_hint">Chọn một phương án. Bạn có thể đổi lựa chọn khi bình chọn còn mở.</string>
+    
+
+    <string name="inbox_all">Tất cả</string>
+    
+    
+    <string name="inbox_unread">Chưa đọc</string>
+    
+    
+    <string name="inbox_groups">Nhóm</string>
+    
+    
+    <string name="inbox_unread_empty">Bạn đã đọc hết tin nhắn</string>
+    
+    
+    <string name="inbox_groups_empty">Bạn chưa có cuộc trò chuyện nhóm nào</string>
+    
+    
+    <string name="inbox_hidden_empty">Chưa có cuộc trò chuyện nào bị ẩn</string>
+    
+    
+    <string name="inbox_clear_search">Xóa tìm kiếm</string>
+    
+    
+    <string name="inbox_no_matches_yet">Chưa có kết quả trong danh sách đã tải</string>
+    
+    
+    <string name="inbox_yesterday">Hôm qua</string>
+    
+    
+    <string name="inbox_options">Tùy chọn cho %1$s</string>
+    
+
+    <string name="inbox_strangers">Người lạ</string>
+    
+    
+    <string name="inbox_strangers_empty">Chưa có cuộc trò chuyện với người lạ.</string>
+    
+    
+    <string name="id_message_person">Nhắn tin</string>
+    
+    
+    <string name="id_stranger_messages">Cho phép người lạ nhắn tin</string>
+    
+    
+    <string name="id_stranger_calls">Cho phép người lạ gọi</string>
+    
+    
+    <string name="id_required_permissions">Hãy cấp quyền camera và thông báo để đăng nhập.</string>
+    
+    
+    <string name="id_permission_settings">Mở cài đặt quyền</string>
+    
+    
+    <string name="chat_direct_seen">Đã xem</string>
+    
+    
+    <string name="chat_typing_indicator">Đang gõ…</string>
+    
+    
+    <string name="id_stranger_messages_disabled">Người này không nhận tin nhắn từ người lạ.</string>
+    
+    
+    <string name="id_stranger_calls_disabled">Người này không nhận cuộc gọi từ người lạ.</string>
+    
+
+    <string name="social_missed_audio_notification">Bạn đã bỏ lỡ một cuộc gọi thoại. Mở để xem lịch sử.</string>
+    
+    
+    <string name="social_missed_video_notification">Bạn đã bỏ lỡ một cuộc gọi video. Mở để xem lịch sử.</string>
+    
+
+    <string name="social_demo_hub">Dữ liệu tiếng Việt được lưu trong bộ nhớ của Demo. Gọi thoại/video ở đây chỉ mô phỏng trạng thái, không truyền media thật.</string>
+    
+    
+    <string name="social_demo_open_poll">Bình chọn đang mở</string>
+    
+    
+    <string name="social_demo_closed_poll">Bình chọn đã đóng</string>
+    
+
+    <string name="group_empty">Chưa có thành viên để hiển thị.</string>
+    
+    
+    <string name="group_no_people">Không tìm thấy người phù hợp.</string>
+    
+    
+    <string name="group_people_empty">Chưa có ai để thêm vào nhóm.</string>
+    
+    
+    <plurals name="group_people_limit">
+        
+        
+        <item quantity="other">Đã chọn tối đa %1$d người.</item>
+        
+    
+    </plurals>
+    
+    
+    <plurals name="group_people_action">
+        
+        
+        <item quantity="other">Xong · %1$d người</item>
+        
+    
+    </plurals>
+    
+    
+    <string name="group_people_selected">Thành viên đã chọn · %1$d</string>
+    
+    
+    <string name="group_members_role">%1$s · %2$d thành viên</string>
+    
+    
+    <string name="group_remove_person">Bỏ chọn %1$s</string>
+    
+    
+    <string name="group_options_person">Tùy chọn cho %1$s</string>
+    
+    
+    <string name="group_name_required">Nhập tên nhóm.</string>
+    
+    
+    <string name="group_role_confirm">Đổi vai trò của %1$s thành %2$s?</string>
+    
+    
+    <string name="group_remove_avatar_confirm">Xóa ảnh đại diện của nhóm?</string>
+    
+    
+    <string name="poll_option_count">Phương án · %1$d/10</string>
+    
+    
+    <string name="poll_choose_one">Chọn một phương án. Bạn có thể đổi lựa chọn khi bình chọn còn mở.</string>
+    
+    
+    <string name="poll_final_results">Kết quả cuối cùng</string>
+    
+    
+    <string name="poll_question_error">Nhập câu hỏi từ 1 đến 200 ký tự.</string>
+    
+    
+    <string name="poll_option_error">Nhập phương án từ 1 đến 100 ký tự.</string>
+    
+    
+    <string name="poll_remove_number">Xóa phương án %1$d</string>
+    
+
+<string name="messy_brand_tagline">Gần nhau qua từng tin nhắn</string>
+    <string name="messy_auth_welcome">Chào mừng trở lại</string>
+    <string name="messy_show_password">Hiện hoặc ẩn mật khẩu</string>
+<string name="social_shell_people">@string/id_friends</string>
+    <string name="social_shell_restoring">Đang khôi phục phiên đăng nhập…</string>
+    <string name="social_shell_startup_failed">Không thể khởi động phiên đăng nhập. Vui lòng thử lại.</string>
+    <string name="social_shell_title">Tin nhắn</string>
+    <string name="social_shell_welcome">Chào mừng đến với Messy</string>
+    <string name="social_shell_signed_in">Chào mừng trở lại</string>
+    <string name="social_shell_ready">Tiếp tục trò chuyện cùng bạn bè và nhóm của bạn.</string>
+    <string name="social_shell_needs_session">Đăng nhập hoặc tạo tài khoản để trò chuyện cùng bạn bè.</string>
+    <string name="social_shell_integration_unavailable">Chưa thể mở các cuộc trò chuyện. Vui lòng thử lại sau khi phần kết nối được hoàn tất.</string>
+    <string name="social_shell_entry_unavailable">Màn hình này đang chờ được kết nối. Dữ liệu tài khoản và cuộc trò chuyện của bạn chưa bị thay đổi.</string>
+    <string name="social_shell_auth">Đăng nhập</string>
+    <string name="social_shell_retry">Thử kết nối lại</string>
+    <string name="social_shell_conversations">Cuộc trò chuyện</string>
+    <string name="social_shell_profile">Hồ sơ của tôi</string>
+    <string name="social_shell_history">Lịch sử cuộc gọi</string>
+    <string name="social_shell_settings">Cài đặt</string>
+    <string name="social_shell_chat">Trò chuyện</string>
+    <string name="social_shell_logout">Đăng xuất</string>
+    <string name="social_shell_back">Quay lại</string>
+    <string name="social_shell_logout_pending">Đang đăng xuất…</string>
+    <string name="social_shell_logout_failed">Chưa thể xóa phiên đăng nhập khỏi thiết bị. Vui lòng thử lại.</string>
+<string name="device_account">Tài khoản</string>
+    <string name="device_back">Quay lại</string>
+    <string name="device_bubbles">Bong bóng trò chuyện</string>
+    <string name="device_channel_settings">Cài đặt thông báo của Android</string>
+    <string name="device_close_bubbles">Đóng tất cả bong bóng</string>
+    <string name="device_dark">Tối</string>
+    <string name="device_light">Sáng</string>
+    <string name="device_message">Cuộc trò chuyện</string>
+    <string name="device_messages">Tin nhắn</string>
+    <string name="device_new_message">Bạn có tin nhắn mới</string>
+    <string name="device_notifications">Thông báo tin nhắn</string>
+    <string name="device_permission">Cho phép thông báo</string>
+    <string name="device_permission_hint">Bạn vẫn nhận tin trong ứng dụng khi không cấp quyền.</string>
+    <string name="device_settings">Cài đặt</string>
+    <string name="device_sound">Âm thanh thông báo</string>
+    <string name="device_system">Theo hệ thống</string>
+    <string name="device_theme">Giao diện</string>
+    <string name="device_open_bubble">Mở bong bóng chat</string>
+    <string name="device_self">Bạn</string>
+    <string name="device_bubble_active">Bong bóng trò chuyện</string>
+    <string name="device_bubble_enable">Bật thông báo tin nhắn và bong bóng trò chuyện để mở cuộc trò chuyện này trên các ứng dụng khác?</string>
+    <string name="device_bubble_hint">Trong cài đặt Android, hãy cho phép bong bóng cho cuộc trò chuyện này hoặc cho tất cả cuộc trò chuyện, rồi quay lại ứng dụng.</string>
+    <string name="device_notification_hint">Hãy cho phép thông báo tin nhắn trong cài đặt Android, rồi quay lại ứng dụng để mở bong bóng.</string>
+    <string name="device_bubble_failed">Chưa mở được bong bóng. Hãy kiểm tra cài đặt bong bóng và thông báo của Android.</string>
+    <string name="device_bubble_settings">Cài đặt bong bóng của Android</string>
+    <string name="device_full_screen_calls">Cho phép cuộc gọi đến toàn màn hình</string>
+<string name="group_audio">Cuộc gọi thoại nhóm</string>
+    <string name="group_video">Cuộc gọi video nhóm</string>
+    <string name="group_tap">Nhấn để tham gia</string>
+    <string name="group_started">Đã bắt đầu cuộc gọi</string>
+    <string name="group_join">Tham gia cuộc gọi</string>
+    <string name="group_joined">%1$s đã tham gia cuộc gọi.</string>
+    <string name="group_left">%1$s đã rời cuộc gọi.</string>
+    <string name="group_sharing">%1$s đã bắt đầu chia sẻ video.</string>
+    <string name="group_ended">Cuộc gọi nhóm đã kết thúc · %1$d:%2$02d</string>
+    <string name="group_invite">%1$s đã bắt đầu cuộc gọi nhóm</string>
+    <string name="group_answer">Trả lời</string>
+    <string name="group_decline">Từ chối</string>
+    <string name="group_waiting">Đang chờ thành viên khác…</string>
+    <string name="group_closed">Cuộc gọi này đã kết thúc</string>
+    <string name="group_denied">Không thể mở mic hoặc camera</string>
+    <string name="group_reconnect">Đang kết nối lại…</string>
+    <string name="group_back">Quay lại cuộc gọi</string>
+<string name="id_accept">Đồng ý</string>
+    <string name="id_all">Tất cả</string>
+    <string name="id_requests">Yêu cầu</string>
+    <string name="id_no_requests">Bạn chưa có lời mời kết bạn nào.</string>
+    <string name="id_no_friends">Bạn chưa có bạn bè. Mở tab Tìm để gửi lời mời kết bạn.</string>
+    <string name="id_no_results">Không tìm thấy người dùng phù hợp.</string>
+    <string name="id_sent">Đã gửi lời mời</string>
+    <string name="id_already_friends">Đã là bạn bè</string>
+    <string name="id_received">Đã gửi lời mời cho bạn</string>
+    <string name="id_refresh">Làm mới</string>
+    <string name="id_cached">Đang hiển thị danh sách đã lưu. Kết nối mạng để cập nhật.</string>
+    <string name="id_cached_profile">Đang hiển thị hồ sơ đã lưu. Kết nối mạng để cập nhật.</string>
+    <string name="id_local_search">Đang ngoại tuyến. Chỉ tìm theo tên người dùng trong bạn bè và lời mời đã lưu.</string>
+    <string name="id_username">Tên người dùng</string>
+    <string name="id_username_optional">Tên người dùng (không bắt buộc)</string>
+    <string name="id_username_hint">Dùng 3–30 chữ cái a–z, chữ số, dấu gạch dưới hoặc dấu chấm. Không bắt đầu bằng dấu chấm.</string>
+    <string name="id_invalid_query">Nhập từ 1 đến 100 ký tự để tìm kiếm.</string>
+    <string name="id_action_person">%1$s · %2$s</string>
+    <string name="id_activity">Hiển thị trạng thái hoạt động</string>
+    <string name="id_add">Gửi lời mời</string>
+    <string name="id_auth_hint">Dùng tài khoản của bạn để tiếp tục.</string>
+    <string name="id_avatar">Đổi ảnh đại diện</string>
+    <string name="id_back">Quay lại</string>
+    <string name="id_bio">Giới thiệu</string>
+    <string name="id_block">Chặn người này</string>
+    <string name="id_blocks">Đã chặn</string>
+    <string name="id_cancel">Hủy lời mời</string>
+    <string name="id_chat">Nhắn tin</string>
+    <string name="id_close">Hủy</string>
+    <string name="id_confirm">Xác nhận thao tác này?</string>
+    <string name="id_confirm_reset">Đặt lại mật khẩu</string>
+    <string name="id_conflict">Trạng thái đã thay đổi. Hãy tải lại trước khi thử tiếp.</string>
+    <string name="id_current_password">Mật khẩu hiện tại</string>
+    <string name="id_denied">Bạn không có quyền thực hiện thao tác này.</string>
+    <string name="id_email">Email</string>
+    <string name="id_email_taken">Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.</string>
+    <string name="id_login_rejected">Email hoặc mật khẩu không đúng.</string>
+    <string name="id_empty">Chưa có kết quả. Bạn có thể tìm lại hoặc tải lại danh sách.</string>
+    <string name="id_error">Không tải được dữ liệu. Kiểm tra kết nối rồi thử lại.</string>
+    <string name="id_friends">Bạn bè</string>
+    <string name="id_friends_only">Chỉ bạn bè xem hồ sơ</string>
+    <string name="id_incoming">Lời mời đến</string>
+    <string name="id_intro">Kết nối từ những cuộc trò chuyện</string>
+    <string name="id_invalid">Kiểm tra email, mật khẩu (8–128 ký tự) và độ dài các trường.</string>
+    <string name="id_loading">Đang xử lý…</string>
+    <string name="id_login">Đăng nhập</string>
+    <string name="id_logout">Đăng xuất</string>
+    <string name="id_more">Tải thêm</string>
+    <string name="id_name">Tên hiển thị</string>
+    <string name="id_new_password">Mật khẩu mới</string>
+    <string name="id_no_profile">Không có thông tin hồ sơ.</string>
+    <string name="id_offline">Không kết nối được máy chủ. Nội dung đang nhập được giữ lại.</string>
+    <string name="id_outgoing">Đã gửi</string>
+    <string name="id_password">Mật khẩu</string>
+    <string name="id_password_change">Đổi mật khẩu</string>
+    <string name="id_privacy">Quyền riêng tư</string>
+    <string name="id_profile">Hồ sơ</string>
+    <string name="id_query">Tên người dùng hoặc tên hiển thị</string>
+    <string name="id_rate">Quá nhiều yêu cầu. Vui lòng đợi trước khi thử lại.</string>
+    <string name="id_register">Tạo tài khoản</string>
+    <string name="id_reject">Xóa</string>
+    <string name="id_remove">Hủy kết bạn</string>
+    <string name="id_reset">Quên mật khẩu</string>
+    <string name="id_reset_success">Nếu email tồn tại, hướng dẫn đặt lại đã được gửi.</string>
+    <string name="id_reset_token">Mã đặt lại từ email</string>
+    <string name="id_retry">Thử lại</string>
+    <string name="id_save">Lưu thay đổi</string>
+    <string name="id_search">Tìm</string>
+    <string name="id_self">Hồ sơ của tôi</string>
+    <string name="id_settings">Cài đặt</string>
+    <string name="id_success">Đã lưu thay đổi.</string>
+    <string name="id_unauthorized">Phiên không còn hợp lệ. Hãy đăng nhập lại.</string>
+    <string name="id_unblock">Bỏ chặn</string>
+    <string name="id_invalid_email">Nhập địa chỉ email hợp lệ.</string>
+    <string name="id_invalid_password">Mật khẩu cần từ 8 đến 128 ký tự.</string>
+    <string name="id_invalid_name">Nhập tên hiển thị từ 1 đến 50 ký tự.</string>
+    <string name="id_invalid_bio">Giới thiệu tối đa 200 ký tự.</string>
+    <string name="id_invalid_token">Nhập mã đặt lại đã nhận qua email.</string>
+    <string name="id_no_match">Không tìm thấy ai. Hãy thử tên hoặc email khác.</string>
+    <string name="id_privacy_hint">Chọn ai có thể xem hồ sơ và biết khi bạn đang hoạt động.</string>
+    <string name="id_resend_code">Yêu cầu mã khác</string>
+    <string name="id_sign_out_confirm">Đăng xuất khỏi Messy trên thiết bị này?</string>
+    <string name="id_people">Mọi người</string>
+    <string name="id_people_hint">Tìm người quen và quản lý kết nối của bạn.</string>
+    <string name="id_private_peer">Chỉ bạn bè mới xem được hồ sơ này.</string>
+    <string name="id_blocked_peer">Bạn đã chặn người này.</string>
+    <string name="id_block_confirm">Chặn sẽ hủy kết bạn và lời mời đang chờ. Hai người sẽ không thể nhắn tin riêng hay gọi cho nhau. Lịch sử trò chuyện và nhóm chung vẫn được giữ lại.</string>
+    <string name="id_invalid_request">Máy chủ từ chối yêu cầu. Hãy tải lại rồi thử lại.</string>
+    <string name="id_avatar_format">Hãy chọn ảnh JPEG hoặc PNG có dung lượng tối đa 10 MB.</string>
+<string name="id_send_code">Gửi mã qua email</string>
+    <string name="id_send_hint">Nhập email đã đăng ký để nhận hướng dẫn đặt lại mật khẩu.</string>
+    <string name="id_token_hint">Nhập mã trong email và chọn mật khẩu mới.</string>
+    <string name="id_password_hint">Mật khẩu mới cần có từ 8 đến 128 ký tự.</string>
+    <string name="id_have_account">Đã có tài khoản? Đăng nhập</string>
+<string name="id_sign_up">Đăng ký</string>
 </resources>

@@ -1,131 +1,587 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="social_conversations">Chats</string>
-  <string name="social_search">Search conversations</string>
-  <string name="social_hidden">Hidden conversations</string>
-  <string name="social_show_all">All conversations</string>
-  <string name="social_new_group">Create group</string>
-  <string name="social_new_direct">New chat</string>
-  <string name="social_history">Call history</string>
-  <string name="social_loading">Loading…</string>
-  <string name="social_empty">Nothing here yet</string>
-  <string name="social_empty_conversations">No conversations yet</string>
-  <string name="social_no_results">No matches found</string>
-  <string name="social_retry">Try again</string>
-  <string name="social_more">Load more</string>
-  <string name="social_back">Back</string>
-  <string name="social_options">Options</string>
-  <string name="social_no_message">No messages yet</string>
-  <string name="social_pinned">Pinned</string>
-  <string name="social_muted">Muted</string>
-  <string name="social_pin">Pin conversation</string>
-  <string name="social_unpin">Unpin</string>
-  <string name="social_hide">Hide conversation</string>
-  <string name="social_unhide">Unhide conversation</string>
-  <string name="social_mute">Mute notifications</string>
-  <string name="social_unmute">Unmute notifications</string>
-  <string name="social_group_details">Group info</string>
-  <string name="social_group_name">Group name</string>
-  <string name="social_add_members">Add members</string>
-  <string name="social_rename">Rename group</string>
-  <string name="social_avatar">Change group photo</string>
-  <string name="social_remove_avatar">Remove group photo</string>
-  <string name="social_remove_member">Remove from group</string>
-  <string name="social_change_role">Change role</string>
-  <string name="social_transfer">Transfer ownership</string>
-  <string name="social_leave">Leave group</string>
-  <string name="social_leave_confirm">Once you leave, you’ll lose access to the group’s messages and files.</string>
-  <string name="social_transfer_confirm">This member will become the group owner. You’ll lose your owner privileges.</string>
-  <string name="social_remove_confirm">This member will lose access to the group.</string>
-  <string name="social_confirm">Confirm</string>
-  <string name="social_cancel">Cancel</string>
-  <string name="social_save">Save</string>
-  <string name="social_create">Create</string>
-  <string name="social_done">Done</string>
-  <string name="social_select_people">Select members</string>
-  <string name="social_search_people">Search by name</string>
-  <string name="social_max_members">Up to 100 people, including you</string>
-  <string name="social_owner">Owner</string>
-  <string name="social_admin">Admin</string>
-  <string name="social_member">Member</string>
-  <string name="social_create_poll">Create poll</string>
-  <string name="social_poll_details">Poll</string>
-  <string name="social_question">Poll question</string>
-  <string name="social_option_hint">Option %1$d</string>
-  <string name="social_add_option">Add option</string>
-  <string name="social_remove_option">Remove option</string>
-  <string name="social_poll_limits">Use up to 200 characters for the question and add 2–10 options</string>
-  <string name="social_poll_open">Open</string>
-  <string name="social_poll_closed">Closed</string>
-  <string name="social_close_poll">Close poll</string>
-  <string name="social_close_poll_confirm">Once the poll closes, no one can vote or change their vote.</string>
-  <string name="social_selected_option">Selected</string>
-  <string name="social_pick_conversation">Choose a conversation</string>
-  <string name="social_audio_call">Voice call</string>
-  <string name="social_video_call">Video call</string>
-  <string name="social_incoming_audio">Incoming voice call</string>
-  <string name="social_incoming_video">Incoming video call</string>
-  <string name="social_accept">Answer</string>
-  <string name="social_reject">Decline</string>
-  <string name="social_end_call">End call</string>
-  <string name="social_microphone">Microphone</string>
-  <string name="social_speaker">Speaker</string>
-  <string name="social_camera">Camera</string>
-  <string name="social_switch_camera">Switch camera</string>
-  <string name="social_local_video">Your video</string>
-  <string name="social_remote_video">Other participant’s video</string>
-  <string name="social_ringing">Ringing…</string>
-  <string name="social_connecting">Connecting…</string>
-  <string name="social_active">In call</string>
-  <string name="social_ended">Call ended</string>
-  <string name="social_call_taken">This call is being managed on another device</string>
-  <string name="social_grant_permission">Continue and grant access</string>
-  <string name="social_call_start">Start call</string>
-  <string name="social_call_back">Call back</string>
-  <string name="social_outgoing">Outgoing</string>
-  <string name="social_incoming">Incoming</string>
-  <string name="call_no_answer">No answer</string>
-  <string name="social_missed">Missed call</string>
-  <string name="social_declined">Declined</string>
-  <string name="social_cancelled">Canceled</string>
-  <string name="social_failed">Connection failed</string>
-  <string name="social_disconnected">Connection lost</string>
-  <string name="social_revoked">Access revoked</string>
-  <string name="social_duration">%1$02d:%2$02d</string>
-  <string name="social_history_row">%1$s · %2$s · %3$s</string>
-  <string name="social_unread_cap">99+</string>
-  <string name="social_error_network">Can’t connect. Check your network and try again.</string>
-  <string name="social_error_auth">Your session has expired. Sign in again.</string>
-  <string name="social_error_access">You no longer have access to this content.</string>
-  <string name="social_error_validation">Check your input and the allowed limits before continuing.</string>
-  <string name="social_error_busy">You or the other person is already on a call.</string>
-  <string name="social_error_conflict">Something changed. Refresh to see the latest updates.</string>
-  <string name="social_error_idempotency">The content has changed since your last attempt. Restore the original content to retry with the same request ID.</string>
-  <string name="social_error_poll_closed">This poll is closed.</string>
-  <string name="social_error_owner">Transfer ownership before leaving the group.</string>
-  <string name="social_error_rate">Too many requests. Wait a moment and try again.</string>
-  <string name="social_error_generic">Couldn’t complete the action. Try again.</string>
-  <string name="social_error_server">The server is having trouble. Try again later.</string>
-  <string name="social_missing_integration">This feature isn’t ready yet. Try again later.</string>
-  <string name="social_demo">Demo mode</string>
-  <string name="social_demo_media">Simulated call · No live audio or video</string>
-  <string name="social_demo_chat">Chat is unavailable in this demo. It only returns the conversation ID.</string>
-  <string name="social_call_channel">Calls</string>
-  <string name="social_call_ongoing">Call in progress</string>
-  <string name="social_call_notification">Tap to view call</string>
-  <string name="social_online">Active now</string>
-  <string name="social_offline">Offline</string>
-  <string name="social_demo_incoming">Simulate incoming call</string>
-  <string name="social_unknown_peer">Call participant</string>
-  <string name="social_permission_denied">Microphone or camera access hasn’t been granted</string>
-  <string name="social_picker_cancelled">Conversation selection canceled</string>
-  <string name="social_search_limit">Search with up to 100 characters</string>
-  <string name="social_pending_retry">Request unconfirmed. Retry with the same content to avoid duplicates.</string>
-  <string name="social_connection_wait">Checking status with the server…</string>
-  <string name="social_tab_conversations">Chats</string>
-  <string name="social_tab_calls">Calls</string>
-  <string name="social_tab_people">Friends</string>
-  <string name="social_tab_settings">Settings</string>
+    <string name="chat_call_sender_detail">%1$s · %2$s</string>
+    <string name="identity_username_format">@%1$s</string>
+    <string name="poll_option_accessibility">%1$s. %2$s</string>
+    
+  
+    <string name="social_conversations">Chats</string>
+    
+  
+    <string name="social_search">Search conversations</string>
+    
+  
+    <string name="social_hidden">Hidden conversations</string>
+    
+  
+    <string name="social_show_all">All conversations</string>
+    
+  
+    <string name="social_new_group">Create group</string>
+    
+  
+    <string name="social_new_direct">New chat</string>
+    
+  
+    <string name="social_history">Call history</string>
+    
+  
+    <string name="social_loading">Loading…</string>
+    
+  
+    <string name="social_empty">Nothing here yet</string>
+    
+  
+    <string name="social_empty_conversations">No conversations yet</string>
+    
+  
+    <string name="social_no_results">No matches found</string>
+    
+  
+    <string name="social_retry">Try again</string>
+    
+  
+    <string name="social_more">Load more</string>
+    
+  
+    <string name="social_back">Back</string>
+    
+  
+    <string name="social_options">Options</string>
+    
+  
+    <string name="social_no_message">No messages yet</string>
+    
+  
+    <string name="social_pinned">Pinned</string>
+    
+  
+    <string name="social_muted">Muted</string>
+    
+  
+    <string name="social_pin">Pin conversation</string>
+    
+  
+    <string name="social_unpin">Unpin</string>
+    
+  
+    <string name="social_hide">Hide conversation</string>
+    
+  
+    <string name="social_unhide">Unhide conversation</string>
+    
+  
+    <string name="social_mute">Mute notifications</string>
+    
+  
+    <string name="social_unmute">Unmute notifications</string>
+    
+  
+    <string name="social_group_details">Group info</string>
+    
+  
+    <string name="social_group_name">Group name</string>
+    
+  
+    <string name="social_add_members">Add members</string>
+    
+  
+    <string name="social_rename">Rename group</string>
+    
+  
+    <string name="social_avatar">Change group photo</string>
+    
+  
+    <string name="social_remove_avatar">Remove group photo</string>
+    
+  
+    <string name="social_remove_member">Remove from group</string>
+    
+  
+    <string name="social_change_role">Change role</string>
+    
+  
+    <string name="social_transfer">Transfer ownership</string>
+    
+  
+    <string name="social_leave">Leave group</string>
+    
+  
+    <string name="social_leave_confirm">Once you leave, you’ll lose access to the group’s messages and files.</string>
+    
+  
+    <string name="social_transfer_confirm">This member will become the group owner. You’ll lose your owner privileges.</string>
+    
+  
+    <string name="social_remove_confirm">This member will lose access to the group.</string>
+    
+  
+    <string name="social_confirm">Confirm</string>
+    
+  
+    <string name="social_cancel">Cancel</string>
+    
+  
+    <string name="social_save">Save</string>
+    
+  
+    <string name="social_create">Create</string>
+    
+  
+    <string name="social_done">Done</string>
+    
+  
+    <string name="social_select_people">Select members</string>
+    
+  
+    <string name="social_search_people">Search by name</string>
+    
+  
+    <string name="social_max_members">Up to 100 people, including you</string>
+    
+  
+    <string name="social_owner">Owner</string>
+    
+  
+    <string name="social_admin">Admin</string>
+    
+  
+    <string name="social_member">Member</string>
+    
+  
+    <string name="social_create_poll">Create poll</string>
+    
+  
+    <string name="social_poll_details">Poll</string>
+    
+  
+    <string name="social_question">Poll question</string>
+    
+  
+    <string name="social_option_hint">Option %1$d</string>
+    
+  
+    <string name="social_add_option">Add option</string>
+    
+  
+    <string name="social_remove_option">Remove option</string>
+    
+  
+    <string name="social_poll_limits">Use up to 200 characters for the question and add 2–10 options</string>
+    
+  
+    <string name="social_poll_open">Open</string>
+    
+  
+    <string name="social_poll_closed">Closed</string>
+    
+  
+    <string name="social_close_poll">Close poll</string>
+    
+  
+    <string name="social_close_poll_confirm">Once the poll closes, no one can vote or change their vote.</string>
+    
+  
+    <string name="social_selected_option">Selected</string>
+    
+  
+    <string name="social_pick_conversation">Choose a conversation</string>
+    
+  
+    <string name="social_audio_call">Voice call</string>
+    
+  
+    <string name="social_video_call">Video call</string>
+    
+  
+    <string name="social_incoming_audio">Incoming voice call</string>
+    
+  
+    <string name="social_incoming_video">Incoming video call</string>
+    
+  
+    <string name="social_accept">Answer</string>
+    
+  
+    <string name="social_reject">Decline</string>
+    
+  
+    <string name="social_end_call">End call</string>
+    
+  
+    <string name="social_microphone">Microphone</string>
+    
+  
+    <string name="social_speaker">Speaker</string>
+    
+  
+    <string name="social_camera">Camera</string>
+    
+  
+    <string name="social_switch_camera">Switch camera</string>
+    
+  
+    <string name="social_local_video">Your video</string>
+    
+  
+    <string name="social_remote_video">Other participant’s video</string>
+    
+  
+    <string name="social_ringing">Ringing…</string>
+    
+  
+    <string name="social_connecting">Connecting…</string>
+    
+  
+    <string name="social_active">In call</string>
+    
+  
+    <string name="social_ended">Call ended</string>
+    
+  
+    <string name="social_call_taken">This call is being managed on another device</string>
+    
+  
+    <string name="social_grant_permission">Continue and grant access</string>
+    
+  
+    <string name="social_call_start">Start call</string>
+    
+  
+    <string name="social_call_back">Call back</string>
+    
+  
+    <string name="social_outgoing">Outgoing</string>
+    
+  
+    <string name="social_incoming">Incoming</string>
+    
+  
+    <string name="call_no_answer">No answer</string>
+    
+  
+    <string name="social_missed">Missed call</string>
+    
+  
+    <string name="social_declined">Declined</string>
+    
+  
+    <string name="social_cancelled">Canceled</string>
+    
+  
+    <string name="social_failed">Connection failed</string>
+    
+  
+    <string name="social_disconnected">Connection lost</string>
+    
+  
+    <string name="social_revoked">Access revoked</string>
+    
+  
+    <string name="social_duration">%1$02d:%2$02d</string>
+    
+  
+    <string name="social_history_row">%1$s · %2$s · %3$s</string>
+    
+  
+    <string name="social_unread_cap">99+</string>
+    
+  
+    <string name="social_error_network">Can’t connect. Check your network and try again.</string>
+    
+  
+    <string name="social_error_auth">Your session has expired. Sign in again.</string>
+    
+  
+    <string name="social_error_access">You no longer have access to this content.</string>
+    
+  
+    <string name="social_error_validation">Check your input and the allowed limits before continuing.</string>
+    
+  
+    <string name="social_error_busy">You or the other person is already on a call.</string>
+    
+  
+    <string name="social_error_conflict">Something changed. Refresh to see the latest updates.</string>
+    
+  
+    <string name="social_error_idempotency">The content has changed since your last attempt. Restore the original content to retry with the same request ID.</string>
+    
+  
+    <string name="social_error_poll_closed">This poll is closed.</string>
+    
+  
+    <string name="social_error_owner">Transfer ownership before leaving the group.</string>
+    
+  
+    <string name="social_error_rate">Too many requests. Wait a moment and try again.</string>
+    
+  
+    <string name="social_error_generic">Couldn’t complete the action. Try again.</string>
+    
+  
+    <string name="social_error_server">The server is having trouble. Try again later.</string>
+    
+  
+    <string name="social_missing_integration">This feature isn’t ready yet. Try again later.</string>
+    
+  
+    <string name="social_demo">Demo mode</string>
+    
+  
+    <string name="social_demo_media">Simulated call · No live audio or video</string>
+    
+  
+    <string name="social_demo_chat">Chat is unavailable in this demo. It only returns the conversation ID.</string>
+    
+  
+    <string name="social_call_channel">Calls</string>
+    
+  
+    <string name="social_call_ongoing">Call in progress</string>
+    
+  
+    <string name="social_call_notification">Tap to view call</string>
+    
+  
+    <string name="social_online">Active now</string>
+    
+  
+    <string name="social_offline">Offline</string>
+    
+  
+    <string name="social_demo_incoming">Simulate incoming call</string>
+    
+  
+    <string name="social_unknown_peer">Call participant</string>
+    
+  
+    <string name="social_permission_denied">Microphone or camera access hasn’t been granted</string>
+    
+  
+    <string name="social_picker_cancelled">Conversation selection canceled</string>
+    
+  
+    <string name="social_search_limit">Search with up to 100 characters</string>
+    
+  
+    <string name="social_pending_retry">Request unconfirmed. Retry with the same content to avoid duplicates.</string>
+    
+  
+    <string name="social_connection_wait">Checking status with the server…</string>
+    
+  
+    <string name="social_tab_conversations">Chats</string>
+    
+  
+    <string name="social_tab_calls">Calls</string>
+    
+  
+    <string name="social_tab_people">Friends</string>
+    
+  
+    <string name="social_tab_settings">Settings</string>
+    
 
+    
     <string name="poll_header_hint">Select one option. You can change your vote while the poll is open.</string>
+    
+
+    <string name="inbox_all">All</string>
+    
+    
+    <string name="inbox_unread">Unread</string>
+    
+    
+    <string name="inbox_groups">Groups</string>
+    
+    
+    <string name="inbox_unread_empty">You’re all caught up</string>
+    
+    
+    <string name="inbox_groups_empty">No group chats yet</string>
+    
+    
+    <string name="inbox_hidden_empty">No hidden conversations</string>
+    
+    
+    <string name="inbox_clear_search">Clear search</string>
+    
+    
+    <string name="inbox_no_matches_yet">No matches in the conversations loaded so far</string>
+    
+    
+    <string name="inbox_yesterday">Yesterday</string>
+    
+    
+    <string name="inbox_options">Options for %1$s</string>
+    
+
+    <string name="inbox_strangers">Non-friends</string>
+    
+    
+    <string name="inbox_strangers_empty">No conversations with non-friends yet.</string>
+    
+    
+    <string name="id_message_person">Message</string>
+    
+    
+    <string name="id_stranger_messages">Allow messages from non-friends</string>
+    
+    
+    <string name="id_stranger_calls">Allow calls from non-friends</string>
+    
+    
+    <string name="id_required_permissions">Allow camera access and notifications to sign in.</string>
+    
+    
+    <string name="id_permission_settings">Open permission settings</string>
+    
+    
+    <string name="chat_direct_seen">Seen</string>
+    
+    
+    <string name="chat_typing_indicator">Typing…</string>
+    
+    
+    <string name="id_stranger_messages_disabled">This person only accepts messages from friends.</string>
+    
+    
+    <string name="id_stranger_calls_disabled">This person only accepts calls from friends.</string>
+    
+
+    <string name="social_missed_audio_notification">You missed a voice call. Tap to see call history.</string>
+    
+    
+    <string name="social_missed_video_notification">You missed a video call. Tap to see call history.</string>
+    
+
+    <string name="social_demo_hub">The demo stores sample data in Vietnamese in memory. Voice and video calls are simulated. No audio or video is transmitted.</string>
+    
+    
+    <string name="social_demo_open_poll">Open poll</string>
+    
+    
+    <string name="social_demo_closed_poll">Closed poll</string>
+    
+
+    <string name="group_empty">No members to show.</string>
+    
+    
+    <string name="group_no_people">No matches found.</string>
+    
+    
+    <string name="group_people_empty">No one to add to this group yet.</string>
+    
+    
+    <plurals name="group_people_limit">
+        
+        
+        <item quantity="one">You can select up to %1$d person.</item>
+        
+        
+        <item quantity="other">You can select up to %1$d people.</item>
+        
+    
+    </plurals>
+    
+    
+    <plurals name="group_people_action">
+        
+        
+        <item quantity="one">Done · %1$d person</item>
+        
+        
+        <item quantity="other">Done · %1$d people</item>
+        
+    
+    </plurals>
+    
+    
+    <string name="group_people_selected">Selected members · %1$d</string>
+    
+    
+    <string name="group_members_role">%1$s · Members: %2$d</string>
+    
+    
+    <string name="group_remove_person">Deselect %1$s</string>
+    
+    
+    <string name="group_options_person">Options for %1$s</string>
+    
+    
+    <string name="group_name_required">Enter a group name.</string>
+    
+    
+    <string name="group_role_confirm">Change the role of %1$s to %2$s?</string>
+    
+    
+    <string name="group_remove_avatar_confirm">Remove the group photo?</string>
+    
+    
+    <string name="poll_option_count">Options · %1$d/10</string>
+    
+    
+    <string name="poll_choose_one">Choose one option. You can change your vote while the poll is open.</string>
+    
+    
+    <string name="poll_final_results">Final results</string>
+    
+    
+    <string name="poll_question_error">Enter a question with 1–200 characters.</string>
+    
+    
+    <string name="poll_option_error">Enter an option with 1–100 characters.</string>
+    
+    
+    <string name="poll_remove_number">Remove option %1$d</string>
+    
+
+<string name="messy_brand_name" translatable="false">Messy</string>
+    <string name="messy_brand_tagline">Stay close with every message</string>
+    <string name="messy_auth_welcome">Welcome back</string>
+    <string name="messy_show_password">Show or hide password</string>
+<string name="social_shell_restoring">Restoring your session…</string>
+    <string name="social_shell_startup_failed">Couldn’t start your session. Try again.</string>
+    <string name="social_shell_title">Messages</string>
+    <string name="social_shell_welcome">Welcome to Messy</string>
+    <string name="social_shell_signed_in">Welcome back</string>
+    <string name="social_shell_ready">Keep chatting with your friends and groups.</string>
+    <string name="social_shell_needs_session">Sign in or create an account to chat with friends.</string>
+    <string name="social_shell_integration_unavailable">Can’t open conversations yet. Try again once the connection is ready.</string>
+    <string name="social_shell_entry_unavailable">This screen is waiting for a connection. Your account and conversations are unchanged.</string>
+    <string name="social_shell_auth">Sign in</string>
+    <string name="social_shell_retry">Reconnect</string>
+    <string name="social_shell_conversations">Conversations</string>
+    <string name="social_shell_people">@string/id_friends</string>
+    <string name="social_shell_profile">My profile</string>
+    <string name="social_shell_history">Call history</string>
+    <string name="social_shell_settings">Settings</string>
+    <string name="social_shell_chat">Chat</string>
+    <string name="social_shell_logout">Sign out</string>
+    <string name="social_shell_back">Back</string>
+    <string name="social_shell_logout_pending">Signing out…</string>
+    <string name="social_shell_logout_failed">Couldn’t remove your session from this device. Try again.</string>
+<string name="group_audio">Group voice call</string>
+    <string name="group_video">Group video call</string>
+    <string name="group_tap">Tap to join</string>
+    <string name="group_started">Started a call</string>
+    <string name="group_join">Join call</string>
+    <string name="group_joined">%1$s joined the call.</string>
+    <string name="group_left">%1$s left the call.</string>
+    <string name="group_sharing">%1$s started sharing video.</string>
+    <string name="group_ended">Group call ended · %1$d:%2$02d</string>
+    <string name="group_invite">%1$s started a group call</string>
+    <string name="group_answer">Answer</string>
+    <string name="group_decline">Decline</string>
+    <string name="group_waiting">Waiting for others…</string>
+    <string name="group_closed">This call has ended</string>
+    <string name="group_denied">Microphone or camera unavailable</string>
+    <string name="group_reconnect">Reconnecting…</string>
+    <string name="group_back">Return to call</string>
+<string name="id_send_code">Email me a code</string>
+    <string name="id_send_hint">Enter the email you signed up with to get password reset instructions.</string>
+    <string name="id_token_hint">Enter the code from your email and choose a new password.</string>
+    <string name="id_password_hint">Your new password must be 8–128 characters long.</string>
+    <string name="id_have_account">Already have an account? Sign in</string>
 </resources>

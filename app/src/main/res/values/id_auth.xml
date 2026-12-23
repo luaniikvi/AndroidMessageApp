@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="id_send_code">Email me a code</string>
-    <string name="id_send_hint">Enter the email you signed up with to get password reset instructions.</string>
-    <string name="id_token_hint">Enter the code from your email and choose a new password.</string>
-    <string name="id_password_hint">Your new password must be 8–128 characters long.</string>
-    <string name="id_have_account">Already have an account? Sign in</string>
-</resources>

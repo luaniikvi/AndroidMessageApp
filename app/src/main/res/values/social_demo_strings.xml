@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string
-        name="social_demo_hub">The demo stores sample data in Vietnamese in memory. Voice and video calls are simulated. No audio or video is transmitted.</string>
-    <string
-        name="social_demo_open_poll">Open poll</string>
-    <string
-        name="social_demo_closed_poll">Closed poll</string>
-</resources>

@@ -43,7 +43,8 @@ public final class PollOptionAdapter extends ListAdapter<PollOptionAdapter.Row, 
         h.b.result.setTextColor(h.itemView.getContext().getColor(row.selected ? R.color.messy_ink : R.color.messy_sub));
         h.b.result.setText(h.b.getRoot().getResources().getQuantityString(R.plurals.social_option_result, (int) Math.min(Integer.MAX_VALUE, row.option.voteCount), row.option.voteCount, row.percent));
         h.b.getRoot().setEnabled(!row.closed && !busy);
-        h.b.getRoot().setContentDescription(row.option.text + ". " + h.b.result.getText());
+        h.b.getRoot().setContentDescription(h.b.getRoot().getContext().getString(
+                R.string.poll_option_accessibility, row.option.text, h.b.result.getText()));
         androidx.core.view.ViewCompat.setStateDescription(h.b.getRoot(), row.selected ? h.b.getRoot().getContext().getString(R.string.social_selected_option) : null);
         h.b.getRoot().setOnClickListener(v -> { if (!row.closed && !busy) vote.accept(row.option.id); });
     }
