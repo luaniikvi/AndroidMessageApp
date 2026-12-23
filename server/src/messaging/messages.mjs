@@ -42,6 +42,7 @@ async function view(t, x, u) {
     );
   return {
     id: x.id,
+    ...(!x.recalled && x.group_call ? { groupCall: x.group_call } : {}),
     clientMessageId: x.client_id,
     conversationId: x.conversation_id,
     senderId: x.sender_id,
@@ -92,7 +93,7 @@ export function messages({ access, emit, push }) {
     await auth(t, u, x.conversation_id, action);
     return x;
   }
-  async function create(t, u, c, b, { source = null, poll = null, groupMode = null, silent = false } = {}) {
+  async function create(t, u, c, b, { source = null, poll = null, groupCall = null, groupMode = null, silent = false } = {}) {
     const { memberIds } = await auth(t, u, c, "MESSAGE");
     check(uuid(b.clientMessageId));
     const hash = createHash("sha256")
@@ -160,7 +161,7 @@ export function messages({ access, emit, push }) {
       );
     const x = await one(
       t,
-      "INSERT INTO messaging.messages(id,conversation_id,sender_id,client_id,fingerprint,seq,type,body,poll_id,reply_id,forwarded,recipients) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *",
+      "INSERT INTO messaging.messages(id,conversation_id,sender_id,client_id,fingerprint,seq,type,body,poll_id,reply_id,forwarded,recipients,group_call) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *",
       [
         id,
         c,
@@ -174,6 +175,7 @@ export function messages({ access, emit, push }) {
         b.replyToMessageId ?? null,
         !!source,
         memberIds.filter((v) => v !== u),
+        groupCall,
       ],
     );
     for (const [i, a] of ids.entries()) {
@@ -248,6 +250,7 @@ export function messages({ access, emit, push }) {
     let x = await locked(t, id, u, kind === "pin" ? "PIN" : "SEND");
     const cid = x.conversation_id;
     if (c && c !== cid) fault("NOT_FOUND", 404);
+    if (x.group_call && kind === "recall") fault("ACCESS_DENIED", 403);
     if (kind === "recall") {
       if (x.sender_id !== u) fault("ACCESS_DENIED", 403);
       if (!x.recalled) {

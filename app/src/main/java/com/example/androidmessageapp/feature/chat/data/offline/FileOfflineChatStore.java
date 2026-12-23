@@ -368,6 +368,9 @@ public final class FileOfflineChatStore implements OfflineChatStore {
         object.put("id", message.id);
         object.put("clientMessageId", message.clientMessageId);
         object.put("senderId", message.senderId);
+        if (message.groupCall != null) object.put("groupCall", new JSONObject()
+                .put("roomId", message.groupCall.roomId).put("video", message.groupCall.video)
+                .put("kind", message.groupCall.kind.name()).put("seconds", message.groupCall.seconds));
         object.put("kind", message.kind.name());
         if (message.text != null) object.put("text", message.text);
         if (message.replySenderId != null) object.put("replySender", message.replySenderId);
@@ -414,7 +417,8 @@ public final class FileOfflineChatStore implements OfflineChatStore {
                 object.isNull("text") ? null : object.getString("text"),
                 object.isNull("replyTo") ? null : object.getString("replyTo"),
                 attachments(object), object.getBoolean("recalled"), object.getLong("sequence"),
-                Instant.ofEpochMilli(object.getLong("createdAt")), object.optString("replySender", null));
+                Instant.ofEpochMilli(object.getLong("createdAt")), object.optString("replySender", null),
+                com.example.androidmessageapp.feature.chat.data.MessageJson.groupEvent(object.optJSONObject("groupCall")));
     }
 
     private static List<String> attachmentIds(JSONObject object) throws JSONException {

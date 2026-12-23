@@ -194,9 +194,12 @@ public interface OfflineChatStore extends AutoCloseable {
         public final long sequence;
         public final Instant createdAt;
 
+        public final ChatMessage.GroupEvent groupCall;
+
         Message(String id, String clientMessageId, String senderId, Kind kind, String text,
                 String replyToMessageId, List<Attachment> attachments, boolean recalled,
-                long sequence, Instant createdAt, String replySenderId) {
+                long sequence, Instant createdAt, String replySenderId, ChatMessage.GroupEvent groupCall) {
+            this.groupCall = recalled ? null : groupCall;
             this.replySenderId = replyToMessageId == null || replySenderId == null ? null : ChatValues.id(replySenderId);
             this.id = ChatValues.id(id);
             this.clientMessageId = ChatValues.id(clientMessageId);
@@ -247,7 +250,7 @@ public interface OfflineChatStore extends AutoCloseable {
                     message.recalled ? null : replyTo,
                     message.recalled ? Collections.emptyList() : attachments,
                     message.recalled, message.seq, message.createdAt,
-                    message.replyTo == null ? null : message.replyTo.senderId);
+                    message.replyTo == null ? null : message.replyTo.senderId, message.groupCall);
         }
 
         public static Message restore(String id, String clientMessageId, String senderId, Kind kind,
@@ -255,7 +258,7 @@ public interface OfflineChatStore extends AutoCloseable {
                 long sequence, Instant createdAt) {
             Objects.requireNonNull(attachments);
             return new Message(id, clientMessageId, senderId, kind, text, replyToMessageId,
-                    attachments, recalled, sequence, createdAt, null);
+                    attachments, recalled, sequence, createdAt, null, null);
         }
     }
 

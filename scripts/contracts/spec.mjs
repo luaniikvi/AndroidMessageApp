@@ -59,6 +59,10 @@ const purpose = en("CHAT", "AVATAR", "GROUP_AVATAR"),
     createdAt: d,
     revision: i,
   });
+// Older messages and ordinary chat messages do not have a call event.
+message.properties.groupCall = obj({
+  roomId: u, video: b, kind: { ...s, ...en("START", "JOIN", "LEAVE", "VIDEO", "END") }, seconds: i,
+}, ["roomId", "video", "kind"]);
 const paths = {},
   schemas = {
     Message: message,

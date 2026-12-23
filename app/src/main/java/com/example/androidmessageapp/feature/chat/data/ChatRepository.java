@@ -46,7 +46,7 @@ public final class ChatRepository implements AutoCloseable {
                 message.replySenderId == null ? null : new ChatMessage.ReplyPreview(
                         message.replyToMessageId, message.replySenderId, null, type, false),
                 false, message.recalled, Collections.emptyList(), false,
-                new ChatMessage.ReceiptCounts(0, 0, 0), message.createdAt, 1L);
+                new ChatMessage.ReceiptCounts(0, 0, 0), message.createdAt, 1L, message.groupCall);
     }
     public static final int PAGE_SIZE = 30;
     private final ChatApi api;

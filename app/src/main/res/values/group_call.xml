@@ -1,0 +1,19 @@
+<resources>
+    <string name="group_audio">Group voice call</string>
+    <string name="group_video">Group video call</string>
+    <string name="group_tap">Tap to join</string>
+    <string name="group_started">Started a call</string>
+    <string name="group_join">Join call</string>
+    <string name="group_joined">%1$s joined the call.</string>
+    <string name="group_left">%1$s left the call.</string>
+    <string name="group_sharing">%1$s started sharing video.</string>
+    <string name="group_ended">Group call ended · %1$d:%2$02d</string>
+    <string name="group_invite">%1$s started a group call</string>
+    <string name="group_answer">Answer</string>
+    <string name="group_decline">Decline</string>
+    <string name="group_waiting">Waiting for others…</string>
+    <string name="group_closed">This call has ended</string>
+    <string name="group_denied">Microphone or camera unavailable</string>
+    <string name="group_reconnect">Reconnecting…</string>
+    <string name="group_back">Return to call</string>
+</resources>

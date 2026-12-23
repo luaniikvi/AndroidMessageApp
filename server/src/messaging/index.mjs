@@ -38,21 +38,21 @@ export async function createMessagingHost(
       getMany: (u, ids, t) => run(t, (t) => msg.summaries(t, u, ids)),
     },
     MessageCommands: {
-      async announceGroupCall(t, user, conversation, clientMessageId, video, durationSeconds) {
-        const mode = video ? "video" : "thoại";
-        if (durationSeconds !== undefined) {
-          const minutes = Math.floor(durationSeconds / 60);
-          const seconds = String(durationSeconds % 60).padStart(2, "0");
-          await msg.create(t, user, conversation, {
-            type: "TEXT", clientMessageId,
-            text: `📞 Cuộc gọi ${mode} nhóm đã kết thúc · ${minutes}:${seconds}`,
-          }, { silent: true });
-          return;
-        }
-        await msg.create(t, user, conversation, {
-          type: "TEXT", clientMessageId,
-          text: `📞 Đã bắt đầu cuộc gọi ${mode} nhóm. Nhấn nút gọi ${mode} ở đầu cuộc trò chuyện để tham gia.`,
-        }, { groupMode: video ? "VIDEO" : "AUDIO" });
+      async announceGroupCall(t, user, conversation, clientMessageId, groupCall) {
+        const mode = groupCall.video ? "video" : "thoại";
+        const seconds = groupCall.seconds ?? 0;
+        const text = {
+          START: `📞 Cuộc gọi ${mode} nhóm`,
+          JOIN: "Đã tham gia cuộc gọi",
+          LEAVE: "Đã rời cuộc gọi",
+          VIDEO: "Đã bắt đầu chia sẻ video",
+          END: `Cuộc gọi ${mode} nhóm đã kết thúc · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`,
+        }[groupCall.kind];
+        const result = await msg.create(t, user, conversation, {
+          type: "TEXT", clientMessageId, text,
+        }, { groupCall, silent: !["START","END"].includes(groupCall.kind),
+          groupMode: groupCall.kind === "END" ? {ended:groupCall.roomId} : groupCall.video ? "VIDEO" : "AUDIO" });
+        return result.data.id;
       },
       createPollAnnouncement: async (
         t,

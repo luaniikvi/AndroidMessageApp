@@ -16,7 +16,11 @@ export interface Poll { id: UUID; conversationId: UUID; creatorId: UUID; questio
 export interface Attachment { id: UUID; purpose: 'CHAT' | 'AVATAR' | 'GROUP_AVATAR'; fileName: string; mimeType: string; sizeBytes: number; createdAt: Timestamp }
 export interface Activity { userId: UUID; state: 'ONLINE' | 'OFFLINE' | 'UNKNOWN'; lastSeenAt: Timestamp | null }
 // Kiểu wire dùng tại port; N2 sở hữu implementation và schema Message chuẩn.
+export interface GroupCallEvent {
+  roomId: UUID; video: boolean; kind: 'START'|'JOIN'|'LEAVE'|'VIDEO'|'END'; seconds?: number;
+}
 export interface Message {
+  groupCall?: GroupCallEvent;
   id: UUID; clientMessageId: UUID; conversationId: UUID; senderId: UUID; seq: number;
   type: 'TEXT' | 'FILE' | 'POLL'; text: string | null; attachments: Attachment[]; pollId: UUID | null;
   replyTo: { messageId: UUID; senderId: UUID; textPreview: string | null; type: 'TEXT' | 'FILE' | 'POLL'; recalled: boolean } | null;

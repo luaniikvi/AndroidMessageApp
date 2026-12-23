@@ -177,7 +177,7 @@ test("revoked sessions and lost membership receive nothing", async () => {
 
   const denied = await seedJob();
   await service(async (token) => sent.push(token), {
-    access: { authorize: async () => { throw new Error("denied"); } },
+    access: { authorize: async () => { throw Object.assign(new Error("denied"), { status: 404 }); } },
   }).processDue();
   assert.deepEqual(sent, []);
   assert.equal((await job(denied.jobId)).status, "delivered");

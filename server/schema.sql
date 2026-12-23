@@ -242,6 +242,7 @@ CREATE TABLE messaging.messages (
   seq bigint NOT NULL,
   type text NOT NULL CHECK (type IN ('TEXT', 'FILE', 'POLL')),
   body text,
+  group_call jsonb,
   poll_id uuid REFERENCES domain.polls(id),
   reply_id uuid REFERENCES messaging.messages(id),
   forwarded boolean NOT NULL,

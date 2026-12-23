@@ -75,7 +75,7 @@ export function firebaseSender(projectId, getAccessToken, { http = fetch, timeou
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ message: { token, data,
-            ...(data.type === "call.incoming" || data.type === "call.ended" || data.groupMode
+            ...(data.type === "call.incoming" || data.type === "call.ended" || data.type === "group.ended" || data.groupMode
               ? { android: { priority: "HIGH", ttl: "45s" } }
               : data.type === "message" ? { android: { priority: "HIGH", ttl: "86400s" } } : {}),
           } }),
@@ -207,7 +207,9 @@ export function pushService({
         `INSERT INTO messaging.push_outbox(id,event_id,conversation_id,message_id,recipient_id,payload)
          VALUES($1,$2,$3,$4,$5,$6::jsonb) ON CONFLICT(message_id,recipient_id) DO NOTHING`,
         [randomUUID(), eventId, c, messageId, receiver,
-          JSON.stringify({ ...messagePayload(c, senderId, messageId, eventId), ...(groupMode ? { groupMode } : {}) })],
+          JSON.stringify(groupMode?.ended
+            ? {version:"1",type:"group.ended",conversationId:c,roomId:groupMode.ended,eventId}
+            : { ...messagePayload(c, senderId, messageId, eventId), ...(groupMode ? { groupMode } : {}) })],
       );
     }
   }

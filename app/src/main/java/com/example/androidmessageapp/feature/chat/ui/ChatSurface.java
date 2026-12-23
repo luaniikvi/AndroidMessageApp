@@ -285,13 +285,67 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
 
     public View view() { return root; }
 
+    private String groupTitle, checkedInvite;
+    private com.example.androidmessageapp.core.network.Api.Task roomCheck;
+    private final Runnable refreshRoom = this::refreshRoom;
+    private void refreshRoom() { checkRoom(model.snapshot().messages, true); }
+
+    private void stopRoomCheck() {
+        main.removeCallbacks(refreshRoom);
+        if (roomCheck != null) roomCheck.cancel();
+        roomCheck = null;
+        checkedInvite = null;
+        adapter.activeGroup(null, null);
+    }
+
+    private void checkRoom(List<MessageRow> rows, boolean force) {
+        if (closed || groupTitle == null || owner == null || !model.snapshot().active ||
+                !owner.getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) ||
+                !(context.getApplicationContext() instanceof com.example.androidmessageapp.feature.device.DeviceHost)) return;
+        ChatMessage.GroupEvent event = null;
+        for (int i = rows.size()-1; i >= 0; i--) {
+            ChatMessage m = rows.get(i).message;
+            if (m != null && m.groupCall != null && (m.groupCall.kind == ChatMessage.GroupEvent.Kind.START
+                    || m.groupCall.kind == ChatMessage.GroupEvent.Kind.END)) { event = m.groupCall; break; }
+        }
+        if (event == null || event.kind == ChatMessage.GroupEvent.Kind.END) {
+            if (event != null) com.example.androidmessageapp.feature.calls.platform.GroupInvite.dismiss(context, event.roomId);
+            if (checkedInvite != null) stopRoomCheck();
+            return;
+        }
+        String expected = event.roomId;
+        if (!force && expected.equals(checkedInvite)) return;
+        if (!expected.equals(checkedInvite)) stopRoomCheck();
+        checkedInvite = expected;
+        com.example.androidmessageapp.feature.device.DeviceHost host =
+                (com.example.androidmessageapp.feature.device.DeviceHost) context.getApplicationContext();
+        roomCheck = host.deviceApi().request("GET", "group-calls/" + conversationId, null, true,
+                (data,error) -> main.post(() -> {
+                    if (closed || !expected.equals(checkedInvite) || !model.snapshot().active) return;
+                    roomCheck = null;
+                    org.json.JSONObject active = data instanceof org.json.JSONObject
+                            ? ((org.json.JSONObject)data).optJSONObject("active") : null;
+                    boolean live = active != null && expected.equals(active.optString("roomId"));
+                    if (live) {
+                        boolean videoCall = active.optBoolean("video");
+                        adapter.activeGroup(expected, () -> openGroup(videoCall, expected));
+                    } else adapter.activeGroup(null, null);
+                    if (live || (error != null && (error.status == 0 || error.status >= 500)))
+                        main.postDelayed(refreshRoom, 12000);
+                }));
+    }
+
+    private void openGroup(boolean videoCall, String room) {
+        if (closed || blocked || !model.snapshot().active) return;
+        context.startActivity(com.example.androidmessageapp.feature.calls.ui.GroupCallActivity.intent(
+                context, conversationId, groupTitle, videoCall, room));
+    }
+
     /** Present metadata only after the host has resolved the active conversation. */
     private void startCall(boolean direct, boolean videoCall) {
         if (closed || blocked || !model.snapshot().active) return;
         if (!direct) {
-            context.startActivity(new android.content.Intent(context,
-                    com.example.androidmessageapp.feature.calls.ui.GroupCallActivity.class)
-                    .putExtra("conversation", conversationId).putExtra("video", videoCall));
+            openGroup(videoCall, null);
         } else if (navigation != null) {
             navigation.startCall(conversationId, videoCall ? ChatNavigation.CallMode.VIDEO : ChatNavigation.CallMode.AUDIO);
         }
@@ -301,6 +355,8 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         if (closed || !model.snapshot().active) return;
         TextView heading = root.findViewById(R.id.chat_title);
         heading.setText(title);
+        groupTitle = direct ? null : title;
+        checkRoom(model.snapshot().messages, false);
         heading.setOnClickListener(v -> {
             if (!closed && model.snapshot().active) details.run();
         });
@@ -715,6 +771,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     private void render(ChatSnapshot state) {
         if (closed) return;
         if (!state.active) {
+            stopRoomCheck();
             replies.cancel();
             status.setOnClickListener(null);
             dismissActions();
@@ -774,6 +831,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
                 break;
             }
         }
+        checkRoom(state.messages, false);
         updateMessageList(rows, state);
         replies.changed();
         renderStatus(state);
@@ -1106,6 +1164,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     @Override public void onStart(@NonNull LifecycleOwner owner) {
         if (closed) return;
         session.start();
+        checkRoom(model.snapshot().messages, false);
         refreshMessageTimes();
         updateTypingIndicator();
         // Observe transport changes only while visible; renderStatus drives the offline banner.
@@ -1141,6 +1200,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
     }
 
     @Override public void onStop(@NonNull LifecycleOwner owner) {
+        stopRoomCheck();
         main.removeCallbacks(checkOffline);
         offlineSince = -1;
         replies.cancel();
@@ -1162,6 +1222,7 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
 
     @Override public void close() {
         if (closed) return;
+        stopRoomCheck();
         int first = layoutManager.findFirstVisibleItemPosition();
         View row = layoutManager.findViewByPosition(first);
         if (!displayedQuery.isEmpty()) {

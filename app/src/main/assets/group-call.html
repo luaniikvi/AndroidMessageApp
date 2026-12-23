@@ -1,139 +1,428 @@
-<!doctype html><html lang="vi"><meta charset="UTF-8">
+<!doctype html>
+<html lang="vi">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b2023;color:white;font:16px system-ui;height:100dvh;display:flex;flex-direction:column}
-header,footer{padding:22px 10px;text-align:center}header{font-weight:650}small{display:block;color:#afe4d7;margin-top:5px}
-main{flex:1;min-height:0;display:grid;gap:6px;padding:8px;grid-auto-rows:minmax(0,1fr)}
-main:has(section:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}
-section{position:relative;border-radius:22px;overflow:hidden;background:#163d41;display:grid;place-items:center;font-size:38px;color:#a1f4d7}
-video{position:absolute;width:100%;height:100%;object-fit:cover}
-span{position:absolute;bottom:12px;left:12px;color:white;font-size:14px;background:#071e23aa;border-radius:14px;padding:5px 10px;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-button{border:0;background:#23484b;color:white;border-radius:30px;min-height:50px;padding:0 14px;font:600 14px system-ui}
-button.off{background:white;color:#183a38}#end{background:#e74758}
-</style>
-<header>Cuộc gọi nhóm<small id="status">Đang kết nối…</small></header>
-<main></main>
-<footer><button id="mic">Tắt mic</button> <button id="cam" hidden>Tắt camera</button> <button id="end">Rời cuộc gọi</button></footer>
-<script>
-const grid=document.querySelector('main'), label=document.querySelector('small');
-const links=new Map(), queue=[];
-let selfId, stream, ice, ack=0, ended=false, failed=false, busy=false;
-function tile(name,local) {
-  const box=document.createElement('section'), caption=document.createElement('span'), player=document.createElement('video');
-  box.textContent=name.slice(0,1).toUpperCase();
-  caption.textContent=local?'Bạn':name;
-  player.muted=local; player.autoplay=true; player.playsInline=true;
-  box.append(player,caption); grid.append(box);
-  return player;
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+[hidden]{display:none!important}
+body{margin:0;background:#a68e60;color:#fff;font:16px system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;--bg:linear-gradient(#978758 0%,#a68c5c 11%,#efb970 27%,#e28645 58%,#cf4c12 100%)}
+body:before{content:"";position:absolute;inset:0;background:var(--bg);z-index:-1}
+body.blue{--bg:linear-gradient(170deg,#292366,#4779bc 45%,#109798)}
+body.rose{--bg:linear-gradient(155deg,#693360,#e36a79 55%,#ec9967)}
+body.night{--bg:linear-gradient(170deg,#252639,#121421)}
+svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+button{position:relative;display:grid;place-items:center;font:inherit;border:none;color:inherit;background:transparent;padding:0;border-radius:100px;cursor:pointer;width:46px;height:46px;transition:transform .16s,background .2s,color .2s}
+button:active{transform:scale(.86);background:#fff3}
+button:focus-visible{outline:3px solid #fff}
+header,footer{display:flex;align-items:center;position:relative;z-index:2;padding:8px 14px;gap:6px}
+header{min-height:64px;text-shadow:0 2px 6px #291d1777}
+header strong{font-size:18px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header b{position:absolute;font-size:11px;right:1px;top:2px;background:#fff;color:#4d4237;min-width:16px;border-radius:12px}
+main{position:relative;flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:6px;padding:5px 10px}
+section{position:relative;border-radius:24px;min-height:0;min-width:0;overflow:hidden;display:flex;align-items:center;flex-direction:column;justify-content:center;text-shadow:0 1px 5px #39201299;animation:enter .24s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#191924;opacity:0;pointer-events:none}
+.front video{transform:scaleX(-1)}
+.face{position:relative;width:min(29vw,120px,28vh);aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#87c6f8,#5752bf);display:grid;place-items:center;font-size:40px;font-weight:600;transition:box-shadow .25s}
+.face img{position:absolute;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.talking .face{box-shadow:0 0 0 5px #ffffff70,0 0 0 11px #ffffff28}
+.badge{display:none;position:absolute;right:1%;bottom:1%;background:#646569;width:29px;height:29px;place-items:center;border-radius:50%}
+.badge svg{width:17px;height:17px}
+.muted .badge{display:grid}
+.name{font-size:clamp(20px,6.4vw,27px);font-weight:650;max-width:94%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-top:13px}
+.note{font-size:15px;font-variant-numeric:tabular-nums;margin-top:4px}
+main.solo section{justify-content:flex-start;padding-top:1.5vh}
+main.multi{grid-template-columns:repeat(2,minmax(0,1fr))}
+.multi section{background:#21162a35}
+.multi section:first-child:nth-last-child(3){grid-column:span 2}
+.multi .face{width:min(20vw,17vh);font-size:28px}
+.multi .name{font-size:17px}
+.camera video{opacity:1}
+.camera .face{position:absolute;left:12px;bottom:12px;width:0;height:0;font-size:0}
+.camera .badge{left:0;bottom:0;background:#19161b99}
+.camera .name,.camera .note{position:absolute;bottom:12px;font-size:14px;max-width:70%;padding:5px 10px;background:#17131a88;border-radius:18px}
+.camera .note{bottom:auto;top:8px}
+.camera.talking{box-shadow:inset 0 0 0 2px white;outline:2px solid #fffc}
+main.pair .local{position:absolute;width:28%;height:30%;min-height:122px;right:17px;bottom:12px;z-index:1;background:#21162a45;border:1px solid #fff6;box-shadow:0 4px 16px #0002}
+main.pair .local .face{width:55%;font-size:22px}
+main.pair .local .name{font-size:13px}
+main.pair .local.camera .face{width:0;height:0}
+main.pair .local.camera .name,.local .note:empty,.note:empty{display:none}
+#elapsed{text-align:center;font-size:15px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #0006}
+footer{padding:18px 4.5% max(22px,3.4vh);justify-content:space-between}
+footer button{background:#1d0a04a8;width:clamp(44px,13.3vw,58px);height:auto;aspect-ratio:1}
+footer button.selected{background:#fff;color:#262333}
+#mic.selected{color:#ee6c61}
+#end{background:#de223d}
+#end svg{fill:currentColor;stroke:none}
+#sheet{position:absolute;z-index:5;left:8px;right:8px;bottom:8px;color:#191925;background:#fff;border-radius:26px;padding:16px;box-shadow:0 12px 55px #0004;max-height:72%;overflow:auto;animation:enter .18s ease-out}
+#sheet header{padding:0 0 8px;min-height:40px;text-shadow:none}
+#sheet .row{display:flex;align-items:center;gap:12px;padding:10px 5px}
+.row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{color:#706975}
+#sheet .choice{width:100%;padding:8px;display:flex;gap:14px;font-weight:500}
+#sheet .choice:active{background:#eee}
+.swatch{height:28px;width:28px;border-radius:50%}
+#shade{background:#1114;position:absolute;inset:0;z-index:4}
+#toast{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);border-radius:20px;padding:9px 16px;background:#171621cb;font-size:14px;white-space:nowrap;z-index:4}
+.pip header,.pip footer,.pip #sheet,.pip #shade,.pip .local:not(:only-child),.pip #toast{display:none!important}
+.pip section{justify-content:center!important;border-radius:8px}
+.pip .name{font-size:12px}.pip .note,.pip #elapsed{font-size:11px}
+@media (orientation:landscape) and (max-height:520px){
+header{min-height:42px;padding:2px 10px}footer{padding:6px 18%}footer button{width:44px}
+main.multi{grid-template-columns:repeat(auto-fit,minmax(20%,1fr))}.multi section:first-child:nth-last-child(3){grid-column:auto}
+.name{margin-top:4px;font-size:18px}.face{width:20vh}.multi .face{width:15vh}main.pair .local{width:20%;height:70%}
 }
-function toggle(button,track,title) {
-  button.onclick=()=>{
-    track.enabled=!track.enabled;
-    button.textContent=(track.enabled?'Tắt ':'Bật ')+title;
-    button.classList.toggle('off',!track.enabled);
-  };
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<header>
+<button id="mini" aria-label="Thu nhỏ"></button>
+<strong id="title">Cuộc gọi nhóm</strong>
+<button id="people" aria-label="Người tham gia"></button>
+<button id="more" aria-label="Tùy chọn"></button>
+</header>
+<div id="elapsed" hidden></div>
+<main></main>
+<footer>
+<button id="cam" aria-label="Bật camera"></button>
+<button id="mic" aria-label="Tắt mic"></button>
+<button id="theme" aria-label="Đổi hình nền"></button>
+<button id="speaker" aria-label="Bật loa ngoài"></button>
+<button id="end" aria-label="Rời cuộc gọi"></button>
+</footer>
+<div id="shade" hidden></div>
+<div id="sheet" hidden><header><strong></strong><button id="close" aria-label="Đóng"></button></header><div id="items"></div></div>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const icons={
+ mini:'M4 20l6-6m-6 0h6v6M20 4l-6 6m6 0h-6V4',
+ people:'M15 20v-1a6 6 0 0 0-12 0v1M13 8A4 4 0 1 1 5 8a4 4 0 1 1 8 0M17 5a4 4 0 0 1 0 7m1 3a5 5 0 0 1 3 5',
+ more:'M12 5v.3m0 6.6v.3m0 6.6v.3',
+ cam:'M4 5h10q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2M16 10l6-4v12l-6-4',
+ camOff:'M2 2l20 20M8 5h6q2 0 2 2v4l6-4v10l-3-2M3 6q-1 0-1 2v9q0 2 2 2h10q2 0 2-2',
+ mic:'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8',
+ micOff:'M3 3l18 18M10 5a3 3 0 0 1 5 1v5M9 9v2a3 3 0 0 0 4 3M5 10v1a7 7 0 0 0 11 6m3-4v-3M12 18v4m-4 0h8',
+ theme:'M19 11V6q0-3-3-3H6Q3 3 3 6v10q0 3 3 3h4M3 15l5-5 3 3 3-3 2 2M8 7v.1M13 15q-3 6 0 6l2-2h4l2 2q3 0 0-6zM14 17h1m4 0h.1',
+ speaker:'M3 9h4l6-6v18l-6-6H3zM17 9q3 3 0 6m3-9q5 6 0 12',
+ quiet:'M3 9h4l6-6v18l-6-6H3zM17 9q3 3 0 6',
+ end:'M1 14Q1 7 12 7t11 7v1q0 2-2 2h-3q-2 0-2-2v-2q0-1-4-1t-4 1v2q0 2-2 2H3q-2 0-2-2Z',
+ flip:'M3 10a9 9 0 0 1 15-5l2 2m0-5v5h-5M21 14a9 9 0 0 1-15 5l-2-2m0 5v-5h5',
+ close:'M6 6l12 12M6 18L18 6'
+};
+function icon(key){
+  return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[key]+'"'+(key==='more'?' style="stroke-width:4"':'')+'/></svg>';
+}
+for(const b of document.querySelectorAll('button'))b.innerHTML=icon(b.id);
+const grid=$('main'),bridge=window.RoomControls,links=new Map(),tiles=new Map(),queue=[];
+let selfId,stream,ice,ack=0,ended=false,failed=false,busy=false,startedAt,roster='',refreshAt=Infinity;
+let facing='user',opening=false,loud=false,offline=false,noticeTimer;
+function changed(){bridge?.changed()}
+function configure(title){$('#title').textContent=title}
+function notice(text){
+  $('#toast').textContent=text;$('#toast').hidden=false;
+  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#toast').hidden=true,2400);
+}
+function node(tag,cls,text){
+  const e=document.createElement(tag);e.className=cls;
+  if(text!=null)e.textContent=text;
+  return e;
+}
+function tile(id,name,local){
+  const box=node('section',local?'local':'remote'),face=node('div','face',Array.from(name)[0]?.toUpperCase()||'?');
+  const badge=node('div','badge'),caption=node('div','name',name),note=node('div','note');
+  const player=document.createElement('video');
+  badge.innerHTML=icon('micOff');face.append(badge);
+  player.muted=local;player.autoplay=true;player.playsInline=true;
+  box.append(player,face,caption,note);grid.append(box);
+  const t={id,name,box,player,face,caption,note,local,mic:true,camera:false};
+  tiles.set(id,t);
+  return t;
+}
+function avatar(id,base64){
+  const t=tiles.get(id);if(!t)return;
+  const img=new Image();img.alt='';img.src='data:image/jpeg;base64,'+base64;
+  t.face.querySelector('img')?.remove();t.face.prepend(img);
+}
+function update(t,mic,camera){
+  t.mic=mic;t.camera=camera;
+  t.box.classList.toggle('muted',!mic);
+  t.box.classList.toggle('camera',camera);
+  t.box.classList.toggle('front',t.local&&facing==='user');
+  if(!mic)t.box.classList.remove('talking');
+}
+function layout(){
+  const local=tiles.get(selfId);
+  if(!local)return;
+  local.box.hidden=links.size===1&&!local.camera;
+  grid.className=links.size>1?'multi':links.size===1&&local.camera?'pair':'solo';
+  $('#elapsed').hidden=links.size<2;
+  tick();
+}
+function tick(){
+  if(ended||!tiles.size)return;
+  const seconds=startedAt==null?0:Math.floor((performance.now()-startedAt)/1000);
+  const time=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  $('#elapsed').textContent=offline?'Đang kết nối lại…':time;
+  for(const t of tiles.values()){
+    const pc=links.get(t.id)?.pc;
+    t.note.textContent=offline?'Đang kết nối lại…':t.local?
+      (links.size?'':startedAt==null?'Đang kết nối…':'Đang chờ thành viên khác…'):
+      pc?.connectionState==='connected'?(links.size===1?time:''):
+      ['failed','disconnected'].includes(pc?.connectionState)?'Đang kết nối lại…':'Đang kết nối…';
+  }
+}
+function reconnecting(){offline=true;tick()}
+function button(id,key,selected,label){
+  const b=$('#'+id);b.innerHTML=icon(key);b.classList.toggle('selected',selected);
+  b.setAttribute('aria-label',label);b.setAttribute('aria-pressed',String(selected));
+}
+function speakerState(on){loud=on;button('speaker',on?'speaker':'quiet',on,on?'Tắt loa ngoài':'Bật loa ngoài')}
+$('#speaker').onclick=()=>bridge?.speaker(!loud);
+$('#mini').onclick=()=>bridge?.minimize();
+function closeSheet(){$('#shade').hidden=$('#sheet').hidden=true}
+$('#shade').onclick=$('#close').onclick=closeSheet;
+function sheet(title){
+  $('#sheet strong').textContent=title;$('#items').replaceChildren();
+  $('#shade').hidden=$('#sheet').hidden=false;
+}
+function option(key,text,action){
+  const b=node('button','choice');b.innerHTML=icon(key);b.append(text);
+  b.onclick=()=>{closeSheet();action()};$('#items').append(b);return b;
+}
+function people(){
+  sheet('Người tham gia · '+tiles.size+'/4');
+  for(const t of tiles.values()){
+    const row=node('div','row');row.innerHTML=icon(t.mic?'mic':'micOff');
+    row.append(node('span','',t.name+(t.local?' (bạn)':'')),node('small','',t.camera?'Video':'Thoại'));
+    $('#items').append(row);
+  }
+}
+$('#people').onclick=people;
+function themes(){
+  sheet('Nền cuộc gọi trên máy bạn');
+  for(const [key,title,color] of [['','Hoàng hôn','#eb8843'],['blue','Đại dương','#4496c5'],['rose','Hoa đào','#d96882'],['night','Đêm','#2a2938']]){
+    const b=option('theme',title,()=>{document.body.classList.remove('blue','rose','night');if(key)document.body.classList.add(key)});
+    b.firstChild.replaceWith(node('div','swatch'));b.firstChild.style.background=color;
+  }
+}
+$('#theme').onclick=themes;
+$('#more').onclick=()=>{
+  sheet('Tùy chọn cuộc gọi');
+  option('people','Người tham gia',people);
+  option('theme','Đổi hình nền',themes);
+  if(camera())option('flip','Đảo camera',async()=>{
+    facing=facing==='user'?'environment':'user';await closeCamera();await openCamera();
+  });
+};
+function microphone(){return stream?.getAudioTracks()[0]}
+function camera(){return stream?.getVideoTracks()[0]}
+function localState(){
+  const t=tiles.get(selfId);if(!t)return;
+  const mic=!!microphone()?.enabled,cam=!!camera();
+  update(t,mic,cam);
+  button('mic',mic?'mic':'micOff',!mic,mic?'Tắt mic':'Bật mic');
+  button('cam',cam?'cam':'camOff',cam,cam?'Tắt camera':'Bật camera');
+  layout();changed();
+}
+$('#mic').onclick=()=>{const m=microphone();if(m){m.enabled=!m.enabled;localState()}};
+$('#cam').onclick=()=>{
+  if(!stream||opening)return;
+  if(camera())closeCamera();else if(bridge)bridge.camera();else openCamera();
+};
+function cameraDenied(){notice('Không thể mở camera')}
+function constraints(){return {facingMode:facing,width:{ideal:640,max:640},height:{ideal:480,max:480},frameRate:{ideal:20,max:24}}}
+async function replaceVideo(track){
+  await Promise.allSettled([...links.values()].map(async l=>{
+    await l.video.replaceTrack(track);l.profile='';if(track)await tune(l);
+  }));
+}
+async function closeCamera(){
+  const old=camera();if(!old)return;
+  old.stop();stream.removeTrack(old);localState();await replaceVideo(null);
+}
+async function openCamera(){
+  if(ended||!stream||camera()||opening)return;
+  opening=true;
+  try{
+    const media=await navigator.mediaDevices.getUserMedia({video:constraints()});
+    const track=media.getVideoTracks()[0];
+    if(ended){track.stop();return}
+    stream.addTrack(track);localState();await replaceVideo(track);
+  }catch{cameraDenied()}finally{opening=false}
 }
 function leave(){
-  ended=true;
-  stream?.getTracks().forEach(t=>t.stop());
-  for(const link of links.values()) link.pc.close();
-  label.textContent='Đang rời…';
+  ended=true;stream?.getTracks().forEach(t=>t.stop());
+  for(const l of links.values())l.pc.close();
+  links.clear();queue.length=0;bridge?.end();
 }
-document.querySelector('#end').onclick=leave;
-async function start(id,video) {
+$('#end').onclick=leave;
+async function start(id,video){
   selfId=id;
-  try {
+  try{
     stream=await navigator.mediaDevices.getUserMedia({
       audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},
-      video:video?{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24}}:false
+      video:video?constraints():false
     });
     if(ended){leave();return}
-    tile('Bạn',true).srcObject=stream;
-    toggle(document.querySelector('#mic'),stream.getAudioTracks()[0],'mic');
-    if(video){
-      const cam=document.querySelector('#cam'); cam.hidden=false;
-      toggle(cam,stream.getVideoTracks()[0],'camera');
-    }
-  } catch(e){failed=true}
+    tile(id,'Bạn',true).player.srcObject=stream;
+    localState();speakerState(video);
+  }catch{failed=true;changed()}
 }
 function outgoing(){
   if(ended)return false;
   if(failed)return {error:true};
   if(!stream||busy)return null;
-  return {ack,signals:queue.splice(0,12)};
+  const signals=[];let bytes=0;
+  while(queue.length&&signals.length<12&&bytes+queue[0].data.length<90000){
+    const s=queue.shift();signals.push(s);bytes+=s.data.length;
+  }
+  if(queue.length)changed();
+  return {ack,signals,roster,refreshIce:performance.now()>refreshAt,mic:microphone().enabled,camera:!!camera()};
 }
-function send(to,value){queue.push({to,data:JSON.stringify(value)})}
-async function connect(person){
+function send(to,value){
+  if(ended||!links.has(to)||queue.length>=96)return;
+  queue.push({to,data:JSON.stringify(value)});changed();
+}
+// Keep a single camera source and one negotiated video transceiver per peer.
+// An audio participant can add or remove their camera without SDP glare.
+async function connect(p){
   const pc=new RTCPeerConnection({iceServers:ice.iceServers,iceTransportPolicy:'relay'});
-  const player=tile(person.name,false);
-  const link={pc,player,waiting:[],good:0,scale:1};
-  links.set(person.id,link);
-  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
-  pc.ontrack=e=>{player.srcObject=e.streams[0]};
-  pc.onicecandidate=e=>{if(e.candidate)send(person.id,{candidate:e.candidate})};
-  pc.onconnectionstatechange=()=>{
-    if(pc.connectionState==='failed') player.nextSibling.textContent=person.name+' · Mất kết nối';
+  const t=tile(p.id,p.name,false),remote=new MediaStream();
+  t.player.srcObject=remote;
+  const l={id:p.id,t,pc,waiting:[],good:0,poor:false,profile:'',retries:0};
+  links.set(p.id,l);
+  pc.addTrack(microphone(),stream);
+  l.video=pc.addTransceiver(camera()||'video',{direction:'sendrecv',streams:[stream]}).sender;
+  pc.ontrack=e=>{
+    remote.addTrack(e.track);
+    e.track.onunmute=()=>t.player.play().catch(()=>{});
+    t.player.play().catch(()=>{});
   };
-  if(selfId<person.id){
-    await pc.setLocalDescription(await pc.createOffer());
-    send(person.id,{description:pc.localDescription});
+  pc.onicecandidate=e=>{if(e.candidate)send(p.id,{candidate:e.candidate})};
+  pc.onconnectionstatechange=()=>{
+    if(pc.connectionState==='connected'){l.retries=0;tune(l).catch(()=>{})}
+    if(pc.connectionState==='failed'&&selfId<p.id)restart(l);
+    tick();
+  };
+  if(selfId<p.id)await offer(l,false);
+}
+async function offer(l,restartIce){
+  if(l.pc.signalingState!=='stable'||l.offering)return;
+  l.offering=true;
+  try{
+    await l.pc.setLocalDescription(await l.pc.createOffer({iceRestart:restartIce}));
+    send(l.id,{description:l.pc.localDescription});
+  }finally{l.offering=false}
+}
+function restart(l){
+  if(l.retries>=3||ended)return;
+  l.retries++;offer(l,true).catch(()=>{});
+}
+async function signal(item){
+  const l=links.get(item.from);if(!l)return;
+  const pc=l.pc,m=JSON.parse(item.data);
+  if(m.description){
+    if(m.description.type!==(selfId<item.from?'answer':'offer'))return;
+    await pc.setRemoteDescription(m.description);
+    if(m.description.type==='offer'){
+      await pc.setLocalDescription(await pc.createAnswer());
+      send(l.id,{description:pc.localDescription});
+    }
+    for(const c of l.waiting.splice(0))await pc.addIceCandidate(c).catch(()=>{});
+    await tune(l).catch(()=>{});
+  }else if(m.candidate){
+    if(pc.remoteDescription)await pc.addIceCandidate(m.candidate);
+    else if(l.waiting.length<32)l.waiting.push(m.candidate);
   }
 }
 async function receive(packet){
-  busy=true;
-  try {
-    if(packet.ice)ice=packet.ice;
-    for(const [id,link] of links)if(!packet.peers.some(p=>p.id===id)){
-      link.pc.close();link.player.parentNode.remove();links.delete(id);
+  if(ended)return;
+  busy=true;offline=false;
+  try{
+    if(packet.ice){
+      ice=packet.ice;
+      refreshAt=performance.now()+Math.max(30000,Date.parse(ice.expiresAt)-Date.now()-45000);
+      for(const l of links.values())l.pc.setConfiguration({iceServers:ice.iceServers,iceTransportPolicy:'relay'});
     }
-    for(const p of packet.peers)if(p.id!==selfId&&!links.has(p.id))await connect(p);
-    label.textContent=links.size?(links.size+1)+' người trong phòng':'Đang chờ thành viên khác…';
+    if(startedAt==null)startedAt=performance.now()-(packet.seconds||0)*1000;
+    const next=packet.peers.map(p=>p.id).join(',');
+    for(const [id,l] of links)if(!packet.peers.some(p=>p.id===id)){
+      l.pc.close();l.t.box.remove();links.delete(id);tiles.delete(id);
+    }
+    for(const p of packet.peers){
+      if(p.id===selfId){
+        const t=tiles.get(selfId);
+        if(t.name!==p.name){
+          t.name=p.name;t.caption.textContent=p.name;
+          t.face.firstChild.textContent=Array.from(p.name)[0]?.toUpperCase()||'?';
+        }
+      }else{
+        if(!links.has(p.id))await connect(p);
+        update(links.get(p.id).t,p.mic!==false,!!p.camera);
+      }
+      if(p.avatar===null)tiles.get(p.id).face.querySelector('img')?.remove();
+    }
+    if(next!==roster){
+      roster=next;layout();
+      for(const l of links.values())tune(l).catch(()=>{});
+    }
     for(const item of packet.signals){
       if(item.n<=ack)continue;
+      try{await signal(item)}catch{if(selfId<item.from&&links.has(item.from))restart(links.get(item.from))}
       ack=item.n;
-      const link=links.get(item.from);
-      if(!link)continue;
-      const pc=link.pc;
-      try {
-        const m=JSON.parse(item.data);
-        if(m.description){
-          if(m.description.type!==(selfId<item.from?'answer':'offer'))continue;
-          await pc.setRemoteDescription(m.description);
-          if(m.description.type==='offer'){
-            await pc.setLocalDescription(await pc.createAnswer());
-            send(item.from,{description:pc.localDescription});
-          }
-          for(const c of link.waiting.splice(0))await pc.addIceCandidate(c);
-        }else if(m.candidate){
-          if(pc.remoteDescription)await pc.addIceCandidate(m.candidate);
-          else if(link.waiting.length<32)link.waiting.push(m.candidate);
-        }
-      }catch(e){link.player.nextSibling.textContent='Không kết nối được'}
     }
-  }catch(e){failed=true}finally{busy=false}
+    if(!$('#sheet').hidden&&$('#sheet strong').textContent.startsWith('Người tham gia'))people();
+    tick();
+  }catch{reconnecting()}finally{busy=false}
 }
-async function adapt(link){
-  const sender=link.pc.getSenders().find(s=>s.track?.kind==='video');
-  if(!sender||link.pc.connectionState!=='connected')return;
-  const stats=await link.pc.getStats();
-  let poor=false, strong=false;
-  stats.forEach(s=>{
-    if(s.type==='remote-inbound-rtp'&&s.kind==='video'&&s.fractionLost>.08)poor=true;
-    if(s.type==='transport'){
-      const pair=stats.get(s.selectedCandidatePairId);
-      if(!pair)return;
-      if(pair.currentRoundTripTime>.45||pair.availableOutgoingBitrate<380000)poor=true;
-      strong=pair.currentRoundTripTime<.25&&pair.availableOutgoingBitrate>650000;
-    }
-  });
-  link.good=strong&&!poor?link.good+1:0;
-  const scale=poor?2:link.good>=4?1:link.scale;
-  const p=sender.getParameters();
-  if(p.encodings.length&&scale!==link.scale){
-    p.encodings[0].scaleResolutionDownBy=scale;
-    await sender.setParameters(p);link.scale=scale;
-  }
+// Limit total uplink independently of the number of encoders. Back off on
+// packet loss, congestion or CPU pressure; recover after four healthy samples.
+function profile(n,poor){
+  const count=Math.max(1,n);
+  return {maxBitrate:Math.floor((poor?380000:1000000)/count),
+    scaleResolutionDownBy:poor?2.5:count>=3?2:count===2?1.5:1,
+    maxFramerate:poor?10:count>=3?15:20};
 }
-setInterval(()=>{for(const link of links.values())adapt(link).catch(()=>{})},2000);
+async function tune(l){
+  if(!l.video.track||l.tuning)return;
+  const budget=profile(links.size,l.poor),key=JSON.stringify(budget);
+  if(key===l.profile)return;
+  const params=l.video.getParameters();
+  if(!params.encodings?.length)return;
+  l.tuning=true;
+  try{
+    Object.assign(params.encodings[0],budget);
+    await l.video.setParameters(params);l.profile=key;
+  }finally{l.tuning=false}
+}
+async function sample(l){
+  if(l.sampling||l.pc.connectionState!=='connected'||ended)return;
+  l.sampling=true;
+  try{
+    const report=await l.pc.getStats();
+    let poor=false,healthy=false,speaking=false;
+    const cap=profile(links.size,false).maxBitrate;
+    report.forEach(s=>{
+      if(s.type==='inbound-rtp'&&s.kind==='audio'&&s.audioLevel>.04)speaking=true;
+      if(s.type==='remote-inbound-rtp'&&s.kind==='video'&&s.fractionLost>.08)poor=true;
+      if(s.type==='outbound-rtp'&&s.kind==='video'&&s.qualityLimitationReason==='cpu')poor=true;
+      if(s.type==='transport'){
+        const pair=report.get(s.selectedCandidatePairId);
+        if(!pair)return;
+        if(pair.currentRoundTripTime>.45||pair.availableOutgoingBitrate<cap*.5)poor=true;
+        healthy=pair.currentRoundTripTime<.25&&pair.availableOutgoingBitrate>cap*.8;
+      }
+    });
+    l.t.box.classList.toggle('talking',speaking&&l.t.mic);
+    l.good=healthy&&!poor?l.good+1:0;
+    if(poor)l.poor=true;else if(l.good>=4)l.poor=false;
+    await tune(l);
+  }finally{l.sampling=false}
+}
+setInterval(tick,1000);
+setInterval(()=>{for(const l of links.values())sample(l).catch(()=>{})},2000);
 </script></html>
+

@@ -26,6 +26,12 @@ public final class MessageJson {
         return java.util.Collections.unmodifiableList(attachments);
     }
 
+    public static ChatMessage.GroupEvent groupEvent(JSONObject event) throws JSONException {
+        if (event == null) return null;
+        return new ChatMessage.GroupEvent(string(event, "roomId"), bool(event, "video"),
+                ChatMessage.GroupEvent.Kind.valueOf(string(event, "kind")), event.has("seconds") ? number(event, "seconds") : 0);
+    }
+
     public static ChatMessage message(JSONObject value) throws JSONException {
         List<ChatMessage.Attachment> attachments = attachments(value);
         List<ChatMessage.ReactionCount> reactions = new ArrayList<>();
@@ -51,7 +57,7 @@ public final class MessageJson {
                         Math.toIntExact(number(receipt, "recipientCount")),
                         Math.toIntExact(number(receipt, "deliveredCount")),
                         Math.toIntExact(number(receipt, "readCount"))),
-                Instant.parse(string(value, "createdAt")), number(value, "revision"));
+                Instant.parse(string(value, "createdAt")), number(value, "revision"), groupEvent(value.optJSONObject("groupCall")));
     }
 
     public static MessagePage page(JSONObject value) throws JSONException {

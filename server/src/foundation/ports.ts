@@ -14,7 +14,7 @@ export interface AccessPort {
 export type DomainPort = Pick<AccessPort, 'getUserPublic' | 'getActivityPolicy'>;
 export interface ChatSummaryPort { getMany(actorId: UUID, conversationIds: UUID[], tx?: Tx): Promise<Map<UUID, ConversationSummary>> }
 export interface MessageCommands {
-  announceGroupCall?(tx: Tx, user: UUID, conversation: UUID, id: UUID, video: boolean, durationSeconds?: number): Promise<void>;
+  announceGroupCall?(tx: Tx, user: UUID, conversation: UUID, id: UUID, event: import('./dto.js').GroupCallEvent): Promise<string>;
   createPollAnnouncement(tx: Tx, input: { actorId: UUID; conversationId: UUID; pollId: UUID; clientMessageId: UUID }): Promise<Message>;
 }
 export interface AttachmentPort {

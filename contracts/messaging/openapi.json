@@ -190,6 +190,38 @@
           "revision": {
             "type": "integer",
             "minimum": 0
+          },
+          "groupCall": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "roomId",
+              "video",
+              "kind"
+            ],
+            "properties": {
+              "roomId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "video": {
+                "type": "boolean"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "START",
+                  "JOIN",
+                  "LEAVE",
+                  "VIDEO",
+                  "END"
+                ]
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         },
         "required": [

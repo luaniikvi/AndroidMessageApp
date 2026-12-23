@@ -57,6 +57,18 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
         if (changed) for (int i = 0; i < getItemCount(); i++)
             if (getItem(i).call != null) notifyItemChanged(i, "callback");
     }
+    private String activeRoom;
+    private Runnable joinGroup;
+    void activeGroup(String id, Runnable join) {
+        joinGroup = join;
+        if (java.util.Objects.equals(activeRoom, id)) return;
+        activeRoom = id;
+        for (int i=0; i<getItemCount(); i++) {
+            ChatMessage m = getItem(i).message;
+            if (m != null && m.groupCall != null && m.groupCall.kind == ChatMessage.GroupEvent.Kind.START)
+                notifyItemChanged(i, "room");
+        }
+    }
     private String nextSend;
     void animateSend(String stableKey) { nextSend = stableKey; }
 
@@ -255,7 +267,7 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     }
 
     @Override public void onBindViewHolder(@NonNull Holder holder, int position, @NonNull List<Object> payloads) {
-        if (payloads.isEmpty() || payloads.stream().anyMatch(p -> p != TIME_ONLY && p != RECEIPT_ONLY)) {
+        if ((getItem(position).message != null && getItem(position).message.groupCall != null) || payloads.isEmpty() || payloads.stream().anyMatch(p -> p != TIME_ONLY && p != RECEIPT_ONLY)) {
             super.onBindViewHolder(holder, position, payloads);
             return;
         }
@@ -312,6 +324,44 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
                 : com.example.androidmessageapp.R.color.messy_text));
         holder.bubble.setVisibility(row.call == null ? View.VISIBLE : View.GONE);
         if (holder.card != null) holder.card.setVisibility(row.call == null ? View.GONE : View.VISIBLE);
+        ChatMessage.GroupEvent event = message == null ? null : message.groupCall;
+        if (event != null) {
+            holder.clearQuote();
+            holder.bubble.setVisibility(View.GONE);
+            String sender = mine ? context.getString(R.string.chat_reply_you) : names.get(message.senderId);
+            if (event.kind == ChatMessage.GroupEvent.Kind.START) {
+                if (holder.card == null) holder.card = holder.itemView.<android.view.ViewStub>findViewById(R.id.chat_call_stub).inflate();
+                holder.card.setVisibility(View.VISIBLE);
+                boolean active = event.roomId.equals(activeRoom);
+                holder.card.<TextView>findViewById(R.id.chat_call_title).setText(event.video
+                        ? R.string.group_video : R.string.group_audio);
+                TextView detail = holder.card.findViewById(R.id.chat_call_detail);
+                detail.setText(active ? R.string.group_tap : R.string.group_started);
+                if (sender != null) detail.setText(sender + " · " + detail.getText());
+                ImageView icon = holder.card.findViewById(R.id.chat_call_icon);
+                icon.setImageResource(event.video ? R.drawable.social_ic_video : R.drawable.social_ic_call);
+                icon.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                        context.getColor(active ? R.color.messy_mint : R.color.messy_muted)));
+                TextView button = holder.card.findViewById(R.id.chat_call_back);
+                button.setText(R.string.group_join);
+                button.setVisibility(active && joinGroup != null ? View.VISIBLE : View.GONE);
+                button.setOnClickListener(v -> { if (event.roomId.equals(activeRoom) && joinGroup != null) joinGroup.run(); });
+            } else {
+                ((LinearLayout)holder.itemView).setGravity(Gravity.CENTER_HORIZONTAL);
+                String label;
+                switch (event.kind) {
+                    case JOIN: label = context.getString(R.string.group_joined, sender == null ? "" : sender); break;
+                    case LEAVE: label = context.getString(R.string.group_left, sender == null ? "" : sender); break;
+                    case VIDEO: label = context.getString(R.string.group_sharing, sender == null ? "" : sender); break;
+                    default: label = context.getString(R.string.group_ended, event.seconds / 60, event.seconds % 60);
+                }
+                show(holder.time, label.trim());
+            }
+            holder.retry.setVisibility(View.GONE);
+            holder.itemView.setOnClickListener(null);
+            holder.itemView.setOnLongClickListener(null);
+            return;
+        }
         if (row.call != null) {
             MessageRow.CallEntry entry = row.call;
             holder.clearQuote();
@@ -324,7 +374,8 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             icon.setImageResource(entry.video ? R.drawable.social_ic_video : R.drawable.social_ic_call);
             icon.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                     context.getColor(entry.missed ? R.color.messy_danger : R.color.messy_muted)));
-            View button = holder.card.findViewById(R.id.chat_call_back);
+            TextView button = holder.card.findViewById(R.id.chat_call_back);
+            button.setText(R.string.social_call_back);
             button.setVisibility(callBack == null ? View.GONE : View.VISIBLE);
             button.setOnClickListener(v -> { if (callBack != null) callBack.accept(entry.video); });
         } else if (message == null) {

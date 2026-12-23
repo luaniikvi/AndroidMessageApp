@@ -29,11 +29,35 @@ public final class ChatMessage {
     public final ReceiptCounts receiptCounts;
     public final Instant createdAt;
     public final long revision;
+    public final GroupEvent groupCall;
+
+    public static final class GroupEvent {
+        public enum Kind { START, JOIN, LEAVE, VIDEO, END }
+        public final String roomId;
+        public final boolean video;
+        public final Kind kind;
+        public final long seconds;
+        public GroupEvent(String roomId, boolean video, Kind kind, long seconds) {
+            this.roomId = ChatValues.id(roomId);
+            this.video = video;
+            this.kind = Objects.requireNonNull(kind);
+            this.seconds = Math.max(0, seconds);
+        }
+    }
 
     public ChatMessage(String id, String clientMessageId, String conversationId, String senderId,
             long seq, Type type, String text, List<Attachment> attachments, String pollId,
             ReplyPreview replyTo, boolean forwarded, boolean recalled, List<ReactionCount> reactions,
             boolean pinned, ReceiptCounts receiptCounts, Instant createdAt, long revision) {
+        this(id, clientMessageId, conversationId, senderId, seq, type, text, attachments, pollId,
+                replyTo, forwarded, recalled, reactions, pinned, receiptCounts, createdAt, revision, null);
+    }
+
+    public ChatMessage(String id, String clientMessageId, String conversationId, String senderId,
+            long seq, Type type, String text, List<Attachment> attachments, String pollId,
+            ReplyPreview replyTo, boolean forwarded, boolean recalled, List<ReactionCount> reactions,
+            boolean pinned, ReceiptCounts receiptCounts, Instant createdAt, long revision, GroupEvent groupCall) {
+        this.groupCall = type == Type.TEXT && !recalled && !forwarded ? groupCall : null;
         this.id = ChatValues.id(id);
         this.clientMessageId = ChatValues.id(clientMessageId);
         this.conversationId = ChatValues.id(conversationId);
@@ -81,7 +105,7 @@ public final class ChatMessage {
                 Math.max(receiptCounts.readCount, incoming.readCount));
         return new ChatMessage(id, clientMessageId, conversationId, senderId, seq, type, text,
                 attachments, pollId, replyTo, forwarded, recalled, reactions, pinned, counts,
-                createdAt, revision);
+                createdAt, revision, groupCall);
     }
 
     private static <T> List<T> immutable(List<T> values) {

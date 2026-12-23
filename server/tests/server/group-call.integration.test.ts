@@ -28,14 +28,28 @@ test('group room membership, invite, three peers, targeted signaling, replay and
    const path='/group-calls/'+group.id;
    const join={action:'join',peer:randomUUID(),seq:1,ack:0,signals:[],video:true};
    await post(path,join,d,404);
+   const active=async(session:Session)=>{
+     const res=await app.inject({method:'GET',url:'/api/v1'+path,headers:{authorization:'Bearer '+session.accessToken}});
+     return res.json().data?.active;
+   };
+   assert.equal(await active(a),null);
+   await post(path,{...join,roomId:randomUUID()},a,410);
    const first=await post(path,join,a);
+   assert.equal((await active(b)).roomId,first.roomId);
+   assert.equal((await active(b)).caller,'amy');
+   assert.equal(await active(d),undefined);
    assert.equal(first.peers.length,1);
    assert.ok(first.ice.iceServers.length);
    const ring={conversationId:direct.id,mode:'AUDIO',clientRequestId:randomUUID()};
    await post('/calls',ring,d,409);
    const second={...join,peer:randomUUID()};
    await post(path,{...second,video:false},b,409);
-   await post(path,second,b);
+   await post(path,{...second,roomId:randomUUID()},b,410);
+   await post(path,{...second,roomId:first.roomId},b);
+   const muted=await post(path,{...second,action:'sync',seq:2,mic:false,camera:false},b);
+   assert.equal(muted.peers[1].mic,false);
+   assert.equal(muted.peers[1].camera,false);
+   assert.equal((await post(path,second,b)).peers[1].mic,false);
    const invites=await db.query("SELECT payload FROM messaging.push_outbox WHERE conversation_id=$1",[group.id]);
    assert.equal(invites.rowCount,2);
    for(const invite of invites.rows) assert.equal(invite.payload.groupMode,'VIDEO');
@@ -60,9 +74,15 @@ test('group room membership, invite, three peers, targeted signaling, replay and
    await post(path,join,a,409);
    const history=await app.inject({method:'GET',url:'/api/v1/conversations/'+group.id+'/messages?limit=12',headers:{authorization:'Bearer '+a.accessToken}});
    const items=history.json().data.items;
-   assert.equal(items.length,2);
+   assert.deepEqual(items.map((m:{groupCall:{kind:string}})=>m.groupCall.kind),['START','JOIN','JOIN','LEAVE','END']);
+   assert.equal(items[0].id,(await db.query('SELECT message_id FROM messaging.push_outbox WHERE conversation_id=$1',[group.id])).rows[0]?.message_id);
+   assert.ok(items.every((m:{groupCall:{roomId:string}})=>m.groupCall.roomId===first.roomId));
+   assert.equal(await active(a),null);
+   await post(path,{...second,roomId:first.roomId},c,410);
    assert.ok(items.some((row:{text:string})=>row.text.includes('đã kết thúc')));
-   assert.equal((await db.query('SELECT 1 FROM messaging.push_outbox WHERE conversation_id=$1',[group.id])).rowCount,2);
+   const ended=await db.query("SELECT payload FROM messaging.push_outbox WHERE conversation_id=$1 AND payload->>'type'='group.ended'",[group.id]);
+   assert.equal(ended.rowCount,1);
+   assert.equal(ended.rows[0]?.payload.roomId,first.roomId);
   } finally {await app.close();}
  });
 });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { withEmptyDatabase } from './database-host.js';
+import { withEmptyDatabase, withTestDatabase } from './database-host.js';
 import { applySchema, verifySchema } from '../../src/foundation/schema.js';
 import { seedDemo, ids } from '../../../scripts/db/demo.js';
 
@@ -86,5 +86,17 @@ test('consolidating an up-to-date database only advances its checksum', async ()
     await applySchema(db);
     await verifySchema(db);
     assert.equal((await db.query('SELECT allow_stranger_calls FROM domain.user_privacy WHERE user_id=$1', [ids.alice])).rows[0]?.allow_stranger_calls, false);
+  });
+});
+
+test('group event migration upgrades an existing message table without clearing accounts', async () => {
+  await withTestDatabase(async db => {
+    await seedDemo(db, 'test-only-password');
+    await db.query('ALTER TABLE messaging.messages DROP COLUMN group_call');
+    await db.query("UPDATE public.schema_migrations SET checksum='521df3d3212fe411565e89e9969995a5e69fd830b3abd9f2ae7e0830aa148764'");
+    await applySchema(db);
+    await verifySchema(db);
+    await db.query('SELECT group_call FROM messaging.messages LIMIT 1');
+    assert.equal((await db.query('SELECT 1 FROM domain.users WHERE id=$1',[ids.alice])).rowCount,1);
   });
 });

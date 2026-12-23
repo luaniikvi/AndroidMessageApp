@@ -137,6 +137,10 @@ implements AutoCloseable {
                 this.host.incomingCall(Collections.unmodifiableMap(new HashMap<String, String>(payload)));
                 return;
             }
+            if ("group.ended".equals(payload.get("type"))) {
+                com.example.androidmessageapp.feature.calls.platform.GroupInvite.dismiss(context, uuid(payload.get("roomId")));
+                return;
+            }
             if (!"message".equals(payload.get("type"))) {
                 return;
             }
@@ -154,6 +158,7 @@ implements AutoCloseable {
                 return;
             }
             Api.Task task = this.host.deviceApi().request("GET", "conversations/" + conversation, null, true, (data, error) -> new Handler(Looper.getMainLooper()).post(() -> {
+                boolean checking = false;
                 try {
                     if (expected != this.epoch || identity != this.host.sessionStore().identityEpoch()) return;
                     this.pending.remove(message);
@@ -165,7 +170,9 @@ implements AutoCloseable {
                     if (!conversation.equals(conv.optString("id")) || preferences == null || preferences.optBoolean("muted", true) || !this.settings.enabled() || !this.permission()) {
                         return;
                     }
-                    if (this.visible.contains(conversation)) {
+                    boolean invite = "GROUP".equals(conv.optString("type"))
+                            && ("VIDEO".equals(payload.get("groupMode")) || "AUDIO".equals(payload.get("groupMode")));
+                    if (!invite && this.visible.contains(conversation)) {
                         this.dedup.claim(message);
                         this.ledger.edit().putStringSet(actor, this.dedup.snapshot()).apply();
                         return;
@@ -173,12 +180,24 @@ implements AutoCloseable {
                     if (this.dedup.claim(message)) {
                         this.ledger.edit().putStringSet(actor, this.dedup.snapshot()).apply();
                         String title = conv.optString("title", this.context.getString(R.string.device_message));
-                        String mode = payload.get("groupMode");
-                        if ("GROUP".equals(conv.optString("type")) && ("VIDEO".equals(mode) || "AUDIO".equals(mode))) {
-                            notifyGroupCall(conversation, title, "VIDEO".equals(mode));
+                        if (invite) {
+                            host.deviceApi().request("GET", "group-calls/" + conversation, null, true,
+                                    (result,failure) -> new Handler(Looper.getMainLooper()).post(() -> {
+                                try {
+                                    if (failure != null || !(result instanceof JSONObject) || expected != epoch
+                                            || identity != host.sessionStore().identityEpoch()) return;
+                                    JSONObject live = ((JSONObject)result).optJSONObject("active");
+                                    if (live != null && message.equals(live.optString("messageId")) && !live.optBoolean("joined")
+                                            && live.optLong("age",45000) < 45000 && live.optInt("count") < 4)
+                                        com.example.androidmessageapp.feature.calls.platform.GroupInvite.show(
+                                                context, conversation, title, live, settings.sound(), actor);
+                                } finally { done.run(); }
+                            }));
+                            checking = true;
+                            return;
                         } else this.notifyConversation(conversation, title, false);
                     }
-                } finally { done.run(); }
+                } finally { if (!checking) done.run(); }
             }));
             this.pending.put(message, task);
             scheduled = true;
@@ -188,26 +207,6 @@ implements AutoCloseable {
         } finally {
             if (!scheduled) done.run();
         }
-    }
-
-    private void notifyGroupCall(String id, String title, boolean video) {
-        NotificationManager manager = context.getSystemService(NotificationManager.class);
-        String channel = "member3_messages_group_calls";
-        NotificationChannel calls = new NotificationChannel(channel, context.getString(R.string.social_call_channel),
-                NotificationManager.IMPORTANCE_HIGH);
-        calls.enableVibration(true);
-        manager.createNotificationChannel(calls);
-        Intent chat = ChatRoute.intent(context, id).setAction("group.invite." + id);
-        PendingIntent open = PendingIntent.getActivity(context, 0, chat,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        androidx.core.app.NotificationCompat.Builder invitation = new androidx.core.app.NotificationCompat.Builder(context, channel)
-                .setContentTitle(title).setSmallIcon(video ? R.drawable.social_ic_video : R.drawable.social_ic_call)
-                .setContentText(context.getString(video ? R.string.social_incoming_video : R.string.social_incoming_audio))
-                .setCategory(Notification.CATEGORY_CALL).setContentIntent(open).setTimeoutAfter(45000)
-                .setAutoCancel(true).setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE);
-        if (!settings.sound()) invitation.setSilent(true);
-        try { manager.notify(id, 0, invitation.build()); }
-        catch (SecurityException ignored) { /* Permission may have changed while loading. */ }
     }
 
     private static String uuid(String value) {
