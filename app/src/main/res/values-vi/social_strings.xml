@@ -126,4 +126,5 @@
     <string name="social_tab_calls">Cuộc gọi</string>
     <string name="social_tab_people">Bạn bè</string>
     <string name="social_tab_settings">Cài đặt</string>
+    <string name="poll_header_hint">Chọn một phương án. Bạn có thể đổi lựa chọn khi bình chọn còn mở.</string>
 </resources>

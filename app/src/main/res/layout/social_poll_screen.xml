@@ -14,6 +14,15 @@
     app:navigationIcon="@drawable/social_ic_back"
     app:navigationIconTint="?attr/colorOnSurface"
     app:navigationContentDescription="@string/social_back" />
+  <TextView
+    android:id="@+id/poll_header_hint"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="@dimen/social_space_16"
+    android:paddingTop="@dimen/social_space_12"
+    android:text="@string/poll_header_hint"
+    android:textAppearance="@style/Messy.Text.Note"
+    android:textColor="@color/messy_sub" />
   <com.google.android.material.progressindicator.LinearProgressIndicator
     android:id="@+id/progress"
     app:indicatorColor="@color/messy_primary"

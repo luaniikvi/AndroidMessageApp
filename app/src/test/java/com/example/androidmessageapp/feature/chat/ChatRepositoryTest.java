@@ -551,6 +551,21 @@ public class ChatRepositoryTest {
         assertFalse(failed.loadingPins);
     }
 
+    @Test
+    public void pinsAreDeduplicatedAndRemovedAfterAuthoritativeUnpin() {
+        assertTrue(conversation.refreshPins());
+        FakeChatApi.Call<MessagePage> first = api.pins.get(0);
+        ChatMessage pinned = pinned(message(501));
+        first.succeed(page("cursor-1", pinned));
+        assertTrue(conversation.refreshPins());
+        api.pins.get(1).succeed(page(null, pinned));
+        assertEquals(1, conversation.snapshot().pins.size());
+
+        ChatMessage unpinned = message(501);
+        conversation.acceptRemote(unpinned);
+        assertTrue(conversation.snapshot().pins.isEmpty());
+    }
+
     private static ChatMessage message(long seq) {
         return messageIn(CHAT, seq);
     }

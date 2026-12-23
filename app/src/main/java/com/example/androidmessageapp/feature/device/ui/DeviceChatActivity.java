@@ -191,11 +191,13 @@ extends AppCompatActivity {
         java.util.function.Consumer<com.example.androidmessageapp.feature.conversations.data.TimelineDetails.Snapshot> update = snapshot -> {
             if (!owns(owner, graph)) return;
             if (snapshot == null) { finish(); return; }
-            if (snapshot.direct) {
-                owner.showCallHistory(ChatCallHistory.rows(this, graph.actorId(), id, snapshot.calls), () -> {
-                    if (owns(owner, graph)) graph.navigator().open(Route.of(Route.Name.CallHistory, id));
-                });
-            } else owner.showGroupMembers(snapshot.names);
+              // Call rows use the same ChatCallHistory projection for direct and group
+              // conversations. The chat surface and preview therefore render one card
+              // implementation and one timestamp/interleave policy.
+              owner.showCallHistory(ChatCallHistory.rows(this, graph.actorId(), id, snapshot.calls), () -> {
+                  if (owns(owner, graph)) graph.navigator().open(Route.of(Route.Name.CallHistory, id));
+              });
+              if (!snapshot.direct) owner.showGroupMembers(snapshot.names);
         };
         owner.allowCallBack(graph.conversations().timeline.canCallBack(id));
         Subscription known = graph.conversations().timeline.watch(id, null, update);

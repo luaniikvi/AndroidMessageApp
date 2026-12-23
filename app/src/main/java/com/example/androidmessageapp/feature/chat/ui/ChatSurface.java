@@ -148,7 +148,13 @@ public final class ChatSurface implements DefaultLifecycleObserver, com.example.
         voiceStatus = root.findViewById(R.id.chat_voice_status);
         playback = new VoicePlayback(context, () -> showVoiceNotice(R.string.chat_voice_playback_failed));
         adapter.setPlayback(playback);
+        adapter.setPollOpen(message -> {
+            if (!closed && navigation != null && message.pollId != null) navigation.openPoll(message.pollId);
+        });
         pinsAdapter.setPlayback(playback);
+        pinsAdapter.setPollOpen(message -> {
+            if (!closed && navigation != null && message.pollId != null) navigation.openPoll(message.pollId);
+        });
         voice = new VoiceComposer(root, playback, this::showVoiceNotice, new VoiceComposer.Host() {
             @Override public boolean canRecord() {
                 return !closed && features != null && model.snapshot().active && !hasPendingUpload()

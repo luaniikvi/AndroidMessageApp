@@ -21,6 +21,7 @@ public final class PollScreen implements SocialScreen {
             adapter.poll(poll); permissions.run();
             if (poll == null) { binding.question.setText(""); binding.status.setText(""); binding.voters.setText(""); binding.instruction.setText(""); return; }
             binding.instruction.setText(poll.closed ? R.string.poll_final_results : R.string.poll_choose_one);
+            binding.pollHeaderHint.setVisibility(android.view.View.VISIBLE);
             binding.status.setTextColor(activity.getColor(poll.closed ? R.color.messy_sub : R.color.messy_accept));
             binding.question.setText(poll.question); binding.status.setText(poll.closed ? R.string.social_poll_closed : R.string.social_poll_open); binding.voters.setText(activity.getResources().getQuantityString(R.plurals.social_votes, (int) Math.min(Integer.MAX_VALUE, poll.totalVoters), poll.totalVoters));
         });

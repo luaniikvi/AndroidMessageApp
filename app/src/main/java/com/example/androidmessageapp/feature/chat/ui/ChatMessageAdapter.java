@@ -77,6 +77,8 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
     private boolean direct;
     private String directName;
     private HashMap<String, ChatMessage> originals = new HashMap<>();
+    private java.util.function.Consumer<ChatMessage> pollOpen;
+    void setPollOpen(java.util.function.Consumer<ChatMessage> open) { pollOpen = open; }
 
     void directName(String title) {
         if (java.util.Objects.equals(title, directName)) return;
@@ -360,6 +362,22 @@ final class ChatMessageAdapter extends ListAdapter<MessageRow, ChatMessageAdapte
             holder.retry.setVisibility(View.GONE);
             holder.itemView.setOnClickListener(null);
             holder.itemView.setOnLongClickListener(null);
+            return;
+        }
+        if (message != null && message.type == ChatMessage.Type.POLL && !message.recalled) {
+            holder.bubble.setBackgroundResource(mine ? R.drawable.messy_bubble_sent : R.drawable.messy_bubble_received);
+            holder.bubble.setPadding(context.getResources().getDimensionPixelSize(R.dimen.social_space_12),
+                    context.getResources().getDimensionPixelSize(R.dimen.social_space_12),
+                    context.getResources().getDimensionPixelSize(R.dimen.social_space_12),
+                    context.getResources().getDimensionPixelSize(R.dimen.social_space_12));
+            holder.message.setText(R.string.chat_message_poll);
+            holder.message.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
+            holder.meta.setText(R.string.social_poll_open);
+            holder.meta.setVisibility(View.VISIBLE);
+            holder.reactions.setVisibility(View.GONE);
+            holder.itemView.setOnClickListener(v -> { if (pollOpen != null) pollOpen.accept(message); });
+            holder.itemView.setOnLongClickListener(v -> { if (actions != null) actions.messageMenu(v, message); return true; });
+            holder.retry.setVisibility(View.GONE);
             return;
         }
         if (row.call != null) {

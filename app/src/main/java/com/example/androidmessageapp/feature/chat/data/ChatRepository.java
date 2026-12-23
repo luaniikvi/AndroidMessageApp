@@ -333,6 +333,12 @@ public final class ChatRepository implements AutoCloseable {
                 // Keep the same oldest-to-newest visual order as conversation history. Search
                 // pages arrive newest-first, so adding an older page prepends rows stably.
                 results.sort(Comparator.comparingLong((ChatMessage m) -> m.seq));
+                // A pin projection is server-authoritative. Remove stale rows that were
+                // recalled or unpinned while the pin sheet was open.
+                if (!pins.isEmpty()) pins.removeIf(pin -> {
+                    ChatMessage current = ledger.byId(pin.id);
+                    return current != null && (!current.pinned || current.recalled);
+                });
                 return new ChatSnapshot(true, rows, draft, historyLoaded, historyRequest != null,
                         olderCursor, historyFailure, query, results, searchLoaded,
                         searchRequest != null, searchCursor, searchFailure,
@@ -759,10 +765,16 @@ public final class ChatRepository implements AutoCloseable {
                 slot.start(callback -> api.pins(scope, id, cursor, PAGE_SIZE, callback), page -> {
                     validatePage(page, cursor, true);
                     merge(page.items);
-                    if (!pinsLoaded) pins.clear();
+                    // The endpoint is newest-first and callbacks may be replayed after a
+                    // reconnect. Keep one authoritative row per id instead of appending the
+                    // same page repeatedly.
+                    java.util.LinkedHashMap<String, ChatMessage> next = new java.util.LinkedHashMap<>();
+                    if (pinsLoaded) for (ChatMessage old : pins) next.put(old.id, old);
                     for (ChatMessage message : page.items) {
-                        if (message.pinned) pins.add(message);
+                        if (message.pinned) next.put(message.id, message); else next.remove(message.id);
                     }
+                    pins.clear(); pins.addAll(next.values());
+                    pins.sort((a, b) -> Long.compare(b.seq, a.seq));
                     pinsCursor = page.nextCursor;
                     pinsLoaded = true;
                     pinsRequest = null;
@@ -813,6 +825,11 @@ public final class ChatRepository implements AutoCloseable {
                     return false;
                 }
                 merge(Collections.singletonList(Objects.requireNonNull(message)));
+                if (pinsLoaded) {
+                    pins.removeIf(pin -> pin.id.equals(message.id));
+                    if (message.pinned) pins.add(message);
+                    pins.sort((a, b) -> Long.compare(b.seq, a.seq));
+                }
                 publish();
                 return true;
             }
